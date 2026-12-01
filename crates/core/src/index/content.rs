@@ -32,7 +32,10 @@ pub struct ContentHit {
 
 impl Index {
     /// Up to `limit` files under `folders` whose text should be (re)read.
-    /// `wanted` says which files the extractor can read at all.
+    /// `wanted` says which files the extractor can read at all; the others
+    /// are recorded as "skipped" (until they change), so later calls do not
+    /// look at them again. Without that, every call walked every image,
+    /// video and installer in the home folder (P11-T07).
     pub fn content_pending(
         &self,
         folders: &[PathBuf],
@@ -40,6 +43,7 @@ impl Index {
         limit: usize,
     ) -> Vec<Pending> {
         let mut out = Vec::new();
+        let mut skipped: Vec<(i64, i64)> = Vec::new();
         let Ok(mut statement) = self.conn.prepare_cached(
             "SELECT e.id, e.path, e.mtime FROM entry e
              LEFT JOIN content_state c ON c.entry_id = e.id
@@ -60,15 +64,38 @@ impl Index {
             });
             let Ok(rows) = rows else { continue };
             for pending in rows.flatten() {
-                if wanted(&pending.path) {
+                if !wanted(&pending.path) {
+                    skipped.push((pending.id, pending.mtime));
+                } else {
                     out.push(pending);
                     if out.len() >= limit {
-                        return out;
+                        break;
                     }
                 }
             }
+            if out.len() >= limit {
+                break;
+            }
         }
+        drop(statement);
+        self.mark_skipped(&skipped);
         out
+    }
+
+    fn mark_skipped(&self, skipped: &[(i64, i64)]) {
+        if skipped.is_empty() {
+            return;
+        }
+        let _ = self.conn.execute_batch("SAVEPOINT skipped");
+        if let Ok(mut insert) = self.conn.prepare_cached(
+            "INSERT INTO content_state (entry_id, mtime, status) VALUES (?1, ?2, 'skipped')
+             ON CONFLICT(entry_id) DO UPDATE SET mtime = excluded.mtime, status = 'skipped'",
+        ) {
+            for (id, mtime) in skipped {
+                let _ = insert.execute(params![id, mtime]);
+            }
+        }
+        let _ = self.conn.execute_batch("RELEASE skipped");
     }
 
     /// Stores what extraction gave for one file.
@@ -193,6 +220,13 @@ mod tests {
             index.content_status(&home.join("docs/plan.txt")).as_deref(),
             Some("ok")
         );
+
+        assert_eq!(
+            index.content_status(&home.join("docs/photo.jpg")).as_deref(),
+            Some("skipped"),
+            "an unreadable file is recorded, so it is not looked at again"
+        );
+        assert_eq!(index.content_counts(), (1, 0, 0), "skipped is not a failure");
 
         let found = index.search_content("zephyr", 10);
         assert_eq!(found.len(), 1);
