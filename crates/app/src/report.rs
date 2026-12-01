@@ -1,17 +1,28 @@
-//! "Report a Bug" (P6-T13): opens the issue tracker in the browser with the
-//! Steward version and Ubuntu release filled in. Nothing is sent until the
+//! "Report a Bug" (P6-T13): a dialog explains that reports are written on
+//! GitHub, then opens the issue tracker in the browser with the Steward
+//! version and Ubuntu release filled in (issue #11: the menu item used to
+//! open the browser with no sign in Steward). Nothing is sent until the
 //! person submits the report themselves.
 
-/// The new-issue address, with a title and body to fill in.
-pub fn issue_url() -> String {
-    let release = std::fs::read_to_string("/etc/os-release")
+/// The Steward version and the system, as the report starts with them.
+pub fn details() -> String {
+    format!("Steward: {}\nSystem: {}", env!("CARGO_PKG_VERSION"), release())
+}
+
+fn release() -> String {
+    std::fs::read_to_string("/etc/os-release")
         .ok()
         .and_then(|t| {
             t.lines()
                 .find_map(|l| l.strip_prefix("PRETTY_NAME="))
                 .map(|v| v.trim_matches('"').to_string())
         })
-        .unwrap_or_else(|| "unknown".into());
+        .unwrap_or_else(|| "unknown".into())
+}
+
+/// The new-issue address, with a title and body to fill in.
+pub fn issue_url() -> String {
+    let release = release();
     let body = format!(
         "**Steward:** {}\n**System:** {release}\n\n**What I did:**\n\n**What I expected:**\n\n**What happened:**\n",
         env!("CARGO_PKG_VERSION")
@@ -23,12 +34,15 @@ pub fn issue_url() -> String {
     )
 }
 
-pub fn open() -> String {
-    let url = issue_url();
-    if let Err(error) = gio::AppInfo::launch_default_for_uri(&url, None::<&gio::AppLaunchContext>) {
-        glib::g_warning!("steward", "could not open the issue tracker: {error}");
+/// Opens `url` in the browser; false if no browser could be started.
+pub fn open(url: &str) -> bool {
+    match gio::AppInfo::launch_default_for_uri(url, None::<&gio::AppLaunchContext>) {
+        Ok(()) => true,
+        Err(error) => {
+            glib::g_warning!("steward", "could not open the issue tracker: {error}");
+            false
+        }
     }
-    url
 }
 
 /// Percent-encodes everything but unreserved characters (RFC 3986).
