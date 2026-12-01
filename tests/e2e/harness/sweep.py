@@ -71,11 +71,22 @@ def controls(tree: dict, within: str | None) -> list[dict]:
     found: list[dict] = []
     seen: dict[tuple[str, str], int] = {}
 
+    # Accessibility calls a control in a scrolled list "showing" even when
+    # it is clipped out of view: only click what lies inside the dialog (or
+    # the 1280 x 800 window), or the click lands on whatever is outside.
+    box = (root or {}).get("extents") if within else None
+    left, top, width, height = box if box else (0, 0, 1280, 800)
+
+    def inside(ext) -> bool:
+        cx, cy = ext[0] + ext[2] / 2, ext[1] + ext[3] / 2
+        return left <= cx < left + width and top <= cy < top + height
+
     def walk(node: dict, parent_role: str) -> None:
         role = node["role"]
         ext = node.get("extents")
         if (role in CLICKABLE and node["showing"] and node["enabled"] and node["name"]
-                and ext and ext[2] > 1 and ext[3] > 1 and node["name"] not in SKIP):
+                and ext and ext[2] > 1 and ext[3] > 1 and node["name"] not in SKIP
+                and inside(ext)):
             key = (role, node["name"])
             nth = seen.get(key, 0)
             seen[key] = nth + 1

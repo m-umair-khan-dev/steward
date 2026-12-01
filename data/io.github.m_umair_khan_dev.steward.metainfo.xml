@@ -69,6 +69,20 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.1.0" date="2026-11-30">
+      <description>
+        <p>Extract Here, sidebar settings and clearer colours.</p>
+        <ul>
+          <li>Extract Here unpacks ZIP, 7z, RAR and tar archives into a folder beside them, with progress, Cancel and Undo</li>
+          <li>Preferences › General › Sidebar shows or hides each Favourites item and can keep the sidebar open</li>
+          <li>Hiding a sidebar item says where to bring it back and offers Undo</li>
+          <li>The auto-hidden sidebar has a button to keep it open</li>
+          <li>Every colour meets WCAG 2.2 AA contrast, also with Ubuntu's accent colours</li>
+          <li>Clicking a Preferences tab no longer closes the dialog</li>
+          <li>The search index skips caches and editor extensions, so it stays quiet</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-11-24">
       <description>
         <p>The first release: a file manager for Ubuntu that keeps folders tidy.</p>

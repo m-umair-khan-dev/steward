@@ -62,8 +62,30 @@ fn e3_01_every_file_is_indexed() {
     let fixture = Fixture::new("count");
     let index = fixture.crawl();
     let (_, files) = index.counts();
-    assert_eq!(files, fixture.manifest["totals"]["files"].as_u64().unwrap());
+    // Rules::for_home skips ~/.cache and ~/.vscode/extensions (P3-T13).
+    let skipped: u64 = [".cache", ".vscode/extensions"]
+        .iter()
+        .map(|dir| files_under(&fixture.root.join(dir)))
+        .sum();
+    assert_eq!(
+        files,
+        fixture.manifest["totals"]["files"].as_u64().unwrap() - skipped
+    );
     assert!(index.is_complete());
+}
+
+/// Files (anything but a folder) under `dir`, not following links.
+fn files_under(dir: &Path) -> u64 {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return 0;
+    };
+    entries
+        .filter_map(Result::ok)
+        .map(|entry| match entry.file_type() {
+            Ok(kind) if kind.is_dir() => files_under(&entry.path()),
+            _ => 1,
+        })
+        .sum()
 }
 
 #[test]
