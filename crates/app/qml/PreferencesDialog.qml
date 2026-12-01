@@ -578,11 +578,11 @@ Sheet {
         }
         Item {
             width: parent.width; height: 44
-            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Pause on battery"); color: Theme.ink; font.pixelSize: 14 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Lighter on battery"); color: Theme.ink; font.pixelSize: 14 }
             Switch {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 checked: !!root.prefs.indexPauseOnBattery
-                Accessible.name: p.t("Pause on battery")
+                Accessible.name: p.t("Lighter on battery")
                 // Any change (a click, or an accessibility Toggle, which on Qt 6.4 does
                 // not emit toggled()); writes only when it differs from the setting.
                 onCheckedChanged: if (checked !== !!root.prefs.indexPauseOnBattery) p.setpref("index-pause-on-battery", checked ? "true" : "false")

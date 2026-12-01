@@ -71,8 +71,11 @@ struct Shared {
     /// Files whose text was read: (ok, failed, timeout).
     contents: Mutex<(u64, u64, u64)>,
     complete: AtomicBool,
-    /// Paused by the user (setting) or by the battery.
+    /// Paused by the user (setting).
     paused: AtomicBool,
+    /// On battery (and the setting allows it): names and sizes only, the
+    /// text inside documents waits for the charger (P11-T09).
+    light: AtomicBool,
     /// Work queued or running.
     busy: AtomicUsize,
     /// A crawl stopped by Pause, to finish on Resume.
@@ -221,6 +224,7 @@ fn worker(
         // Then the text of new and changed documents (P7-T09).
         if let Some(sandbox) = &sandbox
             && !shared.paused.load(Ordering::SeqCst)
+            && !shared.light.load(Ordering::SeqCst)
         {
             set_state("reading");
             read_contents(&mut index, sandbox, &read_in, &shared);
@@ -262,10 +266,16 @@ impl Main {
     }
 
     fn effective_pause(&mut self) {
-        let paused = self.settings.boolean("index-paused")
-            || (self.on_battery && self.settings.boolean("index-pause-on-battery"));
+        let paused = self.settings.boolean("index-paused");
         let was = self.shared.paused.swap(paused, Ordering::SeqCst);
         if was && !paused && self.shared.crawl_owed.swap(false, Ordering::SeqCst) {
+            self.queue(Work::Crawl);
+        }
+        // On battery: lighter, not stopped. Back on the charger, a (quick)
+        // crawl is followed by reading the text that waited.
+        let light = self.on_battery && self.settings.boolean("index-pause-on-battery");
+        let was_light = self.shared.light.swap(light, Ordering::SeqCst);
+        if was_light && !light && !paused {
             self.queue(Work::Crawl);
         }
     }
@@ -409,6 +419,7 @@ impl Main {
             "watching": self.monitors.len(),
             "polling": self.polling,
             "onBattery": self.on_battery,
+            "light": self.shared.light.load(Ordering::SeqCst),
             "pid": std::process::id(),
             "contents": { "ok": ok, "failed": failed, "timeout": timeout },
         })
@@ -653,6 +664,7 @@ fn main() -> ExitCode {
         contents: Mutex::new(index.content_counts()),
         complete: AtomicBool::new(index.is_complete()),
         paused: AtomicBool::new(false),
+        light: AtomicBool::new(false),
         busy: AtomicUsize::new(0),
         crawl_owed: AtomicBool::new(false),
     });

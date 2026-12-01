@@ -91,7 +91,7 @@ msgstr "Un dossier à exclure, p. ex. ~/Vidéos/Brut"
 msgid "A messy folder, sorted"
 msgstr "Un dossier en désordre, rangé"
 
-#: crates/app/qml/AgentsPage.qml:13 crates/app/qml/Main.qml:249
+#: crates/app/qml/AgentsPage.qml:13 crates/app/qml/Main.qml:255
 #: crates/app/src/controller.rs:1856
 msgid "AI Agents"
 msgstr "Agents IA"
@@ -108,7 +108,7 @@ msgstr "À propos de "
 msgid "About Steward"
 msgstr "À propos de Steward"
 
-#: crates/app/qml/AboutPage.qml:12 crates/app/qml/Main.qml:248
+#: crates/app/qml/AboutPage.qml:12 crates/app/qml/Main.qml:254
 #: crates/app/qml/Sidebar.qml:190
 msgid "About This Computer"
 msgstr "À propos de cet ordinateur"
@@ -133,11 +133,11 @@ msgstr "Ajouter un lien"
 msgid "Add a folder to “"
 msgstr "Ajouter un dossier à “"
 
-#: crates/app/qml/Main.qml:519
+#: crates/app/qml/Main.qml:525
 msgid "Add to Holding"
 msgstr "Ajouter à la réserve"
 
-#: crates/app/qml/Main.qml:527
+#: crates/app/qml/Main.qml:533
 msgid "Add to “"
 msgstr "Ajouter à “"
 
@@ -266,7 +266,7 @@ msgstr "Collections de signets dans la recherche des Activités"
 msgid "Bookmark removed"
 msgstr "Signet supprimé"
 
-#: crates/app/qml/BookmarksPage.qml:14 crates/app/qml/Main.qml:250
+#: crates/app/qml/BookmarksPage.qml:14 crates/app/qml/Main.qml:256
 #: crates/app/qml/Sidebar.qml:109 crates/app/qml/Sidebar.qml:97
 msgid "Bookmarks"
 msgstr "Signets"
@@ -436,7 +436,7 @@ msgstr "Commande copiée. Collez-la dans un terminal pour l’exécuter."
 msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "Commande de suppression copiée. Collez-la dans un terminal pour l’exécuter."
 
-#: crates/app/qml/CleanPage.qml:217 crates/app/qml/Main.qml:522
+#: crates/app/qml/CleanPage.qml:217 crates/app/qml/Main.qml:528
 #: crates/app/src/actions.rs:69 crates/app/src/controller/ops.rs:369
 msgid "Copy"
 msgstr "Copier"
@@ -465,7 +465,7 @@ msgstr "Copier la commande qui supprime "
 msgid "Copy to the other pane"
 msgstr "Copier dans l’autre volet"
 
-#: crates/app/qml/Main.qml:468
+#: crates/app/qml/Main.qml:474
 msgid "Copy to “"
 msgstr "Copier vers “"
 
@@ -531,7 +531,7 @@ msgstr "Créé"
 msgid "Ctrl+L to type a path"
 msgstr "Ctrl+L pour saisir un chemin"
 
-#: crates/app/qml/Main.qml:523 crates/app/src/actions.rs:70
+#: crates/app/qml/Main.qml:529 crates/app/src/actions.rs:70
 #: crates/app/src/controller/ops.rs:308
 msgid "Cut"
 msgstr "Couper"
@@ -624,7 +624,7 @@ msgstr "Disque"
 msgid "Drop files here to keep them at hand. Nothing moves."
 msgstr "Déposez des fichiers ici pour les garder sous la main. Rien ne bouge."
 
-#: crates/app/qml/Main.qml:514 crates/app/src/controller/ops.rs:266
+#: crates/app/qml/Main.qml:520 crates/app/src/controller/ops.rs:266
 msgid "Duplicate"
 msgstr "Dupliquer"
 
@@ -676,7 +676,7 @@ msgstr "Vide"
 msgid "Empty Trash"
 msgstr "Vider la corbeille"
 
-#: crates/app/qml/CleanPage.qml:237 crates/app/qml/Main.qml:533
+#: crates/app/qml/CleanPage.qml:237 crates/app/qml/Main.qml:539
 #: crates/app/qml/TrashBar.qml:25
 msgid "Empty Trash…"
 msgstr "Vider la corbeille…"
@@ -705,7 +705,7 @@ msgstr "Déplier la barre latérale"
 msgid "Extract"
 msgstr "Extraire"
 
-#: crates/app/qml/Main.qml:511
+#: crates/app/qml/Main.qml:517
 msgid "Extract Here"
 msgstr "Extraire ici"
 
@@ -825,7 +825,7 @@ msgid "Free"
 msgstr "Libre"
 
 #: crates/app/qml/AboutPage.qml:177 crates/app/qml/CleanPage.qml:13
-#: crates/app/qml/CleanPage.qml:37 crates/app/qml/Main.qml:248
+#: crates/app/qml/CleanPage.qml:37 crates/app/qml/Main.qml:254
 msgid "Free Up Space"
 msgstr "Libérer de l’espace"
 
@@ -993,7 +993,7 @@ msgstr "L’indexation est suspendue."
 msgid "Info"
 msgstr "Infos"
 
-#: crates/app/qml/InstalledPage.qml:13 crates/app/qml/Main.qml:248
+#: crates/app/qml/InstalledPage.qml:13 crates/app/qml/Main.qml:254
 #: crates/app/src/controller.rs:1854
 msgid "Installed"
 msgstr "Installé"
@@ -1098,6 +1098,11 @@ msgstr "Exclus"
 #: crates/app/qml/WelcomeDialog.qml:169
 msgid "Light"
 msgstr "Clair"
+
+#: crates/app/qml/PreferencesDialog.qml:581
+#: crates/app/qml/PreferencesDialog.qml:585
+msgid "Lighter on battery"
+msgstr "Plus léger sur batterie"
 
 #: crates/app/qml/AddLinkDialog.qml:20
 msgid "Link address"
@@ -1247,7 +1252,7 @@ msgstr "Plus pour "
 msgid "Move"
 msgstr "Déplacer"
 
-#: crates/app/qml/Main.qml:470
+#: crates/app/qml/Main.qml:476
 msgid "Move   F6"
 msgstr "Déplacer   F6"
 
@@ -1263,7 +1268,7 @@ msgstr "Monter"
 msgid "Move ticked items to the Trash"
 msgstr "Mettre les éléments cochés à la corbeille"
 
-#: crates/app/qml/CleanPage.qml:371 crates/app/qml/Main.qml:525
+#: crates/app/qml/CleanPage.qml:371 crates/app/qml/Main.qml:531
 #: crates/app/qml/PreviewPane.qml:116
 msgid "Move to Trash"
 msgstr "Mettre à la corbeille"
@@ -1303,7 +1308,7 @@ msgstr "Nécessite un administrateur"
 msgid "New Collection"
 msgstr "Nouvelle collection"
 
-#: crates/app/qml/Header.qml:177 crates/app/qml/Main.qml:536
+#: crates/app/qml/Header.qml:177 crates/app/qml/Main.qml:542
 msgid "New Folder"
 msgstr "Nouveau dossier"
 
@@ -1518,7 +1523,7 @@ msgstr "Sur localhost"
 msgid "Only places their tools rebuild by themselves. You lose nothing but time: the next build or install is slower."
 msgstr "Seulement les dossiers que leurs outils reconstruisent eux-mêmes. Vous ne perdez que du temps : la prochaine compilation ou installation sera plus lente."
 
-#: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:509
+#: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:515
 #: crates/app/qml/PeekOverlay.qml:71
 msgid "Open"
 msgstr "Ouvrir"
@@ -1527,7 +1532,7 @@ msgstr "Ouvrir"
 msgid "Open With"
 msgstr "Ouvrir avec"
 
-#: crates/app/qml/Main.qml:510
+#: crates/app/qml/Main.qml:516
 msgid "Open With…"
 msgstr "Ouvrir avec…"
 
@@ -1535,11 +1540,11 @@ msgstr "Ouvrir avec…"
 msgid "Open at login"
 msgstr "Ouvrir à la connexion"
 
-#: crates/app/qml/Main.qml:517 crates/app/qml/Main.qml:539
+#: crates/app/qml/Main.qml:523 crates/app/qml/Main.qml:545
 msgid "Open in Editor"
 msgstr "Ouvrir dans l’éditeur"
 
-#: crates/app/qml/Main.qml:516 crates/app/qml/Main.qml:538
+#: crates/app/qml/Main.qml:522 crates/app/qml/Main.qml:544
 msgid "Open in Terminal"
 msgstr "Ouvrir dans le terminal"
 
@@ -1644,7 +1649,7 @@ msgstr "Pages"
 msgid "Pane"
 msgstr "Volet"
 
-#: crates/app/qml/Header.qml:178 crates/app/qml/Main.qml:537
+#: crates/app/qml/Header.qml:178 crates/app/qml/Main.qml:543
 #: crates/app/src/actions.rs:71
 msgid "Paste"
 msgstr "Coller"
@@ -1657,11 +1662,6 @@ msgstr "Pause"
 #: crates/app/qml/PreferencesDialog.qml:573
 msgid "Pause indexing"
 msgstr "Suspendre l’indexation"
-
-#: crates/app/qml/PreferencesDialog.qml:581
-#: crates/app/qml/PreferencesDialog.qml:585
-msgid "Pause on battery"
-msgstr "Suspendre sur batterie"
 
 #: crates/app/qml/CleanPage.qml:345
 msgid "Peek at "
@@ -1683,7 +1683,7 @@ msgstr "Période"
 msgid "Pin a folder from its menu to see it here."
 msgstr "Épinglez un dossier depuis son menu pour le voir ici."
 
-#: crates/app/qml/Main.qml:520
+#: crates/app/qml/Main.qml:526
 msgid "Pin to Shelf"
 msgstr "Épingler sur l’étagère"
 
@@ -1742,7 +1742,7 @@ msgstr "Processeur"
 msgid "Projects"
 msgstr "Projets"
 
-#: crates/app/qml/Main.qml:507 crates/app/qml/TrashBar.qml:24
+#: crates/app/qml/Main.qml:513 crates/app/qml/TrashBar.qml:24
 msgid "Put Back"
 msgstr "Remettre en place"
 
@@ -1795,7 +1795,7 @@ msgstr "Renommer"
 msgid "Renamed to"
 msgstr "Renommé en"
 
-#: crates/app/qml/Main.qml:513
+#: crates/app/qml/Main.qml:519
 msgid "Rename…"
 msgstr "Renommer…"
 
@@ -1900,8 +1900,8 @@ msgstr "Sécurité"
 msgid "See the plan, then sort. One Undo puts it back."
 msgstr "Voyez le plan, puis rangez. Un seul Annuler remet tout."
 
-#: crates/app/qml/Header.qml:179 crates/app/qml/Main.qml:534
-#: crates/app/qml/Main.qml:541
+#: crates/app/qml/Header.qml:179 crates/app/qml/Main.qml:540
+#: crates/app/qml/Main.qml:547
 msgid "Select All"
 msgstr "Tout sélectionner"
 
@@ -1930,7 +1930,7 @@ msgstr "Raccourcis"
 msgid "Show "
 msgstr "Afficher "
 
-#: crates/app/qml/Header.qml:181 crates/app/qml/Main.qml:542
+#: crates/app/qml/Header.qml:181 crates/app/qml/Main.qml:548
 msgid "Show Hidden Files"
 msgstr "Afficher les fichiers cachés"
 
@@ -2095,7 +2095,7 @@ msgstr "Symbole "
 msgid "Symbol and Colour"
 msgstr "Symbole et couleur"
 
-#: crates/app/qml/Main.qml:515
+#: crates/app/qml/Main.qml:521
 msgid "Symbol and Colour…"
 msgstr "Symbole et couleur…"
 
@@ -2113,7 +2113,7 @@ msgstr "Système et autres"
 msgid "System journal"
 msgstr "Journal système"
 
-#: crates/app/qml/Main.qml:475
+#: crates/app/qml/Main.qml:481
 msgid "Tab switches pane · drag to move, Ctrl-drag to copy"
 msgstr "Tab change de volet · glisser déplace, Ctrl-glisser copie"
 
@@ -2943,6 +2943,9 @@ msgstr "‹ Toutes les suggestions"
 #: crates/app/qml/SearchOverlay.qml:227
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ se déplacer   ↵ ouvrir   Espace aperçu   Ctrl+↵ afficher dans le dossier"
+
+#~ msgid "Pause on battery"
+#~ msgstr "Suspendre sur batterie"
 
 #~ msgid "Favorites"
 #~ msgstr "Favoris"
