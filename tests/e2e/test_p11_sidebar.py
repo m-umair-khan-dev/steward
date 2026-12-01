@@ -21,9 +21,34 @@ def hide_from_menu(app, label):
 def general_preferences(app):
     app.action("app.preferences")
     wait_for(lambda: app.state()["dialog"] == "preferences", "Preferences")
-    # The Sidebar section is at the end of General: scroll down to it.
-    x, y, w, h = app.find_node("Preferences", role="dialog")["extents"]
-    app.scroll_at(x + w / 2, y + h / 2, 15)
+
+
+def reveal(app, name, role=None):
+    """Scrolls Preferences until `name` sits inside the visible part of the
+    page and has stopped moving (the list glides after a wheel turn), so a
+    click lands on it. Accessibility reports clipped rows as showing too."""
+    dialog = app.find_node("Preferences", role="dialog")["extents"]
+    top, bottom = dialog[1] + 115, dialog[1] + dialog[3] - 20
+    cx, cy = dialog[0] + dialog[2] / 2, (top + bottom) / 2
+    last = None
+    for _ in range(30):
+        node = app.find_node(name, role=role)
+        ext = node["extents"] if node else None
+        if ext and top <= ext[1] and ext[1] + ext[3] <= bottom:
+            if ext == last:
+                return
+            last = ext
+            app.wait_idle()
+            continue
+        last = None
+        below = not ext or ext[1] + ext[3] > bottom
+        app.scroll_at(cx, cy, 3 if below else -3)
+    raise AssertionError(f"could not scroll {name!r} into view")
+
+
+def click_pref(app, name, role=None):
+    reveal(app, name, role)
+    app.mouse_click(name, role=role)
 
 
 def test_E11_01_hidden_entry_toast_says_where_and_undo_brings_it_back(app):
@@ -38,12 +63,12 @@ def test_E11_02_preferences_switch_brings_one_entry_back(app):
     hide_from_menu(app, "Music")
     hide_from_menu(app, "Videos")
     general_preferences(app)
-    app.mouse_click("Show in sidebar: Music")
+    click_pref(app, "Show in sidebar: Music")
     wait_for(lambda: "Music" in labels(app), "Music back from Preferences")
     assert "Videos" not in labels(app), "only the one switched on comes back"
     assert app.state()["dialog"] == "preferences", "Preferences stays open"
     # And off again from Preferences.
-    app.mouse_click("Show in sidebar: Home")
+    click_pref(app, "Show in sidebar: Home")
     wait_for(lambda: "Home" not in labels(app), "Home hidden from Preferences")
 
 
@@ -53,7 +78,7 @@ def test_E11_03_restore_sidebar_in_preferences(app):
     app.mouse_click("Move Up", role="menu item")
     wait_for(lambda: labels(app).index("Documents") < labels(app).index("Desktop"), "the new order")
     general_preferences(app)
-    app.mouse_click("Restore Sidebar", role="button")
+    click_pref(app, "Restore Sidebar", role="button")
     wait_for(lambda: "Music" in labels(app)
              and labels(app).index("Desktop") < labels(app).index("Documents"), "the default sidebar")
 
@@ -69,7 +94,7 @@ def test_E11_04_slide_out_sidebar_can_be_kept_open(app):
 
 def test_E11_05_keep_sidebar_open_switch_in_preferences(app):
     general_preferences(app)
-    app.mouse_click("Keep sidebar open")
+    click_pref(app, "Keep sidebar open")
     wait_for(lambda: not app.state()["sidebar"]["expanded"], "the sidebar to hide")
-    app.mouse_click("Keep sidebar open")
+    click_pref(app, "Keep sidebar open")
     wait_for(lambda: app.state()["sidebar"]["expanded"], "the sidebar to stay open")
