@@ -5,7 +5,14 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
 include docker/versions.env
+
+# Values set in the environment win over .env: CI sets UBUNTU_VERSION per
+# matrix job, and .env (made from .env.example when missing, also on CI)
+# would otherwise turn every package job into a 26.10 build.
+FROM_ENV := UBUNTU_VERSION CARGO_BUILD_JOBS E2E_MARK STEWARD_COMPOSITOR
+$(foreach v,$(FROM_ENV),$(if $(filter environment,$(origin $(v))),$(eval SAVED_$(v) := $($(v)))))
 -include .env
+$(foreach v,$(FROM_ENV),$(if $(SAVED_$(v)),$(eval $(v) := $(SAVED_$(v)))))
 
 # Development targets Ubuntu 26.10 for now. 24.04 and 26.04 still build
 # (UBUNTU_VERSION=24.04 make check) and join the gate once the project is
