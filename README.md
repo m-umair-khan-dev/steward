@@ -22,9 +22,9 @@
 ![Steward showing a folder as cards, in the light style](docs/screenshots/folder-light.png#gh-light-mode-only)
 
 > [!NOTE]
-> Steward is approaching its first release (1.0). The features below are built
-> and covered by automated end-to-end tests; checks on real desktops are under
-> way, and packages are not published yet.
+> Steward is released: .deb packages for Ubuntu 24.04, 26.04 and 26.10 are on the
+> [Releases page](https://github.com/m-umair-khan-dev/steward/releases). The snap
+> for Ubuntu App Center is in store review.
 
 ## Why Steward
 
@@ -75,6 +75,8 @@ Your files stay where they are. Nothing is uploaded and nothing is tracked.
 
 | | |
 |---|---|
+| ![Tidy shows the plan before anything moves](docs/screenshots/tidy-light.png) | ![Search with Ctrl+K](docs/screenshots/search-light.png) |
+| **Tidy**: see the plan, then sort in one click | **Search**: find anything as you type, with Ctrl+K |
 | ![Two folders side by side](docs/screenshots/dual-pane-light.png) | ![Free Up Space](docs/screenshots/free-up-space-light.png) |
 | **Dual pane**: copy and move across | **Free Up Space**: see why before anything goes |
 | ![Installed apps](docs/screenshots/installed-light.png) | ![About This Computer](docs/screenshots/about-light.png) |
