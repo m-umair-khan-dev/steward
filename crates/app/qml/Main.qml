@@ -18,6 +18,12 @@ Window {
     flags: Qt.Window | Qt.FramelessWindowHint
     color: Theme.bg
 
+    // The window's colour is not part of its content, so a capture of the
+    // content (Test1.Screenshot, the README and store screenshots) came out
+    // transparent between the inset panels. The same colour, painted as
+    // content, keeps captures as the window looks on screen.
+    Rectangle { anchors.fill: parent; color: Theme.bg; z: -1 }
+
     Presenter {
         id: p
         onQuitting: Qt.quit()
