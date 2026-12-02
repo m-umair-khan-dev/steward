@@ -46,6 +46,19 @@ pub struct DriveItem {
     /// The item's page on onedrive.com ("View online").
     #[serde(default)]
     pub web_url: Option<String>,
+    /// The times the client set (uploads keep the file's own time).
+    #[serde(default)]
+    pub file_system_info: Option<FileSystemInfo>,
+    /// Present when someone shared the item (or it is shared by the user).
+    #[serde(default)]
+    pub shared: Option<serde_json::Value>,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FileSystemInfo {
+    #[serde(default)]
+    pub last_modified_date_time: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
@@ -90,6 +103,9 @@ impl DriveItem {
     }
     pub fn is_deleted(&self) -> bool {
         self.deleted.is_some()
+    }
+    pub fn file_system_mtime(&self) -> Option<&str> {
+        self.file_system_info.as_ref()?.last_modified_date_time.as_deref()
     }
     pub fn quick_xor_hash(&self) -> Option<&str> {
         self.file.as_ref()?.hashes.as_ref()?.quick_xor_hash.as_deref()
