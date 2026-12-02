@@ -425,6 +425,19 @@ and dialog, and a long random run.
 | P11-T08 | Release packages built for the wrong Ubuntu | done (CI) | The 1.1.0 release failed: "deb (Ubuntu 24.04)" built the 26.10 package. The Makefile's `-include .env` remakes .env from .env.example when it is missing (also on CI), and its plain `UBUNTU_VERSION = 26.10` overrode the matrix's environment value, so every CI and release package job built 26.10 (CI did not notice; the release's upload step did). Values from the environment now win over .env (UBUNTU_VERSION, CARGO_BUILD_JOBS, E2E_MARK, STEWARD_COMPOSITOR); `make -n` gives 24.04/26.04/26.10 as asked |
 | P11-T05 | CI after the Phase 11 merges | done (CI) | The first full run (on the 1.1.0 pull request) found: 10 new messages missing from the de, es, fr, ja and zh_CN catalogs (E6-03; translated, `docker/scripts/i18n` extract/update/pseudo); and the sidebar switches at the end of Preferences › General sit below the visible part of the dialog, which accessibility still reports as showing. The sweep clicked them there, which landed on the backdrop and (correctly) closed the dialog; E11-02/03/05 scrolled a fixed amount and clicked while the list was still gliding. The sweep now only clicks controls whose centre is inside the dialog (or the window); E11 scrolls each control into view and waits until it stops moving |
 
+## Phase 12: OneDrive (product owner's request, 2026-12-02)
+
+A native OneDrive client: the `steward-cloud` crate and daemon, Microsoft
+Graph, and Windows-style integration in Steward's window (ADR 0017).
+Sub-phases: 12.1 foundations, 12.2 full sync, 12.3 Steward integration,
+12.4 selective sync and folder backup, 12.5 sharing and versions,
+12.6 on demand (FUSE), 12.7 SharePoint and several accounts, 12.8 hardening.
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P12-T01 | The pure core of `steward-cloud` | done (CI) | `crates/cloud`, no network yet: OneDrive's name and path rules with suggestions and case clashes (`names`); the sync decision table (`reconcile`, every combination of cloud and disk change; conflict copies named like Windows); OAuth 2.0 with PKCE (`auth`: the RFC 7636 example as a test, the sign-in address, redirect checks, token requests and responses); Graph item and change-list types and upload pieces in 320 KiB multiples (`graph`); retry timing honouring `Retry-After` (`backoff`); quickXorHash (`quickxor`). Unit tests for each. Uses only libraries already in the build (ring, base64, percent-encoding, serde) |
+| P12-T02 | Sign-in end to end and the keyring | blocked (HUMAN) | Needs the Microsoft Entra application registration (client ID) |
+
 ## Blocked / waiting for a human
 
 - Save the snap store login as the GitHub secret SNAPCRAFT_STORE_CREDENTIALS
