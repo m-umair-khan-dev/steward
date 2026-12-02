@@ -1,0 +1,435 @@
+//! The sync state: what OneDrive and the disk looked like the last time
+//! they agreed, one row per item, plus the change-list position and recent
+//! activity. One SQLite file per account in
+//! `$XDG_DATA_HOME/steward/cloud/<account>.db`.
+
+use std::path::{Path, PathBuf};
+
+use rusqlite::{Connection, OptionalExtension, params};
+
+const SCHEMA_VERSION: i64 = 1;
+
+const SCHEMA: &str = "
+CREATE TABLE item (
+    id TEXT PRIMARY KEY,
+    parent_id TEXT,
+    path TEXT NOT NULL UNIQUE,
+    is_dir INTEGER NOT NULL,
+    etag TEXT,
+    ctag TEXT,
+    size INTEGER NOT NULL DEFAULT 0,
+    cloud_mtime INTEGER NOT NULL DEFAULT 0,
+    hash TEXT,
+    local_size INTEGER,
+    local_mtime INTEGER,
+    local_inode INTEGER,
+    -- online | local | pinned (on demand); local in full sync
+    pin TEXT NOT NULL DEFAULT 'local',
+    -- ok | error
+    state TEXT NOT NULL DEFAULT 'ok',
+    problem TEXT,
+    shared INTEGER NOT NULL DEFAULT 0,
+    web_url TEXT,
+    last_opened INTEGER
+);
+CREATE INDEX item_parent ON item (parent_id);
+CREATE INDEX item_inode ON item (local_inode);
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE activity (
+    id INTEGER PRIMARY KEY,
+    at INTEGER NOT NULL,
+    kind TEXT NOT NULL,      -- upload | download | delete | move | conflict | error
+    path TEXT NOT NULL,
+    detail TEXT
+);
+";
+
+/// One item as last agreed.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Record {
+    pub id: String,
+    pub parent_id: Option<String>,
+    /// Relative to the sync folder, `/`-separated, no leading slash.
+    pub path: String,
+    pub is_dir: bool,
+    pub etag: Option<String>,
+    pub ctag: Option<String>,
+    pub size: u64,
+    pub cloud_mtime: i64,
+    pub hash: Option<String>,
+    pub local_size: Option<u64>,
+    pub local_mtime: Option<i64>,
+    pub local_inode: Option<u64>,
+    pub pin: String,
+    pub state: String,
+    pub problem: Option<String>,
+    pub shared: bool,
+    pub web_url: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Activity {
+    pub at: i64,
+    pub kind: String,
+    pub path: String,
+    pub detail: Option<String>,
+}
+
+pub struct Store {
+    conn: Connection,
+}
+
+fn row_to_record(r: &rusqlite::Row) -> rusqlite::Result<Record> {
+    Ok(Record {
+        id: r.get(0)?,
+        parent_id: r.get(1)?,
+        path: r.get(2)?,
+        is_dir: r.get(3)?,
+        etag: r.get(4)?,
+        ctag: r.get(5)?,
+        size: r.get::<_, i64>(6)? as u64,
+        cloud_mtime: r.get(7)?,
+        hash: r.get(8)?,
+        local_size: r.get::<_, Option<i64>>(9)?.map(|v| v as u64),
+        local_mtime: r.get(10)?,
+        local_inode: r.get::<_, Option<i64>>(11)?.map(|v| v as u64),
+        pin: r.get(12)?,
+        state: r.get(13)?,
+        problem: r.get(14)?,
+        shared: r.get(15)?,
+        web_url: r.get(16)?,
+    })
+}
+
+const COLUMNS: &str = "id, parent_id, path, is_dir, etag, ctag, size, cloud_mtime, hash, \
+     local_size, local_mtime, local_inode, pin, state, problem, shared, web_url";
+
+impl Store {
+    pub fn path_for(account: &str) -> PathBuf {
+        let safe: String = account
+            .chars()
+            .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+            .collect();
+        glib::user_data_dir()
+            .join("steward")
+            .join("cloud")
+            .join(format!("{safe}.db"))
+    }
+
+    pub fn open(path: &Path) -> rusqlite::Result<Self> {
+        use std::os::unix::fs::PermissionsExt;
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir); // E2-13 allow: Steward's own state folder
+            let _ = std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700)); // E2-13 allow: Steward's own state folder
+        }
+        let store = Self::setup(Connection::open(path)?)?;
+        // The list of the user's files and pending upload addresses: the
+        // user's alone.
+        for suffix in ["", "-wal", "-shm"] {
+            let file = PathBuf::from(format!("{}{suffix}", path.display()));
+            let _ = std::fs::set_permissions(file, std::fs::Permissions::from_mode(0o600)); // E2-13 allow: Steward's own state files
+        }
+        Ok(store)
+    }
+
+    pub fn open_in_memory() -> rusqlite::Result<Self> {
+        Self::setup(Connection::open_in_memory()?)
+    }
+
+    fn setup(conn: Connection) -> rusqlite::Result<Self> {
+        conn.pragma_update(None, "journal_mode", "WAL")?;
+        conn.pragma_update(None, "synchronous", "NORMAL")?;
+        let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
+        if version != SCHEMA_VERSION {
+            conn.execute_batch(
+                "DROP TABLE IF EXISTS item; DROP TABLE IF EXISTS meta; DROP TABLE IF EXISTS activity;",
+            )?;
+            conn.execute_batch(SCHEMA)?;
+            conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
+        }
+        Ok(Self { conn })
+    }
+
+    pub fn meta(&self, key: &str) -> Option<String> {
+        self.conn
+            .query_row("SELECT value FROM meta WHERE key = ?1", params![key], |r| r.get(0))
+            .optional()
+            .ok()
+            .flatten()
+    }
+
+    pub fn set_meta(&self, key: &str, value: Option<&str>) -> rusqlite::Result<()> {
+        match value {
+            Some(v) => self.conn.execute(
+                "INSERT INTO meta (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![key, v],
+            )?,
+            None => self.conn.execute("DELETE FROM meta WHERE key = ?1", params![key])?,
+        };
+        Ok(())
+    }
+
+    pub fn by_id(&self, id: &str) -> Option<Record> {
+        self.conn
+            .query_row(
+                &format!("SELECT {COLUMNS} FROM item WHERE id = ?1"),
+                params![id],
+                row_to_record,
+            )
+            .optional()
+            .ok()
+            .flatten()
+    }
+
+    pub fn by_path(&self, path: &str) -> Option<Record> {
+        self.conn
+            .query_row(
+                &format!("SELECT {COLUMNS} FROM item WHERE path = ?1"),
+                params![path],
+                row_to_record,
+            )
+            .optional()
+            .ok()
+            .flatten()
+    }
+
+    pub fn by_inode(&self, inode: u64) -> Option<Record> {
+        self.conn
+            .query_row(
+                &format!("SELECT {COLUMNS} FROM item WHERE local_inode = ?1"),
+                params![inode as i64],
+                row_to_record,
+            )
+            .optional()
+            .ok()
+            .flatten()
+    }
+
+    pub fn all(&self) -> Vec<Record> {
+        let Ok(mut s) = self.conn.prepare(&format!("SELECT {COLUMNS} FROM item ORDER BY path")) else {
+            return Vec::new();
+        };
+        s.query_map([], row_to_record)
+            .map(|rows| rows.flatten().collect())
+            .unwrap_or_default()
+    }
+
+    /// Items directly or indirectly under a folder path.
+    pub fn under(&self, path: &str) -> Vec<Record> {
+        let Ok(mut s) = self.conn.prepare(&format!(
+            "SELECT {COLUMNS} FROM item WHERE path > ?1 AND path < ?2 ORDER BY path"
+        )) else {
+            return Vec::new();
+        };
+        s.query_map(params![format!("{path}/"), format!("{path}0")], row_to_record)
+            .map(|rows| rows.flatten().collect())
+            .unwrap_or_default()
+    }
+
+    pub fn put(&self, r: &Record) -> rusqlite::Result<()> {
+        // A different item may hold this path (a rename onto an old name):
+        // the newer record wins.
+        self.conn
+            .execute("DELETE FROM item WHERE path = ?1 AND id != ?2", params![r.path, r.id])?;
+        self.conn.execute(
+            &format!(
+                "INSERT INTO item ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+                 ON CONFLICT(id) DO UPDATE SET parent_id = excluded.parent_id, path = excluded.path,
+                   is_dir = excluded.is_dir, etag = excluded.etag, ctag = excluded.ctag, size = excluded.size,
+                   cloud_mtime = excluded.cloud_mtime, hash = excluded.hash, local_size = excluded.local_size,
+                   local_mtime = excluded.local_mtime, local_inode = excluded.local_inode, pin = excluded.pin,
+                   state = excluded.state, problem = excluded.problem, shared = excluded.shared,
+                   web_url = excluded.web_url"
+            ),
+            params![
+                r.id,
+                r.parent_id,
+                r.path,
+                r.is_dir,
+                r.etag,
+                r.ctag,
+                r.size as i64,
+                r.cloud_mtime,
+                r.hash,
+                r.local_size.map(|v| v as i64),
+                r.local_mtime,
+                r.local_inode.map(|v| v as i64),
+                r.pin,
+                r.state,
+                r.problem,
+                r.shared,
+                r.web_url
+            ],
+        )?;
+        Ok(())
+    }
+
+    /// Moves a record and everything under it to a new path.
+    pub fn move_tree(&self, from: &str, to: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE item SET path = ?2 || substr(path, length(?1) + 1)
+             WHERE path = ?1 OR (path > ?3 AND path < ?4)",
+            params![from, to, format!("{from}/"), format!("{from}0")],
+        )?;
+        Ok(())
+    }
+
+    pub fn remove_tree(&self, path: &str) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "DELETE FROM item WHERE path = ?1 OR (path > ?2 AND path < ?3)",
+            params![path, format!("{path}/"), format!("{path}0")],
+        )?;
+        Ok(())
+    }
+
+    pub fn set_pin(&self, path: &str, pin: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("UPDATE item SET pin = ?2 WHERE path = ?1", params![path, pin])?;
+        Ok(())
+    }
+
+    pub fn set_problem(&self, path: &str, problem: Option<&str>) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE item SET state = ?2, problem = ?3 WHERE path = ?1",
+            params![path, if problem.is_some() { "error" } else { "ok" }, problem],
+        )?;
+        Ok(())
+    }
+
+    pub fn touch_opened(&self, path: &str, at: i64) -> rusqlite::Result<()> {
+        self.conn
+            .execute("UPDATE item SET last_opened = ?2 WHERE path = ?1", params![path, at])?;
+        Ok(())
+    }
+
+    /// Files available locally, not pinned, not opened since `before`.
+    pub fn unused_local(&self, before: i64) -> Vec<Record> {
+        let Ok(mut s) = self.conn.prepare(&format!(
+            "SELECT {COLUMNS} FROM item WHERE is_dir = 0 AND pin = 'local'
+             AND COALESCE(last_opened, local_mtime, 0) < ?1 ORDER BY size DESC"
+        )) else {
+            return Vec::new();
+        };
+        s.query_map(params![before], row_to_record)
+            .map(|rows| rows.flatten().collect())
+            .unwrap_or_default()
+    }
+
+    pub fn problems(&self) -> Vec<Record> {
+        let Ok(mut s) = self.conn.prepare(&format!(
+            "SELECT {COLUMNS} FROM item WHERE state = 'error' ORDER BY path"
+        )) else {
+            return Vec::new();
+        };
+        s.query_map([], row_to_record)
+            .map(|rows| rows.flatten().collect())
+            .unwrap_or_default()
+    }
+
+    pub fn log(&self, at: i64, kind: &str, path: &str, detail: Option<&str>) {
+        let _ = self.conn.execute(
+            "INSERT INTO activity (at, kind, path, detail) VALUES (?1, ?2, ?3, ?4)",
+            params![at, kind, path, detail],
+        );
+        // Keep the last 500.
+        let _ = self.conn.execute(
+            "DELETE FROM activity WHERE id <= (SELECT MAX(id) - 500 FROM activity)",
+            [],
+        );
+    }
+
+    pub fn recent(&self, limit: usize) -> Vec<Activity> {
+        let Ok(mut s) = self
+            .conn
+            .prepare("SELECT at, kind, path, detail FROM activity ORDER BY id DESC LIMIT ?1")
+        else {
+            return Vec::new();
+        };
+        s.query_map(params![limit as i64], |r| {
+            Ok(Activity {
+                at: r.get(0)?,
+                kind: r.get(1)?,
+                path: r.get(2)?,
+                detail: r.get(3)?,
+            })
+        })
+        .map(|rows| rows.flatten().collect())
+        .unwrap_or_default()
+    }
+
+    pub fn begin(&self) {
+        let _ = self.conn.execute_batch("BEGIN");
+    }
+
+    pub fn commit(&self) {
+        let _ = self.conn.execute_batch("COMMIT");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn rec(id: &str, path: &str, is_dir: bool) -> Record {
+        Record {
+            id: id.into(),
+            path: path.into(),
+            is_dir,
+            pin: "local".into(),
+            state: "ok".into(),
+            ..Record::default()
+        }
+    }
+
+    #[test]
+    fn records_meta_and_moves() {
+        let store = Store::open_in_memory().unwrap();
+        store.put(&rec("d", "Docs", true)).unwrap();
+        store.put(&rec("a", "Docs/a.txt", false)).unwrap();
+        store.put(&rec("b", "Docs/sub/b.txt", false)).unwrap();
+        assert_eq!(store.by_path("Docs/a.txt").unwrap().id, "a");
+        assert_eq!(store.under("Docs").len(), 2);
+        store.move_tree("Docs", "Papers").unwrap();
+        assert_eq!(store.by_id("b").unwrap().path, "Papers/sub/b.txt");
+        assert!(store.by_path("Docs").is_none());
+        store.remove_tree("Papers/sub").unwrap();
+        assert!(store.by_id("b").is_none());
+        store.set_meta("delta", Some("link")).unwrap();
+        assert_eq!(store.meta("delta").as_deref(), Some("link"));
+        store.set_meta("delta", None).unwrap();
+        assert!(store.meta("delta").is_none());
+    }
+
+    #[test]
+    fn problems_activity_and_unused_files() {
+        let store = Store::open_in_memory().unwrap();
+        let mut a = rec("a", "a.txt", false);
+        a.local_mtime = Some(10);
+        a.size = 5;
+        store.put(&a).unwrap();
+        store.set_problem("a.txt", Some("invalid name")).unwrap();
+        assert_eq!(store.problems().len(), 1);
+        store.set_problem("a.txt", None).unwrap();
+        assert!(store.problems().is_empty());
+        assert_eq!(store.unused_local(100).len(), 1);
+        store.touch_opened("a.txt", 200).unwrap();
+        assert!(store.unused_local(100).is_empty());
+        store.set_pin("a.txt", "pinned").unwrap();
+        assert!(store.unused_local(1000).is_empty(), "pinned files stay");
+        store.log(1, "upload", "a.txt", None);
+        store.log(2, "download", "b.txt", Some("2 MB"));
+        let recent = store.recent(10);
+        assert_eq!(recent[0].path, "b.txt");
+        assert_eq!(recent.len(), 2);
+    }
+
+    #[test]
+    fn a_new_item_takes_over_an_old_path() {
+        let store = Store::open_in_memory().unwrap();
+        store.put(&rec("old", "x.txt", false)).unwrap();
+        store.put(&rec("new", "x.txt", false)).unwrap();
+        assert_eq!(store.by_path("x.txt").unwrap().id, "new");
+        assert!(store.by_id("old").is_none());
+    }
+}
