@@ -186,12 +186,15 @@ def _menu_items(app):
     return out
 
 
-@pytest.mark.parametrize("item,kind", [("Preferences", "preferences"), ("Keyboard Shortcuts", "shortcuts"),
-                                       ("About Steward", "about")])
-def test_E10_03_main_menu_opens_dialogs_and_close_closes_them(item, kind, app):
+@pytest.mark.parametrize("item,kind,title", [("Preferences", "preferences", "Preferences"),
+                                             ("Keyboard Shortcuts", "shortcuts", "Keyboard Shortcuts"),
+                                             ("About Steward", "about", "About")])
+def test_E10_03_main_menu_opens_dialogs_and_close_closes_them(item, kind, title, app):
     _menu(app, item, opener="Main menu")
     wait_for(lambda: dialog(app) == kind, f"the {kind} dialog")
-    app.mouse_click("Close", role="button")
+    # The dialog's own Close: the window has a Close button too (it quits),
+    # and while the dialog is still opening that one can be found first.
+    app.mouse_click("Close", role="button", within=title)
     wait_for(lambda: dialog(app) is None, f"the {kind} dialog to close")
 
 
