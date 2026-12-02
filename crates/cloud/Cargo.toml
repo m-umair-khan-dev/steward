@@ -11,11 +11,13 @@ authors.workspace = true
 [dependencies]
 steward-core.workspace = true
 base64.workspace = true
+fuser.workspace = true
 gio.workspace = true
 glib.workspace = true
 percent-encoding.workspace = true
 ring.workspace = true
 rusqlite.workspace = true
+rustix.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ureq.workspace = true

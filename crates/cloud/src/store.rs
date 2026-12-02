@@ -139,6 +139,9 @@ impl Store {
     fn setup(conn: Connection) -> rusqlite::Result<Self> {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
+        // The daemon's worker, its FUSE view and its D-Bus side each hold a
+        // connection: wait for one another rather than fail.
+        conn.busy_timeout(std::time::Duration::from_secs(10))?;
         let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
         if version != SCHEMA_VERSION {
             conn.execute_batch(

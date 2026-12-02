@@ -97,44 +97,51 @@ impl Keyring {
         })
     }
 
-    /// Runs a prompt (unlocking the keyring) and waits for it to finish.
+    /// Runs a prompt (unlocking the keyring) and waits for it to finish, on
+    /// a main context of its own (callers may be worker threads).
     fn prompt(&self, prompt: &str) -> Result<(), String> {
         if prompt == "/" {
             return Ok(());
         }
-        let done = std::rc::Rc::new(std::cell::Cell::new(None::<bool>));
-        let flag = done.clone();
-        let id = self.bus.signal_subscribe(
-            Some(SERVICE),
-            Some("org.freedesktop.Secret.Prompt"),
-            Some("Completed"),
-            Some(prompt),
-            None,
-            gio::DBusSignalFlags::NONE,
-            move |_, _, _, _, _, params| {
-                let dismissed: bool = params.child_value(0).get().unwrap_or(true);
-                flag.set(Some(!dismissed));
-            },
-        );
-        call(
-            &self.bus,
-            prompt,
-            "org.freedesktop.Secret.Prompt",
-            "Prompt",
-            Some(&("",).to_variant()),
-        )?;
-        let context = glib::MainContext::default();
-        let deadline = Instant::now() + Duration::from_secs(120);
-        while done.get().is_none() && Instant::now() < deadline {
-            context.iteration(true);
-        }
-        #[allow(deprecated)]
-        self.bus.signal_unsubscribe(id);
-        match done.get() {
-            Some(true) => Ok(()),
-            Some(false) => Err("the keyring stayed locked".into()),
-            None => Err("the keyring did not answer".into()),
-        }
+        let context = glib::MainContext::new();
+        context
+            .with_thread_default(|| {
+                let done = std::rc::Rc::new(std::cell::Cell::new(None::<bool>));
+                let flag = done.clone();
+                let id = self.bus.signal_subscribe(
+                    Some(SERVICE),
+                    Some("org.freedesktop.Secret.Prompt"),
+                    Some("Completed"),
+                    Some(prompt),
+                    None,
+                    gio::DBusSignalFlags::NONE,
+                    move |_, _, _, _, _, params| {
+                        let dismissed: bool = params.child_value(0).get().unwrap_or(true);
+                        flag.set(Some(!dismissed));
+                    },
+                );
+                let sent = call(
+                    &self.bus,
+                    prompt,
+                    "org.freedesktop.Secret.Prompt",
+                    "Prompt",
+                    Some(&("",).to_variant()),
+                );
+                let deadline = Instant::now() + Duration::from_secs(120);
+                while sent.is_ok() && done.get().is_none() && Instant::now() < deadline {
+                    context.iteration(false);
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+                #[allow(deprecated)]
+                self.bus.signal_unsubscribe(id);
+                sent?;
+                match done.get() {
+                    Some(true) => Ok(()),
+                    Some(false) => Err("the keyring stayed locked".to_string()),
+                    None => Err("the keyring did not answer".to_string()),
+                }
+            })
+            .map_err(|e| e.to_string())?
     }
 
     fn unlock(&self, objects: &[String]) -> Result<(), String> {
@@ -252,5 +259,5 @@ pub fn delete(account: &str) -> Result<(), String> {
         map.remove(account);
         return write_test_file(&path, &map);
     }
-    Keyring::open()?.delete(account)
+    Keyring::open()?.delete(account) // E2-13 allow: removes the keyring entry, not a file
 }

@@ -73,6 +73,8 @@ pub enum Op {
     /// No longer selected (or now excluded): the local copy goes to the
     /// Trash; OneDrive keeps it.
     Unselect,
+    /// On demand: the user freed it; drop the local copy (it is in OneDrive).
+    Free,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -244,7 +246,15 @@ pub fn plan(
         // How it changed here.
         let mut local_edit = false;
         let mut stats_only = false;
+        // On demand: a file never downloaded is not missing, it is online.
+        let never_local = !r.is_dir && r.local_size.is_none();
+        let mut fetch = false;
         let local_change = match local.get(&local_base) {
+            None if r.pin == "removed" => Change::Deleted,
+            None if never_local => {
+                fetch = r.pin == "pinned";
+                Change::Unchanged
+            }
             Some(l) if l.is_dir == r.is_dir => {
                 claimed.insert(local_base.clone());
                 if r.is_dir
@@ -326,6 +336,12 @@ pub fn plan(
             _ => local_base.clone(),
         };
         match action {
+            Action::Nothing if fetch => {
+                steps.push(Step { id: Some(r.id.clone()), path: at, op: Op::Sync(Action::Download) })
+            }
+            Action::Nothing if r.pin == "online" && !r.is_dir && local.contains_key(&at) && !stats_only => {
+                steps.push(Step { id: Some(r.id.clone()), path: at, op: Op::Free })
+            }
             Action::Nothing if stats_only => {
                 steps.push(Step { id: Some(r.id.clone()), path: at, op: Op::Adopt })
             }
@@ -478,6 +494,9 @@ pub struct Status {
     pub cancel: AtomicBool,
     /// The user said yes to the held deletions.
     pub approve_deletions: AtomicBool,
+    /// The user said no: put the deleted items back where they were
+    /// deleted (sent to OneDrive again, or downloaded again).
+    pub reject_deletions: AtomicBool,
 }
 
 impl Status {
@@ -543,7 +562,7 @@ impl Engine {
         store: Store,
         status: Arc<Status>,
     ) -> Self {
-        let root = SyncRoot::new(account.root.clone());
+        let root = SyncRoot::new(config::local_dir(&account));
         let computer = glib::host_name().to_string();
         let root_id = store.meta("root_id").unwrap_or_default();
         Self { account, settings, client, store, root, computer, status, root_id }
@@ -584,7 +603,7 @@ impl Engine {
         // The folder must be there before anything is decided: a missing
         // folder (unplugged disk, renamed by mistake) is not a deletion.
         let records = self.store.all();
-        let root_path = self.account.root.clone();
+        let root_path = config::local_dir(&self.account);
         let root_present = root_path.is_dir();
         if !root_present && !records.is_empty() {
             return Err(Error::Network(format!(
@@ -625,7 +644,8 @@ impl Engine {
                 || self.settings.exclude.iter().any(|pat| config::matches(pat, name_of(p)))
         });
         // An emptied folder with many synced items is treated like a missing one.
-        if local.is_empty() && records.len() > 10 {
+        let were_local = records.iter().filter(|r| r.local_size.is_some()).count();
+        if local.is_empty() && were_local > 10 {
             return Err(Error::Network(
                 "the sync folder is empty although files were synced; nothing was changed".into(),
             ));
@@ -643,7 +663,35 @@ impl Engine {
         let held = limit > 0
             && (from_cloud > limit || from_here > limit)
             && !self.status.approve_deletions.swap(false, Ordering::SeqCst);
-        if held {
+        let rejected = limit > 0
+            && (from_cloud > limit || from_here > limit)
+            && self.status.reject_deletions.swap(false, Ordering::SeqCst);
+        let held = held && !rejected;
+        if rejected {
+            for s in &mut steps {
+                match s.op {
+                    // Deleted in OneDrive: send this computer's copy again.
+                    Op::Sync(Action::TrashLocal) => {
+                        if s.id.take().is_some() {
+                            let _ = self.store.remove_tree(&s.path);
+                        }
+                        s.op = Op::Sync(Action::Upload);
+                    }
+                    // Deleted here: forget them; the full listing that
+                    // follows finds them as new in OneDrive and downloads
+                    // them, folders with everything inside.
+                    Op::Sync(Action::DeleteRemote) => {
+                        let _ = self.store.remove_tree(&s.path);
+                        let _ = self.store.set_meta("delta", None);
+                        s.op = Op::Sync(Action::Nothing);
+                    }
+                    _ => {}
+                }
+            }
+            // Uploads of deleted folders need their contents too: the next
+            // pass finds them as new.
+            steps.sort_by(|a, b| a.path.cmp(&b.path));
+        } else if held {
             steps.retain(|s| !matches!(s.op, Op::Sync(Action::TrashLocal | Action::DeleteRemote)));
         }
         self.status.set(|s| {
@@ -654,7 +702,7 @@ impl Engine {
             s.problems.clear();
         });
 
-        let mut summary = Summary::default();
+        let mut summary = Summary { again: rejected, ..Summary::default() };
         let mut cloud_failed = false;
         self.store.begin();
         for step in &steps {
@@ -679,7 +727,7 @@ impl Engine {
         }
         // Keep the new position only when every change from OneDrive was
         // applied (or held): otherwise the same list comes back next time.
-        if !cloud_failed && !link.is_empty() && !held {
+        if !cloud_failed && !link.is_empty() && !held && !rejected {
             let _ = self.store.set_meta("delta", Some(&link));
         }
         self.store.commit();
@@ -693,6 +741,9 @@ impl Engine {
         let now = ops_sync::now();
         self.status.set(|s| {
             s.state = if held { "confirm".into() } else { "idle".into() };
+            if rejected {
+                s.held_deletions = (0, 0);
+            }
             s.current.clear();
             s.last_sync = now;
         });
@@ -799,10 +850,37 @@ impl Engine {
                 }
                 self.store.remove_tree(&path).map_err(err)
             }
+            Op::Free => {
+                let r = record.ok_or("no record")?;
+                let abs = self.root.resolve(&path).map_err(err)?;
+                if let (Some(size), Some(mtime)) = (r.local_size, r.local_mtime) {
+                    self.root.free(&abs, (size, mtime)).map_err(err)?;
+                }
+                let freed = Record { local_size: None, local_mtime: None, local_inode: None, ..r };
+                self.store.put(&freed).map_err(err)
+            }
             Op::Sync(Action::Nothing) => Ok(()),
             Op::Sync(Action::Forget) => self.store.remove_tree(&path).map_err(err),
             Op::Sync(Action::Download) => {
                 let c = cloud.ok_or("nothing to download")?;
+                // On demand: list it, download only what is kept on this device.
+                if self.account.mode == config::Mode::OnDemand && !c.is_dir && !local.contains_key(&path) {
+                    let pin = record
+                        .as_ref()
+                        .map(|r| r.pin.clone())
+                        .filter(|p| p == "pinned")
+                        .or_else(|| {
+                            self.store.by_path(parent_of(&path)).map(|p| p.pin).filter(|p| p == "pinned")
+                        });
+                    if pin.is_none() {
+                        let r = Record { pin: "online".into(), ..Self::record_of(&c, &path) };
+                        return self.store.put(&r).map_err(err);
+                    }
+                    self.download(&c, &path, None)?;
+                    let _ = self.store.set_pin(&path, "pinned");
+                    summary.downloaded += 1;
+                    return Ok(());
+                }
                 let expected = record
                     .as_ref()
                     .and_then(|r| Some((r.local_size?, r.local_mtime?)))
@@ -827,7 +905,7 @@ impl Engine {
             Op::Sync(Action::DeleteRemote) => {
                 let r = record.ok_or("no record")?;
                 let if_match = if r.is_dir { None } else { r.etag.as_deref() };
-                match self.client.delete(&self.account.drive_id, &r.id, if_match) {
+                match self.client.delete(&self.account.drive_id, &r.id, if_match) { // E2-13 allow: deletes in OneDrive through Graph, not a local file
                     Ok(()) => {}
                     // Changed in OneDrive meanwhile: download it again instead.
                     Err(Error::Status(412, _)) => {
@@ -922,6 +1000,11 @@ impl Engine {
             .map_err(|e| format!("not replaced: {e}"))?;
         let mut r = self.local_record(Self::record_of(c, path), path);
         r.hash = Some(got);
+        // Keep "always keep on this device"; a fetched online file is now local.
+        r.pin = match self.store.by_id(&c.id).map(|old| old.pin) {
+            Some(p) if p == "pinned" => p,
+            _ => "local".into(),
+        };
         self.store.put(&r).map_err(err)?;
         self.store.log(ops_sync::now(), "download", path, None);
         Ok(())
