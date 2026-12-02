@@ -66,6 +66,18 @@ const QML_FILES: &[&str] = &[
     "qml/StopServerDialog.qml",
     "qml/WelcomeDialog.qml",
     "qml/WhatsNewDialog.qml",
+    "qml/CloudBadge.qml",
+    "qml/CloudFlyout.qml",
+    "qml/CloudPrefs.qml",
+    "qml/CloudPage.qml",
+    "qml/CloudAccountDialog.qml",
+    "qml/CloudFoldersDialog.qml",
+    "qml/CloudShareDialog.qml",
+    "qml/CloudAccessDialog.qml",
+    "qml/CloudVersionsDialog.qml",
+    "qml/CloudDeletionsDialog.qml",
+    "qml/CloudSignOutDialog.qml",
+    "qml/CloudLibrariesDialog.qml",
 ];
 
 fn main() {

@@ -206,6 +206,12 @@ Item {
                         p.card(name, false, "", -1)
                         p.seen(modelData.uri, false)
                     }
+                    // OneDrive state (ADR 0017), top right of the card.
+                    CloudBadge {
+                        z: 5
+                        x: slot.width - width - 10; y: 10
+                        state: slot.modelData.cloud || ""
+                    }
                 }
             }
         }

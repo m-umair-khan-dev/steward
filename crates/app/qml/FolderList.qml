@@ -105,7 +105,8 @@ Item {
                     color: Theme.deep(line.modelData.kind)
                 }
             }
-            Text { x: 42; width: root.kindX - 54; anchors.verticalCenter: parent.verticalCenter; text: line.modelData.name
+            CloudBadge { x: root.kindX - 34; anchors.verticalCenter: parent.verticalCenter; state: line.modelData.cloud || "" }
+            Text { x: 42; width: root.kindX - 54 - (line.modelData.cloud ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: line.modelData.name
                    elide: Text.ElideMiddle; font.pixelSize: 13; color: Theme.ink
                    visible: root.renaming !== line.modelData.uri }
             Loader {
