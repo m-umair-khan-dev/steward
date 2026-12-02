@@ -1,14 +1,20 @@
 //! Steward's OneDrive client (ADR 0017, Phase 12).
 //!
-//! This crate holds the parts that need no network and no window: the
-//! rules OneDrive puts on names and paths, the sync decisions, sign-in
-//! (OAuth 2.0 with PKCE), the Microsoft Graph types, upload planning,
-//! retry timing and OneDrive's quickXorHash. The `steward-cloud` daemon
-//! (Phase 12.2) builds the sync engine on them.
+//! The pure parts (names, sync decisions, sign-in, Graph types, upload
+//! planning, retry timing, quickXorHash) and the parts that talk to the
+//! world: the keyring, Microsoft Graph, the state database and the sync
+//! engine. The `steward-cloud` daemon runs the engine per account.
 
 pub mod auth;
 pub mod backoff;
+pub mod client;
+pub mod config;
+pub mod engine;
 pub mod graph;
 pub mod names;
 pub mod quickxor;
 pub mod reconcile;
+pub mod secrets;
+pub mod signin;
+pub mod store;
+pub mod time;
