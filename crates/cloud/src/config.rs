@@ -179,6 +179,23 @@ impl Config {
     }
 }
 
+/// Where the engine keeps an account's files. Full sync: the sync folder
+/// itself. On demand: a private folder in Steward's data (not the cache,
+/// which cleaners empty), shown at the sync folder through FUSE.
+pub fn local_dir(account: &Account) -> PathBuf {
+    match account.mode {
+        Mode::OnDemand => {
+            let safe: String = account
+                .id
+                .chars()
+                .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+                .collect();
+            glib::user_data_dir().join("steward").join("cloud-files").join(safe)
+        }
+        _ => account.root.clone(),
+    }
+}
+
 /// The default local folder for a new account: `~/OneDrive`, or
 /// `~/OneDrive - Contoso` for a work account, made unique if taken.
 pub fn default_root(home: &Path, organisation: Option<&str>, taken: &dyn Fn(&Path) -> bool) -> PathBuf {

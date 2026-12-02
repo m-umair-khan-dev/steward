@@ -171,6 +171,66 @@ impl SyncRoot {
         let _ = std::fs::remove_file(temp);
     }
 
+    /// On demand ("Free up space"): removes the local copy of a file whose
+    /// content is safely in OneDrive. `expected` is the (size, mtime) of the
+    /// version known to be uploaded; a file changed since is kept.
+    pub fn free(&self, path: &Path, expected: (u64, i64)) -> io::Result<()> {
+        self.check_inside(path)?;
+        let meta = path.symlink_metadata()?;
+        if !meta.is_file() || meta.len() != expected.0 || mtime_of(&meta) != expected.1 {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                "changed since it was uploaded; kept",
+            ));
+        }
+        std::fs::remove_file(path)
+    }
+
+    // --- On demand: what apps do through the OneDrive folder's FUSE view.
+    // These are the user's own changes made through the view; the engine
+    // then sends them to OneDrive (which keeps deleted items in its
+    // recycle bin).
+
+    /// Opens a file for an app (read, or read and write).
+    pub fn open(&self, path: &Path, write: bool, truncate: bool) -> io::Result<File> {
+        self.check_inside(path)?;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(write)
+            .truncate(write && truncate)
+            .open(path)
+    }
+
+    /// Creates a new file for an app, never over an existing one.
+    pub fn create(&self, path: &Path) -> io::Result<File> {
+        self.check_inside(path)?;
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create_new(true)
+            .open(path)
+    }
+
+    /// An app deleted a file.
+    pub fn remove(&self, path: &Path) -> io::Result<()> {
+        self.check_inside(path)?;
+        std::fs::remove_file(path)
+    }
+
+    /// An app deleted an empty folder.
+    pub fn remove_dir(&self, path: &Path) -> io::Result<()> {
+        self.check_inside(path)?;
+        std::fs::remove_dir(path)
+    }
+
+    /// An app renamed, possibly over an existing file (editors save that
+    /// way: write a new file, rename it over the old one).
+    pub fn replace(&self, from: &Path, to: &Path) -> io::Result<()> {
+        self.check_inside(from)?;
+        self.check_inside(to)?;
+        std::fs::rename(from, to)
+    }
+
     pub fn make_dir(&self, path: &Path) -> io::Result<()> {
         self.check_inside(path)?;
         std::fs::create_dir_all(path)
@@ -203,6 +263,67 @@ impl SyncRoot {
     pub fn trash_item(&self, path: &Path) -> io::Result<PathBuf> {
         self.check_inside(path)?;
         self.trash.trash(path)
+    }
+
+    /// Folder backup: moves one of the user's usual folders (Desktop,
+    /// Documents, Pictures) into the sync folder as `name`, and leaves a
+    /// link at the old place so every app still finds it there. Refused if
+    /// the folder is a link already, lies on another disk (a move would be
+    /// a copy), or `name` is taken in the sync folder.
+    pub fn back_up_folder(&self, folder: &Path, name: &str) -> io::Result<PathBuf> {
+        let meta = folder.symlink_metadata()?;
+        if !meta.is_dir() {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a folder"));
+        }
+        if self.root.starts_with(folder) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "the sync folder is inside it",
+            ));
+        }
+        let into = fsx::child(&self.root, name)?;
+        self.check_inside(&into)?;
+        if fsx::exists(&into) {
+            return Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                format!("{name} already exists in the sync folder"),
+            ));
+        }
+        if !fsx::same_device(folder, &self.root) {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "it is on another disk than the sync folder",
+            ));
+        }
+        fsx::rename_noreplace(folder, &into)?;
+        if let Err(error) = std::os::unix::fs::symlink(&into, folder) {
+            // Put it back: never leave the folder missing from its place.
+            let _ = fsx::rename_noreplace(&into, folder);
+            return Err(error);
+        }
+        Ok(into)
+    }
+
+    /// Undoes [`back_up_folder`](Self::back_up_folder): the link at
+    /// `folder` is replaced by the folder itself, moved back out of the
+    /// sync folder. Only a link that points at `name` in this sync folder
+    /// is ever removed.
+    pub fn stop_backing_up(&self, folder: &Path, name: &str) -> io::Result<()> {
+        let inside = fsx::child(&self.root, name)?;
+        self.check_inside(&inside)?;
+        let target = std::fs::read_link(folder)?;
+        if target != inside {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "the link does not lead to this sync folder",
+            ));
+        }
+        std::fs::remove_file(folder)?;
+        if let Err(error) = fsx::rename_noreplace(&inside, folder) {
+            let _ = std::os::unix::fs::symlink(&inside, folder);
+            return Err(error);
+        }
+        Ok(())
     }
 
     /// Removes leftover temporary files (after a crash) under the root.
@@ -298,6 +419,23 @@ mod tests {
             .filter(|e| is_part(&e.file_name().to_string_lossy()))
             .collect();
         assert!(leftovers.is_empty());
+        let _ = std::fs::remove_dir_all(base);
+    }
+
+    #[test]
+    fn backed_up_folders_move_in_and_come_back() {
+        let (base, sync) = temp_root("backup");
+        let docs = base.join("Documents");
+        std::fs::create_dir_all(&docs).unwrap();
+        std::fs::write(docs.join("cv.txt"), b"me").unwrap();
+        let moved = sync.back_up_folder(&docs, "Documents").unwrap();
+        assert_eq!(std::fs::read(moved.join("cv.txt")).unwrap(), b"me");
+        assert!(docs.symlink_metadata().unwrap().file_type().is_symlink());
+        assert_eq!(std::fs::read(docs.join("cv.txt")).unwrap(), b"me", "still found at the old place");
+        assert!(sync.back_up_folder(&docs, "Documents").is_err(), "a link is not backed up again");
+        sync.stop_backing_up(&docs, "Documents").unwrap();
+        assert!(docs.symlink_metadata().unwrap().is_dir());
+        assert!(!moved.exists());
         let _ = std::fs::remove_dir_all(base);
     }
 

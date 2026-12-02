@@ -12,6 +12,7 @@ pub mod config;
 pub mod engine;
 pub mod graph;
 pub mod names;
+pub mod ondemand;
 pub mod quickxor;
 pub mod reconcile;
 pub mod secrets;
