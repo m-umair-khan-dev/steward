@@ -600,6 +600,15 @@ impl Engine {
             let _ = self.store.set_meta("root_id", Some(&self.root_id));
         }
 
+        // On demand: files not opened for the chosen number of days become
+        // online-only again (pinned files stay).
+        if self.account.mode == config::Mode::OnDemand && self.settings.free_after_days > 0 {
+            let before = ops_sync::now() - i64::from(self.settings.free_after_days) * 86_400;
+            for r in self.store.unused_local(before) {
+                let _ = self.store.set_pin(&r.path, "online");
+            }
+        }
+
         // The folder must be there before anything is decided: a missing
         // folder (unplugged disk, renamed by mistake) is not a deletion.
         let records = self.store.all();

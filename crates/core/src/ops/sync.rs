@@ -348,6 +348,18 @@ impl SyncRoot {
     }
 }
 
+/// Whether a file is a OneDrive file kept online only (on-demand mode):
+/// reading it would download it, so thumbnails, Peek and search inside
+/// files leave it alone. The OneDrive folder's FUSE view says so in the
+/// `user.steward.cloud` attribute; anything else is a normal file.
+pub fn online_only(path: &Path) -> bool {
+    let mut value = [0u8; 16];
+    matches!(
+        rustix::fs::getxattr(path, "user.steward.cloud", &mut value[..]),
+        Ok(n) if &value[..n] == b"online"
+    )
+}
+
 /// A file's modification time in seconds.
 pub fn mtime_of(meta: &std::fs::Metadata) -> i64 {
     meta.modified()

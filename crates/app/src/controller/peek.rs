@@ -23,6 +23,9 @@ pub struct PeekState {
     at: usize,
     /// Pages of the PDF on show, as QML reports them.
     pages: Option<u32>,
+    /// OneDrive previews of online-only files (path → image file), so Peek
+    /// never downloads a whole file just to look at it.
+    cloud_previews: std::collections::HashMap<PathBuf, String>,
 }
 
 fn mode_of(path: &Path) -> (&'static str, String) {
@@ -93,14 +96,17 @@ impl Controller {
     }
 
     pub(super) fn peek_list(&mut self, list: Vec<PathBuf>, at: usize) {
+        let cloud_previews = std::mem::take(&mut self.peek.cloud_previews);
         self.peek = PeekState {
             open: true,
             list,
             at,
             pages: None,
+            cloud_previews,
         };
         self.mark(dirty::PEEK);
         self.emit(Event::Focus("peek"));
+        self.peek_cloud_preview();
     }
 
     pub fn peek_move(&mut self, direction: &str) {
@@ -124,6 +130,19 @@ impl Controller {
         }
         self.peek.pages = None;
         self.mark(dirty::PEEK);
+        self.peek_cloud_preview();
+    }
+
+    /// An online-only OneDrive file: ask OneDrive for its preview.
+    fn peek_cloud_preview(&mut self) {
+        let Some(path) = self.peek.list.get(self.peek.at).cloned() else { return };
+        if self.cloud_state(Some(&path)) != "online" || self.peek.cloud_previews.contains_key(&path) {
+            return;
+        }
+        self.cloud_thumbnail(&path, move |c, file| {
+            c.peek.cloud_previews.insert(path, file);
+            c.mark(dirty::PEEK);
+        });
     }
 
     pub fn peek_close(&mut self) {
@@ -169,6 +188,15 @@ impl Controller {
             .unwrap_or_default();
         let (mode, content_type) = mode_of(path);
         let kind = Kind::from_content_type(&content_type);
+        // Online only: OneDrive's preview image, or the facts alone; reading
+        // the file would download it.
+        let online = self.cloud_state(Some(path)) == "online";
+        let preview = online.then(|| self.peek.cloud_previews.get(path)).flatten();
+        let (mode, shown_uri) = match (online, preview) {
+            (true, Some(image)) => ("image", gio::File::for_path(image).uri().to_string()),
+            (true, None) => ("other", gio::File::for_path(path).uri().to_string()),
+            _ => (mode, gio::File::for_path(path).uri().to_string()),
+        };
         let meta = std::fs::metadata(path).ok();
         let size = meta.as_ref().map(|m| m.len()).unwrap_or(0);
         let modified = meta
@@ -194,12 +222,12 @@ impl Controller {
         json!({
             "open": true,
             "name": name,
-            "uri": gio::File::for_path(path).uri().to_string(),
+            "uri": shown_uri,
             "mode": mode,
             "kind": kind.id(),
             "badge": tint::badge(&name, kind),
             "meta": format!("{} · {} · {}", tint::badge(&name, kind), format::size(size), format::date(modified)),
-            "text": if mode == "text" { read_text(path) } else { None },
+            "text": if mode == "text" && !online { read_text(path) } else { None },
             "facts": facts,
             "position": format!("{} {} {}", self.peek.at + 1, gettext("of"), self.peek.list.len()),
             "pages": self.peek.pages,

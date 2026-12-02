@@ -646,9 +646,24 @@ impl Daemon {
         }
         self.config.accounts.retain(|a| !ids.contains(&a.id));
         self.save();
+        if self.config.accounts.is_empty() {
+            start_at_login(false);
+        }
         self.emit("AccountsChanged", None);
         Ok(())
     }
+}
+
+/// Starts the daemon at login while an account exists (installed builds:
+/// the systemd user unit), so files sync without the window open.
+fn start_at_login(on: bool) {
+    if !Path::new("/usr/lib/systemd/user/steward-cloud.service").exists() {
+        return;
+    }
+    let verb = if on { "enable" } else { "disable" };
+    let _ = std::process::Command::new("systemctl")
+        .args(["--user", "--quiet", verb, "steward-cloud.service"])
+        .status();
 }
 
 /// Moves the usual folders into the sync folder (or back), each through
@@ -946,6 +961,7 @@ impl Daemon {
                     account.root = config::default_root(&home(), org.as_deref(), &|p| p.exists() || taken.iter().any(|t| t == p));
                     self.config.accounts.push(account);
                     self.save();
+                    start_at_login(true);
                 }
                 self.emit("AccountsChanged", None);
                 self.emit("SignInFinished", Some((id, String::new()).to_variant()));
@@ -995,6 +1011,17 @@ fn items_json(items: &[DriveItem]) -> Value {
             })
             .collect(),
     )
+}
+
+/// Whether an id from a caller can go into a Graph address as one path
+/// part: OneDrive ids are letters, digits and `!-_.`; nothing that could
+/// climb (`..`, `/`) or start a query reaches Graph with the user's token.
+fn plain_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 256
+        && id != "."
+        && id != ".."
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || "!-_.".contains(c))
 }
 
 /// A file name that is safe to write, or an error.
@@ -1129,6 +1156,9 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
         "Folders" | "Browse" => {
             let id = s(0);
             let item = s(1);
+            if !item.is_empty() && !plain_id(&item) {
+                return invocation.return_dbus_error(ERROR, "not a OneDrive item");
+            }
             let found = with(|d| d.client(&id).map(|c| (c, d.config.account(&id).map(|a| a.drive_id.clone()))));
             match found {
                 Some(Ok((client, Some(drive)))) => {
@@ -1158,7 +1188,15 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             let item = s(1);
             let found = with(|d| d.client(&id).map(|c| (c, d.config.account(&id).map(|a| a.drive_id.clone()))));
             match found {
-                Some(Ok((client, Some(drive)))) => reply_async(invocation, move || {
+                Some(Ok((client, Some(own_drive)))) => reply_async(invocation, move || {
+                    // A shared item lives in its owner's drive: "drive/item".
+                    let (drive, item) = match item.split_once('/') {
+                        Some((d, i)) => (d.to_string(), i.to_string()),
+                        None => (own_drive, item),
+                    };
+                    if !plain_id(&drive) || !plain_id(&item) {
+                        return Err("not a OneDrive item".into());
+                    }
                     let info = client.get(&format!("/drives/{drive}/items/{item}")).map_err(|e| e.to_string())?;
                     let name = safe(info["name"].as_str().unwrap_or_default())?.to_string();
                     let dir = glib::user_cache_dir().join("steward").join("cloud-open").join(&item.chars().filter(char::is_ascii_alphanumeric).collect::<String>());
@@ -1181,6 +1219,12 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             let drive = account.drive_id.clone();
             let method = method.to_string();
             let p = params.clone();
+            // Permission and version ids go into Graph addresses too.
+            if matches!(method.as_str(), "RemovePermission" | "RestoreVersion" | "DownloadVersion")
+                && !plain_id(&s(1))
+            {
+                return invocation.return_dbus_error(ERROR, "not a OneDrive id");
+            }
             reply_async(invocation, move || {
                 let s = |i: usize| p.child_value(i).get::<String>().unwrap_or_default();
                 let e = |e: Error| e.to_string();
@@ -1322,6 +1366,9 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             match found {
                 Some(Ok((client, Some(drive)))) => {
                     let (remote_drive, remote_item, name) = (s(1), s(2), s(3));
+                    if !plain_id(&remote_drive) || !plain_id(&remote_item) {
+                        return invocation.return_dbus_error(ERROR, "not a OneDrive item");
+                    }
                     reply_async(invocation, move || {
                         client.add_shortcut(&drive, &remote_drive, &remote_item, safe(&name)?).map_err(|e| e.to_string())?;
                         Ok(().to_variant())
@@ -1333,6 +1380,9 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
         }
         "AddLibrary" => {
             let (parent, drive, name) = (s(0), s(1), s(2));
+            if !plain_id(&drive) {
+                return invocation.return_dbus_error(ERROR, "not a SharePoint library");
+            }
             let r = with(|d| {
                 let account = d.config.account(&parent).cloned().ok_or("no such account")?;
                 if account.parent.is_some() {
@@ -1559,6 +1609,15 @@ fn rustix_umask() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ids_cannot_reach_other_graph_addresses() {
+        assert!(plain_id("ABC123!105"));
+        assert!(plain_id("01BYE5RZ6QN3ZWBTUFOFD3GSPGOHDJD36K"));
+        for bad in ["", "..", "a/b", "x?y=1", "a b", "../../me", "a#b"] {
+            assert!(!plain_id(bad), "{bad}");
+        }
+    }
 
     #[test]
     fn relative_paths_cannot_climb_out() {
