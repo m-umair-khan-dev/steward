@@ -118,15 +118,19 @@ ARG UBUNTU_VERSION=unknown
 COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,id=cargo-target-build-${UBUNTU_VERSION},target=/var/cache/cargo-target \
-    cargo build --release --locked -p steward -p steward-indexer -p steward-cli && \
+    cargo build --release --locked -p steward -p steward-indexer -p steward-cli -p steward-cloud && \
     mkdir -p /out && \
     cp "${CARGO_TARGET_DIR}/release/steward" "${CARGO_TARGET_DIR}/release/steward-indexer" \
-       "${CARGO_TARGET_DIR}/release/steward-cli" /out/
+       "${CARGO_TARGET_DIR}/release/steward-cli" "${CARGO_TARGET_DIR}/release/steward-cloud" /out/
 
 # ---- package: the .deb for this Ubuntu release (P6-T08) ----------------------
 FROM base AS package
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ARG CARGO_DEB_VERSION
+# The Microsoft Entra application id that turns OneDrive on (ADR 0017). A
+# public client id, not a secret: it is visible in the binary anyway. Empty
+# builds say OneDrive is not available.
+ARG STEWARD_ONEDRIVE_CLIENT_ID=""
 # One build cache per Ubuntu release: objects built against one release's Qt
 # must never be linked on another (24.04 has Qt 6.4, 26.10 Qt 6.11).
 ARG UBUNTU_VERSION=unknown

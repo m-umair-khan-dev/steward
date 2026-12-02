@@ -24,7 +24,10 @@ gzip -9n -c packaging/debian/steward.1 > "$stage/steward.1.gz"
 python3 -I packaging/make-changelog "$release" > "$stage/changelog"
 
 # cargo-deb resolves "target/release/…" against CARGO_TARGET_DIR.
-cargo build --release --locked -p steward -p steward-indexer
+# STEWARD_ONEDRIVE_CLIENT_ID (the Microsoft Entra application id, a CI
+# secret) turns OneDrive on; without it the build says OneDrive is not
+# available (ADR 0017).
+cargo build --release --locked -p steward -p steward-indexer -p steward-cloud
 variant=()
 [ "$release" = "24.04" ] && variant=(--variant ubuntu2404)
 cargo deb --no-build -p steward "${variant[@]}" --deb-version "${version}-1~ubuntu${release}" \
