@@ -1092,7 +1092,10 @@ impl Controller {
         self.last_report = Some(url.clone());
         self.close_dialog();
         if crate::report::open(&url) {
-            self.emit(Event::Toast(gettext("The report form is open in your browser"), false));
+            self.emit(Event::Toast(
+                gettext("The report form is open in your browser"),
+                false,
+            ));
         } else {
             copy_text(&url);
             self.emit(Event::Toast(

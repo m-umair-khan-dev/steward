@@ -367,8 +367,12 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&app, "report-bug", || {
         controller::with(|c| c.ask_report());
     });
-    simple(&app, "report-open", || controller::with(|c| c.report_open()));
-    simple(&app, "report-copy", || controller::with(|c| c.report_copy()));
+    simple(&app, "report-open", || {
+        controller::with(|c| c.report_open())
+    });
+    simple(&app, "report-copy", || {
+        controller::with(|c| c.report_copy())
+    });
     simple(&app, "about", || {
         controller::with(|c| c.show_dialog("about"))
     });

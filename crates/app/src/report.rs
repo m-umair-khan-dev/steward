@@ -6,7 +6,11 @@
 
 /// The Steward version and the system, as the report starts with them.
 pub fn details() -> String {
-    format!("Steward: {}\nSystem: {}", env!("CARGO_PKG_VERSION"), release())
+    format!(
+        "Steward: {}\nSystem: {}",
+        env!("CARGO_PKG_VERSION"),
+        release()
+    )
 }
 
 fn release() -> String {
