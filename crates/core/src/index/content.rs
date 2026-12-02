@@ -222,11 +222,17 @@ mod tests {
         );
 
         assert_eq!(
-            index.content_status(&home.join("docs/photo.jpg")).as_deref(),
+            index
+                .content_status(&home.join("docs/photo.jpg"))
+                .as_deref(),
             Some("skipped"),
             "an unreadable file is recorded, so it is not looked at again"
         );
-        assert_eq!(index.content_counts(), (1, 0, 0), "skipped is not a failure");
+        assert_eq!(
+            index.content_counts(),
+            (1, 0, 0),
+            "skipped is not a failure"
+        );
 
         let found = index.search_content("zephyr", 10);
         assert_eq!(found.len(), 1);

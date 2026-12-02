@@ -544,9 +544,17 @@ mod quick_tests {
         let mut index = Index::open_in_memory().unwrap();
         assert!(!index.quick_crawl_ok(&rules), "no full crawl yet");
         index.crawl(&root, &rules, &|| true).unwrap();
-        assert!(index.quick_crawl_ok(&rules), "after a full crawl with these rules");
-        let other = Rules { exclude: vec![root.join("a")] };
-        assert!(!index.quick_crawl_ok(&other), "different rules need a full crawl");
+        assert!(
+            index.quick_crawl_ok(&rules),
+            "after a full crawl with these rules"
+        );
+        let other = Rules {
+            exclude: vec![root.join("a")],
+        };
+        assert!(
+            !index.quick_crawl_ok(&other),
+            "different rules need a full crawl"
+        );
 
         // A new file and a removed one change their folders' times: found.
         std::fs::write(root.join("a/deep/three.txt"), "333").unwrap();
@@ -558,8 +566,14 @@ mod quick_tests {
         touch_later(&root.join("a/deep"), 10);
         let stats = index.crawl_with(&root, &rules, &|| true, true).unwrap();
         assert!(stats.finished);
-        assert!(index.id_of(&root.join("a/deep/three.txt")).is_some(), "new file indexed");
-        assert!(index.id_of(&root.join("a/one.txt")).is_none(), "removed file gone");
+        assert!(
+            index.id_of(&root.join("a/deep/three.txt")).is_some(),
+            "new file indexed"
+        );
+        assert!(
+            index.id_of(&root.join("a/one.txt")).is_none(),
+            "removed file gone"
+        );
         assert!(index.is_complete());
 
         // An edit in a folder whose time is unchanged waits for a full crawl.
@@ -590,7 +604,10 @@ mod quick_tests {
         let mut index = Index::open_in_memory().unwrap();
         index.crawl(&root, &rules, &|| true).unwrap();
         index.crawl_with(&root, &rules, &|| false, true).unwrap();
-        assert!(!index.quick_crawl_ok(&rules), "half-listed folders are not trusted");
+        assert!(
+            !index.quick_crawl_ok(&rules),
+            "half-listed folders are not trusted"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }

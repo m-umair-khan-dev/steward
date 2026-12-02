@@ -145,9 +145,13 @@ fn roots_and_rules(settings: &gio::Settings) -> (Vec<PathBuf>, Rules) {
 /// not watched. Rust, Python and others mark cache folders with a
 /// CACHEDIR.TAG file (the Cache Directory Tagging spec).
 fn quiet(folder: &Path) -> bool {
-    folder.components().any(|c| QUIET_NAMES.iter().any(|q| c.as_os_str() == *q))
+    folder
+        .components()
+        .any(|c| QUIET_NAMES.iter().any(|q| c.as_os_str() == *q))
         || folder.join("CACHEDIR.TAG").exists()
-        || folder.parent().is_some_and(|p| p.join("CACHEDIR.TAG").exists())
+        || folder
+            .parent()
+            .is_some_and(|p| p.join("CACHEDIR.TAG").exists())
 }
 
 // --- the worker -------------------------------------------------------------------------
@@ -346,7 +350,8 @@ impl Main {
     /// `MAX_WAIT` if changes keep coming (a busy folder used to delay every
     /// refresh for as long as it was busy).
     fn touch(&mut self, folders: Vec<PathBuf>) {
-        self.pending.extend(folders.into_iter().filter(|f| !quiet(f)));
+        self.pending
+            .extend(folders.into_iter().filter(|f| !quiet(f)));
         if self.pending.is_empty() {
             return;
         }
@@ -354,7 +359,11 @@ impl Main {
         if let Some(source) = self.settle.take() {
             source.remove();
         }
-        let wait = if since.elapsed() >= MAX_WAIT { Duration::ZERO } else { SETTLE };
+        let wait = if since.elapsed() >= MAX_WAIT {
+            Duration::ZERO
+        } else {
+            SETTLE
+        };
         self.settle = Some(glib::timeout_add_local_once(wait, || {
             with(|main| main.flush());
         }));
@@ -365,7 +374,8 @@ impl Main {
     fn flush(&mut self) {
         self.settle = None;
         let now = Instant::now();
-        self.refreshed.retain(|_, at| now.duration_since(*at) < COOLDOWN);
+        self.refreshed
+            .retain(|_, at| now.duration_since(*at) < COOLDOWN);
         let pending: Vec<PathBuf> = self.pending.drain().collect();
         let mut later = Vec::new();
         for dir in pending {
