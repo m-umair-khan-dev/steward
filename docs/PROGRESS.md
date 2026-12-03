@@ -436,7 +436,20 @@ Sub-phases: 12.1 foundations, 12.2 full sync, 12.3 Steward integration,
 | ID | Task | Status | Notes |
 |---|---|---|---|
 | P12-T01 | The pure core of `steward-cloud` | done (CI) | `crates/cloud`, no network yet: OneDrive's name and path rules with suggestions and case clashes (`names`); the sync decision table (`reconcile`, every combination of cloud and disk change; conflict copies named like Windows); OAuth 2.0 with PKCE (`auth`: the RFC 7636 example as a test, the sign-in address, redirect checks, token requests and responses); Graph item and change-list types and upload pieces in 320 KiB multiples (`graph`); retry timing honouring `Retry-After` (`backoff`); quickXorHash (`quickxor`). Unit tests for each. Uses only libraries already in the build (ring, base64, percent-encoding, serde) |
-| P12-T02 | Sign-in end to end and the keyring | blocked (HUMAN) | Needs the Microsoft Entra application registration (client ID) |
+| P12-T02 | Sign-in end to end and the keyring | waiting (HUMAN) | Registered in xFlow Research's directory (single tenant) on 2026-12-03; ids in the local `.env`. Needs a real sign-in by the product owner on the desktop |
+| P12-T03 | `ops::sync` | done (local build) | The engine's only way to change files: whole downloads, no replace unless as last seen, Trash for deletions, paths kept inside the folder; also folder backup moves and the on-demand view's operations |
+| P12-T04 | Accounts, settings, state database | done (local build) | `cloud.json` (0600), one SQLite file per account, ISO 8601 times |
+| P12-T05 | Keyring, Graph client, loopback sign-in | done (local build) | Security rules in ADR 0017 "Implementation notes" |
+| P12-T06 | The sync engine | done (local build) | Planning (pure, unit-tested), transfers with hash checks, conflicts (keep both / newer / OneDrive's), large-deletion guard with restore, name and case checks, selective sync, exclusions, size limit |
+| P12-T07 | The `steward-cloud` daemon | done (local build) | Cloud1 on D-Bus, a worker per account, file monitors, pause (timed, metered, battery), bandwidth limits, notifications, SharePoint libraries, Shared with me, browse, sharing, versions, previews, search |
+| P12-T08 | Files on demand (FUSE) | done (local build) | `fuser` without libfuse; pin, free, free after N days |
+| P12-T09 | Packaging | done (local build) | systemd user unit (hardened), D-Bus activation, .deb (recommends gnome-keyring, fuse3), Flatpak; the Entra id comes from the repository variable STEWARD_ONEDRIVE_CLIENT_ID |
+| P12-T10 | The window's side | done (local build) | `controller/cloud.rs`, actions `win.cloud-*`; no Tidy in OneDrive folders (Kind instead); thumbnails, Peek and content search leave online-only files alone |
+| P12-T11 | The OneDrive UI | done (local build) | Sidebar Cloud section, state badges, context menu, header flyout, account / folders / share / access / versions / deletions / sign-out / libraries dialogs, Preferences › Cloud, OneDrive pages, Free Up Space card, "In OneDrive" search |
+| P12-T12 | First compile, clippy, lockfile | done (local Docker) | The compile found that a saved upload-session address skipped the HTTPS check; fixed. `fuser` 0.15.1 added to Cargo.lock |
+| P12-T13 | Sign-in to one organisation | done (local Docker) | Built with `STEWARD_ONEDRIVE_TENANT` (a tenant id) sign-in uses that directory, otherwise `common`; client and tenant ids come from `.env` locally and repository variables in CI, never from the code. Sign-in also asks for `Sites.Read.All` (SharePoint libraries) |
+| P12-T14 | Fake Graph server and scenarios E12-01…E12-10 | done (local Docker, 10/10) | `tests/e2e/harness/fake_graph.py`. E12-10 found that the window sent sign-in before a client it started itself owned its bus name; calls now wait (up to 10 s). Two scenario mistakes fixed (E12-01 read a file before it arrived; E12-04 read an empty Tidy state wrongly). Unit tests: cloud 46/46, core 77/77; `paths::completes_only_when_it_adds_something`, the packages golden file and a `cli` doc-test fail under plain `cargo test` in the shell container, untouched by this phase: to be checked under `make test` on GitHub |
+| P12-T15 | Translations | done | 163 new messages in de, es, fr, ja, zh_CN |
 
 ## Blocked / waiting for a human
 
