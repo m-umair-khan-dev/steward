@@ -1024,8 +1024,9 @@ impl Engine {
             Op::Sync(Action::DeleteRemote) => {
                 let r = record.ok_or("no record")?;
                 let if_match = if r.is_dir { None } else { r.etag.as_deref() };
-                match self.client.delete(&self.account.drive_id, &r.id, if_match) {
-                    // E2-13 allow: deletes in OneDrive through Graph, not a local file
+                let drive = &self.account.drive_id;
+                let deleted = self.client.delete(drive, &r.id, if_match); // E2-13 allow: OneDrive item, not a file
+                match deleted {
                     Ok(()) => {}
                     // Changed in OneDrive meanwhile: download it again instead.
                     Err(Error::Status(412, _)) => {
