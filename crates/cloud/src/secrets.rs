@@ -9,7 +9,6 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use gio::prelude::*;
 use glib::variant::{ObjectPath, ToVariant};
 
 const SERVICE: &str = "org.freedesktop.secrets";
@@ -108,6 +107,7 @@ impl Keyring {
             .with_thread_default(|| {
                 let done = std::rc::Rc::new(std::cell::Cell::new(None::<bool>));
                 let flag = done.clone();
+                #[allow(deprecated)] // subscribe_to_signal needs a newer GLib than 24.04's
                 let id = self.bus.signal_subscribe(
                     Some(SERVICE),
                     Some("org.freedesktop.Secret.Prompt"),
@@ -146,7 +146,13 @@ impl Keyring {
 
     fn unlock(&self, objects: &[String]) -> Result<(), String> {
         let paths: Vec<ObjectPath> = objects.iter().map(|o| object_path(o)).collect();
-        let reply = call(&self.bus, PATH, SERVICE_IFACE, "Unlock", Some(&(paths,).to_variant()))?;
+        let reply = call(
+            &self.bus,
+            PATH,
+            SERVICE_IFACE,
+            "Unlock",
+            Some(&(paths,).to_variant()),
+        )?;
         let prompt: ObjectPath = reply.child_value(1).get().ok_or("keyring: bad reply")?;
         self.prompt(prompt.as_str())
     }
@@ -215,18 +221,26 @@ impl Keyring {
             Some(&(vec![object_path(item)], object_path(&self.session)).to_variant()),
         )?;
         let secrets = reply.child_value(0);
-        for entry in secrets.iter() {
-            let value = entry.child_value(1);
-            let bytes: Vec<u8> = value.child_value(2).get().unwrap_or_default();
-            return Ok(Some(String::from_utf8_lossy(&bytes).into_owned()));
-        }
-        Ok(None)
+        Ok(secrets.iter().next().map(|entry| {
+            let bytes: Vec<u8> = entry
+                .child_value(1)
+                .child_value(2)
+                .get()
+                .unwrap_or_default();
+            String::from_utf8_lossy(&bytes).into_owned()
+        }))
     }
 
     fn delete(&self, account: &str) -> Result<(), String> {
         let (unlocked, locked) = self.search(account)?;
         for item in unlocked.iter().chain(locked.iter()) {
-            let reply = call(&self.bus, item, "org.freedesktop.Secret.Item", "Delete", None)?;
+            let reply = call(
+                &self.bus,
+                item,
+                "org.freedesktop.Secret.Item",
+                "Delete",
+                None,
+            )?;
             let prompt: ObjectPath = reply.child_value(0).get().ok_or("keyring: bad reply")?;
             self.prompt(prompt.as_str())?;
         }

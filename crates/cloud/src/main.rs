@@ -198,7 +198,9 @@ fn now() -> i64 {
 /// How often OneDrive is asked for changes.
 fn poll_every() -> Duration {
     if cfg!(feature = "e2e")
-        && let Some(secs) = std::env::var("STEWARD_CLOUD_POLL_SECS").ok().and_then(|s| s.parse().ok())
+        && let Some(secs) = std::env::var("STEWARD_CLOUD_POLL_SECS")
+            .ok()
+            .and_then(|s| s.parse().ok())
     {
         return Duration::from_secs(secs);
     }
@@ -217,7 +219,11 @@ fn home() -> PathBuf {
 /// another account's folder.
 fn check_root(root: &Path, others: &[PathBuf]) -> Result<(), String> {
     let home = home();
-    if !root.is_absolute() || root.components().any(|c| matches!(c, Component::ParentDir | Component::CurDir)) {
+    if !root.is_absolute()
+        || root
+            .components()
+            .any(|c| matches!(c, Component::ParentDir | Component::CurDir))
+    {
         return Err("choose a full folder path".into());
     }
     let Ok(rel) = root.strip_prefix(&home) else {
@@ -234,7 +240,9 @@ fn check_root(root: &Path, others: &[PathBuf]) -> Result<(), String> {
     for part in rel.components() {
         walk.push(part);
         match walk.symlink_metadata() {
-            Ok(m) if m.file_type().is_symlink() => return Err("the folder path goes through a link".into()),
+            Ok(m) if m.file_type().is_symlink() => {
+                return Err("the folder path goes through a link".into());
+            }
             Ok(m) if !m.is_dir() => return Err("a file is in the way".into()),
             _ => {}
         }
@@ -250,7 +258,10 @@ fn check_root(root: &Path, others: &[PathBuf]) -> Result<(), String> {
 /// A relative path from a caller: plain parts only.
 fn check_relative(rel: &str) -> Result<String, String> {
     let trimmed = rel.trim_matches('/');
-    if Path::new(trimmed).components().all(|c| matches!(c, Component::Normal(_))) {
+    if Path::new(trimmed)
+        .components()
+        .all(|c| matches!(c, Component::Normal(_)))
+    {
         Ok(trimmed.to_string())
     } else {
         Err("not a folder inside OneDrive".into())
@@ -289,7 +300,18 @@ impl Daemon {
     }
 
     /// The account, client and state record for a path inside a sync folder.
-    fn locate(&mut self, path: &str) -> Result<(Account, Arc<Client>, Option<steward_cloud::store::Record>, String), String> {
+    fn locate(
+        &mut self,
+        path: &str,
+    ) -> Result<
+        (
+            Account,
+            Arc<Client>,
+            Option<steward_cloud::store::Record>,
+            String,
+        ),
+        String,
+    > {
         let (account, rel) = self
             .config
             .locate(Path::new(path))
@@ -332,7 +354,8 @@ impl Daemon {
             eprintln!("steward-cloud: could not start a worker");
             return;
         }
-        self.workers.insert(account.id.clone(), Worker { tx, status, client });
+        self.workers
+            .insert(account.id.clone(), Worker { tx, status, client });
         self.watch(&account.id);
     }
 
@@ -356,7 +379,10 @@ impl Daemon {
     fn reload(&mut self) {
         for account in self.config.accounts.clone() {
             if let Some(w) = self.workers.get(&account.id) {
-                let _ = w.tx.send(Cmd::Reload(Box::new(account.clone()), Box::new(self.config.settings.clone())));
+                let _ = w.tx.send(Cmd::Reload(
+                    Box::new(account.clone()),
+                    Box::new(self.config.settings.clone()),
+                ));
             }
         }
     }
@@ -364,7 +390,9 @@ impl Daemon {
     /// Watches every folder of an account's sync folder; a change wakes the
     /// worker after a short pause (a burst of changes is one pass).
     fn watch(&mut self, id: &str) {
-        let Some(account) = self.config.account(id).cloned() else { return };
+        let Some(account) = self.config.account(id).cloned() else {
+            return;
+        };
         if account.mode == Mode::Browse || account.paused_until == Some(SETUP_PENDING) {
             return;
         }
@@ -375,12 +403,17 @@ impl Daemon {
             if monitors.len() >= 8192 {
                 break; // past that, the minute's pass catches changes
             }
-            let Ok(monitor) = gio::File::for_path(&dir).monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE) else {
+            let Ok(monitor) = gio::File::for_path(&dir)
+                .monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE)
+            else {
                 continue;
             };
             let account_id = id.to_string();
             monitor.connect_changed(move |_, file, _, _| {
-                let name = file.basename().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let name = file
+                    .basename()
+                    .map(|n| n.to_string_lossy().into_owned())
+                    .unwrap_or_default();
                 if ops_sync::is_part(&name) {
                     return;
                 }
@@ -459,8 +492,14 @@ impl Daemon {
 
     fn state_changed(&mut self, id: &str) {
         self.emit("StateChanged", Some((id,).to_variant()));
-        let Some(status) = self.workers.get(id).map(|w| w.status.snapshot()) else { return };
-        let name = self.config.account(id).map(|a| a.name.clone()).unwrap_or_default();
+        let Some(status) = self.workers.get(id).map(|w| w.status.snapshot()) else {
+            return;
+        };
+        let name = self
+            .config
+            .account(id)
+            .map(|a| a.name.clone())
+            .unwrap_or_default();
         match status.state.as_str() {
             "signin" => self.notify(id, "signin", &name, "Sign in again to keep syncing."),
             "confirm" => {
@@ -471,13 +510,23 @@ impl Daemon {
                 );
                 self.notify(id, "confirm", &name, &body);
             }
-            "error" => self.notify(id, &format!("error:{}", status.message), &name, &status.message),
+            "error" => self.notify(
+                id,
+                &format!("error:{}", status.message),
+                &name,
+                &status.message,
+            ),
             _ if status.quota_total > 0 && status.quota_used * 100 / status.quota_total >= 95 => {
                 self.notify(id, "quota", &name, "OneDrive is almost full.")
             }
             _ if !status.problems.is_empty() => {
                 let body = format!("{} items could not sync.", status.problems.len());
-                self.notify(id, &format!("problems:{}", status.problems.len()), &name, &body);
+                self.notify(
+                    id,
+                    &format!("problems:{}", status.problems.len()),
+                    &name,
+                    &body,
+                );
             }
             _ => {
                 self.announced.remove(id);
@@ -491,7 +540,11 @@ impl Daemon {
             .accounts
             .iter()
             .map(|a| {
-                let status = self.workers.get(&a.id).map(|w| w.status.snapshot()).unwrap_or_default();
+                let status = self
+                    .workers
+                    .get(&a.id)
+                    .map(|w| w.status.snapshot())
+                    .unwrap_or_default();
                 json!({
                     "id": a.id, "kind": a.kind, "name": a.name, "email": a.email,
                     "root": a.root, "mode": a.mode, "selected": a.selected,
@@ -508,10 +561,18 @@ impl Daemon {
     fn states(&mut self, paths: Vec<String>) -> String {
         let mut out = serde_json::Map::new();
         for path in paths {
-            let Some((account, rel)) = self.config.locate(Path::new(&path)).map(|(a, r)| (a.clone(), r)) else {
+            let Some((account, rel)) = self
+                .config
+                .locate(Path::new(&path))
+                .map(|(a, r)| (a.clone(), r))
+            else {
                 continue;
             };
-            let status = self.workers.get(&account.id).map(|w| w.status.snapshot()).unwrap_or_default();
+            let status = self
+                .workers
+                .get(&account.id)
+                .map(|w| w.status.snapshot())
+                .unwrap_or_default();
             let state = if rel.is_empty() {
                 match status.state.as_str() {
                     "" | "idle" => "available".to_string(),
@@ -528,9 +589,15 @@ impl Daemon {
                             "pinned" => "pinned",
                             _ => "available",
                         };
-                        if r.shared { format!("{base},shared") } else { base.to_string() }
+                        if r.shared {
+                            format!("{base},shared")
+                        } else {
+                            base.to_string()
+                        }
                     }
-                    None if config::excluded(&self.config.settings, &account, &rel) => "excluded".to_string(),
+                    None if config::excluded(&self.config.settings, &account, &rel) => {
+                        "excluded".to_string()
+                    }
                     None => "pending".to_string(),
                 }
             };
@@ -581,7 +648,9 @@ impl Daemon {
         if change.get("finishSetup").and_then(Value::as_bool) == Some(true) && pending {
             next.paused_until = None;
             if next.mode != Mode::Browse {
-                SyncRoot::new(next.root.clone()).ensure_root().map_err(|e| e.to_string())?;
+                SyncRoot::new(next.root.clone())
+                    .ensure_root()
+                    .map_err(|e| e.to_string())?;
             }
         }
         // Folder backup: move Desktop, Documents and Pictures in, or back.
@@ -671,18 +740,29 @@ fn start_at_login(on: bool) {
 fn backup_folders(root: &Path, on: bool) -> Result<(), String> {
     let sync = SyncRoot::new(root.to_path_buf());
     for dir in BACKUP_FOLDERS {
-        let Some(folder) = glib::user_special_dir(dir) else { continue };
-        let name = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let Some(folder) = glib::user_special_dir(dir) else {
+            continue;
+        };
+        let name = folder
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
         if folder == home() || name.is_empty() {
             continue;
         }
         let result = if on {
-            if folder.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
+            if folder
+                .symlink_metadata()
+                .is_ok_and(|m| m.file_type().is_symlink())
+            {
                 continue; // already backed up
             }
             sync.back_up_folder(&folder, &name).map(|_| ())
         } else {
-            if !folder.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
+            if !folder
+                .symlink_metadata()
+                .is_ok_and(|m| m.file_type().is_symlink())
+            {
                 continue;
             }
             sync.stop_backing_up(&folder, &name)
@@ -703,11 +783,16 @@ struct WorkerEnv {
 }
 
 fn make_client(owner: &str) -> Result<Client, Error> {
-    let client_id = signin::client_id().ok_or_else(|| Error::SignIn("OneDrive is not available in this build".into()))?;
+    let client_id = signin::client_id()
+        .ok_or_else(|| Error::SignIn("OneDrive is not available in this build".into()))?;
     let refresh = secrets::load(owner)
         .map_err(Error::SignIn)?
         .ok_or_else(|| Error::SignIn("signed out".into()))?;
-    let tokens = Tokens { access: String::new(), refresh: Some(refresh), expires_at: 0 };
+    let tokens = Tokens {
+        access: String::new(),
+        refresh: Some(refresh),
+        expires_at: 0,
+    };
     let owner_id = owner.to_string();
     let on_refresh = Box::new(move |rotated: &str| {
         if let Err(e) = secrets::store(&owner_id, "Steward: OneDrive", rotated) {
@@ -759,7 +844,8 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
                     c.upload_limit = settings.upload_limit;
                     c.download_limit = settings.download_limit;
                     let client = Arc::new(c);
-                    let store = Store::open(&Store::path_for(&account.id)).map_err(|e| Error::Network(e.to_string()))?;
+                    let store = Store::open(&Store::path_for(&account.id))
+                        .map_err(|e| Error::Network(e.to_string()))?;
                     Ok((client, store))
                 }) {
                     Ok((client, store)) => {
@@ -778,7 +864,13 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
                                 }
                             }
                         }
-                        engine = Some(Engine::new(account.clone(), settings.clone(), client, store, env.status.clone()));
+                        engine = Some(Engine::new(
+                            account.clone(),
+                            settings.clone(),
+                            client,
+                            store,
+                            env.status.clone(),
+                        ));
                     }
                     Err(e) => {
                         env.status.set(|s| {
@@ -796,7 +888,11 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
                 match engine.run_once() {
                     Ok(summary) => {
                         failures = 0;
-                        wait = if summary.again { Duration::from_millis(500) } else { poll_every() };
+                        wait = if summary.again {
+                            Duration::from_millis(500)
+                        } else {
+                            poll_every()
+                        };
                         env.status.set(|s| s.message.clear());
                     }
                     Err(Error::SignIn(message)) => {
@@ -838,7 +934,8 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
                 }
                 // Limits live in the client: build it again.
                 if engine.as_ref().is_some_and(|e| {
-                    e.client.upload_limit != settings.upload_limit || e.client.download_limit != settings.download_limit
+                    e.client.upload_limit != settings.upload_limit
+                        || e.client.download_limit != settings.download_limit
                 }) {
                     engine = None;
                 }
@@ -852,20 +949,29 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
 }
 
 /// Mounts the on-demand view of an account at its folder.
-fn mount_view(account: &Account, client: Arc<Client>, tx: &Sender<Cmd>) -> Result<fuser::BackgroundSession, String> {
+fn mount_view(
+    account: &Account,
+    client: Arc<Client>,
+    tx: &Sender<Cmd>,
+) -> Result<fuser::BackgroundSession, String> {
     if !steward_cloud::ondemand::available() {
-        return Err("on-demand files need FUSE (fuse3), which this installation does not have".into());
+        return Err(
+            "on-demand files need FUSE (fuse3), which this installation does not have".into(),
+        );
     }
     let store = Store::open(&Store::path_for(&account.id)).map_err(|e| e.to_string())?;
     let backing = config::local_dir(account);
-    SyncRoot::new(backing.clone()).ensure_root().map_err(|e| e.to_string())?;
+    SyncRoot::new(backing.clone())
+        .ensure_root()
+        .map_err(|e| e.to_string())?;
     let tx = Mutex::new(tx.clone());
     let wake = Box::new(move || {
         if let Ok(t) = tx.lock() {
             let _ = t.send(Cmd::Wake);
         }
     });
-    let view = steward_cloud::ondemand::View::new(store, client, account.drive_id.clone(), backing, wake);
+    let view =
+        steward_cloud::ondemand::View::new(store, client, account.drive_id.clone(), backing, wake);
     steward_cloud::ondemand::mount(view, &account.root).map_err(|e| e.to_string())
 }
 
@@ -873,7 +979,8 @@ fn mount_view(account: &Account, client: Arc<Client>, tx: &Sender<Cmd>) -> Resul
 
 fn start_sign_in(hint: &str) -> Result<String, String> {
     let client_id = signin::client_id().ok_or("OneDrive is not available in this build")?;
-    let pending = signin::start(&client_id, (!hint.is_empty()).then_some(hint)).map_err(|e| e.to_string())?;
+    let pending =
+        signin::start(&client_id, (!hint.is_empty()).then_some(hint)).map_err(|e| e.to_string())?;
     let url = pending.url.clone();
     let cancel = Arc::new(AtomicBool::new(false));
     with(|d| {
@@ -900,7 +1007,10 @@ fn start_sign_in(hint: &str) -> Result<String, String> {
 /// After sign-in: who it is, which drive, and the account record (setup
 /// still to be finished by the user).
 fn new_account(client_id: &str, tokens: Tokens) -> Result<Account, String> {
-    let refresh = tokens.refresh.clone().ok_or("Microsoft did not allow staying signed in")?;
+    let refresh = tokens
+        .refresh
+        .clone()
+        .ok_or("Microsoft did not allow staying signed in")?;
     let client = Client::new(client_id.to_string(), tokens, Box::new(|_| {}), now);
     let me = client.me().map_err(|e| e.to_string())?;
     let drive = client.my_drive().map_err(|e| e.to_string())?;
@@ -928,7 +1038,11 @@ fn new_account(client_id: &str, tokens: Tokens) -> Result<Account, String> {
     secrets::store(&id, &format!("Steward: {name}"), &refresh)?;
     Ok(Account {
         id,
-        kind: if personal { Kind::Personal } else { Kind::Business },
+        kind: if personal {
+            Kind::Personal
+        } else {
+            Kind::Business
+        },
         name,
         email,
         drive_id: drive["id"].as_str().unwrap_or_default().to_string(),
@@ -956,9 +1070,20 @@ impl Daemon {
                         self.start_worker(&a);
                     }
                 } else {
-                    let taken: Vec<PathBuf> = self.config.accounts.iter().map(|a| a.root.clone()).collect();
-                    let org = account.name.strip_prefix("OneDrive - ").filter(|o| *o != "Personal").map(str::to_string);
-                    account.root = config::default_root(&home(), org.as_deref(), &|p| p.exists() || taken.iter().any(|t| t == p));
+                    let taken: Vec<PathBuf> = self
+                        .config
+                        .accounts
+                        .iter()
+                        .map(|a| a.root.clone())
+                        .collect();
+                    let org = account
+                        .name
+                        .strip_prefix("OneDrive - ")
+                        .filter(|o| *o != "Personal")
+                        .map(str::to_string);
+                    account.root = config::default_root(&home(), org.as_deref(), &|p| {
+                        p.exists() || taken.iter().any(|t| t == p)
+                    });
                     self.config.accounts.push(account);
                     self.save();
                     start_at_login(true);
@@ -1021,12 +1146,18 @@ fn plain_id(id: &str) -> bool {
         && id.len() <= 256
         && id != "."
         && id != ".."
-        && id.chars().all(|c| c.is_ascii_alphanumeric() || "!-_.".contains(c))
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "!-_.".contains(c))
 }
 
 /// A file name that is safe to write, or an error.
 fn safe(name: &str) -> Result<&str, String> {
-    if engine::safe_name(name) { Ok(name) } else { Err("OneDrive sent a name that is not safe to use".into()) }
+    if engine::safe_name(name) {
+        Ok(name)
+    } else {
+        Err("OneDrive sent a name that is not safe to use".into())
+    }
 }
 
 /// A free name in `dir` for `name` with a tag: `Report (version 3).docx`.
@@ -1036,7 +1167,14 @@ fn free_name(dir: &Path, name: &str, tag: &str) -> String {
 
 /// Downloads an item into `dir` (Steward's cache or Downloads) through
 /// `ops::sync`, never over an existing file.
-fn download_into(client: &Client, drive: &str, item: &str, dir: PathBuf, name: &str, version: Option<&str>) -> Result<PathBuf, String> {
+fn download_into(
+    client: &Client,
+    drive: &str,
+    item: &str,
+    dir: PathBuf,
+    name: &str,
+    version: Option<&str>,
+) -> Result<PathBuf, String> {
     let sync = SyncRoot::new(dir.clone());
     sync.ensure_root().map_err(|e| e.to_string())?;
     let target = dir.join(name);
@@ -1049,7 +1187,8 @@ fn download_into(client: &Client, drive: &str, item: &str, dir: PathBuf, name: &
         sync.discard(part);
         return Err(e.to_string());
     }
-    sync.finish(part, &target, None, None).map_err(|e| e.to_string())?;
+    sync.finish(part, &target, None, None)
+        .map_err(|e| e.to_string())?;
     Ok(target)
 }
 
@@ -1065,7 +1204,10 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             let json = with(|d| d.states(paths)).unwrap_or_default();
             invocation.return_value(Some(&(json,).to_variant()));
         }
-        "StartSignIn" => answer(invocation, start_sign_in(&s(0)).map(|url| Some((url,).to_variant()))),
+        "StartSignIn" => answer(
+            invocation,
+            start_sign_in(&s(0)).map(|url| Some((url,).to_variant())),
+        ),
         "CancelSignIn" => {
             with(|d| {
                 if let Some(c) = d.signin_cancel.take() {
@@ -1084,34 +1226,43 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             answer(invocation, r.map(|_| None));
         }
         "Settings" => {
-            let json = with(|d| serde_json::to_string(&d.config.settings).unwrap_or_default()).unwrap_or_default();
+            let json = with(|d| serde_json::to_string(&d.config.settings).unwrap_or_default())
+                .unwrap_or_default();
             invocation.return_value(Some(&(json,).to_variant()));
         }
         "SetSettings" => {
-            let r = serde_json::from_str::<Settings>(&s(0)).map_err(|e| e.to_string()).and_then(|mut settings| {
-                // Sensible bounds: no limit is 0; a limit is at least 16 KB/s.
-                for limit in [&mut settings.upload_limit, &mut settings.download_limit] {
-                    if *limit > 0 {
-                        *limit = (*limit).max(16);
+            let r = serde_json::from_str::<Settings>(&s(0))
+                .map_err(|e| e.to_string())
+                .map(|mut settings| {
+                    // Sensible bounds: no limit is 0; a limit is at least 16 KB/s.
+                    for limit in [&mut settings.upload_limit, &mut settings.download_limit] {
+                        if *limit > 0 {
+                            *limit = (*limit).max(16);
+                        }
                     }
-                }
-                settings.exclude.retain(|p| !p.trim().is_empty() && !p.contains('/'));
-                with(|d| {
-                    d.config.settings = settings;
-                    d.save();
-                    d.reload();
-                    for id in d.workers.keys().cloned().collect::<Vec<_>>() {
-                        d.wake(&id);
-                    }
-                    d.emit("AccountsChanged", None);
+                    settings
+                        .exclude
+                        .retain(|p| !p.trim().is_empty() && !p.contains('/'));
+                    with(|d| {
+                        d.config.settings = settings;
+                        d.save();
+                        d.reload();
+                        for id in d.workers.keys().cloned().collect::<Vec<_>>() {
+                            d.wake(&id);
+                        }
+                        d.emit("AccountsChanged", None);
+                    });
+                    None
                 });
-                Ok(None)
-            });
             answer(invocation, r);
         }
         "Pause" | "Resume" => {
             let id = s(0);
-            let seconds: u32 = if method == "Pause" { params.child_value(1).get().unwrap_or(0) } else { 0 };
+            let seconds: u32 = if method == "Pause" {
+                params.child_value(1).get().unwrap_or(0)
+            } else {
+                0
+            };
             with(|d| {
                 let until = (method == "Pause").then(|| now() + i64::from(seconds.max(60)));
                 for a in d.config.accounts.iter_mut() {
@@ -1134,7 +1285,12 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
         "SyncNow" => {
             let id = s(0);
             with(|d| {
-                let ids: Vec<String> = d.workers.keys().filter(|k| id.is_empty() || **k == id).cloned().collect();
+                let ids: Vec<String> = d
+                    .workers
+                    .keys()
+                    .filter(|k| id.is_empty() || **k == id)
+                    .cloned()
+                    .collect();
                 for each in ids {
                     d.wake(&each);
                 }
@@ -1146,7 +1302,11 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             let delete: bool = params.child_value(1).get().unwrap_or(false);
             with(|d| {
                 if let Some(w) = d.workers.get(&id) {
-                    let flag = if delete { &w.status.approve_deletions } else { &w.status.reject_deletions };
+                    let flag = if delete {
+                        &w.status.approve_deletions
+                    } else {
+                        &w.status.reject_deletions
+                    };
                     flag.store(true, Ordering::SeqCst);
                     let _ = w.tx.send(Cmd::Wake);
                 }
@@ -1159,20 +1319,27 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             if !item.is_empty() && !plain_id(&item) {
                 return invocation.return_dbus_error(ERROR, "not a OneDrive item");
             }
-            let found = with(|d| d.client(&id).map(|c| (c, d.config.account(&id).map(|a| a.drive_id.clone()))));
+            let found = with(|d| {
+                d.client(&id)
+                    .map(|c| (c, d.config.account(&id).map(|a| a.drive_id.clone())))
+            });
             match found {
                 Some(Ok((client, Some(drive)))) => {
                     let folders_only = method == "Folders";
                     reply_async(invocation, move || {
                         let parent = if item.is_empty() {
-                            client.get(&format!("/drives/{drive}/root")).map_err(|e| e.to_string())?["id"]
+                            client
+                                .get(&format!("/drives/{drive}/root"))
+                                .map_err(|e| e.to_string())?["id"]
                                 .as_str()
                                 .unwrap_or_default()
                                 .to_string()
                         } else {
                             item
                         };
-                        let mut children = client.children(&drive, &parent).map_err(|e| e.to_string())?;
+                        let mut children = client
+                            .children(&drive, &parent)
+                            .map_err(|e| e.to_string())?;
                         if folders_only {
                             children.retain(DriveItem::is_folder);
                         }
@@ -1186,7 +1353,10 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
         "OpenOnline" => {
             let id = s(0);
             let item = s(1);
-            let found = with(|d| d.client(&id).map(|c| (c, d.config.account(&id).map(|a| a.drive_id.clone()))));
+            let found = with(|d| {
+                d.client(&id)
+                    .map(|c| (c, d.config.account(&id).map(|a| a.drive_id.clone())))
+            });
             match found {
                 Some(Ok((client, Some(own_drive)))) => reply_async(invocation, move || {
                     // A shared item lives in its owner's drive: "drive/item".
@@ -1197,9 +1367,18 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                     if !plain_id(&drive) || !plain_id(&item) {
                         return Err("not a OneDrive item".into());
                     }
-                    let info = client.get(&format!("/drives/{drive}/items/{item}")).map_err(|e| e.to_string())?;
+                    let info = client
+                        .get(&format!("/drives/{drive}/items/{item}"))
+                        .map_err(|e| e.to_string())?;
                     let name = safe(info["name"].as_str().unwrap_or_default())?.to_string();
-                    let dir = glib::user_cache_dir().join("steward").join("cloud-open").join(&item.chars().filter(char::is_ascii_alphanumeric).collect::<String>());
+                    let dir = glib::user_cache_dir()
+                        .join("steward")
+                        .join("cloud-open")
+                        .join(
+                            item.chars()
+                                .filter(char::is_ascii_alphanumeric)
+                                .collect::<String>(),
+                        );
                     let _ = std::fs::remove_dir_all(&dir); // E2-13 allow: Steward's own cache of opened files
                     let path = download_into(&client, &drive, &item, dir, &name, None)?;
                     Ok((path.to_string_lossy().into_owned(),).to_variant())
@@ -1208,8 +1387,8 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                 _ => invocation.return_dbus_error(ERROR, "no such account"),
             }
         }
-        "ShareLink" | "Invite" | "Permissions" | "RemovePermission" | "Versions" | "RestoreVersion"
-        | "DownloadVersion" | "WebUrl" | "Thumbnail" => {
+        "ShareLink" | "Invite" | "Permissions" | "RemovePermission" | "Versions"
+        | "RestoreVersion" | "DownloadVersion" | "WebUrl" | "Thumbnail" => {
             let path = s(0);
             let found = with(|d| d.item_for(&path)).unwrap_or(Err("not ready".into()));
             let (account, client, item) = match found {
@@ -1220,8 +1399,10 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             let method = method.to_string();
             let p = params.clone();
             // Permission and version ids go into Graph addresses too.
-            if matches!(method.as_str(), "RemovePermission" | "RestoreVersion" | "DownloadVersion")
-                && !plain_id(&s(1))
+            if matches!(
+                method.as_str(),
+                "RemovePermission" | "RestoreVersion" | "DownloadVersion"
+            ) && !plain_id(&s(1))
             {
                 return invocation.return_dbus_error(ERROR, "not a OneDrive id");
             }
@@ -1231,19 +1412,38 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                 match method.as_str() {
                     "ShareLink" => {
                         let kind = if s(1) == "edit" { "edit" } else { "view" };
-                        let scope = if s(2) == "organization" { "organization" } else { "anonymous" };
+                        let scope = if s(2) == "organization" {
+                            "organization"
+                        } else {
+                            "anonymous"
+                        };
                         let expiry = Some(s(3)).filter(|x| !x.is_empty());
                         let password = Some(s(4)).filter(|x| !x.is_empty());
-                        let url = client.create_link(&drive, &item, kind, scope, expiry.as_deref(), password.as_deref()).map_err(e)?;
+                        let url = client
+                            .create_link(
+                                &drive,
+                                &item,
+                                kind,
+                                scope,
+                                expiry.as_deref(),
+                                password.as_deref(),
+                            )
+                            .map_err(e)?;
                         Ok((url,).to_variant())
                     }
                     "Invite" => {
                         let emails: Vec<String> = p.child_value(1).get().unwrap_or_default();
-                        if emails.is_empty() || emails.iter().any(|m| !m.contains('@') || m.contains(char::is_whitespace)) {
+                        if emails.is_empty()
+                            || emails
+                                .iter()
+                                .any(|m| !m.contains('@') || m.contains(char::is_whitespace))
+                        {
                             return Err("enter email addresses".into());
                         }
                         let role = if s(2) == "write" { "write" } else { "read" };
-                        client.invite(&drive, &item, &emails, role, &s(3)).map_err(e)?;
+                        client
+                            .invite(&drive, &item, &emails, role, &s(3))
+                            .map_err(e)?;
                         Ok(().to_variant())
                     }
                     "Permissions" => Ok(text(client.permissions(&drive, &item).map_err(e)?)),
@@ -1257,16 +1457,30 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                         Ok(().to_variant())
                     }
                     "DownloadVersion" => {
-                        let name = Path::new(&s(0)).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                        let dir = glib::user_special_dir(glib::UserDirectory::Downloads).unwrap_or_else(|| home().join("Downloads"));
+                        let name = Path::new(&s(0))
+                            .file_name()
+                            .map(|n| n.to_string_lossy().into_owned())
+                            .unwrap_or_default();
+                        let dir = glib::user_special_dir(glib::UserDirectory::Downloads)
+                            .unwrap_or_else(|| home().join("Downloads"));
                         let version = s(1);
-                        let tag = format!("version {}", version.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '.').take(16).collect::<String>());
+                        let tag = format!(
+                            "version {}",
+                            version
+                                .chars()
+                                .filter(|c| c.is_ascii_alphanumeric() || *c == '.')
+                                .take(16)
+                                .collect::<String>()
+                        );
                         let saved = free_name(&dir, safe(&name)?, &tag);
-                        let path = download_into(&client, &drive, &item, dir, &saved, Some(&version))?;
+                        let path =
+                            download_into(&client, &drive, &item, dir, &saved, Some(&version))?;
                         Ok((path.to_string_lossy().into_owned(),).to_variant())
                     }
                     "WebUrl" => {
-                        let info = client.get(&format!("/drives/{drive}/items/{item}?$select=webUrl")).map_err(e)?;
+                        let info = client
+                            .get(&format!("/drives/{drive}/items/{item}?$select=webUrl"))
+                            .map_err(e)?;
                         Ok((info["webUrl"].as_str().unwrap_or_default().to_string(),).to_variant())
                     }
                     "Thumbnail" => {
@@ -1277,7 +1491,16 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                         };
                         let bytes = client.thumbnail(&drive, &item, size).map_err(e)?;
                         let dir = glib::user_cache_dir().join("steward").join("cloud-thumbs");
-                        let key: String = format!("{drive}-{item}-{size}").chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
+                        let key: String = format!("{drive}-{item}-{size}")
+                            .chars()
+                            .map(|c| {
+                                if c.is_ascii_alphanumeric() || c == '-' {
+                                    c
+                                } else {
+                                    '_'
+                                }
+                            })
+                            .collect();
                         let file = dir.join(format!("{key}.jpg"));
                         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?; // E2-13 allow: Steward's own preview cache
                         std::fs::write(&file, bytes).map_err(|e| e.to_string())?; // E2-13 allow: Steward's own preview cache
@@ -1302,7 +1525,9 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                 let mut out = Vec::new();
                 for (account, client) in targets {
                     let Ok(client) = client else { continue };
-                    let Ok(items) = client.search(&account.drive_id, &query) else { continue };
+                    let Ok(items) = client.search(&account.drive_id, &query) else {
+                        continue;
+                    };
                     for i in items {
                         out.push(json!({
                             "account": account.id, "id": i.id, "name": i.name,
@@ -1348,7 +1573,9 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                     let mut out = Vec::new();
                     for site in sites["value"].as_array().cloned().unwrap_or_default() {
                         let site_id = site["id"].as_str().unwrap_or_default();
-                        let Ok(drives) = client.site_drives(site_id) else { continue };
+                        let Ok(drives) = client.site_drives(site_id) else {
+                            continue;
+                        };
                         for d in drives["value"].as_array().cloned().unwrap_or_default() {
                             out.push(json!({
                                 "site": site["displayName"], "drive": d["id"], "name": d["name"], "webUrl": d["webUrl"],
@@ -1362,7 +1589,10 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
         }
         "AddShortcut" => {
             let id = s(0);
-            let found = with(|d| d.client(&id).map(|c| (c, d.config.account(&id).map(|a| a.drive_id.clone()))));
+            let found = with(|d| {
+                d.client(&id)
+                    .map(|c| (c, d.config.account(&id).map(|a| a.drive_id.clone())))
+            });
             match found {
                 Some(Ok((client, Some(drive)))) => {
                     let (remote_drive, remote_item, name) = (s(1), s(2), s(3));
@@ -1370,7 +1600,9 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                         return invocation.return_dbus_error(ERROR, "not a OneDrive item");
                     }
                     reply_async(invocation, move || {
-                        client.add_shortcut(&drive, &remote_drive, &remote_item, safe(&name)?).map_err(|e| e.to_string())?;
+                        client
+                            .add_shortcut(&drive, &remote_drive, &remote_item, safe(&name)?)
+                            .map_err(|e| e.to_string())?;
                         Ok(().to_variant())
                     });
                 }
@@ -1384,7 +1616,11 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                 return invocation.return_dbus_error(ERROR, "not a SharePoint library");
             }
             let r = with(|d| {
-                let account = d.config.account(&parent).cloned().ok_or("no such account")?;
+                let account = d
+                    .config
+                    .account(&parent)
+                    .cloned()
+                    .ok_or("no such account")?;
                 if account.parent.is_some() {
                     return Err("add libraries from the account itself".to_string());
                 }
@@ -1393,8 +1629,13 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                     return Err("this library is already added".into());
                 }
                 let label: String = name.chars().filter(|c| !matches!(c, '/' | '\0')).collect();
-                let org = account.name.strip_prefix("OneDrive - ").unwrap_or(&account.name).to_string();
-                let taken: Vec<PathBuf> = d.config.accounts.iter().map(|a| a.root.clone()).collect();
+                let org = account
+                    .name
+                    .strip_prefix("OneDrive - ")
+                    .unwrap_or(&account.name)
+                    .to_string();
+                let taken: Vec<PathBuf> =
+                    d.config.accounts.iter().map(|a| a.root.clone()).collect();
                 let mut root = home().join(format!("{org} - {label}"));
                 let mut n = 2;
                 while root.exists() || taken.contains(&root) {
@@ -1424,7 +1665,8 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
         "Pin" => {
             let paths: Vec<String> = params.child_value(0).get().unwrap_or_default();
             let state = s(1);
-            let r = with(|d| steward_cloud_pin(d, &paths, &state)).unwrap_or(Err("not ready".into()));
+            let r =
+                with(|d| steward_cloud_pin(d, &paths, &state)).unwrap_or(Err("not ready".into()));
             answer(invocation, r.map(|_| None));
         }
         "FreeUpSpace" => {
@@ -1519,7 +1761,11 @@ fn watch_power(metered: Arc<AtomicBool>, on_battery: Arc<AtomicBool>) {
         gio::Cancellable::NONE,
         move |result| {
             let Ok(proxy) = result else { return };
-            let read = |p: &gio::DBusProxy| p.cached_property("OnBattery").and_then(|v| v.get::<bool>()).unwrap_or(false);
+            let read = |p: &gio::DBusProxy| {
+                p.cached_property("OnBattery")
+                    .and_then(|v| v.get::<bool>())
+                    .unwrap_or(false)
+            };
             on_battery.store(read(&proxy), Ordering::SeqCst);
             let flag = on_battery.clone();
             proxy.connect_g_properties_changed(move |p, _, _| {
@@ -1538,7 +1784,9 @@ fn main() -> ExitCode {
     // Same rule as the app (AGENTS.md rule 4): development and test builds
     // only ever run against a fixture home.
     let guard_required =
-        steward_core::guard::is_required(cfg!(debug_assertions), cfg!(feature = "e2e"), |name| std::env::var(name).ok());
+        steward_core::guard::is_required(cfg!(debug_assertions), cfg!(feature = "e2e"), |name| {
+            std::env::var(name).ok()
+        });
     if guard_required {
         let home = std::env::var_os("HOME").map(PathBuf::from);
         if let Err(error) = steward_core::guard::check(home.as_deref()) {

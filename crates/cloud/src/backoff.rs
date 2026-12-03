@@ -42,7 +42,11 @@ mod tests {
         assert_eq!(delay(2, None, 0.0), Duration::from_secs(2));
         assert_eq!(delay(5, None, 0.0), Duration::from_secs(16));
         assert_eq!(delay(30, None, 0.0), MAX_WAIT);
-        assert_eq!(delay(3, None, 1.0), Duration::from_secs(5), "4 s plus a quarter");
+        assert_eq!(
+            delay(3, None, 1.0),
+            Duration::from_secs(5),
+            "4 s plus a quarter"
+        );
     }
 
     #[test]

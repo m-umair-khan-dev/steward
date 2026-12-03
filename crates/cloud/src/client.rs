@@ -51,10 +51,8 @@ pub type Result<T> = std::result::Result<T, Error>;
 const TESTING: bool = cfg!(feature = "e2e");
 
 fn override_or(name: &str, default: &str) -> String {
-    if TESTING {
-        if let Ok(value) = std::env::var(name) {
-            return value;
-        }
+    if TESTING && let Ok(value) = std::env::var(name) {
+        return value;
     }
     default.to_string()
 }
@@ -63,8 +61,12 @@ pub fn graph_base() -> String {
     override_or("STEWARD_GRAPH_BASE", graph::BASE)
 }
 
+/// Microsoft's sign-in address: the directory set at build time
+/// (`STEWARD_ONEDRIVE_TENANT`: a tenant id for a single-tenant
+/// registration), or `common`.
 pub fn login_base() -> String {
-    override_or("STEWARD_LOGIN_BASE", auth::AUTHORITY)
+    let tenant = option_env!("STEWARD_ONEDRIVE_TENANT").unwrap_or("common");
+    override_or("STEWARD_LOGIN_BASE", &auth::authority_for(tenant))
 }
 
 /// `scheme://host[:port]` of a URL, lower-cased.
@@ -74,7 +76,11 @@ fn origin(url: &str) -> Option<String> {
     if host.is_empty() || host.contains('@') {
         return None;
     }
-    Some(format!("{}://{}", scheme.to_ascii_lowercase(), host.to_ascii_lowercase()))
+    Some(format!(
+        "{}://{}",
+        scheme.to_ascii_lowercase(),
+        host.to_ascii_lowercase()
+    ))
 }
 
 /// Whether a URL may be fetched at all: HTTPS (or, in test builds, the
@@ -82,7 +88,9 @@ fn origin(url: &str) -> Option<String> {
 fn allowed(url: &str) -> bool {
     match origin(url) {
         Some(o) if o.starts_with("https://") => true,
-        Some(o) => TESTING && (o.starts_with("http://127.0.0.1") || o.starts_with("http://localhost")),
+        Some(o) => {
+            TESTING && (o.starts_with("http://127.0.0.1") || o.starts_with("http://localhost"))
+        }
         None => false,
     }
 }
@@ -230,7 +238,9 @@ impl Client {
             return Err(Error::Network("refused: not an HTTPS address".into()));
         }
         if authenticated && !may_carry_token(&url) {
-            return Err(Error::Network("refused: sign-in is only sent to Microsoft Graph".into()));
+            return Err(Error::Network(
+                "refused: sign-in is only sent to Microsoft Graph".into(),
+            ));
         }
         let mut refreshed = false;
         let mut attempt = 0;
@@ -238,15 +248,20 @@ impl Client {
             attempt += 1;
             let mut builder = ureq::http::Request::builder().method(method).uri(&url);
             if authenticated {
-                builder = builder.header("Authorization", format!("Bearer {}", self.access_token(false)?));
+                builder = builder.header(
+                    "Authorization",
+                    format!("Bearer {}", self.access_token(false)?),
+                );
             }
             for (k, v) in headers {
                 builder = builder.header(*k, v.as_str());
             }
             let result = match &body {
-                Body::None => self
-                    .agent
-                    .run(builder.body(()).map_err(|e| Error::Network(e.to_string()))?),
+                Body::None => self.agent.run(
+                    builder
+                        .body(())
+                        .map_err(|e| Error::Network(e.to_string()))?,
+                ),
                 Body::Json(value) => {
                     let text = value.to_string();
                     self.agent.run(
@@ -260,8 +275,11 @@ impl Client {
                     if let Some(ct) = content_type {
                         builder = builder.header("Content-Type", ct.as_str());
                     }
-                    self.agent
-                        .run(builder.body(bytes.to_vec()).map_err(|e| Error::Network(e.to_string()))?)
+                    self.agent.run(
+                        builder
+                            .body(bytes.to_vec())
+                            .map_err(|e| Error::Network(e.to_string()))?,
+                    )
                 }
             };
             match result {
@@ -295,7 +313,13 @@ impl Client {
         }
     }
 
-    fn json(&self, method: &str, path: &str, body: Body<'_>, headers: &[(&str, String)]) -> Result<Value> {
+    fn json(
+        &self,
+        method: &str,
+        path: &str,
+        body: Body<'_>,
+        headers: &[(&str, String)],
+    ) -> Result<Value> {
         let mut response = self.send(method, path, body, headers, true)?;
         if response.status().as_u16() == 204 {
             return Ok(Value::Null);
@@ -338,8 +362,14 @@ impl Client {
     /// Sets the modification time OneDrive keeps for an item (uploads keep
     /// the file's own time, so both sides agree).
     pub fn set_mtime(&self, drive_id: &str, item_id: &str, mtime: i64) -> Result<DriveItem> {
-        let body = json!({ "fileSystemInfo": { "lastModifiedDateTime": crate::time::format(mtime) } });
-        Self::item(self.json("PATCH", &format!("/drives/{drive_id}/items/{item_id}"), Body::Json(body), &[])?)
+        let body =
+            json!({ "fileSystemInfo": { "lastModifiedDateTime": crate::time::format(mtime) } });
+        Self::item(self.json(
+            "PATCH",
+            &format!("/drives/{drive_id}/items/{item_id}"),
+            Body::Json(body),
+            &[],
+        )?)
     }
 
     pub fn get(&self, path: &str) -> Result<Value> {
@@ -375,7 +405,11 @@ impl Client {
 
     /// Every change since `saved` (or everything), and the link for next time.
     /// A `410 Gone` means the saved link expired: the caller starts over.
-    pub fn delta_all(&self, drive_id: &str, saved: Option<&str>) -> Result<(Vec<DriveItem>, String)> {
+    pub fn delta_all(
+        &self,
+        drive_id: &str,
+        saved: Option<&str>,
+    ) -> Result<(Vec<DriveItem>, String)> {
         let mut url = match saved {
             Some(link) => link.to_string(),
             None => format!("{}/drives/{drive_id}/root/delta", graph_base()),
@@ -413,7 +447,9 @@ impl Client {
         Self::item(self.json(
             "POST",
             &format!("/drives/{drive_id}/items/{parent_id}/children"),
-            Body::Json(json!({ "name": name, "folder": {}, "@microsoft.graph.conflictBehavior": "fail" })),
+            Body::Json(
+                json!({ "name": name, "folder": {}, "@microsoft.graph.conflictBehavior": "fail" }),
+            ),
             &[],
         )?)
     }
@@ -434,14 +470,28 @@ impl Client {
         if let Some(name) = new_name {
             body["name"] = json!(name);
         }
-        let headers: Vec<(&str, String)> = if_match.map(|e| vec![("If-Match", e.to_string())]).unwrap_or_default();
-        Self::item(self.json("PATCH", &format!("/drives/{drive_id}/items/{item_id}"), Body::Json(body), &headers)?)
+        let headers: Vec<(&str, String)> = if_match
+            .map(|e| vec![("If-Match", e.to_string())])
+            .unwrap_or_default();
+        Self::item(self.json(
+            "PATCH",
+            &format!("/drives/{drive_id}/items/{item_id}"),
+            Body::Json(body),
+            &headers,
+        )?)
     }
 
     /// Deletes (into OneDrive's recycle bin).
     pub fn delete(&self, drive_id: &str, item_id: &str, if_match: Option<&str>) -> Result<()> {
-        let headers: Vec<(&str, String)> = if_match.map(|e| vec![("If-Match", e.to_string())]).unwrap_or_default();
-        match self.json("DELETE", &format!("/drives/{drive_id}/items/{item_id}"), Body::None, &headers) {
+        let headers: Vec<(&str, String)> = if_match
+            .map(|e| vec![("If-Match", e.to_string())])
+            .unwrap_or_default();
+        match self.json(
+            "DELETE",
+            &format!("/drives/{drive_id}/items/{item_id}"),
+            Body::None,
+            &headers,
+        ) {
             Ok(_) | Err(Error::Status(404, _)) => Ok(()),
             Err(e) => Err(e),
         }
@@ -490,11 +540,14 @@ impl Client {
             if cancelled() {
                 return Err(Error::Cancelled);
             }
-            let n = reader.read(&mut buf).map_err(|e| Error::Network(e.to_string()))?;
+            let n = reader
+                .read(&mut buf)
+                .map_err(|e| Error::Network(e.to_string()))?;
             if n == 0 {
                 return Ok(total);
             }
-            out.write_all(&buf[..n]).map_err(|e| Error::Network(e.to_string()))?;
+            out.write_all(&buf[..n])
+                .map_err(|e| Error::Network(e.to_string()))?;
             total += n as u64;
             Self::pace(self.download_limit, total as usize, started);
         }
@@ -543,10 +596,12 @@ impl Client {
         cancelled: &dyn Fn() -> bool,
     ) -> Result<DriveItem> {
         let upload_url = match session {
-            Some(url) => url,
             Some(url) if !allowed(&url) => {
-                return Err(Error::Network("refused: the upload address is not HTTPS".into()));
+                return Err(Error::Network(
+                    "refused: the upload address is not HTTPS".into(),
+                ));
             }
+            Some(url) => url,
             None => {
                 let mut headers: Vec<(&str, String)> = Vec::new();
                 if let Some(e) = if_match {
@@ -559,7 +614,9 @@ impl Client {
                 let value = self.json(
                     "POST",
                     &path,
-                    Body::Json(json!({ "item": { "@microsoft.graph.conflictBehavior": "replace" } })),
+                    Body::Json(
+                        json!({ "item": { "@microsoft.graph.conflictBehavior": "replace" } }),
+                    ),
                     &headers,
                 )?;
                 let url = value["uploadUrl"]
@@ -567,7 +624,9 @@ impl Client {
                     .ok_or_else(|| Error::Network("no upload URL".into()))?
                     .to_string();
                 if !allowed(&url) {
-                    return Err(Error::Network("refused: the upload address is not HTTPS".into()));
+                    return Err(Error::Network(
+                        "refused: the upload address is not HTTPS".into(),
+                    ));
                 }
                 save_session(&url);
                 url
@@ -598,12 +657,13 @@ impl Client {
             let mut buf = vec![0u8; (last - first + 1) as usize];
             read_at(first, &mut buf).map_err(|e| Error::Network(e.to_string()))?;
             let headers = vec![("Content-Range", graph::content_range(first, last, size))];
-            let mut response = self.send("PUT", &upload_url, Body::Bytes(&buf, None), &headers, false)?;
+            let mut response =
+                self.send("PUT", &upload_url, Body::Bytes(&buf, None), &headers, false)?;
             let code = response.status().as_u16();
             if code == 200 || code == 201 {
                 let text = response.body_mut().read_to_string().unwrap_or_default();
-                let value: Value =
-                    serde_json::from_str(&text).map_err(|e| Error::Network(format!("bad item: {e}")))?;
+                let value: Value = serde_json::from_str(&text)
+                    .map_err(|e| Error::Network(format!("bad item: {e}")))?;
                 return Self::item(value);
             }
             if code == 404 {
@@ -647,7 +707,14 @@ impl Client {
     }
 
     /// Shares with people by email (`role`: read or write).
-    pub fn invite(&self, drive_id: &str, item_id: &str, emails: &[String], role: &str, message: &str) -> Result<()> {
+    pub fn invite(
+        &self,
+        drive_id: &str,
+        item_id: &str,
+        emails: &[String],
+        role: &str,
+        message: &str,
+    ) -> Result<()> {
         let recipients: Vec<Value> = emails.iter().map(|e| json!({ "email": e })).collect();
         self.json(
             "POST",
@@ -665,7 +732,12 @@ impl Client {
         self.get(&format!("/drives/{drive_id}/items/{item_id}/permissions"))
     }
 
-    pub fn remove_permission(&self, drive_id: &str, item_id: &str, permission_id: &str) -> Result<()> {
+    pub fn remove_permission(
+        &self,
+        drive_id: &str,
+        item_id: &str,
+        permission_id: &str,
+    ) -> Result<()> {
         self.json(
             "DELETE",
             &format!("/drives/{drive_id}/items/{item_id}/permissions/{permission_id}"),
@@ -712,7 +784,9 @@ impl Client {
 
     /// A preview image (size: small, medium or large) as bytes.
     pub fn thumbnail(&self, drive_id: &str, item_id: &str, size: &str) -> Result<Vec<u8>> {
-        let value = self.get(&format!("/drives/{drive_id}/items/{item_id}/thumbnails/0/{size}"))?;
+        let value = self.get(&format!(
+            "/drives/{drive_id}/items/{item_id}/thumbnails/0/{size}"
+        ))?;
         let url = value["url"]
             .as_str()
             .ok_or_else(|| Error::Network("no preview".into()))?
@@ -728,8 +802,11 @@ impl Client {
 
     pub fn search(&self, drive_id: &str, text: &str) -> Result<Vec<DriveItem>> {
         let quoted = text.replace('\'', "''");
-        let encoded = percent_encoding::utf8_percent_encode(&quoted, percent_encoding::NON_ALPHANUMERIC);
-        let value = self.get(&format!("/drives/{drive_id}/root/search(q='{encoded}')?$top=50"))?;
+        let encoded =
+            percent_encoding::utf8_percent_encode(&quoted, percent_encoding::NON_ALPHANUMERIC);
+        let value = self.get(&format!(
+            "/drives/{drive_id}/root/search(q='{encoded}')?$top=50"
+        ))?;
         value["value"]
             .as_array()
             .cloned()
@@ -751,7 +828,13 @@ impl Client {
     }
 
     /// Adds a folder someone shared to the user's own OneDrive (a shortcut).
-    pub fn add_shortcut(&self, my_drive: &str, remote_drive: &str, remote_id: &str, name: &str) -> Result<DriveItem> {
+    pub fn add_shortcut(
+        &self,
+        my_drive: &str,
+        remote_drive: &str,
+        remote_id: &str,
+        name: &str,
+    ) -> Result<DriveItem> {
         Self::item(self.json(
             "POST",
             &format!("/drives/{my_drive}/root/children"),
@@ -781,9 +864,13 @@ mod tests {
     #[test]
     fn the_token_only_goes_to_graph_over_https() {
         assert!(may_carry_token("https://graph.microsoft.com/v1.0/me"));
-        assert!(may_carry_token("https://GRAPH.microsoft.com/v1.0/drives/x/root/delta?token=1"));
+        assert!(may_carry_token(
+            "https://GRAPH.microsoft.com/v1.0/drives/x/root/delta?token=1"
+        ));
         assert!(!may_carry_token("https://evil.example/v1.0/me"));
-        assert!(!may_carry_token("https://graph.microsoft.com.evil.example/x"));
+        assert!(!may_carry_token(
+            "https://graph.microsoft.com.evil.example/x"
+        ));
         assert!(!may_carry_token("https://user@graph.microsoft.com/x"));
         assert!(!may_carry_token("http://graph.microsoft.com/v1.0/me"));
         assert!(allowed("https://my.sharepoint.com/upload?x=1"));

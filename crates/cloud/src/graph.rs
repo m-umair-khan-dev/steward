@@ -105,10 +105,18 @@ impl DriveItem {
         self.deleted.is_some()
     }
     pub fn file_system_mtime(&self) -> Option<&str> {
-        self.file_system_info.as_ref()?.last_modified_date_time.as_deref()
+        self.file_system_info
+            .as_ref()?
+            .last_modified_date_time
+            .as_deref()
     }
     pub fn quick_xor_hash(&self) -> Option<&str> {
-        self.file.as_ref()?.hashes.as_ref()?.quick_xor_hash.as_deref()
+        self.file
+            .as_ref()?
+            .hashes
+            .as_ref()?
+            .quick_xor_hash
+            .as_deref()
     }
 }
 
@@ -183,14 +191,23 @@ mod tests {
         let file = &page.value[1];
         assert_eq!(file.size, Some(593));
         assert_eq!(file.quick_xor_hash(), Some("AAAAAAAAAAAAAAAAAAAAAAAAAAA="));
-        assert_eq!(file.parent_reference.as_ref().unwrap().id.as_deref(), Some("root"));
+        assert_eq!(
+            file.parent_reference.as_ref().unwrap().id.as_deref(),
+            Some("root")
+        );
         assert!(page.value[2].is_deleted());
-        assert!(page.value[2].name.is_empty(), "deleted items may come without a name");
+        assert!(
+            page.value[2].name.is_empty(),
+            "deleted items may come without a name"
+        );
     }
 
     #[test]
     fn the_first_delta_starts_at_the_root() {
-        assert_eq!(delta_url("d1", None), "https://graph.microsoft.com/v1.0/drives/d1/root/delta");
+        assert_eq!(
+            delta_url("d1", None),
+            "https://graph.microsoft.com/v1.0/drives/d1/root/delta"
+        );
         assert_eq!(delta_url("d1", Some("https://x/next")), "https://x/next");
     }
 
@@ -201,7 +218,14 @@ mod tests {
         assert_eq!(chunks(1), vec![(0, 0)]);
         let size = CHUNK * 2 + 5;
         let pieces = chunks(size);
-        assert_eq!(pieces, vec![(0, CHUNK - 1), (CHUNK, 2 * CHUNK - 1), (2 * CHUNK, size - 1)]);
+        assert_eq!(
+            pieces,
+            vec![
+                (0, CHUNK - 1),
+                (CHUNK, 2 * CHUNK - 1),
+                (2 * CHUNK, size - 1)
+            ]
+        );
         assert_eq!(content_range(0, 9, 100), "bytes 0-9/100");
     }
 }

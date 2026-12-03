@@ -188,9 +188,18 @@ pub fn local_dir(account: &Account) -> PathBuf {
             let safe: String = account
                 .id
                 .chars()
-                .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+                .map(|c| {
+                    if c.is_ascii_alphanumeric() || c == '-' {
+                        c
+                    } else {
+                        '_'
+                    }
+                })
                 .collect();
-            glib::user_data_dir().join("steward").join("cloud-files").join(safe)
+            glib::user_data_dir()
+                .join("steward")
+                .join("cloud-files")
+                .join(safe)
         }
         _ => account.root.clone(),
     }
@@ -198,7 +207,11 @@ pub fn local_dir(account: &Account) -> PathBuf {
 
 /// The default local folder for a new account: `~/OneDrive`, or
 /// `~/OneDrive - Contoso` for a work account, made unique if taken.
-pub fn default_root(home: &Path, organisation: Option<&str>, taken: &dyn Fn(&Path) -> bool) -> PathBuf {
+pub fn default_root(
+    home: &Path,
+    organisation: Option<&str>,
+    taken: &dyn Fn(&Path) -> bool,
+) -> PathBuf {
     let base = match organisation {
         Some(org) if !org.is_empty() => format!("OneDrive - {org}"),
         _ => "OneDrive".to_string(),
@@ -289,19 +302,34 @@ mod tests {
         assert!(!excluded(&settings, &acc, "Documents"));
         assert!(excluded(&settings, &acc, "Pictures/b.jpg"));
         acc.selected = vec!["Documents/Taxes".into()];
-        assert!(!excluded(&settings, &acc, "Documents"), "the way to a selected folder");
+        assert!(
+            !excluded(&settings, &acc, "Documents"),
+            "the way to a selected folder"
+        );
     }
 
     #[test]
     fn roots_are_unique_and_paths_are_located() {
         let home = Path::new("/h");
         let none = |_: &Path| false;
-        assert_eq!(default_root(home, None, &none), PathBuf::from("/h/OneDrive"));
-        assert_eq!(default_root(home, Some("Contoso"), &none), PathBuf::from("/h/OneDrive - Contoso"));
+        assert_eq!(
+            default_root(home, None, &none),
+            PathBuf::from("/h/OneDrive")
+        );
+        assert_eq!(
+            default_root(home, Some("Contoso"), &none),
+            PathBuf::from("/h/OneDrive - Contoso")
+        );
         let taken = |p: &Path| p == Path::new("/h/OneDrive");
-        assert_eq!(default_root(home, None, &taken), PathBuf::from("/h/OneDrive 2"));
+        assert_eq!(
+            default_root(home, None, &taken),
+            PathBuf::from("/h/OneDrive 2")
+        );
 
-        let config = Config { accounts: vec![account()], settings: Settings::default() };
+        let config = Config {
+            accounts: vec![account()],
+            settings: Settings::default(),
+        };
         let (acc, rel) = config.locate(Path::new("/h/OneDrive/Docs/a.txt")).unwrap();
         assert_eq!(acc.id, "a");
         assert_eq!(rel, "Docs/a.txt");
@@ -310,9 +338,15 @@ mod tests {
 
     #[test]
     fn config_round_trips() {
-        let config = Config { accounts: vec![account()], settings: Settings::default() };
+        let config = Config {
+            accounts: vec![account()],
+            settings: Settings::default(),
+        };
         let text = serde_json::to_string(&config).unwrap();
         assert_eq!(serde_json::from_str::<Config>(&text).unwrap(), config);
-        assert_eq!(serde_json::from_str::<Config>("{}").unwrap(), Config::default());
+        assert_eq!(
+            serde_json::from_str::<Config>("{}").unwrap(),
+            Config::default()
+        );
     }
 }

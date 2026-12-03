@@ -108,7 +108,13 @@ impl Store {
     pub fn path_for(account: &str) -> PathBuf {
         let safe: String = account
             .chars()
-            .map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' })
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' {
+                    c
+                } else {
+                    '_'
+                }
+            })
             .collect();
         glib::user_data_dir()
             .join("steward")
@@ -155,7 +161,9 @@ impl Store {
 
     pub fn meta(&self, key: &str) -> Option<String> {
         self.conn
-            .query_row("SELECT value FROM meta WHERE key = ?1", params![key], |r| r.get(0))
+            .query_row("SELECT value FROM meta WHERE key = ?1", params![key], |r| {
+                r.get(0)
+            })
             .optional()
             .ok()
             .flatten()
@@ -168,7 +176,9 @@ impl Store {
                  ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 params![key, v],
             )?,
-            None => self.conn.execute("DELETE FROM meta WHERE key = ?1", params![key])?,
+            None => self
+                .conn
+                .execute("DELETE FROM meta WHERE key = ?1", params![key])?,
         };
         Ok(())
     }
@@ -210,7 +220,10 @@ impl Store {
     }
 
     pub fn all(&self) -> Vec<Record> {
-        let Ok(mut s) = self.conn.prepare(&format!("SELECT {COLUMNS} FROM item ORDER BY path")) else {
+        let Ok(mut s) = self
+            .conn
+            .prepare(&format!("SELECT {COLUMNS} FROM item ORDER BY path"))
+        else {
             return Vec::new();
         };
         s.query_map([], row_to_record)
@@ -225,16 +238,21 @@ impl Store {
         )) else {
             return Vec::new();
         };
-        s.query_map(params![format!("{path}/"), format!("{path}0")], row_to_record)
-            .map(|rows| rows.flatten().collect())
-            .unwrap_or_default()
+        s.query_map(
+            params![format!("{path}/"), format!("{path}0")],
+            row_to_record,
+        )
+        .map(|rows| rows.flatten().collect())
+        .unwrap_or_default()
     }
 
     pub fn put(&self, r: &Record) -> rusqlite::Result<()> {
         // A different item may hold this path (a rename onto an old name):
         // the newer record wins.
-        self.conn
-            .execute("DELETE FROM item WHERE path = ?1 AND id != ?2", params![r.path, r.id])?;
+        self.conn.execute(
+            "DELETE FROM item WHERE path = ?1 AND id != ?2",
+            params![r.path, r.id],
+        )?;
         self.conn.execute(
             &format!(
                 "INSERT INTO item ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
@@ -287,22 +305,30 @@ impl Store {
     }
 
     pub fn set_pin(&self, path: &str, pin: &str) -> rusqlite::Result<()> {
-        self.conn
-            .execute("UPDATE item SET pin = ?2 WHERE path = ?1", params![path, pin])?;
+        self.conn.execute(
+            "UPDATE item SET pin = ?2 WHERE path = ?1",
+            params![path, pin],
+        )?;
         Ok(())
     }
 
     pub fn set_problem(&self, path: &str, problem: Option<&str>) -> rusqlite::Result<()> {
         self.conn.execute(
             "UPDATE item SET state = ?2, problem = ?3 WHERE path = ?1",
-            params![path, if problem.is_some() { "error" } else { "ok" }, problem],
+            params![
+                path,
+                if problem.is_some() { "error" } else { "ok" },
+                problem
+            ],
         )?;
         Ok(())
     }
 
     pub fn touch_opened(&self, path: &str, at: i64) -> rusqlite::Result<()> {
-        self.conn
-            .execute("UPDATE item SET last_opened = ?2 WHERE path = ?1", params![path, at])?;
+        self.conn.execute(
+            "UPDATE item SET last_opened = ?2 WHERE path = ?1",
+            params![path, at],
+        )?;
         Ok(())
     }
 

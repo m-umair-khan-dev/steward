@@ -105,7 +105,11 @@ fn name_of(path: &str) -> &str {
 }
 
 fn join(parent: &str, name: &str) -> String {
-    if parent.is_empty() { name.to_string() } else { format!("{parent}/{name}") }
+    if parent.is_empty() {
+        name.to_string()
+    } else {
+        format!("{parent}/{name}")
+    }
 }
 
 fn is_under(path: &str, prefix: &str) -> bool {
@@ -125,11 +129,20 @@ fn shift(path: &str, moves: &[(String, String)]) -> String {
 
 /// Turns Graph items into [`CloudItem`]s with paths, using the records for
 /// parents the change list did not repeat. `root_id` is the drive's root.
-pub fn resolve(items: Vec<DriveItem>, records: &[Record], root_id: &str) -> HashMap<String, CloudItem> {
+pub fn resolve(
+    items: Vec<DriveItem>,
+    records: &[Record],
+    root_id: &str,
+) -> HashMap<String, CloudItem> {
     // id → (parent, name), records first, then the changes on top.
     let mut tree: HashMap<String, (Option<String>, String)> = records
         .iter()
-        .map(|r| (r.id.clone(), (r.parent_id.clone(), name_of(&r.path).to_string())))
+        .map(|r| {
+            (
+                r.id.clone(),
+                (r.parent_id.clone(), name_of(&r.path).to_string()),
+            )
+        })
         .collect();
     for item in &items {
         let parent = item.parent_reference.as_ref().and_then(|p| p.id.clone());
@@ -157,7 +170,11 @@ pub fn resolve(items: Vec<DriveItem>, records: &[Record], root_id: &str) -> Hash
         if item.id == root_id {
             continue;
         }
-        let path = if item.is_deleted() { None } else { path_of(&item.id) };
+        let path = if item.is_deleted() {
+            None
+        } else {
+            path_of(&item.id)
+        };
         let cloud = CloudItem {
             parent_id: item.parent_reference.as_ref().and_then(|p| p.id.clone()),
             is_dir: item.is_folder() || item.remote_item.is_some(),
@@ -257,9 +274,7 @@ pub fn plan(
             }
             Some(l) if l.is_dir == r.is_dir => {
                 claimed.insert(local_base.clone());
-                if r.is_dir
-                    || (Some(l.size) == r.local_size && Some(l.mtime) == r.local_mtime)
-                {
+                if r.is_dir || (Some(l.size) == r.local_size && Some(l.mtime) == r.local_mtime) {
                     Change::Unchanged
                 } else if r.hash.is_some() && hash_of(&local_base) == r.hash {
                     stats_only = true;
@@ -291,7 +306,11 @@ pub fn plan(
 
         // No longer selected or now excluded: drop the local copy only.
         if !keep(&cloud_base, r.is_dir, r.size) && cloud_change != Change::Deleted {
-            steps.push(Step { id: Some(r.id.clone()), path: local_base.clone(), op: Op::Unselect });
+            steps.push(Step {
+                id: Some(r.id.clone()),
+                path: local_base.clone(),
+                op: Op::Unselect,
+            });
             gone.push(r.path.clone());
             continue;
         }
@@ -309,42 +328,46 @@ pub fn plan(
         }
         match &action {
             Action::TrashLocal | Action::DeleteRemote | Action::Forget => gone.push(r.path.clone()),
-            Action::MoveLocal(to) => {
-                if r.is_dir {
-                    cloud_moves.push((r.path.clone(), to.clone()));
-                }
-            }
-            Action::MoveRemote(to) => {
-                if r.is_dir {
-                    local_moves.push((r.path.clone(), to.clone()));
-                }
-            }
+            Action::MoveLocal(to) if r.is_dir => cloud_moves.push((r.path.clone(), to.clone())),
+            Action::MoveRemote(to) if r.is_dir => local_moves.push((r.path.clone(), to.clone())),
             _ => {}
         }
-        if let Change::Moved(to) = &local_change {
-            if r.is_dir && !matches!(action, Action::MoveRemote(_)) {
-                local_moves.push((r.path.clone(), to.clone()));
-            }
+        if let Change::Moved(to) = &local_change
+            && r.is_dir
+            && !matches!(action, Action::MoveRemote(_))
+        {
+            local_moves.push((r.path.clone(), to.clone()));
         }
-        if let Change::Moved(to) = &cloud_change {
-            if r.is_dir && !matches!(action, Action::MoveLocal(_)) {
-                cloud_moves.push((r.path.clone(), to.clone()));
-            }
+        if let Change::Moved(to) = &cloud_change
+            && r.is_dir
+            && !matches!(action, Action::MoveLocal(_))
+        {
+            cloud_moves.push((r.path.clone(), to.clone()));
         }
         let at = match &local_change {
             Change::Moved(p) => p.clone(),
             _ => local_base.clone(),
         };
         match action {
-            Action::Nothing if fetch => {
-                steps.push(Step { id: Some(r.id.clone()), path: at, op: Op::Sync(Action::Download) })
+            Action::Nothing if fetch => steps.push(Step {
+                id: Some(r.id.clone()),
+                path: at,
+                op: Op::Sync(Action::Download),
+            }),
+            Action::Nothing
+                if r.pin == "online" && !r.is_dir && local.contains_key(&at) && !stats_only =>
+            {
+                steps.push(Step {
+                    id: Some(r.id.clone()),
+                    path: at,
+                    op: Op::Free,
+                })
             }
-            Action::Nothing if r.pin == "online" && !r.is_dir && local.contains_key(&at) && !stats_only => {
-                steps.push(Step { id: Some(r.id.clone()), path: at, op: Op::Free })
-            }
-            Action::Nothing if stats_only => {
-                steps.push(Step { id: Some(r.id.clone()), path: at, op: Op::Adopt })
-            }
+            Action::Nothing if stats_only => steps.push(Step {
+                id: Some(r.id.clone()),
+                path: at,
+                op: Op::Adopt,
+            }),
             Action::Nothing => {}
             Action::MoveLocal(to) => {
                 steps.push(Step {
@@ -354,7 +377,11 @@ pub fn plan(
                 });
                 // Moved and edited in OneDrive: fetch the new content too.
                 if cloud_edit {
-                    steps.push(Step { id: Some(r.id.clone()), path: to, op: Op::Sync(Action::Download) });
+                    steps.push(Step {
+                        id: Some(r.id.clone()),
+                        path: to,
+                        op: Op::Sync(Action::Download),
+                    });
                 }
             }
             Action::MoveRemote(to) => {
@@ -364,10 +391,18 @@ pub fn plan(
                     op: Op::Sync(Action::MoveRemote(to.clone())),
                 });
                 if local_edit {
-                    steps.push(Step { id: Some(r.id.clone()), path: to, op: Op::Sync(Action::Upload) });
+                    steps.push(Step {
+                        id: Some(r.id.clone()),
+                        path: to,
+                        op: Op::Sync(Action::Upload),
+                    });
                 }
             }
-            other => steps.push(Step { id: Some(r.id.clone()), path: at, op: Op::Sync(other) }),
+            other => steps.push(Step {
+                id: Some(r.id.clone()),
+                path: at,
+                op: Op::Sync(other),
+            }),
         }
     }
 
@@ -392,7 +427,11 @@ pub fn plan(
             }
             Some(_) => Op::Sync(Action::Conflict),
         };
-        steps.push(Step { id: Some(c.id.clone()), path, op });
+        steps.push(Step {
+            id: Some(c.id.clone()),
+            path,
+            op,
+        });
     }
 
     // New here.
@@ -404,7 +443,11 @@ pub fn plan(
         {
             continue;
         }
-        steps.push(Step { id: None, path: path.clone(), op: Op::Sync(Action::Upload) });
+        steps.push(Step {
+            id: None,
+            path: path.clone(),
+            op: Op::Sync(Action::Upload),
+        });
     }
     steps
 }
@@ -565,7 +608,16 @@ impl Engine {
         let root = SyncRoot::new(config::local_dir(&account));
         let computer = glib::host_name().to_string();
         let root_id = store.meta("root_id").unwrap_or_default();
-        Self { account, settings, client, store, root, computer, status, root_id }
+        Self {
+            account,
+            settings,
+            client,
+            store,
+            root,
+            computer,
+            status,
+            root_id,
+        }
     }
 
     fn keep(&self, path: &str, is_dir: bool, size: u64) -> bool {
@@ -621,7 +673,9 @@ impl Engine {
             )));
         }
         if !root_present {
-            self.root.ensure_root().map_err(|e| Error::Network(err(e)))?;
+            self.root
+                .ensure_root()
+                .map_err(|e| Error::Network(err(e)))?;
         }
         self.root.clean_parts();
 
@@ -650,7 +704,11 @@ impl Engine {
 
         let local = scan(self.root.root(), &|p, is_dir| {
             config::excluded(&self.settings, &self.account, p) && !is_dir
-                || self.settings.exclude.iter().any(|pat| config::matches(pat, name_of(p)))
+                || self
+                    .settings
+                    .exclude
+                    .iter()
+                    .any(|pat| config::matches(pat, name_of(p)))
         });
         // An emptied folder with many synced items is treated like a missing one.
         let were_local = records.iter().filter(|r| r.local_size.is_some()).count();
@@ -666,8 +724,14 @@ impl Engine {
         let mut steps = plan(&records, &changed, &local, &mut hash_of, &keep);
 
         // Large deletions wait for a yes.
-        let from_cloud = steps.iter().filter(|s| s.op == Op::Sync(Action::TrashLocal)).count() as u32;
-        let from_here = steps.iter().filter(|s| s.op == Op::Sync(Action::DeleteRemote)).count() as u32;
+        let from_cloud = steps
+            .iter()
+            .filter(|s| s.op == Op::Sync(Action::TrashLocal))
+            .count() as u32;
+        let from_here = steps
+            .iter()
+            .filter(|s| s.op == Op::Sync(Action::DeleteRemote))
+            .count() as u32;
         let limit = self.settings.large_deletion;
         let held = limit > 0
             && (from_cloud > limit || from_here > limit)
@@ -704,14 +768,21 @@ impl Engine {
             steps.retain(|s| !matches!(s.op, Op::Sync(Action::TrashLocal | Action::DeleteRemote)));
         }
         self.status.set(|s| {
-            s.held_deletions = if held { (from_cloud, from_here) } else { (0, 0) };
+            s.held_deletions = if held {
+                (from_cloud, from_here)
+            } else {
+                (0, 0)
+            };
             s.state = "syncing".into();
             s.done = 0;
             s.total = steps.len() as u64;
             s.problems.clear();
         });
 
-        let mut summary = Summary { again: rejected, ..Summary::default() };
+        let mut summary = Summary {
+            again: rejected,
+            ..Summary::default()
+        };
         let mut cloud_failed = false;
         self.store.begin();
         for step in &steps {
@@ -723,7 +794,15 @@ impl Engine {
             let result = self.apply(step, &changed, &local, &mut summary);
             if let Err(message) = result {
                 summary.failed += 1;
-                if matches!(step.op, Op::Sync(Action::Download | Action::MoveLocal(_) | Action::TrashLocal | Action::Conflict)) {
+                if matches!(
+                    step.op,
+                    Op::Sync(
+                        Action::Download
+                            | Action::MoveLocal(_)
+                            | Action::TrashLocal
+                            | Action::Conflict
+                    )
+                ) {
                     cloud_failed = true;
                 }
                 if message.starts_with("sign-in needed") {
@@ -749,7 +828,11 @@ impl Engine {
         }
         let now = ops_sync::now();
         self.status.set(|s| {
-            s.state = if held { "confirm".into() } else { "idle".into() };
+            s.state = if held {
+                "confirm".into()
+            } else {
+                "idle".into()
+            };
             if rejected {
                 s.held_deletions = (0, 0);
             }
@@ -771,7 +854,11 @@ impl Engine {
     }
 
     fn local_record(&self, base: Record, path: &str) -> Record {
-        let meta = self.root.resolve(path).ok().and_then(|p| p.symlink_metadata().ok());
+        let meta = self
+            .root
+            .resolve(path)
+            .ok()
+            .and_then(|p| p.symlink_metadata().ok());
         Record {
             path: path.to_string(),
             local_size: meta.as_ref().map(|m| if m.is_dir() { 0 } else { m.len() }),
@@ -813,29 +900,33 @@ impl Engine {
         summary: &mut Summary,
     ) -> Result<(), String> {
         let record = step.id.as_deref().and_then(|id| self.store.by_id(id));
-        let cloud = step.id.as_deref().and_then(|id| changed.get(id)).cloned().or_else(|| {
-            record.as_ref().map(|r| CloudItem {
-                id: r.id.clone(),
-                parent_id: r.parent_id.clone(),
-                name: name_of(&r.path).to_string(),
-                path: Some(r.path.clone()),
-                is_dir: r.is_dir,
-                etag: r.etag.clone(),
-                ctag: r.ctag.clone(),
-                size: r.size,
-                mtime: r.cloud_mtime,
-                hash: r.hash.clone(),
-                web_url: r.web_url.clone(),
-                ..CloudItem::default()
-            })
-        });
+        let cloud = step
+            .id
+            .as_deref()
+            .and_then(|id| changed.get(id))
+            .cloned()
+            .or_else(|| {
+                record.as_ref().map(|r| CloudItem {
+                    id: r.id.clone(),
+                    parent_id: r.parent_id.clone(),
+                    name: name_of(&r.path).to_string(),
+                    path: Some(r.path.clone()),
+                    is_dir: r.is_dir,
+                    etag: r.etag.clone(),
+                    ctag: r.ctag.clone(),
+                    size: r.size,
+                    mtime: r.cloud_mtime,
+                    hash: r.hash.clone(),
+                    web_url: r.web_url.clone(),
+                    ..CloudItem::default()
+                })
+            });
         // Where it is now: earlier steps may have moved a parent, which the
         // record follows. Uploads, downloads and remote moves name their
         // path themselves.
         let path = match (&step.op, &record) {
-            (Op::Sync(Action::Upload | Action::Download | Action::MoveRemote(_)), _) | (_, None) => {
-                step.path.clone()
-            }
+            (Op::Sync(Action::Upload | Action::Download | Action::MoveRemote(_)), _)
+            | (_, None) => step.path.clone(),
             (_, Some(r)) => r.path.clone(),
         };
 
@@ -865,7 +956,12 @@ impl Engine {
                 if let (Some(size), Some(mtime)) = (r.local_size, r.local_mtime) {
                     self.root.free(&abs, (size, mtime)).map_err(err)?;
                 }
-                let freed = Record { local_size: None, local_mtime: None, local_inode: None, ..r };
+                let freed = Record {
+                    local_size: None,
+                    local_mtime: None,
+                    local_inode: None,
+                    ..r
+                };
                 self.store.put(&freed).map_err(err)
             }
             Op::Sync(Action::Nothing) => Ok(()),
@@ -873,16 +969,25 @@ impl Engine {
             Op::Sync(Action::Download) => {
                 let c = cloud.ok_or("nothing to download")?;
                 // On demand: list it, download only what is kept on this device.
-                if self.account.mode == config::Mode::OnDemand && !c.is_dir && !local.contains_key(&path) {
+                if self.account.mode == config::Mode::OnDemand
+                    && !c.is_dir
+                    && !local.contains_key(&path)
+                {
                     let pin = record
                         .as_ref()
                         .map(|r| r.pin.clone())
                         .filter(|p| p == "pinned")
                         .or_else(|| {
-                            self.store.by_path(parent_of(&path)).map(|p| p.pin).filter(|p| p == "pinned")
+                            self.store
+                                .by_path(parent_of(&path))
+                                .map(|p| p.pin)
+                                .filter(|p| p == "pinned")
                         });
                     if pin.is_none() {
-                        let r = Record { pin: "online".into(), ..Self::record_of(&c, &path) };
+                        let r = Record {
+                            pin: "online".into(),
+                            ..Self::record_of(&c, &path)
+                        };
                         return self.store.put(&r).map_err(err);
                     }
                     self.download(&c, &path, None)?;
@@ -908,13 +1013,19 @@ impl Engine {
                 if abs.symlink_metadata().is_ok() {
                     self.root.trash_item(&abs).map_err(err)?;
                 }
-                self.store.log(ops_sync::now(), "delete", &path, Some("deleted in OneDrive; moved to the Trash"));
+                self.store.log(
+                    ops_sync::now(),
+                    "delete",
+                    &path,
+                    Some("deleted in OneDrive; moved to the Trash"),
+                );
                 self.store.remove_tree(&path).map_err(err)
             }
             Op::Sync(Action::DeleteRemote) => {
                 let r = record.ok_or("no record")?;
                 let if_match = if r.is_dir { None } else { r.etag.as_deref() };
-                match self.client.delete(&self.account.drive_id, &r.id, if_match) { // E2-13 allow: deletes in OneDrive through Graph, not a local file
+                match self.client.delete(&self.account.drive_id, &r.id, if_match) {
+                    // E2-13 allow: deletes in OneDrive through Graph, not a local file
                     Ok(()) => {}
                     // Changed in OneDrive meanwhile: download it again instead.
                     Err(Error::Status(412, _)) => {
@@ -925,7 +1036,12 @@ impl Engine {
                     }
                     Err(e) => return Err(err(e)),
                 }
-                self.store.log(ops_sync::now(), "delete", &path, Some("deleted here; in OneDrive's recycle bin"));
+                self.store.log(
+                    ops_sync::now(),
+                    "delete",
+                    &path,
+                    Some("deleted here; in OneDrive's recycle bin"),
+                );
                 self.store.remove_tree(&path).map_err(err)
             }
             Op::Sync(Action::MoveLocal(to)) => {
@@ -956,7 +1072,13 @@ impl Engine {
                 let parent = self.parent_cloud_id(to)?;
                 let item = self
                     .client
-                    .move_item(&self.account.drive_id, &r.id, Some(&parent), Some(name_of(to)), None)
+                    .move_item(
+                        &self.account.drive_id,
+                        &r.id,
+                        Some(&parent),
+                        Some(name_of(to)),
+                        None,
+                    )
                     .map_err(err)?;
                 self.store.move_tree(&r.path, to).map_err(err)?;
                 let mut moved = self.store.by_id(&r.id).unwrap_or(r.clone());
@@ -974,7 +1096,12 @@ impl Engine {
         }
     }
 
-    fn download(&mut self, c: &CloudItem, path: &str, expected: Option<(u64, i64)>) -> Result<(), String> {
+    fn download(
+        &mut self,
+        c: &CloudItem,
+        path: &str,
+        expected: Option<(u64, i64)>,
+    ) -> Result<(), String> {
         let target = self.root.resolve(path).map_err(err)?;
         if c.is_dir {
             self.root.make_dir(&target).map_err(err)?;
@@ -984,7 +1111,10 @@ impl Engine {
         let mut part = self.root.begin(&target).map_err(err)?;
         let status = self.status.clone();
         let result = {
-            let mut writer = Hashing { out: &mut part, hash: QuickXor::new() };
+            let mut writer = Hashing {
+                out: &mut part,
+                hash: QuickXor::new(),
+            };
             self.client
                 .download(&self.account.drive_id, &c.id, None, &mut writer, &|| {
                     status.cancel.load(Ordering::SeqCst)
@@ -1002,7 +1132,10 @@ impl Engine {
             && want != &got
         {
             self.root.discard(part);
-            return Err("the download arrived damaged (its checksum did not match); it will be tried again".into());
+            return Err(
+                "the download arrived damaged (its checksum did not match); it will be tried again"
+                    .into(),
+            );
         }
         self.root
             .finish(part, &target, Some(c.mtime), expected)
@@ -1035,7 +1168,10 @@ impl Engine {
             .filter(|r| parent_of(&r.path) == parent && r.path != path)
             .map(|r| name_of(&r.path).to_string())
             .collect();
-        if siblings.iter().any(|s| s.to_lowercase() == name_of(path).to_lowercase()) {
+        if siblings
+            .iter()
+            .any(|s| s.to_lowercase() == name_of(path).to_lowercase())
+        {
             return Err("another item in this folder has the same name in different case".into());
         }
         let abs = self.root.resolve(path).map_err(err)?;
@@ -1106,10 +1242,15 @@ impl Engine {
         if let Some(remote) = item.quick_xor_hash()
             && remote != local_hash
         {
-            return Err("OneDrive received a different file than was sent; it will be sent again".into());
+            return Err(
+                "OneDrive received a different file than was sent; it will be sent again".into(),
+            );
         }
         // Keep the file's own time in OneDrive too.
-        let item = self.client.set_mtime(&drive, &item.id, mtime).unwrap_or(item);
+        let item = self
+            .client
+            .set_mtime(&drive, &item.id, mtime)
+            .unwrap_or(item);
         let c = Self::cloud_item(&item);
         let mut r = Self::record_of(&c, path);
         r.hash = Some(local_hash);
@@ -1132,7 +1273,11 @@ impl Engine {
         summary: &mut Summary,
     ) -> Result<(), String> {
         let abs = self.root.resolve(path).map_err(err)?;
-        let local_mtime = abs.symlink_metadata().ok().map(|m| ops_sync::mtime_of(&m)).unwrap_or(0);
+        let local_mtime = abs
+            .symlink_metadata()
+            .ok()
+            .map(|m| ops_sync::mtime_of(&m))
+            .unwrap_or(0);
         let policy = self.settings.conflicts;
         if policy == ConflictPolicy::PreferNewer && local_mtime > c.mtime && !c.is_dir {
             // This computer's copy is newer: it replaces OneDrive's (which
@@ -1141,12 +1286,18 @@ impl Engine {
             let base = Record { etag: None, ..base };
             self.store.put(&base).map_err(err)?;
             self.upload(path, Some(&base))?;
-            self.store.log(ops_sync::now(), "conflict", path, Some("kept this computer's newer copy"));
+            self.store.log(
+                ops_sync::now(),
+                "conflict",
+                path,
+                Some("kept this computer's newer copy"),
+            );
             return Ok(());
         }
         let dir = abs.parent().ok_or("no folder")?.to_path_buf();
-        let aside_name =
-            reconcile::conflict_name(name_of(path), &self.computer, &|n| dir.join(n).symlink_metadata().is_ok());
+        let aside_name = reconcile::conflict_name(name_of(path), &self.computer, &|n| {
+            dir.join(n).symlink_metadata().is_ok()
+        });
         let aside = self.root.rename_aside(&abs, &aside_name).map_err(err)?;
         let keep_both = policy == ConflictPolicy::KeepBoth || c.is_dir;
         if !keep_both {
@@ -1159,7 +1310,8 @@ impl Engine {
         } else {
             "both changed; OneDrive's copy kept, this computer's moved to the Trash".to_string()
         };
-        self.store.log(ops_sync::now(), "conflict", path, Some(&detail));
+        self.store
+            .log(ops_sync::now(), "conflict", path, Some(&detail));
         Ok(())
     }
 }
@@ -1174,7 +1326,11 @@ mod tests {
             parent_id: Some("root".into()),
             path: path.into(),
             is_dir,
-            hash: if is_dir { None } else { Some(format!("h-{id}")) },
+            hash: if is_dir {
+                None
+            } else {
+                Some(format!("h-{id}"))
+            },
             local_size: Some(if is_dir { 0 } else { 5 }),
             local_mtime: Some(100),
             local_inode: Some(inode),
@@ -1183,7 +1339,12 @@ mod tests {
     }
 
     fn here(is_dir: bool, inode: u64) -> LocalItem {
-        LocalItem { is_dir, size: if is_dir { 0 } else { 5 }, mtime: 100, inode }
+        LocalItem {
+            is_dir,
+            size: if is_dir { 0 } else { 5 },
+            mtime: 100,
+            inode,
+        }
     }
 
     fn cloud(id: &str, path: Option<&str>, hash: Option<&str>) -> CloudItem {
@@ -1201,12 +1362,15 @@ mod tests {
         local: Vec<(&str, LocalItem)>,
     ) -> Vec<(String, Op)> {
         let changed = changed.into_iter().map(|c| (c.id.clone(), c)).collect();
-        let local: BTreeMap<String, LocalItem> = local.into_iter().map(|(p, l)| (p.to_string(), l)).collect();
+        let local: BTreeMap<String, LocalItem> =
+            local.into_iter().map(|(p, l)| (p.to_string(), l)).collect();
         let mut hash_of = |_: &str| Some("local-hash".to_string());
-        plan(records, &changed, &local, &mut hash_of, &|p, _, _| !p.contains("node_modules"))
-            .into_iter()
-            .map(|s| (s.path, s.op))
-            .collect()
+        plan(records, &changed, &local, &mut hash_of, &|p, _, _| {
+            !p.contains("node_modules")
+        })
+        .into_iter()
+        .map(|s| (s.path, s.op))
+        .collect()
     }
 
     #[test]
@@ -1240,7 +1404,10 @@ mod tests {
         let steps = run(
             &[],
             vec![cloud("c", Some("from-cloud.txt"), Some("h"))],
-            vec![("from-here.txt", here(false, 9)), ("node_modules", here(true, 8))],
+            vec![
+                ("from-here.txt", here(false, 9)),
+                ("node_modules", here(true, 8)),
+            ],
         );
         assert_eq!(
             steps,
@@ -1254,16 +1421,31 @@ mod tests {
     #[test]
     fn a_local_rename_is_a_move_not_a_delete_and_upload() {
         let records = vec![rec("d", "Docs", true, 1), rec("f", "Docs/a.txt", false, 2)];
-        let steps = run(&records, vec![], vec![("Papers", here(true, 1)), ("Papers/a.txt", here(false, 2))]);
-        assert_eq!(steps, vec![("Docs".into(), Op::Sync(Action::MoveRemote("Papers".into())))]);
+        let steps = run(
+            &records,
+            vec![],
+            vec![("Papers", here(true, 1)), ("Papers/a.txt", here(false, 2))],
+        );
+        assert_eq!(
+            steps,
+            vec![("Docs".into(), Op::Sync(Action::MoveRemote("Papers".into())))]
+        );
     }
 
     #[test]
     fn deletions_follow_and_folders_go_whole() {
-        let records = vec![rec("d", "Docs", true, 1), rec("f", "Docs/a.txt", false, 2), rec("g", "b.txt", false, 3)];
+        let records = vec![
+            rec("d", "Docs", true, 1),
+            rec("f", "Docs/a.txt", false, 2),
+            rec("g", "b.txt", false, 3),
+        ];
         let mut gone = cloud("d", None, None);
         gone.deleted = true;
-        let steps = run(&records, vec![gone], vec![("Docs", here(true, 1)), ("Docs/a.txt", here(false, 2))]);
+        let steps = run(
+            &records,
+            vec![gone],
+            vec![("Docs", here(true, 1)), ("Docs/a.txt", here(false, 2))],
+        );
         assert_eq!(
             steps,
             vec![
@@ -1278,7 +1460,11 @@ mod tests {
         let records = vec![rec("d", "Docs", true, 1)];
         let mut gone = cloud("d", None, None);
         gone.deleted = true;
-        let steps = run(&records, vec![gone], vec![("Docs", here(true, 1)), ("Docs/new.txt", here(false, 5))]);
+        let steps = run(
+            &records,
+            vec![gone],
+            vec![("Docs", here(true, 1)), ("Docs/new.txt", here(false, 5))],
+        );
         assert_eq!(steps[0], ("Docs".into(), Op::Sync(Action::Upload)));
         assert!(steps.contains(&("Docs/new.txt".into(), Op::Sync(Action::Upload))));
     }
@@ -1288,17 +1474,35 @@ mod tests {
         let records = vec![rec("f", "a.txt", false, 2)];
         let mut edited = here(false, 2);
         edited.size = 9;
-        let steps = run(&records, vec![cloud("f", Some("a.txt"), Some("new-cloud"))], vec![("a.txt", edited)]);
+        let steps = run(
+            &records,
+            vec![cloud("f", Some("a.txt"), Some("new-cloud"))],
+            vec![("a.txt", edited)],
+        );
         assert_eq!(steps, vec![("a.txt".into(), Op::Sync(Action::Conflict))]);
 
-        let steps = run(&[], vec![cloud("n", Some("same.txt"), Some("local-hash"))], vec![("same.txt", here(false, 4))]);
+        let steps = run(
+            &[],
+            vec![cloud("n", Some("same.txt"), Some("local-hash"))],
+            vec![("same.txt", here(false, 4))],
+        );
         assert_eq!(steps, vec![("same.txt".into(), Op::Adopt)]);
     }
 
     #[test]
     fn unselected_folders_leave_this_computer_only() {
-        let records = vec![rec("n", "node_modules", true, 1), rec("m", "node_modules/x.js", false, 2)];
-        let steps = run(&records, vec![], vec![("node_modules", here(true, 1)), ("node_modules/x.js", here(false, 2))]);
+        let records = vec![
+            rec("n", "node_modules", true, 1),
+            rec("m", "node_modules/x.js", false, 2),
+        ];
+        let steps = run(
+            &records,
+            vec![],
+            vec![
+                ("node_modules", here(true, 1)),
+                ("node_modules/x.js", here(false, 2)),
+            ],
+        );
         assert_eq!(steps, vec![("node_modules".into(), Op::Unselect)]);
     }
 }

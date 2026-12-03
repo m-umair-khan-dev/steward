@@ -54,7 +54,11 @@ fn time(seconds: i64) -> SystemTime {
 }
 
 fn join(parent: &str, name: &str) -> String {
-    if parent.is_empty() { name.to_string() } else { format!("{parent}/{name}") }
+    if parent.is_empty() {
+        name.to_string()
+    } else {
+        format!("{parent}/{name}")
+    }
 }
 
 fn parent_of(path: &str) -> &str {
@@ -78,7 +82,13 @@ pub struct View {
 }
 
 impl View {
-    pub fn new(store: Store, client: Arc<Client>, drive: String, backing: PathBuf, wake: Box<dyn Fn() + Send>) -> Self {
+    pub fn new(
+        store: Store,
+        client: Arc<Client>,
+        drive: String,
+        backing: PathBuf,
+        wake: Box<dyn Fn() + Send>,
+    ) -> Self {
         let mut view = Self {
             store,
             client,
@@ -140,7 +150,11 @@ impl View {
             mtime: t,
             ctime: t,
             crtime: t,
-            kind: if is_dir { FileType::Directory } else { FileType::RegularFile },
+            kind: if is_dir {
+                FileType::Directory
+            } else {
+                FileType::RegularFile
+            },
             perm: if is_dir { 0o700 } else { 0o600 },
             nlink: if is_dir { 2 } else { 1 },
             uid: self.uid,
@@ -186,7 +200,8 @@ impl View {
                 }
             }
             let mut tee = Tee(&mut part, &mut hash);
-            self.client.download(&self.drive, &r.id, None, &mut tee, &|| false)
+            self.client
+                .download(&self.drive, &r.id, None, &mut tee, &|| false)
         };
         if result.is_err() {
             self.backing.discard(part);
@@ -197,9 +212,15 @@ impl View {
             self.backing.discard(part);
             return Err(EIO);
         }
-        self.backing.finish(part, &real, Some(r.cloud_mtime), None).map_err(|e| errno(&e))?;
+        self.backing
+            .finish(part, &real, Some(r.cloud_mtime), None)
+            .map_err(|e| errno(&e))?;
         let meta = real.symlink_metadata().map_err(|e| errno(&e))?;
-        let pin = if r.pin == "pinned" { "pinned".to_string() } else { "local".to_string() };
+        let pin = if r.pin == "pinned" {
+            "pinned".to_string()
+        } else {
+            "local".to_string()
+        };
         let updated = Record {
             local_size: Some(meta.len()),
             local_mtime: Some(ops_sync::mtime_of(&meta)),
@@ -209,7 +230,8 @@ impl View {
             ..r
         };
         let _ = self.store.put(&updated);
-        self.store.log(ops_sync::now(), "download", path, Some("opened"));
+        self.store
+            .log(ops_sync::now(), "download", path, Some("opened"));
         Ok(real)
     }
 
@@ -236,7 +258,14 @@ impl Filesystem for View {
         }
     }
 
-    fn readdir(&mut self, _req: &Request<'_>, ino: u64, _fh: u64, offset: i64, mut reply: ReplyDirectory) {
+    fn readdir(
+        &mut self,
+        _req: &Request<'_>,
+        ino: u64,
+        _fh: u64,
+        offset: i64,
+        mut reply: ReplyDirectory,
+    ) {
         let Some(dir) = self.path(ino) else {
             return reply.error(ENOENT);
         };
@@ -245,7 +274,9 @@ impl Filesystem for View {
             && let Ok(entries) = std::fs::read_dir(real)
         {
             for e in entries.flatten() {
-                let Some(name) = e.file_name().to_str().map(str::to_string) else { continue };
+                let Some(name) = e.file_name().to_str().map(str::to_string) else {
+                    continue;
+                };
                 if ops_sync::is_part(&name) {
                     continue;
                 }
@@ -253,7 +284,11 @@ impl Filesystem for View {
                 names.push((name, is_dir));
             }
         }
-        let records = if dir.is_empty() { self.store.all() } else { self.store.under(&dir) };
+        let records = if dir.is_empty() {
+            self.store.all()
+        } else {
+            self.store.under(&dir)
+        };
         for r in records {
             if r.pin == "removed" || parent_of(&r.path) != dir {
                 continue;
@@ -264,10 +299,21 @@ impl Filesystem for View {
             }
         }
         names.sort();
-        let mut all = vec![(ino, FileType::Directory, ".".to_string()), (1, FileType::Directory, "..".to_string())];
+        let mut all = vec![
+            (ino, FileType::Directory, ".".to_string()),
+            (1, FileType::Directory, "..".to_string()),
+        ];
         for (name, is_dir) in names {
             let i = self.inode(&join(&dir, &name));
-            all.push((i, if is_dir { FileType::Directory } else { FileType::RegularFile }, name));
+            all.push((
+                i,
+                if is_dir {
+                    FileType::Directory
+                } else {
+                    FileType::RegularFile
+                },
+                name,
+            ));
         }
         for (n, (i, kind, name)) in all.into_iter().enumerate().skip(offset.max(0) as usize) {
             if reply.add(i, (n + 1) as i64, kind, name) {
@@ -398,7 +444,15 @@ impl Filesystem for View {
         }
     }
 
-    fn mkdir(&mut self, _req: &Request<'_>, parent: u64, name: &OsStr, _mode: u32, _umask: u32, reply: ReplyEntry) {
+    fn mkdir(
+        &mut self,
+        _req: &Request<'_>,
+        parent: u64,
+        name: &OsStr,
+        _mode: u32,
+        _umask: u32,
+        reply: ReplyEntry,
+    ) {
         let path = match self.child(parent, name) {
             Ok(p) => p,
             Err(e) => return reply.error(e),
@@ -449,7 +503,12 @@ impl Filesystem for View {
             Ok(p) => p,
             Err(e) => return reply.error(e),
         };
-        if self.store.under(&path).iter().any(|r| r.pin != "removed" && r.local_size.is_none() && !r.is_dir) {
+        if self
+            .store
+            .under(&path)
+            .iter()
+            .any(|r| r.pin != "removed" && r.local_size.is_none() && !r.is_dir)
+        {
             return reply.error(ENOTEMPTY);
         }
         match self.real(&path) {
@@ -560,7 +619,14 @@ impl Filesystem for View {
         }
     }
 
-    fn getxattr(&mut self, _req: &Request<'_>, ino: u64, name: &OsStr, size: u32, reply: ReplyXattr) {
+    fn getxattr(
+        &mut self,
+        _req: &Request<'_>,
+        ino: u64,
+        name: &OsStr,
+        size: u32,
+        reply: ReplyXattr,
+    ) {
         if name.as_encoded_bytes() != ATTR {
             return reply.error(ENODATA);
         }
@@ -607,7 +673,10 @@ pub fn mount(view: View, at: &Path) -> std::io::Result<fuser::BackgroundSession>
     if let Err(e) = at.symlink_metadata()
         && e.raw_os_error() == Some(107)
     {
-        let _ = std::process::Command::new("fusermount3").arg("-uz").arg(at).status();
+        let _ = std::process::Command::new("fusermount3")
+            .arg("-uz")
+            .arg(at)
+            .status();
     }
     SyncRoot::new(at.to_path_buf()).ensure_root()?;
     if std::fs::read_dir(at)?.next().is_some() {
@@ -630,7 +699,9 @@ pub fn mount(view: View, at: &Path) -> std::io::Result<fuser::BackgroundSession>
 pub fn available() -> bool {
     Path::new("/dev/fuse").exists()
         && std::env::var_os("FLATPAK_ID").is_none()
-        && ["/usr/bin/fusermount3", "/bin/fusermount3"].iter().any(|p| Path::new(p).exists())
+        && ["/usr/bin/fusermount3", "/bin/fusermount3"]
+            .iter()
+            .any(|p| Path::new(p).exists())
 }
 
 #[cfg(test)]
@@ -642,7 +713,10 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("empty");
         std::fs::write(&f, b"").unwrap();
-        assert_eq!(crate::engine::hash_file(&f), Some(crate::quickxor::hash(b"")));
+        assert_eq!(
+            crate::engine::hash_file(&f),
+            Some(crate::quickxor::hash(b""))
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 }

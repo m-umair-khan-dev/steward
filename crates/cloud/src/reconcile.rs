@@ -103,7 +103,10 @@ mod tests {
         assert_eq!(decide(&C::Unchanged, &C::Modified), A::Upload);
         assert_eq!(decide(&C::Unchanged, &C::Created), A::Upload);
         assert_eq!(decide(&moved("b"), &C::Unchanged), A::MoveLocal("b".into()));
-        assert_eq!(decide(&C::Unchanged, &moved("b")), A::MoveRemote("b".into()));
+        assert_eq!(
+            decide(&C::Unchanged, &moved("b")),
+            A::MoveRemote("b".into())
+        );
     }
 
     #[test]
@@ -134,9 +137,18 @@ mod tests {
     #[test]
     fn conflict_copies_get_the_computer_name() {
         let none = |_: &str| false;
-        assert_eq!(conflict_name("Report.docx", "laptop", &none), "Report (laptop).docx");
-        assert_eq!(conflict_name("Makefile", "laptop", &none), "Makefile (laptop)");
-        assert_eq!(conflict_name(".bashrc", "laptop", &none), ".bashrc (laptop)");
+        assert_eq!(
+            conflict_name("Report.docx", "laptop", &none),
+            "Report (laptop).docx"
+        );
+        assert_eq!(
+            conflict_name("Makefile", "laptop", &none),
+            "Makefile (laptop)"
+        );
+        assert_eq!(
+            conflict_name(".bashrc", "laptop", &none),
+            ".bashrc (laptop)"
+        );
         let first_taken = |n: &str| n == "a (pc).txt";
         assert_eq!(conflict_name("a.txt", "pc", &first_taken), "a (pc 2).txt");
     }

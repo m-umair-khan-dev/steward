@@ -8,9 +8,32 @@ pub const INVALID_CHARS: &[char] = &['"', '*', ':', '<', '>', '?', '/', '\\', '|
 
 /// Names OneDrive reserves (compared without letter case).
 const RESERVED: &[&str] = &[
-    ".lock", "con", "prn", "aux", "nul", "com0", "com1", "com2", "com3", "com4", "com5", "com6",
-    "com7", "com8", "com9", "lpt0", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7",
-    "lpt8", "lpt9", "desktop.ini",
+    ".lock",
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    "com0",
+    "com1",
+    "com2",
+    "com3",
+    "com4",
+    "com5",
+    "com6",
+    "com7",
+    "com8",
+    "com9",
+    "lpt0",
+    "lpt1",
+    "lpt2",
+    "lpt3",
+    "lpt4",
+    "lpt5",
+    "lpt6",
+    "lpt7",
+    "lpt8",
+    "lpt9",
+    "desktop.ini",
 ];
 
 /// Longest name, in characters.
@@ -122,7 +145,14 @@ mod tests {
 
     #[test]
     fn good_names_pass() {
-        for name in ["Report.pdf", "notes", ".bashrc", "a b c.txt", "año.md", "日本.txt"] {
+        for name in [
+            "Report.pdf",
+            "notes",
+            ".bashrc",
+            "a b c.txt",
+            "año.md",
+            "日本.txt",
+        ] {
             assert_eq!(check_name(name), None, "{name}");
         }
     }
@@ -145,7 +175,10 @@ mod tests {
     #[test]
     fn paths_check_every_part_and_the_length() {
         assert_eq!(check_path("Documents/Taxes/2026.pdf"), None);
-        assert_eq!(check_path("Documents/a|b/c.txt"), Some(Problem::InvalidChar('|')));
+        assert_eq!(
+            check_path("Documents/a|b/c.txt"),
+            Some(Problem::InvalidChar('|'))
+        );
         let deep = format!("{}/x.txt", "folder/".repeat(60));
         assert_eq!(check_path(&deep), Some(Problem::PathTooLong));
     }

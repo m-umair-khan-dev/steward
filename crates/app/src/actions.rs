@@ -603,7 +603,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "cloud-cancel-signin", || {
         controller::with(|c| c.cloud_cancel_signin())
     });
-    with_string(&win, "cloud-setup", |v| controller::with(|c| c.cloud_setup(v)));
+    with_string(&win, "cloud-setup", |v| {
+        controller::with(|c| c.cloud_setup(v))
+    });
     with_string(&win, "cloud-setup-ask", |id| {
         controller::with(|c| c.cloud_setup_ask(id))
     });
@@ -613,32 +615,48 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     with_string(&win, "cloud-signout-ask", |id| {
         controller::with(|c| c.cloud_sign_out_ask(id))
     });
-    with_string(&win, "cloud-signout", |v| controller::with(|c| c.cloud_sign_out(v)));
-    with_string(&win, "cloud-pause", |v| controller::with(|c| c.cloud_pause(v)));
-    with_string(&win, "cloud-resume", |id| controller::with(|c| c.cloud_resume(id)));
+    with_string(&win, "cloud-signout", |v| {
+        controller::with(|c| c.cloud_sign_out(v))
+    });
+    with_string(&win, "cloud-pause", |v| {
+        controller::with(|c| c.cloud_pause(v))
+    });
+    with_string(&win, "cloud-resume", |id| {
+        controller::with(|c| c.cloud_resume(id))
+    });
     with_string(&win, "cloud-sync-now", |id| {
         controller::with(|c| c.cloud_sync_now(id))
     });
     with_string(&win, "cloud-deletions-ask", |id| {
         controller::with(|c| c.cloud_deletions_ask(id))
     });
-    with_string(&win, "cloud-deletions", |v| controller::with(|c| c.cloud_deletions(v)));
+    with_string(&win, "cloud-deletions", |v| {
+        controller::with(|c| c.cloud_deletions(v))
+    });
     with_string(&win, "cloud-folders-ask", |id| {
         controller::with(|c| c.cloud_folders_ask(id))
     });
-    with_string(&win, "cloud-folders", |v| controller::with(|c| c.cloud_folders(v)));
+    with_string(&win, "cloud-folders", |v| {
+        controller::with(|c| c.cloud_folders(v))
+    });
     simple(&win, "cloud-settings-load", || {
         controller::with(|c| c.cloud_settings_load())
     });
     with_string(&win, "cloud-settings", |v| {
         controller::with(|c| c.cloud_settings_set(v))
     });
-    with_string(&win, "cloud-share-ask", |p| controller::with(|c| c.cloud_share_ask(p)));
+    with_string(&win, "cloud-share-ask", |p| {
+        controller::with(|c| c.cloud_share_ask(p))
+    });
     with_string(&win, "cloud-share-link", |v| {
         controller::with(|c| c.cloud_share_link(v))
     });
-    with_string(&win, "cloud-copy-link", |p| controller::with(|c| c.cloud_copy_link(p)));
-    with_string(&win, "cloud-invite", |v| controller::with(|c| c.cloud_invite(v)));
+    with_string(&win, "cloud-copy-link", |p| {
+        controller::with(|c| c.cloud_copy_link(p))
+    });
+    with_string(&win, "cloud-invite", |v| {
+        controller::with(|c| c.cloud_invite(v))
+    });
     with_string(&win, "cloud-access-ask", |p| {
         controller::with(|c| c.cloud_access_ask(p))
     });
@@ -658,8 +676,12 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.cloud_view_online(p))
     });
     with_string(&win, "cloud-pin", |v| controller::with(|c| c.cloud_pin(v)));
-    with_string(&win, "cloud-page", |v| controller::with(|c| c.cloud_page(v)));
-    with_string(&win, "cloud-browse", |v| controller::with(|c| c.cloud_browse(v)));
+    with_string(&win, "cloud-page", |v| {
+        controller::with(|c| c.cloud_page(v))
+    });
+    with_string(&win, "cloud-browse", |v| {
+        controller::with(|c| c.cloud_browse(v))
+    });
     with_string(&win, "cloud-open-online", |v| {
         controller::with(|c| c.cloud_open_online(v))
     });

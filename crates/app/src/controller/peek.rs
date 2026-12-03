@@ -135,11 +135,15 @@ impl Controller {
 
     /// An online-only OneDrive file: ask OneDrive for its preview.
     fn peek_cloud_preview(&mut self) {
-        let Some(path) = self.peek.list.get(self.peek.at).cloned() else { return };
-        if self.cloud_state(Some(&path)) != "online" || self.peek.cloud_previews.contains_key(&path) {
+        let Some(path) = self.peek.list.get(self.peek.at).cloned() else {
+            return;
+        };
+        if self.cloud_state(Some(&path)) != "online" || self.peek.cloud_previews.contains_key(&path)
+        {
             return;
         }
-        self.cloud_thumbnail(&path, move |c, file| {
+        let asked = path.clone();
+        self.cloud_thumbnail(&asked, move |c, file| {
             c.peek.cloud_previews.insert(path, file);
             c.mark(dirty::PEEK);
         });

@@ -73,10 +73,7 @@ impl SyncRoot {
     /// that could leave it (`..`, absolute parts).
     pub fn resolve(&self, relative: &str) -> io::Result<PathBuf> {
         let rel = Path::new(relative.trim_start_matches('/'));
-        if rel
-            .components()
-            .any(|c| !matches!(c, Component::Normal(_)))
-        {
+        if rel.components().any(|c| !matches!(c, Component::Normal(_))) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
                 format!("not a path inside the sync folder: {relative}"),
@@ -86,9 +83,9 @@ impl SyncRoot {
     }
 
     fn check_inside(&self, path: &Path) -> io::Result<()> {
-        let rel = path.strip_prefix(&self.root).map_err(|_| {
-            io::Error::new(io::ErrorKind::InvalidInput, "outside the sync folder")
-        })?;
+        let rel = path
+            .strip_prefix(&self.root)
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "outside the sync folder"))?;
         if rel.components().any(|c| !matches!(c, Component::Normal(_))) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -99,7 +96,10 @@ impl SyncRoot {
         let mut walk = self.root.clone();
         for part in rel.parent().into_iter().flat_map(Path::components) {
             walk.push(part);
-            if walk.symlink_metadata().is_ok_and(|m| m.file_type().is_symlink()) {
+            if walk
+                .symlink_metadata()
+                .is_ok_and(|m| m.file_type().is_symlink())
+            {
                 return Err(io::Error::new(
                     io::ErrorKind::InvalidInput,
                     "a link inside the sync folder",
@@ -415,7 +415,8 @@ mod tests {
         let seen = (meta.len(), mtime_of(&meta));
         let mut d = sync.begin(&target).unwrap();
         d.write_all(b"cloud v2").unwrap();
-        sync.finish(d, &target, Some(1_700_000_100), Some(seen)).unwrap();
+        sync.finish(d, &target, Some(1_700_000_100), Some(seen))
+            .unwrap();
         assert_eq!(std::fs::read(&target).unwrap(), b"cloud v2");
 
         // Edited here meanwhile: refused, and no temporary file left.
@@ -443,8 +444,15 @@ mod tests {
         let moved = sync.back_up_folder(&docs, "Documents").unwrap();
         assert_eq!(std::fs::read(moved.join("cv.txt")).unwrap(), b"me");
         assert!(docs.symlink_metadata().unwrap().file_type().is_symlink());
-        assert_eq!(std::fs::read(docs.join("cv.txt")).unwrap(), b"me", "still found at the old place");
-        assert!(sync.back_up_folder(&docs, "Documents").is_err(), "a link is not backed up again");
+        assert_eq!(
+            std::fs::read(docs.join("cv.txt")).unwrap(),
+            b"me",
+            "still found at the old place"
+        );
+        assert!(
+            sync.back_up_folder(&docs, "Documents").is_err(),
+            "a link is not backed up again"
+        );
         sync.stop_backing_up(&docs, "Documents").unwrap();
         assert!(docs.symlink_metadata().unwrap().is_dir());
         assert!(!moved.exists());
