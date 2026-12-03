@@ -68,7 +68,10 @@ impl Thumbnailer {
         let data = entry.data();
         !data.is_dir
             && entry.thumbnail_path().is_none()
-            && data.file.path().is_some()
+            && data
+                .file
+                .path()
+                .is_some_and(|p| !steward_core::ops::sync::online_only(&p))
             && self.spec_for(&data.content_type).is_some()
             && !self.failed.borrow().contains(&data.uri())
     }

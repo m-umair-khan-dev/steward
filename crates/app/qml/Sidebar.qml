@@ -127,6 +127,35 @@ Rectangle {
                     Repeater { model: root.favorites; delegate: Row_ {} }
                 }
             }
+            // Cloud (ADR 0017): one row per OneDrive account or library; "+"
+            // adds one (nothing contacts Microsoft before that).
+            Item {
+                width: parent.width; height: cloudHeading.implicitHeight
+                Heading { id: cloudHeading; text: p.t("Cloud") }
+                IconButton {
+                    anchors.right: parent.right; anchors.rightMargin: 14
+                    y: cloudHeading.topPadding - 4
+                    width: 24; height: 24; iconSize: 13; flat: true; icon: "plus"; label: p.t("Add a OneDrive account")
+                    onClicked: p.activate("win.cloud-add", "")
+                }
+            }
+            Item {
+                width: parent.width
+                height: cloudList.implicitHeight
+                Accessible.role: Accessible.List
+                Accessible.name: p.t("Cloud")
+                Column {
+                    id: cloudList
+                    width: parent.width
+                    spacing: 2
+                    Repeater { model: root.model.cloud || []; delegate: CloudRow {} }
+                    ToolRow {
+                        visible: (root.model.cloud || []).some(a => a.kind !== "library")
+                        modelData: ({ label: p.t("Shared with me"), icon: "people", action: "win.cloud-page", param: "shared",
+                                      selected: root.model.page === "cloud-shared" })
+                    }
+                }
+            }
             // Tools (Phase 5): Free Up Space and Installed.
             Heading { text: p.t("Tools") }
             Item {
@@ -283,6 +312,88 @@ Rectangle {
                 menu.popup()
             }
         }
+    }
+
+    component CloudRow: Rectangle {
+        id: cloudRow
+        required property var modelData
+        readonly property bool browse: modelData.mode === "browse"
+        x: 12
+        width: root.width - 24
+        height: 38
+        radius: 10
+        color: cloudHover.hovered ? Theme.hover : "transparent"
+        Accessible.role: Accessible.Button
+        Accessible.name: modelData.label
+        Accessible.description: modelData.tip
+        Accessible.onPressAction: cloudRow.go()
+        function go() {
+            if (modelData.state === "setup") p.activate("win.cloud-setup-ask", modelData.id)
+            else if (browse) p.activate("win.cloud-page", "browse|" + modelData.id)
+            else p.activate("win.go-to", modelData.path)
+        }
+        Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: cloudRow.modelData.kind === "library" ? "building" : "cloud"
+               size: 20; color: Theme.accentText }
+        Text {
+            x: 42; anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 70
+            elide: Text.ElideRight
+            text: cloudRow.modelData.label
+            color: Theme.ink
+            font.pixelSize: 15
+        }
+        // Status: arrows while syncing, bars when paused, red when it needs you.
+        Item {
+            anchors.right: parent.right; anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            width: 16; height: 16
+            Icon {
+                anchors.centerIn: parent
+                visible: ["syncing", "paused", "setup"].indexOf(cloudRow.modelData.state) >= 0
+                name: cloudRow.modelData.state === "paused" ? "pause" : cloudRow.modelData.state === "setup" ? "info" : "sync"
+                size: 14; color: Theme.muted
+                RotationAnimation on rotation { running: cloudRow.modelData.state === "syncing" && Theme.motion
+                                                from: 0; to: 360; duration: 1600; loops: Animation.Infinite }
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                visible: ["error", "signin", "confirm", "offline"].indexOf(cloudRow.modelData.state) >= 0
+                width: 9; height: 9; radius: 4.5
+                color: cloudRow.modelData.state === "offline" ? Theme.faint : Theme.danger
+            }
+        }
+        HoverHandler { id: cloudHover }
+        ToolTip.visible: cloudHover.hovered && !!modelData.tip
+        ToolTip.delay: 500
+        ToolTip.text: modelData.tip || ""
+        TapHandler { acceptedButtons: Qt.LeftButton; onTapped: cloudRow.go() }
+        TapHandler {
+            acceptedButtons: Qt.RightButton
+            onTapped: {
+                cloudMenu.account = cloudRow.modelData
+                cloudMenu.popup()
+            }
+        }
+    }
+
+    MenuPopup {
+        id: cloudMenu
+        property var account: ({})
+        readonly property string id: account.id || ""
+        model: [
+            { text: p.t("Open"), action: account.mode === "browse" ? "win.cloud-page" : "win.go-to",
+              param: account.mode === "browse" ? "browse|" + id : (account.path || "") },
+            { text: p.t("Sync Now"), action: "win.cloud-sync-now", param: id },
+            account.state === "paused"
+                ? { text: p.t("Resume Syncing"), action: "win.cloud-resume", param: id }
+                : { text: p.t("Pause for 2 Hours"), action: "win.cloud-pause", param: id + "|7200" },
+            { separator: true },
+            { text: p.t("Activity"), action: "win.cloud-page", param: "activity|" + id },
+            { text: p.t("Choose Folders…"), action: "win.cloud-folders-ask", param: id, enabled: account.mode !== "browse" },
+            { text: p.t("Account Settings…"), action: "win.cloud-preferences", param: "" },
+            { separator: true },
+            { text: p.t("Sign Out…"), action: "win.cloud-signout-ask", param: id }
+        ]
     }
 
     component ToolRow: Rectangle {

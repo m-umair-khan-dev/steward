@@ -12,6 +12,7 @@ pub mod archive;
 mod fsx;
 pub mod journal;
 pub mod style;
+pub mod sync;
 pub mod trash;
 mod worker;
 

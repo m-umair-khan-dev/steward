@@ -7,6 +7,9 @@ Sheet {
     id: root
     property var prefs: ({})
     property var accels: []
+    /// OneDrive (Preferences › Cloud) and which page to open on.
+    property var cloud: ({ accounts: [] })
+    property var info: ({})
 
     // Shortcuts (P7-T11): change, clear, restore defaults. While a new key is
     // being recorded, every app shortcut is paused (Main.qml).
@@ -43,7 +46,7 @@ Sheet {
     title: p.t("Preferences")
     cardWidth: 660
     cardHeight: 600
-    onVisibleChanged: { if (visible) page = "general"; else recording = "" }
+    onVisibleChanged: { if (visible) page = root.info.page || "general"; else recording = "" }
 
     // A terminal or editor chooser: the apps found, the system's default
     // (terminals), and "Your own command" with {} for the folder.
@@ -170,7 +173,7 @@ Sheet {
         name: p.t("Preferences pages")
         options: [{ id: "general", label: p.t("General") }, { id: "appearance", label: p.t("Appearance") },
                   { id: "shortcuts", label: p.t("Shortcuts") }, { id: "shelf", label: p.t("Shelf and Tray") },
-                  { id: "search", label: p.t("Search and Index") }]
+                  { id: "search", label: p.t("Search and Index") }, { id: "cloud", label: p.t("Cloud") }]
         current: root.page
         onPicked: id => root.page = id
     }
@@ -190,6 +193,14 @@ Sheet {
             implicitHeight: (general.visible ? general.implicitHeight : 0) + (appearance.visible ? appearance.implicitHeight : 0)
                             + (shortcuts.visible ? shortcuts.implicitHeight : 0) + (search.visible ? search.implicitHeight : 0)
                             + (shelfPage.visible ? shelfPage.implicitHeight : 0)
+                            + (cloudPage.visible ? cloudPage.implicitHeight : 0)
+
+    CloudPrefs {
+        id: cloudPage
+        visible: root.page === "cloud"
+        width: parent.width
+        cloud: root.cloud
+    }
 
     Column {
         id: general

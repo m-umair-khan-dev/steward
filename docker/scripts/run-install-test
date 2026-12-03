@@ -9,7 +9,9 @@ echo "== installed files"
 for f in /usr/bin/steward /usr/libexec/steward-indexer /usr/share/applications/io.github.m_umair_khan_dev.steward.desktop \
          /usr/share/metainfo/io.github.m_umair_khan_dev.steward.metainfo.xml /usr/share/glib-2.0/schemas/gschemas.compiled \
          /usr/share/locale/de/LC_MESSAGES/steward.mo /usr/share/dbus-1/services/io.github.m_umair_khan_dev.steward.Indexer.service \
-         /usr/lib/systemd/user/steward-indexer.service; do
+         /usr/lib/systemd/user/steward-indexer.service /usr/libexec/steward-cloud \
+         /usr/lib/systemd/user/steward-cloud.service \
+         /usr/share/dbus-1/services/io.github.m_umair_khan_dev.steward.Cloud.service; do
   test -e "$f" || { echo "missing: $f"; exit 1; }
 done
 echo "== smoke tests against the installed app"

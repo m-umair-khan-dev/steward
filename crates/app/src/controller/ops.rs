@@ -166,7 +166,7 @@ impl Controller {
         !self.ops.jobs.is_empty()
     }
 
-    fn selected_paths(&self) -> Vec<PathBuf> {
+    pub(super) fn selected_paths(&self) -> Vec<PathBuf> {
         self.selected()
             .iter()
             .filter_map(|e| e.data().file.path())
@@ -659,6 +659,12 @@ impl Controller {
                 }
                 let n = format::items(report.done as u32);
                 Some(match report.kind.as_str() {
+                    // In OneDrive, the deletion syncs: say where it goes there too.
+                    "trash" if self.current_path().is_some_and(|f| self.in_cloud(&f)) => format!(
+                        "{} {n} {}",
+                        gettext("Moved"),
+                        gettext("to the Trash and to OneDrive's recycle bin")
+                    ),
                     "trash" => format!("{} {n} {}", gettext("Moved"), gettext("to the Trash")),
                     "copy" => format!("{} {n}", gettext("Copied")),
                     "move" => format!("{} {n}", gettext("Moved")),

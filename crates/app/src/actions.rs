@@ -377,7 +377,7 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.show_dialog("about"))
     });
     simple(&app, "preferences", || {
-        controller::with(|c| c.show_dialog("preferences"))
+        controller::with(|c| c.show_preferences())
     });
     let scheme = s.create_action("color-scheme");
     app.add_action(&scheme);
@@ -603,6 +603,105 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.collection_delete(id))
     });
     simple(&win, "md-revert", || controller::with(|c| c.md_revert()));
+    // OneDrive (ADR 0017).
+    simple(&win, "cloud-add", || controller::with(|c| c.cloud_add()));
+    simple(&win, "cloud-cancel-signin", || {
+        controller::with(|c| c.cloud_cancel_signin())
+    });
+    with_string(&win, "cloud-setup", |v| {
+        controller::with(|c| c.cloud_setup(v))
+    });
+    with_string(&win, "cloud-setup-ask", |id| {
+        controller::with(|c| c.cloud_setup_ask(id))
+    });
+    simple(&win, "cloud-preferences", || {
+        controller::with(|c| c.cloud_preferences())
+    });
+    with_string(&win, "cloud-signout-ask", |id| {
+        controller::with(|c| c.cloud_sign_out_ask(id))
+    });
+    with_string(&win, "cloud-signout", |v| {
+        controller::with(|c| c.cloud_sign_out(v))
+    });
+    with_string(&win, "cloud-pause", |v| {
+        controller::with(|c| c.cloud_pause(v))
+    });
+    with_string(&win, "cloud-resume", |id| {
+        controller::with(|c| c.cloud_resume(id))
+    });
+    with_string(&win, "cloud-sync-now", |id| {
+        controller::with(|c| c.cloud_sync_now(id))
+    });
+    with_string(&win, "cloud-deletions-ask", |id| {
+        controller::with(|c| c.cloud_deletions_ask(id))
+    });
+    with_string(&win, "cloud-deletions", |v| {
+        controller::with(|c| c.cloud_deletions(v))
+    });
+    with_string(&win, "cloud-folders-ask", |id| {
+        controller::with(|c| c.cloud_folders_ask(id))
+    });
+    with_string(&win, "cloud-folders", |v| {
+        controller::with(|c| c.cloud_folders(v))
+    });
+    simple(&win, "cloud-settings-load", || {
+        controller::with(|c| c.cloud_settings_load())
+    });
+    with_string(&win, "cloud-settings", |v| {
+        controller::with(|c| c.cloud_settings_set(v))
+    });
+    with_string(&win, "cloud-share-ask", |p| {
+        controller::with(|c| c.cloud_share_ask(p))
+    });
+    with_string(&win, "cloud-share-link", |v| {
+        controller::with(|c| c.cloud_share_link(v))
+    });
+    with_string(&win, "cloud-copy-link", |p| {
+        controller::with(|c| c.cloud_copy_link(p))
+    });
+    with_string(&win, "cloud-invite", |v| {
+        controller::with(|c| c.cloud_invite(v))
+    });
+    with_string(&win, "cloud-access-ask", |p| {
+        controller::with(|c| c.cloud_access_ask(p))
+    });
+    with_string(&win, "cloud-access-remove", |v| {
+        controller::with(|c| c.cloud_access_remove(v))
+    });
+    with_string(&win, "cloud-versions-ask", |p| {
+        controller::with(|c| c.cloud_versions_ask(p))
+    });
+    with_string(&win, "cloud-version-restore", |v| {
+        controller::with(|c| c.cloud_version_restore(v))
+    });
+    with_string(&win, "cloud-version-download", |v| {
+        controller::with(|c| c.cloud_version_download(v))
+    });
+    with_string(&win, "cloud-view-online", |p| {
+        controller::with(|c| c.cloud_view_online(p))
+    });
+    with_string(&win, "cloud-pin", |v| controller::with(|c| c.cloud_pin(v)));
+    with_string(&win, "cloud-page", |v| {
+        controller::with(|c| c.cloud_page(v))
+    });
+    with_string(&win, "cloud-browse", |v| {
+        controller::with(|c| c.cloud_browse(v))
+    });
+    with_string(&win, "cloud-open-online", |v| {
+        controller::with(|c| c.cloud_open_online(v))
+    });
+    with_string(&win, "cloud-shortcut-add", |v| {
+        controller::with(|c| c.cloud_shortcut_add(v))
+    });
+    with_string(&win, "cloud-libraries-ask", |id| {
+        controller::with(|c| c.cloud_libraries_ask(id))
+    });
+    with_string(&win, "cloud-library-add", |v| {
+        controller::with(|c| c.cloud_library_add(v))
+    });
+    with_string(&win, "cloud-activity", |id| {
+        controller::with(|c| c.cloud_load_activity(id, 20))
+    });
     with_string(&win, "open-terminal", |path| {
         controller::with(|c| c.open_in(steward_core::openin::Role::Terminal, path))
     });
