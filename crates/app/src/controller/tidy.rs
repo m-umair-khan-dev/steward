@@ -44,6 +44,10 @@ impl Controller {
     }
 
     pub fn plan_tidy_in(&mut self, folder: &std::path::Path) {
+        // Tidy moves files for real; not in OneDrive folders (Kind instead).
+        if self.cloud_refuses_tidy(folder) {
+            return;
+        }
         let folder = folder.to_path_buf();
         let plan = match plan::tidy(&folder, plan::now()) {
             Ok(plan) => plan,

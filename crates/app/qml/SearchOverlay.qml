@@ -7,6 +7,8 @@ import QtQuick.Controls.Basic
 FocusScope {
     id: root
     property var model: ({ open: false, sections: [], chips: [] })
+    /// OneDrive search results ("In OneDrive", ADR 0017).
+    property var cloud: null
     anchors.fill: parent
     z: 90
     visible: !!model.open
@@ -201,6 +203,42 @@ FocusScope {
                         Repeater {
                             model: section.modelData.title.indexOf("video") >= 0 ? [] : section.modelData.items
                             delegate: SearchRow { required property var modelData; item: modelData; width: section.width }
+                        }
+                    }
+                }
+
+                // Matches in OneDrive (online search), opened as a downloaded copy.
+                Column {
+                    width: column.width - 40
+                    spacing: 4
+                    readonly property var items: root.cloud && root.cloud.items ? root.cloud.items.slice(0, 8) : []
+                    visible: items.length > 0
+                    Accessible.role: Accessible.List
+                    Accessible.name: p.t("In OneDrive")
+                    Text {
+                        text: p.t("In OneDrive").toUpperCase()
+                        color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.6
+                        topPadding: 4; bottomPadding: 2
+                    }
+                    Repeater {
+                        model: parent.items
+                        delegate: Rectangle {
+                            id: hit
+                            required property var modelData
+                            width: parent.width; height: 40; radius: 10
+                            color: hitHover.hovered ? Theme.hover : "transparent"
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.name
+                            Accessible.onPressAction: hit.go()
+                            function go() {
+                                if (modelData.folder) { if (String(modelData.webUrl || "").startsWith("https://")) Qt.openUrlExternally(modelData.webUrl) }
+                                else p.activate("win.cloud-open-online", modelData.account + "|" + modelData.id)
+                            }
+                            Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: hit.modelData.folder ? "folder" : "cloud"; size: 18; color: Theme.accentText }
+                            Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 50; elide: Text.ElideMiddle
+                                   text: hit.modelData.name; color: Theme.ink; font.pixelSize: 14 }
+                            HoverHandler { id: hitHover }
+                            TapHandler { onTapped: hit.go() }
                         }
                     }
                 }

@@ -1,11 +1,11 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/app", "crates/indexer", "crates/cli"]
+members = ["crates/core", "crates/app", "crates/indexer", "crates/cli", "crates/cloud"]
 # Throwaway proofs build on their own (see spikes/*/README.md).
 exclude = ["spikes"]
 
 [workspace.package]
-version = "1.1.0"
+version = "1.2.0"
 edition = "2024"
 rust-version = "1.99"
 license = "GPL-3.0-or-later"
@@ -36,6 +36,14 @@ blake3 = "1"
 ureq = "3"
 # Search inside files (P7-T09): OpenDocument and Office files are zipped XML.
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# OneDrive (ADR 0017): PKCE (SHA-256, secure random), base64url and query
+# encoding. All three were already in the build through rustls and ureq.
+ring = "0.17"
+base64 = "0.23"
+percent-encoding = "2"
+# OneDrive on-demand files (Phase 12.6): the folder served through FUSE.
+# Pure Rust mounting through fusermount3; no libfuse needed to build.
+fuser = { version = "0.15", default-features = false }
 
 [workspace.lints.rust]
 # Denied, not forbidden: the cxx-qt bridge module needs `unsafe extern "C++"` (ADR 0009).
