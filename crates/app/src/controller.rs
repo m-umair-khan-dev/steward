@@ -2128,6 +2128,7 @@ impl Controller {
             "search": self.search_test_json(),
             "peek": self.peek_test_json(),
             "tidy": self.tidy_test_json(),
+            "cloud": self.cloud_json(),
             "downloads": self.downloads_test_json(),
             "pane": self.pane_test_json(),
             "workspace": self.workspace_test_json(),

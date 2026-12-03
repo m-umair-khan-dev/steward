@@ -24,6 +24,8 @@ type Pending = Box<dyn FnOnce(&mut Controller)>;
 pub struct CloudState {
     proxy: Option<gio::DBusProxy>,
     starting: bool,
+    /// The app started the client itself: calls wait until it owns its name.
+    held: bool,
     waiting: Vec<Pending>,
     /// The daemon's Accounts() answer.
     accounts: Value,
@@ -80,7 +82,10 @@ fn read_roots() -> (Vec<PathBuf>, bool) {
 fn message(error: &glib::Error) -> String {
     let text = error.message().to_string();
     match text.strip_prefix("GDBus.Error:") {
-        Some(rest) => rest.split_once(": ").map(|(_, m)| m.to_string()).unwrap_or(rest.to_string()),
+        Some(rest) => rest
+            .split_once(": ")
+            .map(|(_, m)| m.to_string())
+            .unwrap_or(rest.to_string()),
         None => text,
     }
 }
@@ -139,23 +144,42 @@ impl Controller {
     }
 
     fn cloud_ready(&mut self, proxy: gio::DBusProxy) {
-        // No D-Bus activation (development, tests): start it from beside us.
-        if proxy.name_owner().is_none()
-            && let Some(binary) = daemon_binary()
-        {
-            let _ = std::process::Command::new(binary).spawn();
-        }
+        // No D-Bus activation (development, tests, Flatpak): start it from
+        // beside us, and hold calls until it owns its name.
+        let spawned = proxy.name_owner().is_none()
+            && daemon_binary()
+                .is_some_and(|binary| std::process::Command::new(binary).spawn().is_ok());
         proxy.connect_local("g-signal", false, |values| {
             let name: String = values.get(2).and_then(|v| v.get().ok()).unwrap_or_default();
             let params: Option<glib::Variant> = values.get(3).and_then(|v| v.get().ok());
             later(move |c| c.cloud_signal(&name, params.as_ref()));
             None
         });
-        proxy.connect_notify_local(Some("g-name-owner"), |_, _| {
-            later(|c| c.cloud_reload_accounts());
+        proxy.connect_notify_local(Some("g-name-owner"), |proxy, _| {
+            let up = proxy.name_owner().is_some();
+            later(move |c| {
+                if up {
+                    c.cloud_release();
+                }
+                c.cloud_reload_accounts();
+            });
         });
         self.cloud.proxy = Some(proxy);
         self.cloud.starting = false;
+        if spawned {
+            self.cloud.held = true;
+            // Never wait for ever: after 10 s the calls go and report errors.
+            glib::timeout_add_local_once(std::time::Duration::from_secs(10), || {
+                later(|c| c.cloud_release());
+            });
+        } else {
+            self.cloud_release();
+        }
+    }
+
+    /// Sends the calls that waited for the client.
+    fn cloud_release(&mut self) {
+        self.cloud.held = false;
         for pending in std::mem::take(&mut self.cloud.waiting) {
             pending(self);
         }
@@ -169,8 +193,10 @@ impl Controller {
         args: Option<glib::Variant>,
         done: impl FnOnce(&mut Controller, Result<glib::Variant, String>) + 'static,
     ) {
-        let Some(proxy) = self.cloud.proxy.clone() else {
-            self.cloud.waiting.push(Box::new(move |c| c.cloud_call(method, args, done)));
+        let Some(proxy) = self.cloud.proxy.clone().filter(|_| !self.cloud.held) else {
+            self.cloud
+                .waiting
+                .push(Box::new(move |c| c.cloud_call(method, args, done)));
             self.cloud_connect();
             return;
         };
@@ -204,7 +230,8 @@ impl Controller {
                 self.cloud_refresh_states();
             }
             "SignInFinished" => {
-                let (id, error): (String, String) = params.and_then(|p| p.get()).unwrap_or_default();
+                let (id, error): (String, String) =
+                    params.and_then(|p| p.get()).unwrap_or_default();
                 self.cloud.signing_in = false;
                 self.cloud.signin_error = error.clone();
                 if error.is_empty() {
@@ -232,7 +259,9 @@ impl Controller {
 
     /// Asks the states of the items on screen when the folder is in OneDrive.
     pub(super) fn cloud_refresh_states(&mut self) {
-        let Some(folder) = self.current().and_then(|f| f.path()) else { return };
+        let Some(folder) = self.current().and_then(|f| f.path()) else {
+            return;
+        };
         if !self.in_cloud(&folder) || self.cloud.proxy.is_none() {
             return;
         }
@@ -266,12 +295,18 @@ impl Controller {
 
     /// The account whose folder holds the current folder, for the flyout.
     fn cloud_here(&self) -> Value {
-        let Some(folder) = self.current().and_then(|f| f.path()) else { return Value::Null };
+        let Some(folder) = self.current().and_then(|f| f.path()) else {
+            return Value::Null;
+        };
         self.cloud.accounts["accounts"]
             .as_array()
             .and_then(|list| {
                 list.iter()
-                    .find(|a| a["root"].as_str().is_some_and(|r| !r.is_empty() && folder.starts_with(r)))
+                    .find(|a| {
+                        a["root"]
+                            .as_str()
+                            .is_some_and(|r| !r.is_empty() && folder.starts_with(r))
+                    })
                     .cloned()
             })
             .unwrap_or(Value::Null)
@@ -306,7 +341,10 @@ impl Controller {
 
     /// The sidebar's Cloud section.
     pub fn cloud_sidebar_json(&self) -> Value {
-        let list = self.cloud.accounts["accounts"].as_array().cloned().unwrap_or_default();
+        let list = self.cloud.accounts["accounts"]
+            .as_array()
+            .cloned()
+            .unwrap_or_default();
         Value::Array(
             list.iter()
                 .map(|a| {
@@ -356,23 +394,31 @@ impl Controller {
 
     /// Account setup: `{"id", "root", "mode", "selected", "finishSetup", "backupFolders"}`.
     pub fn cloud_setup(&mut self, json: &str) {
-        let Ok(v) = serde_json::from_str::<Value>(json) else { return };
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
         let id = v["id"].as_str().unwrap_or_default().to_string();
         let finishing = v["finishSetup"].as_bool() == Some(true);
-        self.cloud_call("SetAccount", Some((id, json.to_string()).to_variant()), move |c, r| match r {
-            Ok(_) => {
-                if finishing {
-                    c.close_dialog();
-                    c.toast(&gettext("OneDrive is syncing"));
+        self.cloud_call(
+            "SetAccount",
+            Some((id, json.to_string()).to_variant()),
+            move |c, r| match r {
+                Ok(_) => {
+                    if finishing {
+                        c.close_dialog();
+                        c.toast(&gettext("OneDrive is syncing"));
+                    }
+                    c.cloud_reload_accounts();
                 }
-                c.cloud_reload_accounts();
-            }
-            Err(e) => c.toast(&e),
-        });
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     pub fn cloud_sign_out(&mut self, json: &str) {
-        let Ok(v) = serde_json::from_str::<Value>(json) else { return };
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
         let id = v["id"].as_str().unwrap_or_default().to_string();
         let remove = v["removeFiles"].as_bool().unwrap_or(false);
         self.cloud_call("SignOut", Some((id, remove).to_variant()), |c, r| match r {
@@ -435,7 +481,10 @@ impl Controller {
     /// "id|delete" or "id|restore".
     pub fn cloud_deletions(&mut self, param: &str) {
         let (id, answer) = param.split_once('|').unwrap_or((param, "restore"));
-        self.cloud_do("AnswerDeletions", Some((id.to_string(), answer == "delete").to_variant()));
+        self.cloud_do(
+            "AnswerDeletions",
+            Some((id.to_string(), answer == "delete").to_variant()),
+        );
         self.close_dialog();
     }
 
@@ -448,13 +497,17 @@ impl Controller {
     pub fn cloud_folders(&mut self, param: &str) {
         let (id, item) = param.split_once('|').unwrap_or((param, ""));
         let key = format!("{id}|{item}");
-        self.cloud_call("Folders", Some((id.to_string(), item.to_string()).to_variant()), move |c, r| match r {
-            Ok(v) => {
-                c.cloud.folders.insert(key, parse(&v));
-                c.mark(dirty::CLOUD);
-            }
-            Err(e) => c.toast(&e),
-        });
+        self.cloud_call(
+            "Folders",
+            Some((id.to_string(), item.to_string()).to_variant()),
+            move |c, r| match r {
+                Ok(v) => {
+                    c.cloud.folders.insert(key, parse(&v));
+                    c.mark(dirty::CLOUD);
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     pub fn cloud_folders_ask(&mut self, id: &str) {
@@ -473,17 +526,24 @@ impl Controller {
     }
 
     pub fn cloud_settings_set(&mut self, json: &str) {
-        self.cloud_call("SetSettings", Some((json.to_string(),).to_variant()), |c, r| match r {
-            Ok(_) => c.cloud_settings_load(),
-            Err(e) => c.toast(&e),
-        });
+        self.cloud_call(
+            "SetSettings",
+            Some((json.to_string(),).to_variant()),
+            |c, r| match r {
+                Ok(_) => c.cloud_settings_load(),
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     fn selected_or(&self, path: &str) -> String {
         if !path.is_empty() {
             return path.to_string();
         }
-        self.selected_paths().first().map(|p| p.display().to_string()).unwrap_or_default()
+        self.selected_paths()
+            .first()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default()
     }
 
     pub fn cloud_share_ask(&mut self, path: &str) {
@@ -495,7 +555,9 @@ impl Controller {
 
     /// `{"path", "kind": view|edit, "scope": anonymous|organization, "expiry", "password"}`
     pub fn cloud_share_link(&mut self, json: &str) {
-        let Ok(v) = serde_json::from_str::<Value>(json) else { return };
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
         let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();
         let args = (s("path"), s("kind"), s("scope"), s("expiry"), s("password")).to_variant();
         self.cloud_call("ShareLink", Some(args), |c, r| match r {
@@ -519,10 +581,17 @@ impl Controller {
 
     /// `{"path", "emails": [...], "role": read|write, "message"}`
     pub fn cloud_invite(&mut self, json: &str) {
-        let Ok(v) = serde_json::from_str::<Value>(json) else { return };
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
         let emails: Vec<String> = v["emails"]
             .as_array()
-            .map(|a| a.iter().filter_map(|e| e.as_str().map(|s| s.trim().to_string())).filter(|s| !s.is_empty()).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|e| e.as_str().map(|s| s.trim().to_string()))
+                    .filter(|s| !s.is_empty())
+                    .collect()
+            })
             .unwrap_or_default();
         let args = (
             v["path"].as_str().unwrap_or_default().to_string(),
@@ -546,23 +615,33 @@ impl Controller {
     }
 
     fn cloud_load_permissions(&mut self, path: &str) {
-        self.cloud_call("Permissions", Some((path.to_string(),).to_variant()), |c, r| match r {
-            Ok(v) => {
-                c.cloud.permissions = parse(&v);
-                c.mark(dirty::CLOUD);
-            }
-            Err(e) => c.toast(&e),
-        });
+        self.cloud_call(
+            "Permissions",
+            Some((path.to_string(),).to_variant()),
+            |c, r| match r {
+                Ok(v) => {
+                    c.cloud.permissions = parse(&v);
+                    c.mark(dirty::CLOUD);
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     /// "path|permission id"
     pub fn cloud_access_remove(&mut self, param: &str) {
-        let Some((path, id)) = param.rsplit_once('|') else { return };
+        let Some((path, id)) = param.rsplit_once('|') else {
+            return;
+        };
         let path = path.to_string();
-        self.cloud_call("RemovePermission", Some((path.clone(), id.to_string()).to_variant()), move |c, r| match r {
-            Ok(_) => c.cloud_load_permissions(&path),
-            Err(e) => c.toast(&e),
-        });
+        self.cloud_call(
+            "RemovePermission",
+            Some((path.clone(), id.to_string()).to_variant()),
+            move |c, r| match r {
+                Ok(_) => c.cloud_load_permissions(&path),
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     pub fn cloud_versions_ask(&mut self, path: &str) {
@@ -581,27 +660,42 @@ impl Controller {
 
     /// "path|version id"
     pub fn cloud_version_restore(&mut self, param: &str) {
-        let Some((path, id)) = param.rsplit_once('|') else { return };
-        self.cloud_call("RestoreVersion", Some((path.to_string(), id.to_string()).to_variant()), |c, r| match r {
-            Ok(_) => {
-                c.close_dialog();
-                c.toast(&gettext("Version restored; it syncs back in a moment"));
-            }
-            Err(e) => c.toast(&e),
-        });
+        let Some((path, id)) = param.rsplit_once('|') else {
+            return;
+        };
+        self.cloud_call(
+            "RestoreVersion",
+            Some((path.to_string(), id.to_string()).to_variant()),
+            |c, r| match r {
+                Ok(_) => {
+                    c.close_dialog();
+                    c.toast(&gettext("Version restored; it syncs back in a moment"));
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     /// "path|version id": saved in Downloads.
     pub fn cloud_version_download(&mut self, param: &str) {
-        let Some((path, id)) = param.rsplit_once('|') else { return };
-        self.cloud_call("DownloadVersion", Some((path.to_string(), id.to_string()).to_variant()), |c, r| match r {
-            Ok(v) => {
-                let saved: String = v.child_value(0).get().unwrap_or_default();
-                let name = Path::new(&saved).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                c.toast(&format!("{} {name}", gettext("Saved in Downloads:")));
-            }
-            Err(e) => c.toast(&e),
-        });
+        let Some((path, id)) = param.rsplit_once('|') else {
+            return;
+        };
+        self.cloud_call(
+            "DownloadVersion",
+            Some((path.to_string(), id.to_string()).to_variant()),
+            |c, r| match r {
+                Ok(v) => {
+                    let saved: String = v.child_value(0).get().unwrap_or_default();
+                    let name = Path::new(&saved)
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    c.toast(&format!("{} {name}", gettext("Saved in Downloads:")));
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     pub fn cloud_view_online(&mut self, path: &str) {
@@ -619,23 +713,41 @@ impl Controller {
 
     /// `{"paths": [...], "state": pinned|online|local}`
     pub fn cloud_pin(&mut self, json: &str) {
-        let Ok(v) = serde_json::from_str::<Value>(json) else { return };
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
         let mut paths: Vec<String> = v["paths"]
             .as_array()
-            .map(|a| a.iter().filter_map(|p| p.as_str().map(str::to_string)).collect())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|p| p.as_str().map(str::to_string))
+                    .collect()
+            })
             .unwrap_or_default();
         if paths.is_empty() {
-            paths = self.selected_paths().iter().map(|p| p.display().to_string()).collect();
+            paths = self
+                .selected_paths()
+                .iter()
+                .map(|p| p.display().to_string())
+                .collect();
         }
         let state = v["state"].as_str().unwrap_or("pinned").to_string();
         let freeing = state == "online";
-        self.cloud_call("Pin", Some((paths, state).to_variant()), move |c, r| match r {
-            Ok(_) => {
-                c.toast(&if freeing { gettext("Space is freed in a moment") } else { gettext("Kept on this device") });
-                c.cloud_refresh_states();
-            }
-            Err(e) => c.toast(&e),
-        });
+        self.cloud_call(
+            "Pin",
+            Some((paths, state).to_variant()),
+            move |c, r| match r {
+                Ok(_) => {
+                    c.toast(&if freeing {
+                        gettext("Space is freed in a moment")
+                    } else {
+                        gettext("Kept on this device")
+                    });
+                    c.cloud_refresh_states();
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     /// Opens a OneDrive page: shared, activity or browse ("browse|account").
@@ -646,7 +758,11 @@ impl Controller {
         self.tools.page = format!("cloud-{page}");
         match page {
             "shared" => {
-                let id = if id.is_empty() { self.first_account() } else { id.to_string() };
+                let id = if id.is_empty() {
+                    self.first_account()
+                } else {
+                    id.to_string()
+                };
                 self.cloud_call("SharedWithMe", Some((id,).to_variant()), |c, r| match r {
                     Ok(v) => {
                         c.cloud.shared = parse(&v);
@@ -666,16 +782,23 @@ impl Controller {
     }
 
     fn first_account(&self) -> String {
-        self.cloud.accounts["accounts"][0]["id"].as_str().unwrap_or_default().to_string()
+        self.cloud.accounts["accounts"][0]["id"]
+            .as_str()
+            .unwrap_or_default()
+            .to_string()
     }
 
     pub fn cloud_load_activity(&mut self, id: &str, limit: u32) {
-        self.cloud_call("Activity", Some((id.to_string(), limit).to_variant()), |c, r| {
-            if let Ok(v) = r {
-                c.cloud.activity = parse(&v);
-                c.mark(dirty::CLOUD);
-            }
-        });
+        self.cloud_call(
+            "Activity",
+            Some((id.to_string(), limit).to_variant()),
+            |c, r| {
+                if let Ok(v) = r {
+                    c.cloud.activity = parse(&v);
+                    c.mark(dirty::CLOUD);
+                }
+            },
+        );
     }
 
     /// Browse page: "id|name" opens a folder; ".." goes up.
@@ -690,33 +813,54 @@ impl Controller {
 
     fn cloud_browse_load(&mut self) {
         let account = self.cloud.browse.0.clone();
-        let item = self.cloud.browse.1.last().map(|(id, _)| id.clone()).unwrap_or_default();
-        self.cloud_call("Browse", Some((account, item).to_variant()), |c, r| match r {
-            Ok(v) => {
-                c.cloud.browse_items = parse(&v);
-                c.mark(dirty::CLOUD);
-            }
-            Err(e) => c.toast(&e),
-        });
+        let item = self
+            .cloud
+            .browse
+            .1
+            .last()
+            .map(|(id, _)| id.clone())
+            .unwrap_or_default();
+        self.cloud_call(
+            "Browse",
+            Some((account, item).to_variant()),
+            |c, r| match r {
+                Ok(v) => {
+                    c.cloud.browse_items = parse(&v);
+                    c.mark(dirty::CLOUD);
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     /// Browse page or Shared with me: "account|item" downloads a copy and opens it.
     pub fn cloud_open_online(&mut self, param: &str) {
-        let Some((account, item)) = param.split_once('|') else { return };
+        let Some((account, item)) = param.split_once('|') else {
+            return;
+        };
         self.toast(&gettext("Downloading…"));
-        self.cloud_call("OpenOnline", Some((account.to_string(), item.to_string()).to_variant()), |c, r| match r {
-            Ok(v) => {
-                let path: String = v.child_value(0).get().unwrap_or_default();
-                let file = gio::File::for_path(&path);
-                let _ = gio::AppInfo::launch_default_for_uri(&file.uri(), gio::AppLaunchContext::NONE);
-            }
-            Err(e) => c.toast(&e),
-        });
+        self.cloud_call(
+            "OpenOnline",
+            Some((account.to_string(), item.to_string()).to_variant()),
+            |c, r| match r {
+                Ok(v) => {
+                    let path: String = v.child_value(0).get().unwrap_or_default();
+                    let file = gio::File::for_path(&path);
+                    let _ = gio::AppInfo::launch_default_for_uri(
+                        &file.uri(),
+                        gio::AppLaunchContext::NONE,
+                    );
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     /// `{"account", "drive", "item", "name"}`: Add to my OneDrive.
     pub fn cloud_shortcut_add(&mut self, json: &str) {
-        let Ok(v) = serde_json::from_str::<Value>(json) else { return };
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
         let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();
         let args = (s("account"), s("drive"), s("item"), s("name")).to_variant();
         self.cloud_call("AddShortcut", Some(args), |c, r| match r {
@@ -729,28 +873,38 @@ impl Controller {
         self.cloud.libraries = Value::Null;
         self.dialog_data = json!({ "account": self.cloud_account(id) });
         self.show_dialog("cloud-libraries");
-        self.cloud_call("Libraries", Some((id.to_string(),).to_variant()), |c, r| match r {
-            Ok(v) => {
-                c.cloud.libraries = parse(&v);
-                c.mark(dirty::CLOUD);
-            }
-            Err(e) => c.toast(&e),
-        });
+        self.cloud_call(
+            "Libraries",
+            Some((id.to_string(),).to_variant()),
+            |c, r| match r {
+                Ok(v) => {
+                    c.cloud.libraries = parse(&v);
+                    c.mark(dirty::CLOUD);
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     /// `{"account", "drive", "name"}`
     pub fn cloud_library_add(&mut self, json: &str) {
-        let Ok(v) = serde_json::from_str::<Value>(json) else { return };
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
         let s = |k: &str| v[k].as_str().unwrap_or_default().to_string();
-        self.cloud_call("AddLibrary", Some((s("account"), s("drive"), s("name")).to_variant()), |c, r| match r {
-            Ok(v) => {
-                let id: String = v.child_value(0).get().unwrap_or_default();
-                c.cloud_reload_accounts();
-                c.dialog_data = json!({ "account": id });
-                c.show_dialog("cloud-account");
-            }
-            Err(e) => c.toast(&e),
-        });
+        self.cloud_call(
+            "AddLibrary",
+            Some((s("account"), s("drive"), s("name")).to_variant()),
+            |c, r| match r {
+                Ok(v) => {
+                    let id: String = v.child_value(0).get().unwrap_or_default();
+                    c.cloud_reload_accounts();
+                    c.dialog_data = json!({ "account": id });
+                    c.show_dialog("cloud-account");
+                }
+                Err(e) => c.toast(&e),
+            },
+        );
     }
 
     /// Online search for the search overlay ("In OneDrive").
@@ -760,16 +914,16 @@ impl Controller {
             return;
         }
         let asked = text.to_string();
-        self.cloud_call("Search", Some((asked.clone(),).to_variant()), move |c, r| {
-            if let Ok(v) = r {
-                c.cloud.results = json!({ "query": asked, "items": parse(&v) });
-                c.mark(dirty::CLOUD | dirty::SEARCH);
-            }
-        });
-    }
-
-    pub fn cloud_results(&self) -> Value {
-        self.cloud.results.clone()
+        self.cloud_call(
+            "Search",
+            Some((asked.clone(),).to_variant()),
+            move |c, r| {
+                if let Ok(v) = r {
+                    c.cloud.results = json!({ "query": asked, "items": parse(&v) });
+                    c.mark(dirty::CLOUD | dirty::SEARCH);
+                }
+            },
+        );
     }
 
     /// Free Up Space: OneDrive files not opened in `days`.
@@ -785,18 +939,22 @@ impl Controller {
         });
     }
 
-    pub fn cloud_unused(&self) -> Value {
-        self.cloud.unused.clone()
-    }
-
     /// Peek and previews of online-only files: OneDrive's preview image.
-    pub(super) fn cloud_thumbnail(&mut self, path: &Path, done: impl FnOnce(&mut Controller, String) + 'static) {
-        self.cloud_call("Thumbnail", Some((path.display().to_string(), "large".to_string()).to_variant()), move |c, r| {
-            if let Ok(v) = r {
-                let file: String = v.child_value(0).get().unwrap_or_default();
-                done(c, file);
-            }
-        });
+    pub(super) fn cloud_thumbnail(
+        &mut self,
+        path: &Path,
+        done: impl FnOnce(&mut Controller, String) + 'static,
+    ) {
+        self.cloud_call(
+            "Thumbnail",
+            Some((path.display().to_string(), "large".to_string()).to_variant()),
+            move |c, r| {
+                if let Ok(v) = r {
+                    let file: String = v.child_value(0).get().unwrap_or_default();
+                    done(c, file);
+                }
+            },
+        );
     }
 
     /// Tidy moves files for real; in a OneDrive folder those moves would
@@ -828,15 +986,27 @@ impl Controller {
 pub fn cloud_state_text(state: &str, status: &Value) -> String {
     match state {
         "syncing" => {
-            let left = status["total"].as_u64().unwrap_or(0).saturating_sub(status["done"].as_u64().unwrap_or(0));
-            if left > 0 { format!("{} {left}", gettext("Syncing, items left:")) } else { gettext("Syncing") }
+            let left = status["total"]
+                .as_u64()
+                .unwrap_or(0)
+                .saturating_sub(status["done"].as_u64().unwrap_or(0));
+            if left > 0 {
+                format!("{} {left}", gettext("Syncing, items left:"))
+            } else {
+                gettext("Syncing")
+            }
         }
         "paused" => gettext("Paused"),
         "offline" => gettext("Offline; changes will sync later"),
         "signin" => gettext("Signed out: sign in again"),
-        "error" => status["message"].as_str().map(str::to_string).unwrap_or_else(|| gettext("Needs attention")),
+        "error" => status["message"]
+            .as_str()
+            .map(str::to_string)
+            .unwrap_or_else(|| gettext("Needs attention")),
         "confirm" => gettext("Many deletions are waiting for your answer"),
-        _ if status["problems"].as_array().is_some_and(|p| !p.is_empty()) => gettext("Some items could not sync"),
+        _ if status["problems"].as_array().is_some_and(|p| !p.is_empty()) => {
+            gettext("Some items could not sync")
+        }
         _ => gettext("Up to date"),
     }
 }

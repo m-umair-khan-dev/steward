@@ -16,7 +16,7 @@ Sheet {
                text: (root.info.account ? root.info.account.name : "") + p.t(" stops syncing. Your files stay in OneDrive.") }
         Row {
             spacing: 10
-            visible: root.info.account && root.info.account.mode !== "browse"
+            visible: !!root.info.account && root.info.account.mode !== "browse"
             TickBox { id: tick; checked: root.removeFiles; label: p.t("Also move the files on this computer to the Trash")
                       onToggled: root.removeFiles = !root.removeFiles }
             Text { anchors.verticalCenter: parent.verticalCenter; text: tick.label; color: Theme.ink; font.pixelSize: 13 }

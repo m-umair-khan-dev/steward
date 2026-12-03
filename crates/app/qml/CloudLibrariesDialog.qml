@@ -7,7 +7,7 @@ Sheet {
     id: root
     property var info: ({ account: null })
     property var cloud: ({ libraries: null, accounts: [] })
-    readonly property var list: cloud.libraries
+    readonly property var list: cloud.libraries || null
     title: p.t("SharePoint Libraries")
     cardWidth: 520
     function added(drive) { return (root.cloud.accounts || []).some(a => a.id === root.info.account.id + ":" + drive) }
