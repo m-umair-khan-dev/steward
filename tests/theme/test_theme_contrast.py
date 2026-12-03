@@ -216,3 +216,36 @@ def test_aqua_splash_selection_and_focus_stand_out(palette, dark):
     surfaces. Aqua Splash itself (too pale on light surfaces) is decoration."""
     accent = PALETTES[palette]["marks"][1 if dark else 0]
     assert worst(accent, f"{palette} {'dark' if dark else 'light'}") >= 3.0
+
+
+# --- Aqua Splash palettes: file-type colours from each palette's own range -------------------
+
+def palette_kinds(name):
+    body = re.search(rf'"{name}": \{{(.*?)\n        \}}', PALETTE_BLOCK, re.S).group(1)
+    line = re.search(r'kinds: \{([^}]*)\}', body)
+    assert line, f"palette {name} has no file-type colours"
+    return {k: rgb(v) for k, v in re.findall(r'(\w+): "(#\w+)"', line.group(1))}
+
+
+def _lab(c):
+    L, C, h = to_oklch(c)
+    return L, C * math.cos(h), C * math.sin(h)
+
+
+@pytest.mark.parametrize("palette", list(PALETTES))
+def test_palette_kind_colours(palette):
+    kinds = palette_kinds(palette)
+    assert set(KINDS) - {"folders"} <= set(kinds), "every file type has a colour"
+    danger = rgb(re.search(r'property color danger: "(#\w+)"', THEME).group(1))
+    hue = lambda c: math.degrees(to_oklch(c)[2]) % 360
+    card = PALETTES[palette]["card"][1]
+    for kind, color in kinds.items():
+        assert contrast(WHITE, ensure_contrast(color, WHITE, 4.5)) >= 4.5, f"{kind}: badge text"
+        assert contrast(ensure_contrast(color, card, 3.0), card) >= 3.0, f"{kind}: on dark cards"
+        far = min(abs(hue(color) - hue(danger)), 360 - abs(hue(color) - hue(danger))) > 12 \
+            or to_oklch(color)[1] < 0.08
+        assert far, f"{palette} {kind} looks like the danger red"
+    # Neighbouring types stay tellable apart (OKLab distance), Aqua Splash (folders) included.
+    colours = list(kinds.items()) + [("folders", rgb("#85ced1"))]
+    for (a, ca), (b, cb) in [(x, y) for i, x in enumerate(colours) for y in colours[i + 1:]]:
+        assert math.dist(_lab(ca), _lab(cb)) >= 0.055, f"{palette}: {a} and {b} look alike"

@@ -38,7 +38,9 @@ QtObject {
     // Aqua Splash's six palettes, each a whole theme around the colour: its
     // surfaces and text in [light, dark]; marks = [accent light, accent dark,
     // accent text light, accent text dark] (the Aqua accent is the same in
-    // every palette); preview = the palette's colours, for the chooser.
+    // every palette); kinds = the file-type colours, from the palette's own
+    // range (red stays for danger); chart = its series colour; preview = the
+    // palette's colours, for the chooser.
     // Surf & Turf (sand and ocean) is the default. Every shade is checked by
     // tests/theme/test_theme_contrast.py.
     property string palette: "surf-turf"
@@ -57,6 +59,8 @@ QtObject {
             segment: ["#eee5d6", "#1d3039"],
             toastBg: ["#172933", "#23363f"],
             marks: ["#1a8d93", "#85ced1", "#04556d", "#98cde3"],
+            kinds: { images: "#846c5a", documents: "#467896", pdfs: "#b29985", videos: "#73a6c6", audio: "#a0b388", archives: "#5b8dac", code: "#7c8e65", installers: "#687951", other: "#898488" },
+            chart: "#846c5a",
             preview: ["#b3c69b", "#b3c9c1", "#85ced1", "#5587a6", "#e6dac5", "#ebd1bc", "#c2a68d", "#9c979b"]
         },
         "space": {
@@ -73,6 +77,8 @@ QtObject {
             segment: ["#e4e5f2", "#222d41"],
             toastBg: ["#1f2735", "#2a3342"],
             marks: ["#1a8d93", "#85ced1", "#2a4a88", "#a9c5f7"],
+            kinds: { images: "#d28faf", documents: "#36598a", pdfs: "#995b7a", videos: "#b06aa4", audio: "#a7a8c1", archives: "#6388bc", code: "#62738a", installers: "#7ba0d6", other: "#91818a" },
+            chart: "#d28faf",
             preview: ["#85ced1", "#2b4d7d", "#aaabc4", "#74859d", "#74606c", "#924e87", "#d28faf", "#c6174d"]
         },
         "medley": {
@@ -89,6 +95,8 @@ QtObject {
             segment: ["#eee5d3", "#352b21"],
             toastBg: ["#312417", "#3e3022"],
             marks: ["#1a8d93", "#85ced1", "#6c4302", "#dfbe98"],
+            kinds: { images: "#d39b41", documents: "#806789", pdfs: "#a8583b", videos: "#ae93b8", audio: "#da8567", archives: "#7c920b", code: "#94ab34", installers: "#767709", other: "#8c8290" },
+            chart: "#d39b41",
             preview: ["#85ced1", "#9eb540", "#d5d617", "#9b803b", "#a086aa", "#f9a182", "#d39b41", "#815e2d"]
         },
         "destinations": {
@@ -105,6 +113,8 @@ QtObject {
             segment: ["#ede4df", "#372828"],
             toastBg: ["#342120", "#412d2c"],
             marks: ["#1a8d93", "#85ced1", "#035379", "#9acbed"],
+            kinds: { images: "#a0601a", documents: "#2a6c98", pdfs: "#d18d4d", videos: "#4d8dbb", audio: "#a19e9b", archives: "#787624", code: "#65a6d5", installers: "#b0af60", other: "#898582" },
+            chart: "#a0601a",
             preview: ["#987c61", "#ad6c29", "#bb5b40", "#782b39", "#c8c4c1", "#85ced1", "#2a6c98", "#b0af60"]
         },
         "birds": {
@@ -121,6 +131,8 @@ QtObject {
             segment: ["#ece5dc", "#1b3132"],
             toastBg: ["#132b2c", "#1f3739"],
             marks: ["#1a8d93", "#85ced1", "#055959", "#94d1d1"],
+            kinds: { images: "#a79d8f", documents: "#324bb5", pdfs: "#c1991f", videos: "#4967d3", audio: "#7798fd", archives: "#56b486", code: "#54acc4", installers: "#817137", other: "#8f8477" },
+            chart: "#a79d8f",
             preview: ["#b8ad9f", "#85ced1", "#1f7f96", "#2f47b0", "#ba9212", "#3a9a6e", "#5f8a7c", "#9b8b51"]
         },
         "pool": {
@@ -137,6 +149,8 @@ QtObject {
             segment: ["#dfe8e8", "#272b41"],
             toastBg: ["#222635", "#2e3242"],
             marks: ["#1a8d93", "#85ced1", "#3b4392", "#b3c0fd"],
+            kinds: { images: "#ff741f", documents: "#606bb0", pdfs: "#d75b00", videos: "#7e387b", audio: "#b54564", archives: "#6cb52a", code: "#8b99e1", installers: "#b9af03", other: "#828596" },
+            chart: "#ff741f",
             preview: ["#ede236", "#ff741f", "#ce5c79", "#bc152b", "#7ec942", "#85ced1", "#606bb0", "#7a3477"]
         }
     })
@@ -202,7 +216,7 @@ QtObject {
     readonly property color successText: dark ? "#8fd6ad" : "#1f6b42"
     readonly property color warning: dark ? "#c07c1b" : "#965d04"
     // Usage charts (AI Agents): one series colour.
-    readonly property color chart: "#d97757"
+    readonly property color chart: aqua ? paletteSet.chart : "#d97757"
 
     // --- overlays and effects ---------------------------------------------------
     // The dimmed backdrop behind dialogs, search and Peek, at a strength.
@@ -239,10 +253,16 @@ QtObject {
         pdfs: "#b4532a", documents: "#2c6cd6", archives: "#2c8a57", installers: "#4c5361",
         code: "#3a49b5", other: "#7a7d86"
     })
+    // Aqua Splash: folders take Aqua Splash (a shade deep enough for the
+    // glass), the other kinds the palette's colours.
+    readonly property color aquaFolder: "#45b3b8"
+    readonly property var kindColours: aqua
+        ? Object.assign({}, kindBase, paletteSet.kinds, { folders: aquaFolder })
+        : kindBase
     readonly property var tints: {
         const out = {}
-        for (const kind in kindBase) {
-            const base = Qt.lighter(kindBase[kind], 1.0)
+        for (const kind in kindColours) {
+            const base = Qt.lighter(kindColours[kind], 1.0)
             const deep = dark ? ensureContrast(base, card, 3.0) : base
             const lch = toOklch(base)
             // [deep, light, badge]: badge carries white text (4.5:1).
