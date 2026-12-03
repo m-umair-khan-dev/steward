@@ -22,6 +22,7 @@ mod about;
 mod agents;
 mod bookmarks;
 mod clean;
+mod cloud;
 mod downloads;
 mod git;
 mod markdown;
@@ -145,7 +146,8 @@ pub mod dirty {
     pub const PANE: u32 = 16384;
     pub const WORKSPACE: u32 = 32768;
     pub const TOOLS: u32 = 65536;
-    pub const ALL: u32 = 131071;
+    pub const CLOUD: u32 = 131072;
+    pub const ALL: u32 = 262143;
 }
 
 /// One-off things for QML to do.
@@ -218,6 +220,7 @@ pub struct Controller {
     md: markdown::MarkdownState,
     bookmarks: bookmarks::BookmarksState,
     shelf: shelf::ShelfState,
+    cloud: cloud::CloudState,
     /// The sandbox Steward runs in, if any (P9-T01).
     sandbox: Option<steward_core::sandbox::Sandbox>,
     /// Path bar: folders whose name matches what is typed, and the one chosen.
@@ -325,6 +328,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         md: markdown::MarkdownState::default(),
         bookmarks: bookmarks::BookmarksState::default(),
         shelf: shelf::ShelfState::default(),
+        cloud: cloud::CloudState::default(),
         sandbox: detect_sandbox(),
         path_matches: Vec::new(),
         path_match: None,
@@ -390,6 +394,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         index::start(c);
         c.reload_sidebar();
         c.bookmarks_load();
+        c.cloud_init();
         // The Shelf's key matches the setting (P8-T02).
         crate::desktop::apply_shelf_shortcut();
         crate::desktop::apply_open_at_login();
@@ -797,6 +802,7 @@ impl Controller {
         }
         self.visible = visible;
         self.apply_pending_select();
+        self.cloud_refresh_states();
         self.mark(
             dirty::FOLDER
                 | dirty::ROWS
@@ -1635,6 +1641,7 @@ impl Controller {
             "dir": data.is_dir,
             "kind": data.kind.id(),
             "badge": tint::badge(&data.name, data.kind),
+            "cloud": self.cloud_state(data.file.path().as_deref()),
             "meta": meta,
             "symbol": look.0,
             "color": look.1,
@@ -1806,6 +1813,7 @@ impl Controller {
                         "modified": format::date(data.modified),
                         "created": format::date(data.created),
                         "section": section,
+                        "cloud": self.cloud_state(data.file.path().as_deref()),
                     })
                 })
                 .collect(),
@@ -1848,6 +1856,8 @@ impl Controller {
             })).collect::<Vec<_>>(),
             "workspaces": self.workspaces_json(),
             "bookmarks": self.bookmarks_sidebar_json(),
+            "cloud": self.cloud_sidebar_json(),
+            "cloudPage": self.cloud.page,
             "tools": [
                 { "id": "clean", "label": gettext("Free Up Space"), "icon": "gauge",
                   "selected": self.tools.page == "clean" },
@@ -2118,6 +2128,7 @@ impl Controller {
             "search": self.search_test_json(),
             "peek": self.peek_test_json(),
             "tidy": self.tidy_test_json(),
+            "cloud": self.cloud_json(),
             "downloads": self.downloads_test_json(),
             "pane": self.pane_test_json(),
             "workspace": self.workspace_test_json(),

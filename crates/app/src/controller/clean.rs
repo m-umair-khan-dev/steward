@@ -193,6 +193,8 @@ fn item_title(item: &Item) -> String {
 
 impl Controller {
     pub fn clean_opened(&mut self) {
+        // OneDrive files not opened lately can be made online-only again.
+        self.cloud_load_unused(30);
         if !self.clean.scanned {
             self.clean_look_again();
         }

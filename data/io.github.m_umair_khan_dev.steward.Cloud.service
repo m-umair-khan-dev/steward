@@ -1,0 +1,6 @@
+# D-Bus activation for Steward's OneDrive client (installed to
+# /usr/share/dbus-1/services/). systemd starts the user unit.
+[D-BUS Service]
+Name=io.github.m_umair_khan_dev.steward.Cloud
+Exec=/usr/libexec/steward-cloud
+SystemdService=steward-cloud.service

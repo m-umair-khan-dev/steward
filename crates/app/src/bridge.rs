@@ -51,6 +51,7 @@ pub mod qobject {
         #[qproperty(QString, pane)]
         #[qproperty(QString, workspace)]
         #[qproperty(QString, tools)]
+        #[qproperty(QString, cloud)]
         type Presenter = super::PresenterRust;
 
         #[qsignal]
@@ -161,6 +162,7 @@ pub struct PresenterRust {
     pane: QString,
     workspace: QString,
     tools: QString,
+    cloud: QString,
 }
 
 fn q(text: &str) -> QString {
@@ -215,6 +217,7 @@ impl qobject::Presenter {
             push(dirty::PANE, c.pane_json());
             push(dirty::WORKSPACE, c.workspace_json());
             push(dirty::TOOLS, c.tools_json());
+            push(dirty::CLOUD, c.cloud_json());
             (updates, events, c.dialog_data().to_string())
         });
         for (flag, value) in updates {
@@ -237,6 +240,7 @@ impl qobject::Presenter {
                 dirty::PANE => this.set_pane(value),
                 dirty::WORKSPACE => this.set_workspace(value),
                 dirty::TOOLS => this.set_tools(value),
+                dirty::CLOUD => this.set_cloud(value),
                 _ => {
                     this.set_prefs(value);
                     // Shortcuts are a preference too (P7-T11).

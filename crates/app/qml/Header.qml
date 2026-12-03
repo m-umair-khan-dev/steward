@@ -10,6 +10,7 @@ Rectangle {
     property var nav: ({})
     property var prefs: ({})
     property var ops: ({ jobs: [] })
+    property var cloud: ({ accounts: [] })
     property alias filterField: filter
     /// A tool page's title ("Free Up Space"): the folder controls hide.
     property string tool: ""
@@ -127,6 +128,38 @@ Rectangle {
             }
             onTextChanged: p.filter(text)
             Keys.onEscapePressed: { text = ""; root.Window.window.contentItem.forceActiveFocus() }
+        }
+        // OneDrive (ADR 0017): shows in a OneDrive folder; opens the flyout.
+        Item {
+            readonly property var account: root.cloud.here || null
+            readonly property string state: account && account.status ? (account.status.state || "") : ""
+            visible: account !== null && !root.tool
+            width: visible ? 34 : 0
+            height: 34
+            IconButton {
+                anchors.fill: parent
+                icon: parent.state === "syncing" ? "sync" : parent.state === "paused" ? "pause" : "cloud"
+                label: p.t("OneDrive status")
+                tip: p.t("OneDrive status")
+                checked: flyout.opened
+                onClicked: flyout.opened ? flyout.close() : flyout.open()
+            }
+            // The status dot: red when something needs attention.
+            Rectangle {
+                visible: ["error", "signin", "confirm"].indexOf(parent.state) >= 0
+                         || (parent.account && parent.account.status && (parent.account.status.problems || []).length > 0)
+                width: 10; height: 10; radius: 5
+                x: parent.width - 9; y: -1
+                color: Theme.danger
+                border.color: Theme.pane; border.width: 2
+            }
+            CloudFlyout {
+                id: flyout
+                y: parent.height + 8
+                x: parent.width - width
+                account: parent.account
+                activity: root.cloud.activity || []
+            }
         }
         // The queue (P2-T07): shows while something runs.
         Item {

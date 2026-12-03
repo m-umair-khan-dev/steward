@@ -593,7 +593,8 @@ fn content_folders(settings: &gio::Settings) -> Vec<PathBuf> {
 /// Reads the text of files that are new or changed, a batch at a time,
 /// until none are left or the user pauses.
 fn read_contents(index: &mut Index, sandbox: &Sandbox, folders: &[PathBuf], shared: &Shared) {
-    let wanted = |p: &Path| sandbox.reads(p);
+    // OneDrive files kept online only are not downloaded just to search them.
+    let wanted = |p: &Path| sandbox.reads(p) && !steward_core::ops::sync::online_only(p);
     loop {
         let batch = index.content_pending(folders, &wanted, 50);
         if batch.is_empty() {

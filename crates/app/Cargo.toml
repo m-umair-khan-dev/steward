@@ -58,12 +58,13 @@ qml6-module-qtquick-templates, qml6-module-qtquick-layouts, qml6-module-qtquick-
 qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qml6-module-qtquick-dialogs, \
 qml6-module-qtquick-pdf, qml6-module-qtmultimedia, qml6-module-qtcore, qt6-wayland, qt6-svg-plugins, \
 shared-mime-info, bubblewrap, python3, libarchive-tools, dbus-user-session | dbus-x11"""
-recommends = "gvfs, xdg-user-dirs, poppler-utils"
+recommends = "gvfs, xdg-user-dirs, poppler-utils, gnome-keyring, fuse3"
 suggests = "nautilus"
 changelog = "../../target/package/changelog"
 assets = [
     ["target/release/steward", "usr/bin/", "755"],
     ["target/release/steward-indexer", "usr/libexec/", "755"],
+    ["target/release/steward-cloud", "usr/libexec/", "755"],
     ["../../data/io.github.m_umair_khan_dev.steward.desktop", "usr/share/applications/", "644"],
     ["../../data/io.github.m_umair_khan_dev.steward.metainfo.xml", "usr/share/metainfo/", "644"],
     ["../../data/io.github.m_umair_khan_dev.steward.gschema.xml", "usr/share/glib-2.0/schemas/", "644"],
@@ -71,6 +72,8 @@ assets = [
     ["../../data/icons/hicolor/symbolic/apps/io.github.m_umair_khan_dev.steward-symbolic.svg", "usr/share/icons/hicolor/symbolic/apps/", "644"],
     ["../../data/steward-indexer.service", "usr/lib/systemd/user/", "644"],
     ["../../data/io.github.m_umair_khan_dev.steward.Indexer.service", "usr/share/dbus-1/services/", "644"],
+    ["../../data/steward-cloud.service", "usr/lib/systemd/user/", "644"],
+    ["../../data/io.github.m_umair_khan_dev.steward.Cloud.service", "usr/share/dbus-1/services/", "644"],
     ["../../data/io.github.m_umair_khan_dev.steward.service", "usr/share/dbus-1/services/", "644"],
     ["../../data/io.github.m_umair_khan_dev.steward.search-provider.ini", "usr/share/gnome-shell/search-providers/", "644"],
     ["../../browser-extension/host/steward-native-host", "usr/libexec/", "755"],

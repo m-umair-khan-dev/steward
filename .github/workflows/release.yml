@@ -65,6 +65,10 @@ jobs:
     env:
       UBUNTU_VERSION: ${{ matrix.ubuntu }}
       CARGO_BUILD_JOBS: "4"
+      # OneDrive (ADR 0017): the Entra application id, kept as a repository
+      # variable; empty until the HUMAN registration step is done.
+      STEWARD_ONEDRIVE_CLIENT_ID: ${{ vars.STEWARD_ONEDRIVE_CLIENT_ID }}
+      STEWARD_ONEDRIVE_TENANT: ${{ vars.STEWARD_ONEDRIVE_TENANT }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

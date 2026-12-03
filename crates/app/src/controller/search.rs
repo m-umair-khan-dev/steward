@@ -104,6 +104,9 @@ impl Controller {
             later(move |c| {
                 if c.search.ticket == ticket {
                     c.run_search();
+                    // OneDrive files outside the synced folders (online search).
+                    let query = c.search.query.clone();
+                    c.cloud_search(&query);
                 }
             })
         });

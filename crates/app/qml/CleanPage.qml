@@ -7,6 +7,8 @@ import QtQuick.Controls.Basic
 Rectangle {
     id: root
     property var model: ({ cards: [], groups: [], disk: { looking: true }, admin: { rows: [] } })
+    /// OneDrive files (on demand) not opened lately: [{ path, size }].
+    property var cloudUnused: []
     readonly property var review: model.review || null
     color: Theme.pane
     Accessible.role: Accessible.Pane
@@ -156,6 +158,39 @@ Rectangle {
                             model: (root.model.cards || []).filter(c => c.group === group.modelData.id)
                             delegate: SuggestionCard {}
                         }
+                    }
+                }
+            }
+
+            // OneDrive (ADR 0017): files on demand not opened for 30 days
+            // can be made online-only again; nothing is deleted from OneDrive.
+            Rectangle {
+                width: Math.min(parent.width, 520)
+                height: cloudCard.implicitHeight + 28
+                radius: 16
+                visible: root.cloudUnused.length > 0
+                color: Theme.card
+                border.color: Theme.line
+                Accessible.role: Accessible.Grouping
+                Accessible.name: p.t("OneDrive files you haven't opened lately")
+                readonly property real bytes: root.cloudUnused.reduce((s, f) => s + (f.size || 0), 0)
+                Column {
+                    id: cloudCard
+                    x: 16; y: 14
+                    width: parent.width - 32
+                    spacing: 8
+                    Row {
+                        spacing: 8
+                        Icon { name: "cloud"; size: 22; color: Theme.accentText }
+                        Text { text: p.t("OneDrive files you haven't opened lately"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    }
+                    Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+                           text: root.cloudUnused.length + p.t(" files, ") + (parent.parent.bytes / 1048576).toFixed(0)
+                                 + p.t(" MB. They stay in OneDrive and download again when opened.") }
+                    PillButton {
+                        text: p.t("Make Online-only")
+                        primary: true
+                        onClicked: p.activate("win.cloud-pin", JSON.stringify({ paths: root.cloudUnused.map(f => f.path), state: "online" }))
                     }
                 }
             }

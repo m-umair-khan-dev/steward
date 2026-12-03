@@ -69,6 +69,22 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.2.0" date="2026-12-03">
+      <description>
+        <p>OneDrive, built into Steward.</p>
+        <ul>
+          <li>Sign in to OneDrive from the sidebar; your sign-in is kept in the keyring, never in a file</li>
+          <li>Two-way sync of a folder, with renames, moves and resumable large uploads</li>
+          <li>Files on demand: listed without taking space, downloaded when opened (needs fuse3)</li>
+          <li>Every file shows whether it is online only, on this device, kept here, syncing or shared</li>
+          <li>Share links, manage access, version history and View Online from the right-click menu</li>
+          <li>Choose which folders sync, exclude names and patterns, and limit bandwidth</li>
+          <li>Conflicts keep both copies; many deletions at once wait for your answer and go to the Trash</li>
+          <li>Pause for 2, 8 or 24 hours, and automatically on metered networks or on battery</li>
+          <li>Tidy is off in OneDrive folders, which group by kind instead, so nothing moves on every device</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-11-30">
       <description>
         <p>Extract Here, sidebar settings and clearer colours.</p>

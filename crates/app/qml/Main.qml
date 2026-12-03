@@ -86,6 +86,9 @@ Window {
     readonly property var pane: parse(p.pane, ({ open: false }))
     readonly property var workspace: parse(p.workspace, ({ open: false }))
     readonly property var tools: parse(p.tools, ({ page: "" }))
+    readonly property var cloud: parse(p.cloud, ({ accounts: [], page: "" }))
+    /// The OneDrive account of the folder shown, if it is in OneDrive.
+    readonly property var cloudHere: cloud.here || null
     // A text field has the keyboard: shortcuts it needs (copy, paste, undo,
     // Delete) are left to it.
     readonly property bool typing: !!activeFocusItem && activeFocusItem.cursorPosition !== undefined
@@ -248,6 +251,7 @@ Window {
             id: header
             width: parent.width
             folder: win.folder
+            cloud: win.cloud
             nav: win.nav
             prefs: win.prefs
             ops: win.ops
@@ -402,6 +406,7 @@ Window {
                 anchors.fill: parent
                 visible: win.tools.page === "clean"
                 model: win.tools.clean || ({ cards: [], groups: [], disk: { looking: true }, admin: { rows: [] } })
+                cloudUnused: win.cloud.unused || []
             }
 
             InstalledPage {
@@ -430,6 +435,13 @@ Window {
                 anchors.fill: parent
                 visible: win.tools.page === "markdown"
                 model: win.tools.markdown || ({ name: "" })
+            }
+
+            CloudPage {
+                z: 21
+                anchors.fill: parent
+                visible: String(win.tools.page || "").startsWith("cloud-")
+                cloud: win.cloud
             }
 
             AboutPage {
@@ -507,6 +519,27 @@ Window {
         itemMenu.popup()
     }
     readonly property int selectedCount: Object.keys(win.selection).length
+    // Inside a OneDrive folder: sharing, versions, and (on demand) keeping
+    // files on this device or freeing their space (plan §4.3).
+    function cloudMenu() {
+        if (!win.cloudHere) return []
+        const one = win.selectedCount === 1
+        const onDemand = win.cloudHere.mode === "on-demand"
+        let items = [
+            { separator: true },
+            { text: p.t("Share…"), action: "win.cloud-share-ask", param: "", enabled: one },
+            { text: p.t("Copy Link"), action: "win.cloud-copy-link", param: "", enabled: one },
+            { text: p.t("Manage Access…"), action: "win.cloud-access-ask", param: "", enabled: one },
+            { text: p.t("View Online"), action: "win.cloud-view-online", param: "", enabled: one },
+            { text: p.t("Version History…"), action: "win.cloud-versions-ask", param: "", enabled: one && !win.folder.selectedFolder }
+        ]
+        if (onDemand) items = items.concat([
+            { separator: true },
+            { text: p.t("Always Keep on This Device"), action: "win.cloud-pin", param: JSON.stringify({ state: "pinned" }) },
+            { text: p.t("Free Up Space"), action: "win.cloud-pin", param: JSON.stringify({ state: "online" }) }
+        ])
+        return items
+    }
     MenuPopup {
         id: itemMenu
         model: win.ops.trash ? [
@@ -529,7 +562,8 @@ Window {
             { text: p.t("Cut"), action: "win.cut", param: "" },
             { separator: true },
             { text: p.t("Move to Trash"), action: "win.trash", param: "" }
-        ].concat((win.sidebar.workspaces || []).length ? [{ separator: true }] : [])
+        ].concat(win.cloudMenu())
+         .concat((win.sidebar.workspaces || []).length ? [{ separator: true }] : [])
          .concat((win.sidebar.workspaces || []).map(w => ({ text: p.t("Add to “") + w.name + "”", action: "win.workspace-add",
                                                             param: String(w.id) })))
     }
@@ -550,7 +584,8 @@ Window {
     }
 
     // --- search and Peek (Phase 3) ---------------------------------------------
-    SearchOverlay { id: searchOverlay; model: win.search }
+    SearchOverlay { id: searchOverlay; model: win.search
+                    cloud: win.cloud.results && win.cloud.results.query === (win.search.query || "") ? win.cloud.results : null }
     PeekOverlay { id: peekOverlay; model: win.peek }
 
     // --- dialogs ---------------------------------------------------------------
@@ -563,7 +598,17 @@ Window {
     AddLinkDialog { visible: p.dialog === "bookmark-add"; info: win.dialogData }
     BookmarkDialog { visible: p.dialog === "bookmark-edit"; info: win.dialogData }
     CollectionDialog { visible: p.dialog === "collection-new"; info: win.dialogData }
-    PreferencesDialog { id: prefsDialog; visible: p.dialog === "preferences"; prefs: win.prefs; accels: win.accels }
+    PreferencesDialog { id: prefsDialog; visible: p.dialog === "preferences"; prefs: win.prefs; accels: win.accels
+                        cloud: win.cloud; info: win.dialogData }
+    // OneDrive (ADR 0017)
+    CloudAccountDialog { visible: p.dialog === "cloud-account"; info: win.dialogData; cloud: win.cloud }
+    CloudFoldersDialog { visible: p.dialog === "cloud-folders"; info: win.dialogData; cloud: win.cloud }
+    CloudShareDialog { visible: p.dialog === "cloud-share"; info: win.dialogData; cloud: win.cloud }
+    CloudAccessDialog { visible: p.dialog === "cloud-access"; info: win.dialogData; cloud: win.cloud }
+    CloudVersionsDialog { visible: p.dialog === "cloud-versions"; info: win.dialogData; cloud: win.cloud }
+    CloudDeletionsDialog { visible: p.dialog === "cloud-deletions"; info: win.dialogData }
+    CloudSignOutDialog { visible: p.dialog === "cloud-signout"; info: win.dialogData }
+    CloudLibrariesDialog { visible: p.dialog === "cloud-libraries"; info: win.dialogData; cloud: win.cloud }
     ShortcutsDialog { visible: p.dialog === "shortcuts"; accels: win.accels }
     OpenWithDialog { visible: p.dialog === "open-with"; info: win.dialogData }
     ClashDialog { visible: p.dialog === "clash"; info: win.dialogData }

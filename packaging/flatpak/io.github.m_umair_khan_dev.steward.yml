@@ -17,8 +17,11 @@ finish-args:
   - --filesystem=home
   - --filesystem=/media
   - --filesystem=/run/media
-  # Bookmarks
+  # Bookmarks, and OneDrive (Microsoft Graph)
   - --share=network
+  # OneDrive: the sign-in is kept in the keyring; the client's bus name
+  - --talk-name=org.freedesktop.secrets
+  - --own-name=io.github.m_umair_khan_dev.steward.Cloud
   # The Trash
   - --talk-name=org.gtk.vfs.*
   - --filesystem=xdg-run/gvfsd
@@ -68,10 +71,13 @@ modules:
       # rust-toolchain.toml
       # by a release
       - STEWARD_LOCALEDIR=/app/share/locale cargo build --release --offline --locked --ignore-rust-version
-        -p steward -p steward-indexer
+        -p steward -p steward-indexer -p steward-cloud
       - install -Dm755 target/release/steward /app/bin/steward
       # The app starts the indexer from beside itself
       - install -Dm755 target/release/steward-indexer /app/bin/steward-indexer
+      # The OneDrive client, started by the app from beside itself
+      # (full sync and browse; on-demand files need FUSE, not in Flatpak)
+      - install -Dm755 target/release/steward-cloud /app/bin/steward-cloud
       - for po in po/*.po; do lang=$(basename "$po" .po); [ "$lang" = "en@pseudo" ] && continue;
         install -d /app/share/locale/$lang/LC_MESSAGES;
         msgfmt -o /app/share/locale/$lang/LC_MESSAGES/steward.mo "$po"; done
