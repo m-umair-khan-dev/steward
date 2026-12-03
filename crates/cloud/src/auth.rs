@@ -15,9 +15,30 @@ use ring::rand::{SecureRandom, SystemRandom};
 /// One endpoint for personal and work or school accounts.
 pub const AUTHORITY: &str = "https://login.microsoftonline.com/common/oauth2/v2.0";
 
-/// What Steward asks for. `Sites.ReadWrite.All` (SharePoint libraries) is
-/// asked for separately, when a work account first syncs a library.
-pub const SCOPES: &[&str] = &["Files.ReadWrite.All", "User.Read", "offline_access"];
+/// The sign-in address for one directory: `common` (personal and work or
+/// school accounts) or a tenant id (only that organisation's accounts, for
+/// an application registered as single tenant).
+pub fn authority_for(tenant: &str) -> String {
+    let tenant = if tenant.is_empty()
+        || !tenant
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.')
+    {
+        "common"
+    } else {
+        tenant
+    };
+    format!("https://login.microsoftonline.com/{tenant}/oauth2/v2.0")
+}
+
+/// What Steward asks for: files, who you are, staying signed in, and the
+/// SharePoint sites you follow (to list their libraries).
+pub const SCOPES: &[&str] = &[
+    "Files.ReadWrite.All",
+    "User.Read",
+    "offline_access",
+    "Sites.Read.All",
+];
 
 /// Characters left as they are in a query value (RFC 3986 unreserved).
 const QUERY: &AsciiSet = &NON_ALPHANUMERIC
@@ -56,7 +77,10 @@ impl Pkce {
     pub fn from_verifier(verifier: String) -> Self {
         let digest = ring::digest::digest(&ring::digest::SHA256, verifier.as_bytes());
         let challenge = URL_SAFE_NO_PAD.encode(digest.as_ref());
-        Self { verifier, challenge }
+        Self {
+            verifier,
+            challenge,
+        }
     }
 }
 
@@ -151,7 +175,10 @@ impl Tokens {
     pub fn from_response(json: &str, now: i64) -> Result<Self, String> {
         let value: serde_json::Value =
             serde_json::from_str(json).map_err(|e| format!("not a token response: {e}"))?;
-        if let Some(error) = value.get("error_description").or_else(|| value.get("error")) {
+        if let Some(error) = value
+            .get("error_description")
+            .or_else(|| value.get("error"))
+        {
             return Err(error.as_str().unwrap_or("sign-in failed").to_string());
         }
         let access = value["access_token"]
@@ -180,7 +207,10 @@ mod tests {
     fn pkce_follows_rfc_7636() {
         // The example from RFC 7636, appendix B.
         let pkce = Pkce::from_verifier("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk".into());
-        assert_eq!(pkce.challenge, "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+        assert_eq!(
+            pkce.challenge,
+            "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+        );
         let random = Pkce::new();
         assert_eq!(random.verifier.len(), 43);
         assert_ne!(random.verifier, Pkce::new().verifier);
@@ -193,7 +223,19 @@ mod tests {
         assert!(url.starts_with("https://login.microsoftonline.com/common/oauth2/v2.0/authorize?"));
         assert!(url.contains("client_id=app-id"));
         assert!(url.contains("redirect_uri=http%3A%2F%2Flocalhost%3A8400"));
-        assert!(url.contains("scope=Files.ReadWrite.All%20User.Read%20offline_access"));
+        assert!(
+            url.contains("scope=Files.ReadWrite.All%20User.Read%20offline_access%20Sites.Read.All")
+        );
+        assert_eq!(
+            authority_for("contoso.onmicrosoft.com"),
+            "https://login.microsoftonline.com/contoso.onmicrosoft.com/oauth2/v2.0"
+        );
+        assert_eq!(authority_for(""), AUTHORITY);
+        assert_eq!(
+            authority_for("../evil"),
+            AUTHORITY,
+            "nothing but a plain tenant id"
+        );
         assert!(url.contains("code_challenge_method=S256"));
         assert!(url.contains(&format!("code_challenge={}", pkce.challenge)));
         assert!(url.contains("state=st"));
@@ -201,10 +243,19 @@ mod tests {
 
     #[test]
     fn redirects_are_checked() {
-        assert_eq!(code_from_redirect("?code=abc%2Bd&state=s1", "s1"), Ok("abc+d".into()));
-        assert!(code_from_redirect("code=abc&state=other", "s1").is_err(), "wrong state");
         assert_eq!(
-            code_from_redirect("error=access_denied&error_description=The+user+cancelled", "s1"),
+            code_from_redirect("?code=abc%2Bd&state=s1", "s1"),
+            Ok("abc+d".into())
+        );
+        assert!(
+            code_from_redirect("code=abc&state=other", "s1").is_err(),
+            "wrong state"
+        );
+        assert_eq!(
+            code_from_redirect(
+                "error=access_denied&error_description=The+user+cancelled",
+                "s1"
+            ),
             Err("The user cancelled".into())
         );
     }
@@ -227,7 +278,10 @@ mod tests {
         assert!(!tokens.needs_refresh(1000));
         assert!(tokens.needs_refresh(4550));
         assert_eq!(
-            Tokens::from_response(r#"{"error":"invalid_grant","error_description":"Expired"}"#, 0),
+            Tokens::from_response(
+                r#"{"error":"invalid_grant","error_description":"Expired"}"#,
+                0
+            ),
             Err("Expired".into())
         );
     }

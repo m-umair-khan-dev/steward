@@ -131,6 +131,9 @@ ARG CARGO_DEB_VERSION
 # public client id, not a secret: it is visible in the binary anyway. Empty
 # builds say OneDrive is not available.
 ARG STEWARD_ONEDRIVE_CLIENT_ID=""
+# The directory it is registered in, for a single-tenant registration (a
+# tenant id); empty means personal and any organisation's accounts.
+ARG STEWARD_ONEDRIVE_TENANT=""
 # One build cache per Ubuntu release: objects built against one release's Qt
 # must never be linked on another (24.04 has Qt 6.4, 26.10 Qt 6.11).
 ARG UBUNTU_VERSION=unknown

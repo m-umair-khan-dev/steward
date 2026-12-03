@@ -55,7 +55,9 @@ fn reply(stream: &mut TcpStream, status: &str, body: &str) {
 /// The request line's target from one connection (`/?code=…`), if it is a
 /// plain GET within the size limit.
 fn read_target(stream: &mut TcpStream) -> Option<String> {
-    stream.set_read_timeout(Some(Duration::from_secs(10))).ok()?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(10)))
+        .ok()?;
     let mut reader = BufReader::new(stream.take(8 * 1024));
     let mut line = String::new();
     reader.read_line(&mut line).ok()?;
@@ -85,26 +87,45 @@ pub struct Pending {
 /// Starts a sign-in: opens the listener and returns the address the
 /// browser should open. `hint` pre-fills the email (adding an account).
 pub fn start(client_id: &str, hint: Option<&str>) -> Result<Pending, Error> {
-    let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| Error::Network(e.to_string()))?;
-    let port = listener.local_addr().map_err(|e| Error::Network(e.to_string()))?.port();
+    let listener =
+        TcpListener::bind(("127.0.0.1", 0)).map_err(|e| Error::Network(e.to_string()))?;
+    let port = listener
+        .local_addr()
+        .map_err(|e| Error::Network(e.to_string()))?
+        .port();
     let redirect = format!("http://localhost:{port}");
     let state = auth::new_state();
     let pkce = Pkce::new();
-    let mut url = auth::authorize_url(client_id, &redirect, &state, &pkce)
-        .replacen(auth::AUTHORITY, &client::login_base(), 1);
+    let mut url = auth::authorize_url(client_id, &redirect, &state, &pkce).replacen(
+        auth::AUTHORITY,
+        &client::login_base(),
+        1,
+    );
     url.push_str("&prompt=select_account");
     if let Some(h) = hint {
         url.push_str("&login_hint=");
-        url.push_str(&percent_encoding::utf8_percent_encode(h, percent_encoding::NON_ALPHANUMERIC).to_string());
+        url.push_str(
+            &percent_encoding::utf8_percent_encode(h, percent_encoding::NON_ALPHANUMERIC)
+                .to_string(),
+        );
     }
-    Ok(Pending { listener, redirect, url, state, pkce, client_id: client_id.to_string() })
+    Ok(Pending {
+        listener,
+        redirect,
+        url,
+        state,
+        pkce,
+        client_id: client_id.to_string(),
+    })
 }
 
 impl Pending {
     /// Waits for the browser's answer and trades the code for tokens.
     /// `cancelled` is checked about every 200 ms.
     pub fn finish(self, cancelled: &dyn Fn() -> bool, now: fn() -> i64) -> Result<Tokens, Error> {
-        self.listener.set_nonblocking(true).map_err(|e| Error::Network(e.to_string()))?;
+        self.listener
+            .set_nonblocking(true)
+            .map_err(|e| Error::Network(e.to_string()))?;
         let deadline = Instant::now() + WAIT;
         while Instant::now() < deadline {
             if cancelled() {
@@ -132,9 +153,14 @@ impl Pending {
             };
             match auth::code_from_redirect(query, &self.state) {
                 Ok(code) => {
-                    let body = auth::code_request(&self.client_id, &self.redirect, &code, &self.pkce);
+                    let body =
+                        auth::code_request(&self.client_id, &self.redirect, &code, &self.pkce);
                     let result = client::token_request(&body, now());
-                    let page = if result.is_ok() { DONE_PAGE } else { FAILED_PAGE };
+                    let page = if result.is_ok() {
+                        DONE_PAGE
+                    } else {
+                        FAILED_PAGE
+                    };
                     reply(&mut stream, "200 OK", page);
                     return result;
                 }
@@ -148,13 +174,16 @@ impl Pending {
                 }
             }
         }
-        Err(Error::SignIn("the browser did not come back in time".into()))
+        Err(Error::SignIn(
+            "the browser did not come back in time".into(),
+        ))
     }
 }
 
 /// Opens the sign-in page in the user's browser.
 pub fn open_browser(url: &str) -> Result<(), String> {
-    gio::AppInfo::launch_default_for_uri(url, gio::AppLaunchContext::NONE).map_err(|e| e.to_string())
+    gio::AppInfo::launch_default_for_uri(url, gio::AppLaunchContext::NONE)
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
@@ -170,7 +199,11 @@ mod tests {
         let state = pending.state.clone();
         let forged = std::thread::spawn(move || {
             let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
-            write!(s, "GET /?code=x&state=not-{state} HTTP/1.1\r\nHost: localhost\r\n\r\n").unwrap();
+            write!(
+                s,
+                "GET /?code=x&state=not-{state} HTTP/1.1\r\nHost: localhost\r\n\r\n"
+            )
+            .unwrap();
             let mut answer = String::new();
             let _ = s.read_to_string(&mut answer);
             answer

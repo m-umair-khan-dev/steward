@@ -80,7 +80,8 @@ e2e: images ## End-to-end tests (make e2e k=E0_03 for one)
 DEB_BUILD = docker build -f docker/desktop.Dockerfile \
 	--build-arg UBUNTU_IMAGE=$(UBUNTU_IMAGE) --build-arg UBUNTU_VERSION=$(UBUNTU_VERSION) \
 	--build-arg CARGO_DEB_VERSION=$(CARGO_DEB_VERSION) \
-	--build-arg STEWARD_ONEDRIVE_CLIENT_ID=$(STEWARD_ONEDRIVE_CLIENT_ID)
+	--build-arg STEWARD_ONEDRIVE_CLIENT_ID=$(STEWARD_ONEDRIVE_CLIENT_ID) \
+	--build-arg STEWARD_ONEDRIVE_TENANT=$(STEWARD_ONEDRIVE_TENANT)
 
 deb: ## Build the .deb for UBUNTU_VERSION into dist/
 	$(DEB_BUILD) --target artifact --output type=local,dest=dist/$(UBUNTU_VERSION) .
