@@ -374,8 +374,12 @@ Sheet {
                     delegate: Rectangle {
                         id: swatch
                         required property var modelData
-                        readonly property bool chosen: ((root.prefs.accent || "steward") === "system" ? "steward" : (root.prefs.accent || "steward")) === modelData.id
+                        // Not shown as chosen while a featured colour is on.
+                        readonly property bool chosen: !root.prefs.featured
+                            && ((root.prefs.accent || "steward") === "system" ? "steward" : (root.prefs.accent || "steward")) === modelData.id
                         readonly property var set: Theme.accents[modelData.id]
+                        // Picking one of these turns a featured colour off.
+                        function choose() { p.setpref("featured-colour", ""); p.setpref("accent", modelData.id) }
                         width: 28; height: 28; radius: 14
                         color: set[Theme.dark ? 1 : 0]
                         border.color: chosen ? Theme.ink : "transparent"
@@ -383,7 +387,7 @@ Sheet {
                         Accessible.role: Accessible.RadioButton
                         Accessible.name: modelData.label
                         Accessible.checked: chosen
-                        Accessible.onPressAction: p.setpref("accent", modelData.id)
+                        Accessible.onPressAction: swatch.choose()
                         Rectangle {
                             visible: swatch.chosen
                             anchors.centerIn: parent; width: 22; height: 22; radius: 11
@@ -392,7 +396,161 @@ Sheet {
                         ToolTip.visible: tipHover.hovered
                         ToolTip.text: modelData.label
                         HoverHandler { id: tipHover; cursorShape: Qt.PointingHandCursor }
-                        TapHandler { onTapped: p.setpref("accent", swatch.modelData.id) }
+                        TapHandler { onTapped: swatch.choose() }
+                    }
+                }
+            }
+        }
+        // Featured colour (P11-T10): Aqua Splash, the colour of the year 2027,
+        // in a card of its own below the colours. On, it wins over the colour
+        // above (and Ubuntu's accent); picking a colour above turns it off.
+        // On, the card opens the six palettes; Surf & Turf is the default.
+        Rectangle {
+            id: featured
+            readonly property bool on: root.prefs.featured === "aqua-splash"
+            readonly property string palette: root.prefs.featuredPalette || "surf-turf"
+            function toggle() { p.setpref("featured-colour", on ? "" : "aqua-splash") }
+            width: parent.width
+            height: featuredBody.implicitHeight + 24
+            radius: 16
+            color: on ? Theme.alpha(Theme.aquaSplash, Theme.dark ? 0.12 : 0.14) : Theme.sunken
+            border.color: on ? Theme.accent : Theme.line
+            border.width: on ? 2 : 1
+            Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Accessible.role: Accessible.Grouping
+            Accessible.name: p.t("Aqua Splash")
+            Accessible.description: p.t("Colour of the Year 2027")
+            Column {
+                id: featuredBody
+                x: 14; y: 12
+                width: parent.width - 28
+                spacing: 14
+                Row {
+                    id: featuredRow
+                    width: parent.width
+                    spacing: 14
+                    // The swatch: Aqua Splash with the theme's deeper shade around it.
+                    Rectangle {
+                        width: 44; height: 44; radius: 22
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.aquaSplash
+                        border.color: Theme.palettes["surf-turf"].marks[0]; border.width: 3
+                        Icon { anchors.centerIn: parent; visible: featured.on; name: "check"; size: 20
+                               color: Theme.palettes["surf-turf"].marks[2] }
+                    }
+                    Column {
+                        width: parent.width - 44 - 14 - featuredSwitch.width - 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+                        Row {
+                            spacing: 8
+                            Text { text: p.t("Aqua Splash"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.Bold }
+                            // "New · Free": a feature for everyone, nothing to buy.
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: badge.implicitWidth + 14; height: 20; radius: 10
+                                color: Theme.accentFill
+                                Text { id: badge; anchors.centerIn: parent; text: p.t("New · Free")
+                                       color: Theme.accentInk; font.pixelSize: 11; font.weight: Font.DemiBold
+                                       Accessible.role: Accessible.StaticText; Accessible.name: text }
+                            }
+                        }
+                        Text { text: p.t("Colour of the Year 2027"); color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold
+                               Accessible.role: Accessible.StaticText; Accessible.name: text }
+                        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                               text: p.t("A calm blue-green for the whole window, in six palettes, light and dark.") }
+                    }
+                    Switch {
+                        id: featuredSwitch
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: featured.on
+                        Accessible.name: p.t("Use Aqua Splash")
+                        onCheckedChanged: if (checked !== featured.on) featured.toggle()
+                    }
+                }
+
+                // The palettes: only while Aqua Splash is on.
+                Column {
+                    visible: featured.on
+                    width: parent.width
+                    spacing: 8
+                    Accessible.role: Accessible.List
+                    Accessible.name: p.t("Aqua Splash palettes")
+                    Text { text: p.t("Palette"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Repeater {
+                        model: [
+                            { id: "surf-turf", name: p.t("Surf & Turf"), note: p.t("Sand dunes and cool ocean water. Calm and easy on the eyes.") },
+                            { id: "space", name: p.t("A Place in Space"), note: p.t("Night-sky blues with soft violets and mauves.") },
+                            { id: "medley", name: p.t("A Treasured Medley"), note: p.t("Warm minerals: amber, mineral yellow and bronze.") },
+                            { id: "destinations", name: p.t("Destinations"), note: p.t("Spice-market warmth with a deep sea-blue accent.") },
+                            { id: "birds", name: p.t("Birds of a Feather"), note: p.t("Feather greys with peacock teal.") },
+                            { id: "pool", name: p.t("Pool Party"), note: p.t("Bright and playful, with a deep blue accent.") }
+                        ]
+                        delegate: Rectangle {
+                            id: choice
+                            required property var modelData
+                            required property int index
+                            readonly property bool chosen: featured.palette === modelData.id
+                            readonly property var colours: Theme.palettes[modelData.id].preview
+                            function pick() { p.setpref("featured-palette", modelData.id) }
+                            width: parent.width
+                            height: 64
+                            radius: 12
+                            color: chosen ? Theme.alpha(Theme.accent, Theme.dark ? 0.16 : 0.10)
+                                          : (choiceHover.hovered ? Theme.hover : Theme.card)
+                            border.color: chosen ? Theme.accent : Theme.line
+                            border.width: chosen ? 2 : 1
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.name: modelData.name
+                            Accessible.description: modelData.note
+                            Accessible.checked: chosen
+                            Accessible.onPressAction: choice.pick()
+                            // The palette's colours as overlapping dots.
+                            Row {
+                                id: dots
+                                x: 12; anchors.verticalCenter: parent.verticalCenter
+                                spacing: -8
+                                Repeater {
+                                    model: choice.colours
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: 26; height: 26; radius: 13
+                                        color: modelData
+                                        border.color: Theme.card; border.width: 2
+                                    }
+                                }
+                            }
+                            Column {
+                                anchors.left: dots.right; anchors.leftMargin: 14
+                                anchors.right: mark.left; anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 2
+                                Row {
+                                    spacing: 6
+                                    Text { text: choice.modelData.name; color: Theme.ink; font.pixelSize: 14
+                                           font.weight: choice.chosen ? Font.Bold : Font.DemiBold }
+                                    Text { visible: choice.index === 0; text: p.t("Default")
+                                           anchors.verticalCenter: parent.verticalCenter
+                                           color: Theme.faint; font.pixelSize: 11 }
+                                }
+                                Text { width: parent.width; elide: Text.ElideRight; text: choice.modelData.note
+                                       color: Theme.muted; font.pixelSize: 12 }
+                            }
+                            // Selected: a filled circle with a tick; otherwise an empty ring.
+                            Rectangle {
+                                id: mark
+                                anchors.right: parent.right; anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 22; height: 22; radius: 11
+                                color: choice.chosen ? Theme.accentFill : "transparent"
+                                border.color: choice.chosen ? Theme.accentFill : Theme.faint
+                                border.width: 2
+                                Icon { anchors.centerIn: parent; visible: choice.chosen; name: "check"; size: 13; color: Theme.accentInk }
+                            }
+                            HoverHandler { id: choiceHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: choice.pick() }
+                        }
                     }
                 }
             }

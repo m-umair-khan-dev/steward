@@ -2007,6 +2007,8 @@ impl Controller {
         json!({
             "colorScheme": s.string("color-scheme").to_string(),
             "accent": s.string("accent").to_string(),
+            "featured": s.string("featured-colour").to_string(),
+            "featuredPalette": s.string("featured-palette").to_string(),
             "rowSize": s.string("row-size").to_string(),
             "defaultView": s.string("default-view").to_string(),
             "showHidden": s.boolean("show-hidden"),
@@ -2154,6 +2156,8 @@ impl Controller {
             "appearance": {
                 "style": settings::get().string("color-scheme").to_string(),
                 "accent": settings::get().string("accent").to_string(),
+                "featured": settings::get().string("featured-colour").to_string(),
+                "palette": settings::get().string("featured-palette").to_string(),
                 "system_accent": self.system_accent(),
             },
             "motion": self.motion,

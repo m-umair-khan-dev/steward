@@ -91,19 +91,40 @@ WHITE = rgb("#ffffff")
 
 # --- what Theme.qml says -------------------------------------------------------------------------
 
+# Aqua Splash's palettes (P11-T10): name -> {role: [light, dark], marks: [...]}.
+PALETTE_BLOCK = THEME.split("property var palettes:")[1].split("\n    })")[0]
+PALETTES = {
+    name: {role: [rgb(c) for c in re.findall(r'"(#\w+)"', values)]
+           for role, values in re.findall(r'(\w+): \[([^\]]*)\]', body)}
+    for name, body in re.findall(r'"([\w-]+)": \{(.*?)\n        \}', PALETTE_BLOCK, re.S)
+}
+# Every shade of every pick(...) role: the warm default, plain neutrals
+# (Ubuntu's accent and the other colours), and each Aqua Splash palette.
+MODES = ("warm light", "warm dark", "plain light", "plain dark",
+         *(f"{name} {side}" for name in PALETTES for side in ("light", "dark")))
+
+
 def picked(role):
-    """pick(warmLight, warmDark, plainLight, plainDark) for a role."""
-    found = re.search(rf'property color {role}: pick\(("#\w+"), ("#\w+"), ("#\w+"), ("#\w+")\)', THEME)
+    """pick(role, warmLight, warmDark, plainLight, plainDark), plus the role's
+    shades in every Aqua Splash palette."""
+    found = re.search(rf'property color {role}: pick\("{role}", ("#\w+"), ("#\w+"), ("#\w+"), ("#\w+")\)', THEME)
     assert found, f"{role} is not a pick(...) role"
-    return dict(zip(("warm light", "warm dark", "plain light", "plain dark"),
-                    (rgb(v.strip('"')) for v in found.groups())))
+    shades = dict(zip(MODES[:4], (rgb(v.strip('"')) for v in found.groups())))
+    for name, palette in PALETTES.items():
+        assert role in palette and len(palette[role]) == 2, f"palette {name} has no light and dark {role}"
+        shades[f"{name} light"], shades[f"{name} dark"] = palette[role]
+    return shades
+
+
+def test_aqua_splash_has_its_six_palettes():
+    assert list(PALETTES) == ["surf-turf", "space", "medley", "destinations", "birds", "pool"]
+    assert 'property string palette: "surf-turf"' in THEME, "Surf & Turf is the default"
 
 
 SURFACES = {role: picked(role) for role in ("bg", "pane", "sidebar", "card", "sunken", "paneSide")}
 ACCENTS = {m.group(1): [rgb(m.group(i)) for i in range(2, 6)]
            for m in re.finditer(r'(\w+):\s+\["(#\w+)", "(#\w+)", "(#\w+)", "(#\w+)"\]', THEME)}
 KINDS = {k: rgb(v) for k, v in re.findall(r'(\w+): "(#\w+)"', THEME.split("kindBase")[1].split("})")[0])}
-MODES = ("warm light", "warm dark", "plain light", "plain dark")
 # Ubuntu's accent colours (Settings › Appearance) and GNOME's blue.
 SYSTEM_ACCENTS = {"orange": "#e95420", "bark": "#787859", "sage": "#657b69", "olive": "#4b8501",
                   "viridian": "#03875b", "prussian": "#308280", "blue": "#0073e5", "purple": "#7764d8",
@@ -126,11 +147,18 @@ def test_text_levels_stay_distinct(mode):
     assert abs(L["ink"] - L["muted"]) > 0.08 and abs(L["muted"] - L["faint"]) > 0.06
 
 
-@pytest.mark.parametrize("name", ["steward", "blue", "teal", "green", "orange", "rose", "graphite"])
+@pytest.mark.parametrize("name", ["steward", "blue", "teal", "green", "orange", "rose", "graphite",
+                                  *(f"aqua:{p}" for p in PALETTES)])
 @pytest.mark.parametrize("dark", [False, True])
 def test_white_on_every_accent_fill_and_accent_text(name, dark):
-    accent, text = ACCENTS[name][1 if dark else 0], ACCENTS[name][3 if dark else 2]
-    mode = ("warm " if name == "steward" else "plain ") + ("dark" if dark else "light")
+    side = "dark" if dark else "light"
+    if name.startswith("aqua:"):
+        palette = name.split(":", 1)[1]
+        marks, mode = PALETTES[palette]["marks"], f"{palette} {side}"
+    else:
+        marks = ACCENTS[name]
+        mode = ("warm " if name == "steward" else "plain ") + side
+    accent, text = marks[1 if dark else 0], marks[3 if dark else 2]
     fill = ensure_contrast(accent, WHITE, 4.6)
     assert contrast(WHITE, fill) >= 4.5
     assert contrast(fill, SURFACES["bg"][mode]) >= 3.0, "the fill still stands out"
@@ -151,7 +179,7 @@ def test_system_accents_get_readable_shades(name, dark):
 def test_kind_colours(kind):
     base = KINDS[kind]
     assert contrast(WHITE, ensure_contrast(base, WHITE, 4.5)) >= 4.5, "badge text"
-    for mode in ("warm dark", "plain dark"):
+    for mode in ("warm dark", "plain dark", *(f"{p} dark" for p in PALETTES)):
         assert contrast(ensure_contrast(base, SURFACES["card"][mode], 3.0), SURFACES["card"][mode]) >= 3.0
     L, C, h = to_oklch(base)
     assert abs(to_oklch(from_oklch(0.78, C * 0.75, h))[0] - 0.78) < 0.01, "light tints share one lightness"
@@ -179,3 +207,12 @@ def test_colours_are_only_written_in_theme():
     found = [f"{f.name}:{n}" for f in QML.glob("*.qml") if f.name not in allowed
              for n, line in enumerate(f.read_text().splitlines(), 1) if pattern.search(line)]
     assert not found, "use a Theme role: " + ", ".join(found)
+
+
+@pytest.mark.parametrize("palette", list(PALETTES))
+@pytest.mark.parametrize("dark", [False, True])
+def test_aqua_splash_selection_and_focus_stand_out(palette, dark):
+    """Selection and focus rings use the accent: 3:1 on every palette's
+    surfaces. Aqua Splash itself (too pale on light surfaces) is decoration."""
+    accent = PALETTES[palette]["marks"][1 if dark else 0]
+    assert worst(accent, f"{palette} {'dark' if dark else 'light'}") >= 3.0

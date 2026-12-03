@@ -28,46 +28,163 @@ QtObject {
         rose:     ["#cc3d6e", "#e25b8a", "#ab2d5a", "#f19ab9"],
         graphite: ["#4f5563", "#8a90a0", "#3e4350", "#c3c7d1"]
     })
-    readonly property var accentSet: accents[accentName] || accents.steward
+    // The featured colour (Preferences › Appearance), over any other choice:
+    // "aqua-splash" (Aqua Splash, the colour of the year 2027) or "" for none.
+    property string featured: ""
+    readonly property bool aqua: featured === "aqua-splash"
+    // Aqua Splash itself: the swatch and decoration. Too pale for text or
+    // focus on light surfaces (1.6:1), which take the deeper shades.
+    readonly property color aquaSplash: "#85ced1"
+    // Aqua Splash's six palettes, each a whole theme around the colour: its
+    // surfaces and text in [light, dark]; marks = [accent light, accent dark,
+    // accent text light, accent text dark] (the Aqua accent is the same in
+    // every palette); preview = the palette's colours, for the chooser.
+    // Surf & Turf (sand and ocean) is the default. Every shade is checked by
+    // tests/theme/test_theme_contrast.py.
+    property string palette: "surf-turf"
+    readonly property var palettes: ({
+        "surf-turf": {
+            bg: ["#fcf3e4", "#011019"],
+            pane: ["#ffffff", "#071922"],
+            sidebar: ["#faf1e2", "#04161e"],
+            card: ["#ffffff", "#10222b"],
+            sunken: ["#f7eedf", "#162832"],
+            paneSide: ["#fff7eb", "#05171f"],
+            ink: ["#021b2b", "#e2f0fa"],
+            muted: ["#395366", "#a5b2bc"],
+            faint: ["#536e82", "#849099"],
+            disabled: ["#738fa4", "#66727b"],
+            segment: ["#eee5d6", "#1d3039"],
+            toastBg: ["#172933", "#23363f"],
+            marks: ["#1a8d93", "#85ced1", "#04556d", "#98cde3"],
+            preview: ["#b3c69b", "#b3c9c1", "#85ced1", "#5587a6", "#e6dac5", "#ebd1bc", "#c2a68d", "#9c979b"]
+        },
+        "space": {
+            bg: ["#f3f3fe", "#050e1f"],
+            pane: ["#ffffff", "#0c1628"],
+            sidebar: ["#f1f1fe", "#091325"],
+            card: ["#ffffff", "#151f32"],
+            sunken: ["#eeeefc", "#1b2539"],
+            paneSide: ["#f8f8fc", "#0a1426"],
+            ink: ["#0d172f", "#e6eefd"],
+            muted: ["#42506c", "#a9b0be"],
+            faint: ["#5c6a88", "#888e9c"],
+            disabled: ["#7c8baa", "#6a707d"],
+            segment: ["#e4e5f2", "#222d41"],
+            toastBg: ["#1f2735", "#2a3342"],
+            marks: ["#1a8d93", "#85ced1", "#2a4a88", "#a9c5f7"],
+            preview: ["#85ced1", "#2b4d7d", "#aaabc4", "#74859d", "#74606c", "#924e87", "#d28faf", "#c6174d"]
+        },
+        "medley": {
+            bg: ["#fcf3e1", "#150c05"],
+            pane: ["#ffffff", "#1d140b"],
+            sidebar: ["#faf1df", "#1a1109"],
+            card: ["#ffffff", "#271d14"],
+            sunken: ["#f8efdc", "#2d231a"],
+            paneSide: ["#fef8eb", "#1b120a"],
+            ink: ["#261404", "#f8ebe0"],
+            muted: ["#614b3a", "#baada4"],
+            faint: ["#7c6553", "#988c82"],
+            disabled: ["#9e8673", "#796e65"],
+            segment: ["#eee5d3", "#352b21"],
+            toastBg: ["#312417", "#3e3022"],
+            marks: ["#1a8d93", "#85ced1", "#6c4302", "#dfbe98"],
+            preview: ["#85ced1", "#9eb540", "#d5d617", "#9b803b", "#a086aa", "#f9a182", "#d39b41", "#815e2d"]
+        },
+        "destinations": {
+            bg: ["#fbf2ed", "#170a0a"],
+            pane: ["#ffffff", "#1f1212"],
+            sidebar: ["#f9f0eb", "#1c0f0f"],
+            card: ["#ffffff", "#291b1b"],
+            sunken: ["#f6eee8", "#2f2121"],
+            paneSide: ["#fdf7f3", "#1d1010"],
+            ink: ["#271210", "#f8eae8"],
+            muted: ["#624946", "#baacab"],
+            faint: ["#7f6462", "#988b89"],
+            disabled: ["#9f8380", "#796d6b"],
+            segment: ["#ede4df", "#372828"],
+            toastBg: ["#342120", "#412d2c"],
+            marks: ["#1a8d93", "#85ced1", "#035379", "#9acbed"],
+            preview: ["#987c61", "#ad6c29", "#bb5b40", "#782b39", "#c8c4c1", "#85ced1", "#2a6c98", "#b0af60"]
+        },
+        "birds": {
+            bg: ["#faf3ea", "#001213"],
+            pane: ["#ffffff", "#051a1b"],
+            sidebar: ["#f8f1e8", "#021718"],
+            card: ["#ffffff", "#0d2325"],
+            sunken: ["#f5eee5", "#142a2b"],
+            paneSide: ["#fef7ee", "#031819"],
+            ink: ["#001d20", "#e0f1f3"],
+            muted: ["#34565a", "#a3b3b5"],
+            faint: ["#4d6f73", "#829293"],
+            disabled: ["#6f9296", "#647375"],
+            segment: ["#ece5dc", "#1b3132"],
+            toastBg: ["#132b2c", "#1f3739"],
+            marks: ["#1a8d93", "#85ced1", "#055959", "#94d1d1"],
+            preview: ["#b8ad9f", "#85ced1", "#1f7f96", "#2f47b0", "#ba9212", "#3a9a6e", "#5f8a7c", "#9b8b51"]
+        },
+        "pool": {
+            bg: ["#edf7f6", "#090c1f"],
+            pane: ["#ffffff", "#111428"],
+            sidebar: ["#ebf5f4", "#0e1125"],
+            card: ["#ffffff", "#1a1e32"],
+            sunken: ["#e8f2f1", "#202439"],
+            paneSide: ["#f1fbfa", "#0f1226"],
+            ink: ["#10172f", "#e8edfb"],
+            muted: ["#454f6c", "#abb0bd"],
+            faint: ["#5f6988", "#898e9b"],
+            disabled: ["#7f8aaa", "#6b707c"],
+            segment: ["#dfe8e8", "#272b41"],
+            toastBg: ["#222635", "#2e3242"],
+            marks: ["#1a8d93", "#85ced1", "#3b4392", "#b3c0fd"],
+            preview: ["#ede236", "#ff741f", "#ce5c79", "#bc152b", "#7ec942", "#85ced1", "#606bb0", "#7a3477"]
+        }
+    })
+    readonly property var paletteSet: palettes[palette] || palettes["surf-turf"]
+    readonly property var accentSet: aqua ? paletteSet.marks : (accents[accentName] || accents.steward)
     property bool motion: true
 
     // --- surfaces ---------------------------------------------------------------
     // The default colours take the icon's warm cream; Ubuntu's accent and the
-    // other colours sit on plain neutrals. sunken is the darkest light
+    // other colours sit on plain neutrals; Aqua Splash takes the surfaces and
+    // text of its chosen palette (below). sunken is the darkest light
     // surface (lightest dark one): text roles are measured against it.
-    readonly property bool warm: !systemAccent && accentName === "steward"
-    function pick(warmLight, warmDark, plainLight, plainDark) {
+    readonly property bool warm: !aqua && !systemAccent && accentName === "steward"
+    function pick(role, warmLight, warmDark, plainLight, plainDark) {
+        if (aqua) return paletteSet[role][dark ? 1 : 0]
         return warm ? (dark ? warmDark : warmLight) : (dark ? plainDark : plainLight)
     }
-    readonly property color bg: pick("#f6f1ea", "#120d11", "#f4f4f6", "#0e0e10")
-    readonly property color pane: pick("#fffdf9", "#1b1519", "#ffffff", "#161618")
-    readonly property color sidebar: pick("#f3ede5", "#171215", "#f2f2f4", "#131315")
-    readonly property color card: pick("#fffdf9", "#241d22", "#ffffff", "#1f1f22")
-    readonly property color sunken: pick("#f0e9e0", "#2a2228", "#efeff2", "#252528")
-    readonly property color paneSide: pick("#f9f5ef", "#191417", "#f8f8fa", "#141416")
+    readonly property color bg: pick("bg", "#f6f1ea", "#120d11", "#f4f4f6", "#0e0e10")
+    readonly property color pane: pick("pane", "#fffdf9", "#1b1519", "#ffffff", "#161618")
+    readonly property color sidebar: pick("sidebar", "#f3ede5", "#171215", "#f2f2f4", "#131315")
+    readonly property color card: pick("card", "#fffdf9", "#241d22", "#ffffff", "#1f1f22")
+    readonly property color sunken: pick("sunken", "#f0e9e0", "#2a2228", "#efeff2", "#252528")
+    readonly property color paneSide: pick("paneSide", "#f9f5ef", "#191417", "#f8f8fa", "#141416")
 
     // --- text -------------------------------------------------------------------
     // Three levels, all readable: ink 13:1 and more, muted about 7:1, faint
     // about 4.6:1 on sunken. disabled is for controls that cannot be used
     // (WCAG exempts them) and nothing else.
-    readonly property color ink: pick("#26191f", "#f3ede8", "#18181c", "#ededf0")
-    readonly property color muted: pick("#57494f", "#b8acb1", "#4f4f57", "#afafb7")
-    readonly property color faint: pick("#71656d", "#96898f", "#6b6b73", "#8d8d97")
-    readonly property color disabled: pick("#958890", "#7f7379", "#8a8a92", "#6f6f78")
+    readonly property color ink: pick("ink", "#26191f", "#f3ede8", "#18181c", "#ededf0")
+    readonly property color muted: pick("muted", "#57494f", "#b8acb1", "#4f4f57", "#afafb7")
+    readonly property color faint: pick("faint", "#71656d", "#96898f", "#6b6b73", "#8d8d97")
+    readonly property color disabled: pick("disabled", "#958890", "#7f7379", "#8a8a92", "#6f6f78")
 
     readonly property color line: dark ? Qt.rgba(1, 1, 1, 0.07) : alpha(ink, 0.08)
     readonly property color track: dark ? Qt.rgba(1, 1, 1, 0.06) : alpha(ink, 0.05)
     readonly property color hover: dark ? Qt.rgba(1, 1, 1, 0.05) : alpha(ink, 0.04)
     // The pill behind a segmented control's choice.
-    readonly property color segment: pick("#ece6dd", "#2e262c", "#ececf2", "#2c2a3d")
+    readonly property color segment: pick("segment", "#ece6dd", "#2e262c", "#ececf2", "#2c2a3d")
 
     // --- accent -----------------------------------------------------------------
     // accent marks the selection and focus; accentText is the accent as text;
     // accentFill is the accent behind white (accentInk) text and icons. The
     // system's colour comes as one value, so its shades are worked out here
     // (libadwaita does the same): Ubuntu's orange as text would be 3.6:1.
-    readonly property color accent: systemAccent ? systemAccentColor : accentSet[dark ? 1 : 0]
-    readonly property color accentText: ensureContrast(systemAccent ? systemAccentColor : accentSet[dark ? 3 : 2],
+    // The featured colour wins over Ubuntu's accent too.
+    readonly property bool useSystem: systemAccent && !aqua
+    readonly property color accent: useSystem ? systemAccentColor : accentSet[dark ? 1 : 0]
+    readonly property color accentText: ensureContrast(useSystem ? systemAccentColor : accentSet[dark ? 3 : 2],
                                                        sunken, 4.5)
     readonly property color accentFill: ensureContrast(accent, accentInk, 4.6)
     readonly property color accentFillHover: shiftLightness(accentFill, -0.05)
@@ -94,7 +211,7 @@ QtObject {
     function fillInk(strength) { return Qt.rgba(1, 1, 1, strength) }
     readonly property color caption: Qt.rgba(0.1, 0.1, 0.15, 0.7)   // text box over a picture
     readonly property color shadow: "#1a1240"
-    readonly property color toastBg: pick("#2e2128", "#3a2e36", "#26262b", "#323238")
+    readonly property color toastBg: pick("toastBg", "#2e2128", "#3a2e36", "#26262b", "#323238")
     readonly property color paper: "#efedf8"                         // a sheet peeking out of a folder
     // The drawn computer on About This Computer: [body, screen top, screen bottom, stand].
     readonly property var device: dark ? ["#2b2840", "#55536a", "#3a384c", "#55536a"]
@@ -116,7 +233,7 @@ QtObject {
     // the light tints look equally light. In dark mode a deep colour that
     // would sink into the cards (under 3:1) is lifted until it shows.
     // PDFs are terracotta, not red: red is kept for danger.
-    readonly property color folderDeep: systemAccent ? systemAccentColor : accentSet[0]
+    readonly property color folderDeep: useSystem ? systemAccentColor : accentSet[0]
     readonly property var kindBase: ({
         folders: folderDeep, images: "#dc7409", videos: "#13778a", audio: "#be3d77",
         pdfs: "#b4532a", documents: "#2c6cd6", archives: "#2c8a57", installers: "#4c5361",
