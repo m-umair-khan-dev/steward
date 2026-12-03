@@ -2258,6 +2258,14 @@ async fn list_names(folder: &gio::File) -> Vec<String> {
     names
 }
 
+/// Puts plain text on the clipboard.
+fn copy_text(text: &str) {
+    crate::bridge::qobject::clipboard_set(
+        &vec!["text/plain;charset=utf-8".into(), "text/plain".into()],
+        &vec![text.to_string(), text.to_string()],
+    );
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2278,12 +2286,4 @@ mod tests {
         assert_eq!(ViewMode::from_id("list"), Some(ViewMode::List));
         assert_eq!(ViewMode::from_id("nope"), None);
     }
-}
-
-/// Puts plain text on the clipboard.
-fn copy_text(text: &str) {
-    crate::bridge::qobject::clipboard_set(
-        &vec!["text/plain;charset=utf-8".into(), "text/plain".into()],
-        &vec![text.to_string(), text.to_string()],
-    );
 }
