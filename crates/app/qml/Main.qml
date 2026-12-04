@@ -616,6 +616,7 @@ Window {
     OpenWithDialog { visible: p.dialog === "open-with"; info: win.dialogData }
     ClashDialog { visible: p.dialog === "clash"; info: win.dialogData }
     EmptyTrashDialog { visible: p.dialog === "empty-trash"; info: win.dialogData }
+    ReportDialog { visible: p.dialog === "report-bug"; info: win.dialogData }
     TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-new"; info: win.dialogData; editing: false }
     FolderStyleDialog { visible: p.dialog === "folder-style"; info: win.dialogData }

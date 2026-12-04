@@ -365,8 +365,13 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     // The Shelf (P8-T01).
     simple(&app, "shelf", || controller::with(|c| c.shelf_toggle()));
     simple(&app, "report-bug", || {
-        let url = crate::report::open();
-        controller::with(|c| c.reported(url));
+        controller::with(|c| c.ask_report());
+    });
+    simple(&app, "report-open", || {
+        controller::with(|c| c.report_open())
+    });
+    simple(&app, "report-copy", || {
+        controller::with(|c| c.report_copy())
     });
     simple(&app, "about", || {
         controller::with(|c| c.show_dialog("about"))
