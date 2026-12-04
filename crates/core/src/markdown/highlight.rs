@@ -97,7 +97,8 @@ fn alias(language: &str) -> &str {
 }
 
 /// True when the language has a grammar (an unknown one is shown plain).
-pub fn known(language: &str) -> bool {
+#[cfg(test)]
+fn known(language: &str) -> bool {
     find(language).is_some()
 }
 
