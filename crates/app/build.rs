@@ -35,6 +35,7 @@ const QML_FILES: &[&str] = &[
     "qml/PillButton.qml",
     "qml/ClashDialog.qml",
     "qml/EmptyTrashDialog.qml",
+    "qml/ReportDialog.qml",
     "qml/TrashBar.qml",
     "qml/JobsPopup.qml",
     "qml/DragSource.qml",

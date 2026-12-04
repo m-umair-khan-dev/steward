@@ -1084,8 +1084,36 @@ impl Controller {
     }
 
     /// The last "Report a Bug" address opened (tests read it).
-    pub fn reported(&mut self, url: String) {
-        self.last_report = Some(url);
+    /// Report a Bug: a dialog first, so the person sees where the report
+    /// goes (issue #11).
+    pub fn ask_report(&mut self) {
+        self.dialog_data = json!({ "details": crate::report::details() });
+        self.show_dialog("report-bug");
+    }
+
+    /// Opens the pre-filled report in the browser. If no browser starts,
+    /// the address is copied and the toast says so, instead of nothing.
+    pub fn report_open(&mut self) {
+        let url = crate::report::issue_url();
+        self.last_report = Some(url.clone());
+        self.close_dialog();
+        if crate::report::open(&url) {
+            self.emit(Event::Toast(
+                gettext("The report form is open in your browser"),
+                false,
+            ));
+        } else {
+            copy_text(&url);
+            self.emit(Event::Toast(
+                gettext("No browser could be opened. The link is copied: paste it into one."),
+                false,
+            ));
+        }
+    }
+
+    pub fn report_copy(&mut self) {
+        copy_text(&crate::report::details());
+        self.emit(Event::Toast(gettext("Copied the details"), false));
     }
 
     pub fn dialog_data(&self) -> &Value {
@@ -2233,6 +2261,14 @@ async fn list_names(folder: &gio::File) -> Vec<String> {
     }
     names.sort_by(|a, b| steward_core::natural::compare(a, b));
     names
+}
+
+/// Puts plain text on the clipboard.
+fn copy_text(text: &str) {
+    crate::bridge::qobject::clipboard_set(
+        &vec!["text/plain;charset=utf-8".into(), "text/plain".into()],
+        &vec![text.to_string(), text.to_string()],
+    );
 }
 
 #[cfg(test)]
