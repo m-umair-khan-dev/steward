@@ -106,14 +106,10 @@ fn daemon_binary() -> Option<PathBuf> {
     beside.exists().then_some(beside)
 }
 
-/// Whether this installation has the OneDrive client: beside the app (the
-/// .deb in development, the Flatpak) or installed with D-Bus activation (the
-/// .deb). The snap does not carry it yet (it needs its own store review), so
-/// there the OneDrive parts of the window stay hidden.
+/// Whether this installation has the OneDrive client: beside the app
+/// (development, the Flatpak, the snap) or installed with D-Bus activation
+/// (the .deb). A package without it hides the OneDrive parts of the window.
 pub fn client_installed() -> bool {
-    if std::env::var_os("SNAP").is_some() {
-        return false;
-    }
     // Store screenshots show the window as the snap has it (test builds only).
     if cfg!(feature = "e2e") && std::env::var_os("STEWARD_TEST_NO_CLOUD").is_some() {
         return false;

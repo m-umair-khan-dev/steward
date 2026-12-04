@@ -64,6 +64,11 @@ slots:
     interface: dbus
     bus: session
     name: io.github.m_umair_khan_dev.steward.Indexer
+  # The OneDrive client (ADR 0017), started by the app from beside itself.
+  cloud-dbus:
+    interface: dbus
+    bus: session
+    name: io.github.m_umair_khan_dev.steward.Cloud
 
 apps:
   steward:
@@ -87,6 +92,8 @@ apps:
       - upower-observe      # battery health
       - gsettings
       - unity7              # the tray icon (StatusNotifierItem)
+      - password-manager-service  # OneDrive: the sign-in is kept in the keyring
+      - network-manager-observe   # OneDrive: pause on metered connections
 
 parts:
   steward:
@@ -141,11 +148,22 @@ parts:
       # linker (which cxx-qt asks for) stops at them and leaves GLib
       # unresolved; the standard linker moves on to the system's copy.
       export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-fuse-ld=bfd"
+      # OneDrive's built-in app registration: the public client id, from an
+      # optional, git-ignored snap/onedrive.env (STEWARD_ONEDRIVE_CLIENT_ID=…;
+      # CI writes it from the repository variable). Never a tenant: the
+      # snap signs in any account. Without it, users bring their own
+      # registration (Preferences › Cloud).
+      if [ -f snap/onedrive.env ]; then
+        STEWARD_ONEDRIVE_CLIENT_ID="$(sed -n 's/^STEWARD_ONEDRIVE_CLIENT_ID=//p' snap/onedrive.env | head -1)"
+        export STEWARD_ONEDRIVE_CLIENT_ID
+      fi
+      unset STEWARD_ONEDRIVE_TENANT
       STEWARD_LOCALEDIR=/snap/steward/current/usr/share/locale \
-        cargo build --release --locked -p steward -p steward-indexer
+        cargo build --release --locked -p steward -p steward-indexer -p steward-cloud
       install -Dm755 target/release/steward "$CRAFT_PART_INSTALL/usr/bin/steward"
-      # The app starts the search index from beside itself.
+      # The app starts the search index and the OneDrive client from beside itself.
       install -Dm755 target/release/steward-indexer "$CRAFT_PART_INSTALL/usr/bin/steward-indexer"
+      install -Dm755 target/release/steward-cloud "$CRAFT_PART_INSTALL/usr/bin/steward-cloud"
       while read -r lang; do
         [ -n "$lang" ] || continue
         install -d "$CRAFT_PART_INSTALL/usr/share/locale/$lang/LC_MESSAGES"
