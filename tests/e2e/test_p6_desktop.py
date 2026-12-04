@@ -71,11 +71,19 @@ def test_E6_09_show_items_with_the_option_on(app, home):
 
 
 def test_report_a_bug_fills_in_version_and_release(app):
-    """P6-T13: the address has the version and the Ubuntu release."""
+    """P6-T13: Report a Bug first shows a dialog saying where reports go
+    (issue #11); Open GitHub then builds the address with the version and
+    the Ubuntu release. The test session has no browser: the toast says
+    so and the link is copied, rather than nothing happening."""
     from urllib.parse import parse_qs, urlparse
 
     app.action("app.report-bug")
+    app.wait_for(lambda: app.state()["dialog"] == "report-bug", "the Report a Bug dialog")
+    assert app.find_node("Details for the report") is not None
+    app.mouse_click("Open GitHub", role="button")
     url = app.wait_for(lambda: app.state()["last_report"], "the issue tracker address")
+    app.wait_for(lambda: app.state()["dialog"] != "report-bug", "the dialog to close")
+    assert app.state()["last_toast"], "Steward says what happened"
     body = parse_qs(urlparse(url).query)["body"][0]
     assert url.split("?")[0].endswith("/issues/new")
     assert f"**Steward:** {app.state()['version']}" in body
