@@ -63,7 +63,7 @@ msgstr " / "
 msgid " on port "
 msgstr " (端口 "
 
-#: crates/app/qml/PreferencesDialog.qml:613
+#: crates/app/qml/PreferencesDialog.qml:615
 #: crates/app/qml/ShortcutsDialog.qml:24
 msgid " or "
 msgstr " 或 "
@@ -116,15 +116,15 @@ msgstr "+ 添加文件夹"
 msgid ", shared"
 msgstr "，已共享"
 
-#: crates/app/qml/CloudPrefs.qml:143
+#: crates/app/qml/CloudPrefs.qml:154
 msgid "14 days"
 msgstr "14 天"
 
-#: crates/app/qml/CloudPrefs.qml:143
+#: crates/app/qml/CloudPrefs.qml:154
 msgid "30 days"
 msgstr "30 天"
 
-#: crates/app/qml/CloudPrefs.qml:143
+#: crates/app/qml/CloudPrefs.qml:154
 msgid "60 days"
 msgstr "60 天"
 
@@ -132,15 +132,15 @@ msgstr "60 天"
 msgid ": your own command"
 msgstr "：自定义命令"
 
-#: crates/app/qml/PreferencesDialog.qml:481
+#: crates/app/qml/PreferencesDialog.qml:483
 msgid "A Place in Space"
 msgstr "A Place in Space"
 
-#: crates/app/qml/PreferencesDialog.qml:482
+#: crates/app/qml/PreferencesDialog.qml:484
 msgid "A Treasured Medley"
 msgstr "A Treasured Medley"
 
-#: crates/app/qml/PreferencesDialog.qml:459
+#: crates/app/qml/PreferencesDialog.qml:461
 msgid "A calm blue-green for the whole window, in six palettes, light and dark."
 msgstr "为整个窗口带来宁静的蓝绿色，共六种配色，浅色与深色均适用。"
 
@@ -148,7 +148,7 @@ msgstr "为整个窗口带来宁静的蓝绿色，共六种配色，浅色与深
 msgid "A file manager for Ubuntu that keeps folders tidy."
 msgstr "一款让文件夹保持整洁的 Ubuntu 文件管理器。"
 
-#: crates/app/qml/PreferencesDialog.qml:784
+#: crates/app/qml/PreferencesDialog.qml:786
 msgid "A folder to leave out, e.g. ~/Videos/Raw"
 msgstr "要排除的文件夹，例如 ~/Videos/Raw"
 
@@ -190,7 +190,7 @@ msgstr "强调色"
 msgid "Account Settings…"
 msgstr "账户设置…"
 
-#: crates/app/qml/CloudPrefs.qml:64
+#: crates/app/qml/CloudPrefs.qml:65
 msgid "Accounts"
 msgstr "账户"
 
@@ -208,7 +208,7 @@ msgstr "活动"
 msgid "Add"
 msgstr "添加"
 
-#: crates/app/qml/CloudPrefs.qml:128
+#: crates/app/qml/CloudPrefs.qml:132
 msgid "Add Account…"
 msgstr "添加账户…"
 
@@ -216,7 +216,7 @@ msgstr "添加账户…"
 msgid "Add Link"
 msgstr "添加链接"
 
-#: crates/app/qml/CloudAccountDialog.qml:13
+#: crates/app/qml/CloudAccountDialog.qml:16
 msgid "Add OneDrive Account"
 msgstr "添加 OneDrive 账户"
 
@@ -245,7 +245,7 @@ msgstr "添加到“"
 msgid "Added"
 msgstr "已添加"
 
-#: crates/app/src/controller/cloud.rs:867
+#: crates/app/src/controller/cloud.rs:909
 msgid "Added to your OneDrive"
 msgstr "已添加到你的 OneDrive"
 
@@ -284,11 +284,11 @@ msgstr "始终保留在此设备上"
 msgid "An operation was interrupted:"
 msgstr "有操作被中断："
 
-#: crates/app/qml/PreferencesDialog.qml:560
+#: crates/app/qml/PreferencesDialog.qml:562
 msgid "Animations follow the system: Settings › Accessibility › Seeing › Reduce Animation."
 msgstr "动画跟随系统设置：设置 › 辅助功能 › 视觉 › 减少动画。"
 
-#: crates/app/qml/CloudPrefs.qml:164
+#: crates/app/qml/CloudPrefs.qml:175
 msgid "Any size"
 msgstr "任意大小"
 
@@ -313,6 +313,11 @@ msgstr "AppArmor"
 msgid "Appearance"
 msgstr "外观"
 
+#: crates/app/qml/CloudAccountDialog.qml:77
+#: crates/app/qml/CloudAccountDialog.qml:83
+msgid "Application (client) ID"
+msgstr "应用程序（客户端）ID"
+
 #: crates/app/qml/FolderStyleDialog.qml:63
 msgid "Apply"
 msgstr "应用"
@@ -331,7 +336,7 @@ msgstr "应用"
 msgid "Aqua Splash"
 msgstr "Aqua Splash"
 
-#: crates/app/qml/PreferencesDialog.qml:476
+#: crates/app/qml/PreferencesDialog.qml:478
 msgid "Aqua Splash palettes"
 msgstr "Aqua Splash 配色"
 
@@ -343,7 +348,7 @@ msgstr "架构"
 msgid "Archives"
 msgstr "压缩包"
 
-#: crates/app/qml/CloudPrefs.qml:148
+#: crates/app/qml/CloudPrefs.qml:159
 msgid "Ask before deleting more than"
 msgstr "删除超过以下数量前询问"
 
@@ -380,7 +385,7 @@ msgstr "在此设备上可用"
 msgid "Back"
 msgstr "后退"
 
-#: crates/app/qml/CloudPrefs.qml:100 crates/app/qml/CloudPrefs.qml:107
+#: crates/app/qml/CloudPrefs.qml:103 crates/app/qml/CloudPrefs.qml:110
 msgid "Back up Desktop, Documents and Pictures"
 msgstr "备份桌面、文档和图片"
 
@@ -397,7 +402,7 @@ msgstr "电池健康"
 msgid "Big files"
 msgstr "大文件"
 
-#: crates/app/qml/PreferencesDialog.qml:484
+#: crates/app/qml/PreferencesDialog.qml:486
 msgid "Birds of a Feather"
 msgstr "Birds of a Feather"
 
@@ -409,7 +414,7 @@ msgstr "蓝色"
 msgid "Bookmark collection"
 msgstr "书签合集"
 
-#: crates/app/qml/PreferencesDialog.qml:718
+#: crates/app/qml/PreferencesDialog.qml:720
 msgid "Bookmark collections in Activities search"
 msgstr "在“活动”搜索中显示书签合集"
 
@@ -422,7 +427,7 @@ msgstr "书签已移除"
 msgid "Bookmarks"
 msgstr "书签"
 
-#: crates/app/qml/PreferencesDialog.qml:485
+#: crates/app/qml/PreferencesDialog.qml:487
 msgid "Bright and playful, with a deep blue accent."
 msgstr "明亮活泼，带深蓝色点缀。"
 
@@ -440,8 +445,8 @@ msgid "Came with others"
 msgstr "随其他软件安装"
 
 #: crates/app/qml/AddLinkDialog.qml:28 crates/app/qml/BookmarkDialog.qml:56
-#: crates/app/qml/CloudAccountDialog.qml:41
-#: crates/app/qml/CloudAccountDialog.qml:55
+#: crates/app/qml/CloudAccountDialog.qml:100
+#: crates/app/qml/CloudAccountDialog.qml:116
 msgid "Cancel"
 msgstr "取消"
 
@@ -457,7 +462,7 @@ msgstr "已取消"
 msgid "Cannot tidy this folder:"
 msgstr "无法整理此文件夹："
 
-#: crates/app/qml/PreferencesDialog.qml:556
+#: crates/app/qml/PreferencesDialog.qml:558
 #: crates/app/qml/WelcomeDialog.qml:187 crates/app/qml/WelcomeDialog.qml:190
 msgid "Card size"
 msgstr "卡片大小"
@@ -470,15 +475,15 @@ msgstr "Cargo 会重新下载 crate"
 msgid "Cargo registry cache"
 msgstr "Cargo 注册表缓存"
 
-#: crates/app/qml/PreferencesDialog.qml:638
+#: crates/app/qml/PreferencesDialog.qml:640
 msgid "Change shortcut for "
 msgstr "更改快捷键： "
 
-#: crates/app/qml/PreferencesDialog.qml:693
+#: crates/app/qml/PreferencesDialog.qml:695
 msgid "Change the Shelf key"
 msgstr "更改置物架按键"
 
-#: crates/app/qml/PreferencesDialog.qml:574
+#: crates/app/qml/PreferencesDialog.qml:576
 msgid "Choose Change, then press the keys you want."
 msgstr "选择“更改”，然后按下想要的按键。"
 
@@ -486,7 +491,7 @@ msgstr "选择“更改”，然后按下想要的按键。"
 msgid "Choose Folders"
 msgstr "选择文件夹"
 
-#: crates/app/qml/CloudPrefs.qml:117 crates/app/qml/Sidebar.qml:392
+#: crates/app/qml/CloudPrefs.qml:120 crates/app/qml/Sidebar.qml:392
 msgid "Choose Folders…"
 msgstr "选择文件夹…"
 
@@ -498,11 +503,11 @@ msgstr "选择外观：“"
 msgid "Clear"
 msgstr "清空"
 
-#: crates/app/qml/PreferencesDialog.qml:643
+#: crates/app/qml/PreferencesDialog.qml:645
 msgid "Clear shortcut for "
 msgstr "清除快捷键： "
 
-#: crates/app/qml/PreferencesDialog.qml:699
+#: crates/app/qml/PreferencesDialog.qml:701
 msgid "Click it to open the Shelf. With the icon on, closing the window keeps Steward running for the Shelf."
 msgstr "点击即可打开置物架。开启图标后，关闭窗口时 Steward 会继续为置物架运行。"
 
@@ -511,7 +516,7 @@ msgid "Click to open the Shelf"
 msgstr "点击打开置物架"
 
 #: crates/app/qml/CloudAccessDialog.qml:40
-#: crates/app/qml/CloudAccountDialog.qml:126
+#: crates/app/qml/CloudAccountDialog.qml:187
 #: crates/app/qml/CloudLibrariesDialog.qml:43
 #: crates/app/qml/CloudVersionsDialog.qml:47
 msgid "Close"
@@ -550,7 +555,7 @@ msgstr "合集（输入新名称即可创建）"
 msgid "Collection name"
 msgstr "合集名称"
 
-#: crates/app/qml/PreferencesDialog.qml:719
+#: crates/app/qml/PreferencesDialog.qml:721
 msgid "Collections of saved links, by name."
 msgstr "按名称查找已保存链接的合集。"
 
@@ -565,7 +570,7 @@ msgid "Colour "
 msgstr "颜色 "
 
 #: crates/app/qml/PreferencesDialog.qml:422
-#: crates/app/qml/PreferencesDialog.qml:457
+#: crates/app/qml/PreferencesDialog.qml:458
 msgid "Colour of the Year 2027"
 msgstr "2027 年度色彩"
 
@@ -582,7 +587,7 @@ msgstr "电脑名称"
 msgid "Condition"
 msgstr "状况"
 
-#: crates/app/qml/CloudPrefs.qml:145
+#: crates/app/qml/CloudPrefs.qml:156
 msgid "Conflicts"
 msgstr "冲突"
 
@@ -740,7 +745,7 @@ msgstr "已删除的 Flatpak 和 Snap 应用留下的数据，三个月未被使
 msgid "Date"
 msgstr "日期"
 
-#: crates/app/qml/PreferencesDialog.qml:531
+#: crates/app/qml/PreferencesDialog.qml:533
 msgid "Default"
 msgstr "默认"
 
@@ -766,13 +771,21 @@ msgstr "降序"
 msgid "Desktop"
 msgstr "桌面"
 
-#: crates/app/qml/PreferencesDialog.qml:483
+#: crates/app/qml/PreferencesDialog.qml:485
 msgid "Destinations"
 msgstr "Destinations"
 
 #: crates/app/src/controller/clean.rs:61
 msgid "Developer caches"
 msgstr "开发缓存"
+
+#: crates/app/qml/CloudAccountDialog.qml:92
+msgid "Directory (tenant) ID or domain"
+msgstr "目录（租户）ID 或域名"
+
+#: crates/app/qml/CloudAccountDialog.qml:86
+msgid "Directory (tenant) ID or domain, optional"
+msgstr "目录（租户）ID 或域名（可选）"
 
 #: crates/app/qml/CleanPage.qml:58
 msgid "Disk"
@@ -804,11 +817,11 @@ msgstr "文档和文件"
 msgid "Download"
 msgstr "下载"
 
-#: crates/app/qml/CloudPrefs.qml:138
+#: crates/app/qml/CloudPrefs.qml:149
 msgid "Download limit"
 msgstr "下载限制"
 
-#: crates/app/src/controller/cloud.rs:841
+#: crates/app/src/controller/cloud.rs:883
 msgid "Downloading…"
 msgstr "正在下载…"
 
@@ -903,11 +916,15 @@ msgstr "清空回收站"
 msgid "Empty the Trash?"
 msgstr "要清空回收站吗？"
 
+#: crates/app/qml/CloudAccountDialog.qml:91
+msgid "Empty: any account the registration allows"
+msgstr "留空：注册允许的任何账户"
+
 #: crates/app/src/controller/about.rs:251
 msgid "Encrypted"
 msgstr "已加密"
 
-#: crates/app/qml/CloudAccountDialog.qml:69
+#: crates/app/qml/CloudAccountDialog.qml:130
 msgid "Every file is kept on this computer. Works offline."
 msgstr "所有文件都保存在这台电脑上，可离线使用。"
 
@@ -948,7 +965,7 @@ msgstr "收藏 "
 msgid "Favourites"
 msgstr "收藏"
 
-#: crates/app/qml/PreferencesDialog.qml:484
+#: crates/app/qml/PreferencesDialog.qml:486
 msgid "Feather greys with peacock teal."
 msgstr "羽毛灰配孔雀蓝绿。"
 
@@ -969,16 +986,16 @@ msgstr "文件系统"
 msgid "Files"
 msgstr "文件"
 
-#: crates/app/qml/CloudAccountDialog.qml:70
+#: crates/app/qml/CloudAccountDialog.qml:131
 msgid "Files are listed but download when you open them. Saves space."
 msgstr "文件会列出，打开时才下载，节省空间。"
 
-#: crates/app/qml/CloudPrefs.qml:163
+#: crates/app/qml/CloudPrefs.qml:174
 msgid "Files larger than"
 msgstr "大于以下大小的文件"
 
-#: crates/app/qml/CloudAccountDialog.qml:70 crates/app/qml/CloudPrefs.qml:141
-#: crates/app/qml/CloudPrefs.qml:88
+#: crates/app/qml/CloudAccountDialog.qml:131 crates/app/qml/CloudPrefs.qml:152
+#: crates/app/qml/CloudPrefs.qml:89
 msgid "Files on demand"
 msgstr "按需文件"
 
@@ -995,8 +1012,8 @@ msgstr "筛选此文件夹"
 msgid "Filters"
 msgstr "筛选"
 
-#: crates/app/qml/PreferencesDialog.qml:582
-#: crates/app/qml/PreferencesDialog.qml:583
+#: crates/app/qml/PreferencesDialog.qml:584
+#: crates/app/qml/PreferencesDialog.qml:585
 msgid "Find a shortcut"
 msgstr "查找快捷键"
 
@@ -1008,11 +1025,11 @@ msgstr "查找任何内容"
 msgid "Find folders and files"
 msgstr "查找文件夹和文件"
 
-#: crates/app/qml/CloudPrefs.qml:115
+#: crates/app/qml/CloudPrefs.qml:118
 msgid "Finish Setting Up…"
 msgstr "完成设置…"
 
-#: crates/app/src/controller/cloud.rs:354
+#: crates/app/src/controller/cloud.rs:355
 msgid "Finish setting up"
 msgstr "完成设置"
 
@@ -1033,12 +1050,12 @@ msgstr "文件夹为空"
 msgid "Folder contents"
 msgstr "文件夹内容"
 
-#: crates/app/qml/CloudAccountDialog.qml:92
-#: crates/app/qml/CloudAccountDialog.qml:98
+#: crates/app/qml/CloudAccountDialog.qml:153
+#: crates/app/qml/CloudAccountDialog.qml:159
 msgid "Folder on this computer"
 msgstr "这台电脑上的文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:785
+#: crates/app/qml/PreferencesDialog.qml:787
 msgid "Folder to leave out"
 msgstr "要排除的文件夹"
 
@@ -1097,7 +1114,7 @@ msgstr "释放空间…"
 msgid "Free up space"
 msgstr "释放空间"
 
-#: crates/app/qml/CloudPrefs.qml:142
+#: crates/app/qml/CloudPrefs.qml:153
 msgid "Free up space for files not opened in"
 msgstr "为以下时间未打开的文件释放空间"
 
@@ -1113,7 +1130,7 @@ msgstr "来自已卸载的应用"
 msgid "Full charge"
 msgstr "满电容量"
 
-#: crates/app/qml/CloudAccountDialog.qml:69 crates/app/qml/CloudPrefs.qml:89
+#: crates/app/qml/CloudAccountDialog.qml:130 crates/app/qml/CloudPrefs.qml:90
 msgid "Full sync"
 msgstr "完整同步"
 
@@ -1190,7 +1207,7 @@ msgstr "高"
 msgid "Holding"
 msgstr "暂存"
 
-#: crates/app/qml/PreferencesDialog.qml:760 crates/app/src/controller.rs:1442
+#: crates/app/qml/PreferencesDialog.qml:762 crates/app/src/controller.rs:1442
 #: crates/app/src/controller/shelf.rs:315 crates/app/src/sidebar.rs:44
 msgid "Home"
 msgstr "主目录"
@@ -1215,9 +1232,13 @@ msgstr "需要时 Homebrew 会重新下载"
 msgid "Hot"
 msgstr "过热"
 
-#: crates/app/qml/CloudAccountDialog.qml:66
+#: crates/app/qml/CloudAccountDialog.qml:127
 msgid "How should your files sync?"
 msgstr "你的文件要如何同步？"
+
+#: crates/app/qml/CloudAccountDialog.qml:69
+msgid "How to register an app"
+msgstr "如何注册应用"
 
 #: crates/app/qml/WelcomeDialog.qml:26
 #: crates/app/src/controller/workspaces.rs:386 crates/core/src/kind.rs
@@ -1235,6 +1256,10 @@ msgstr "没有容器使用的镜像"
 #: crates/app/qml/SearchOverlay.qml:217 crates/app/qml/SearchOverlay.qml:219
 msgid "In OneDrive"
 msgstr "在 OneDrive 中"
+
+#: crates/app/qml/CloudAccountDialog.qml:67
+msgid "In entra.microsoft.com: App registrations › New registration; redirect URI “Public client/native” http://localhost; delegated permissions Files.ReadWrite.All, User.Read, offline_access, Sites.Read.All; no client secret."
+msgstr "在 entra.microsoft.com 中：应用注册 › 新注册；重定向 URI 选“公共客户端/本机” http://localhost；委托权限 Files.ReadWrite.All、User.Read、offline_access、Sites.Read.All；无需客户端密码。"
 
 #: crates/app/src/controller/clean.rs:129
 msgid "In projects untouched for 6 months"
@@ -1257,11 +1282,11 @@ msgstr "已使用"
 msgid "In use since"
 msgstr "使用起始"
 
-#: crates/app/qml/PreferencesDialog.qml:760
+#: crates/app/qml/PreferencesDialog.qml:762
 msgid "Indexed: "
 msgstr "已索引： "
 
-#: crates/app/qml/PreferencesDialog.qml:730
+#: crates/app/qml/PreferencesDialog.qml:732
 msgid "Indexing is paused."
 msgstr "索引已暂停。"
 
@@ -1306,7 +1331,7 @@ msgstr "保留 "
 msgid "Keep Both"
 msgstr "都保留"
 
-#: crates/app/qml/CloudPrefs.qml:147
+#: crates/app/qml/CloudPrefs.qml:158
 msgid "Keep both"
 msgstr "保留两者"
 
@@ -1324,7 +1349,7 @@ msgstr "让磁盘保持宽裕。你看过之前什么都不会删除；所有内
 msgid "Kept"
 msgstr "已保留"
 
-#: crates/app/src/controller/cloud.rs:744
+#: crates/app/src/controller/cloud.rs:786
 msgid "Kept on this device"
 msgstr "已保留在此设备上"
 
@@ -1336,7 +1361,7 @@ msgstr "保留：位于"
 msgid "Kernel"
 msgstr "内核"
 
-#: crates/app/qml/PreferencesDialog.qml:676
+#: crates/app/qml/PreferencesDialog.qml:678
 msgid "Key"
 msgstr "按键"
 
@@ -1344,7 +1369,7 @@ msgstr "按键"
 msgid "Keyboard Shortcuts"
 msgstr "键盘快捷键"
 
-#: crates/app/qml/PreferencesDialog.qml:592
+#: crates/app/qml/PreferencesDialog.qml:594
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
@@ -1357,7 +1382,7 @@ msgstr "类型"
 msgid "LEFT WHERE THEY ARE"
 msgstr "保留在原处"
 
-#: crates/app/qml/PreferencesDialog.qml:557
+#: crates/app/qml/PreferencesDialog.qml:559
 #: crates/app/qml/WelcomeDialog.qml:191
 msgid "Large"
 msgstr "大"
@@ -1366,7 +1391,7 @@ msgstr "大"
 msgid "Larger"
 msgstr "放大"
 
-#: crates/app/qml/CloudAccountDialog.qml:106
+#: crates/app/qml/CloudAccountDialog.qml:167
 msgid "Later"
 msgstr "稍后"
 
@@ -1374,11 +1399,11 @@ msgstr "稍后"
 msgid "Latest downloads"
 msgstr "最近下载"
 
-#: crates/app/qml/PreferencesDialog.qml:790
+#: crates/app/qml/PreferencesDialog.qml:792
 msgid "Leave Out"
 msgstr "排除"
 
-#: crates/app/qml/PreferencesDialog.qml:763
+#: crates/app/qml/PreferencesDialog.qml:765
 msgid "Left out"
 msgstr "已排除"
 
@@ -1396,7 +1421,7 @@ msgid "Link address"
 msgstr "链接地址"
 
 #: crates/app/src/controller/bookmarks.rs:192
-#: crates/app/src/controller/cloud.rs:569
+#: crates/app/src/controller/cloud.rs:611
 msgid "Link copied"
 msgstr "链接已复制"
 
@@ -1412,7 +1437,7 @@ msgstr "链接已保存"
 msgid "Links"
 msgstr "链接"
 
-#: crates/app/qml/PreferencesDialog.qml:721
+#: crates/app/qml/PreferencesDialog.qml:723
 msgid "Links in Activities search"
 msgstr "在“活动”搜索中显示链接"
 
@@ -1506,7 +1531,7 @@ msgstr "管理访问权限…"
 msgid "Many Deletions"
 msgstr "大量删除"
 
-#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1006
+#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1048
 msgid "Many deletions are waiting for your answer"
 msgstr "大量删除正在等待你的答复"
 
@@ -1530,7 +1555,7 @@ msgstr "最大化"
 msgid "Maximum capacity"
 msgstr "最大容量"
 
-#: crates/app/qml/PreferencesDialog.qml:557
+#: crates/app/qml/PreferencesDialog.qml:559
 #: crates/app/qml/WelcomeDialog.qml:191
 msgid "Medium"
 msgstr "中"
@@ -1626,11 +1651,11 @@ msgstr "名称，例如：阅读"
 msgid "Name, e.g. Taxes 2026"
 msgstr "名称，例如 2026 年税务"
 
-#: crates/app/qml/CloudPrefs.qml:159
+#: crates/app/qml/CloudPrefs.qml:170
 msgid "Names and patterns not to sync"
 msgstr "不同步的名称和模式"
 
-#: crates/app/qml/CloudPrefs.qml:153
+#: crates/app/qml/CloudPrefs.qml:164
 msgid "Names and patterns, separated by commas; * matches anything."
 msgstr "名称和模式，用逗号分隔；* 匹配任意内容。"
 
@@ -1639,11 +1664,11 @@ msgstr "名称和模式，用逗号分隔；* 匹配任意内容。"
 msgid "Needs administrator"
 msgstr "需要管理员"
 
-#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1005
+#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1047
 msgid "Needs attention"
 msgstr "需要处理"
 
-#: crates/app/qml/CloudPrefs.qml:143
+#: crates/app/qml/CloudPrefs.qml:154
 msgid "Never"
 msgstr "从不"
 
@@ -1679,7 +1704,7 @@ msgstr "新建工作区"
 msgid "New · Free"
 msgstr "新功能 · 免费"
 
-#: crates/app/qml/CloudPrefs.qml:147
+#: crates/app/qml/CloudPrefs.qml:158
 msgid "Newer"
 msgstr "较新的"
 
@@ -1687,7 +1712,7 @@ msgstr "较新的"
 msgid "Next"
 msgstr "下一步"
 
-#: crates/app/qml/PreferencesDialog.qml:481
+#: crates/app/qml/PreferencesDialog.qml:483
 msgid "Night-sky blues with soft violets and mauves."
 msgstr "夜空蓝配柔和的紫罗兰与淡紫。"
 
@@ -1703,7 +1728,7 @@ msgstr "没有匹配项"
 msgid "No app could open"
 msgstr "没有应用能打开"
 
-#: crates/app/qml/CloudAccountDialog.qml:35
+#: crates/app/qml/CloudAccountDialog.qml:38
 msgid "No browser window? Open the sign-in page yourself."
 msgstr "没有浏览器窗口？请自己打开登录页面。"
 
@@ -1747,7 +1772,7 @@ msgstr "还没有为编程智能体设置的项目。"
 msgid "No terminal found. Choose one in Preferences › General."
 msgstr "未找到终端。请在首选项 › 常规中选择。"
 
-#: crates/app/qml/Header.qml:72 crates/app/qml/PreferencesDialog.qml:624
+#: crates/app/qml/Header.qml:72 crates/app/qml/PreferencesDialog.qml:626
 msgid "None"
 msgstr "无"
 
@@ -1792,7 +1817,7 @@ msgstr "90 天未打开"
 msgid "Not opened in 90 days"
 msgstr "90 天未打开"
 
-#: crates/app/qml/CloudPrefs.qml:151
+#: crates/app/qml/CloudPrefs.qml:162
 msgid "Not synced"
 msgstr "不同步"
 
@@ -1828,7 +1853,7 @@ msgstr "不会删除任何内容，撤销即可全部还原。"
 msgid "Nothing is in this folder yet."
 msgstr "此文件夹还是空的。"
 
-#: crates/app/qml/CloudAccountDialog.qml:71
+#: crates/app/qml/CloudAccountDialog.qml:132
 msgid "Nothing is kept here; browse OneDrive in Steward."
 msgstr "这里不保存任何内容；在 Steward 中浏览 OneDrive。"
 
@@ -1873,7 +1898,7 @@ msgstr "暂无内容。"
 msgid "Off"
 msgstr "关"
 
-#: crates/app/qml/CloudFlyout.qml:29 crates/app/src/controller/cloud.rs:1000
+#: crates/app/qml/CloudFlyout.qml:29 crates/app/src/controller/cloud.rs:1042
 msgid "Offline; changes will sync later"
 msgstr "离线；更改将稍后同步"
 
@@ -1923,11 +1948,11 @@ msgstr "OneDrive 活动"
 msgid "OneDrive files you haven't opened lately"
 msgstr "你最近未打开的 OneDrive 文件"
 
-#: crates/app/src/controller/cloud.rs:409
+#: crates/app/src/controller/cloud.rs:451
 msgid "OneDrive is syncing"
 msgstr "OneDrive 正在同步"
 
-#: crates/app/src/controller/cloud.rs:470
+#: crates/app/src/controller/cloud.rs:512
 msgid "OneDrive paused"
 msgstr "OneDrive 已暂停"
 
@@ -1935,11 +1960,11 @@ msgstr "OneDrive 已暂停"
 msgid "OneDrive status"
 msgstr "OneDrive 状态"
 
-#: crates/app/qml/CloudPrefs.qml:147
+#: crates/app/qml/CloudPrefs.qml:158
 msgid "OneDrive’s"
 msgstr "OneDrive 的"
 
-#: crates/app/qml/CloudAccountDialog.qml:71 crates/app/qml/CloudPrefs.qml:89
+#: crates/app/qml/CloudAccountDialog.qml:132 crates/app/qml/CloudPrefs.qml:90
 msgid "Online only"
 msgstr "仅在线"
 
@@ -1968,7 +1993,7 @@ msgstr "打开 "
 msgid "Open Folder"
 msgstr "打开文件夹"
 
-#: crates/app/qml/CloudAccountDialog.qml:39
+#: crates/app/qml/CloudAccountDialog.qml:42
 msgid "Open Sign-in Page"
 msgstr "打开登录页面"
 
@@ -1980,7 +2005,7 @@ msgstr "打开方式"
 msgid "Open With…"
 msgstr "打开方式…"
 
-#: crates/app/qml/PreferencesDialog.qml:703
+#: crates/app/qml/PreferencesDialog.qml:705
 msgid "Open at login"
 msgstr "登录时打开"
 
@@ -2000,8 +2025,8 @@ msgstr "在浏览器中打开：端口 "
 msgid "Open it from the folder that contains it."
 msgstr "请从包含它的文件夹中打开。"
 
-#: crates/app/qml/PreferencesDialog.qml:663
-#: crates/app/qml/PreferencesDialog.qml:670
+#: crates/app/qml/PreferencesDialog.qml:665
+#: crates/app/qml/PreferencesDialog.qml:672
 msgid "Open the Shelf with a key"
 msgstr "用按键打开置物架"
 
@@ -2089,7 +2114,7 @@ msgstr "第 "
 msgid "Pages"
 msgstr "页"
 
-#: crates/app/qml/PreferencesDialog.qml:477
+#: crates/app/qml/PreferencesDialog.qml:479
 msgid "Palette"
 msgstr "配色"
 
@@ -2126,21 +2151,21 @@ msgstr "暂停 24 小时"
 msgid "Pause for 8 hours"
 msgstr "暂停 8 小时"
 
-#: crates/app/qml/PreferencesDialog.qml:736
-#: crates/app/qml/PreferencesDialog.qml:740
+#: crates/app/qml/PreferencesDialog.qml:738
+#: crates/app/qml/PreferencesDialog.qml:742
 msgid "Pause indexing"
 msgstr "暂停索引"
 
-#: crates/app/qml/CloudPrefs.qml:135 crates/app/qml/PreferencesDialog.qml:748
-#: crates/app/qml/PreferencesDialog.qml:752
+#: crates/app/qml/CloudPrefs.qml:146 crates/app/qml/PreferencesDialog.qml:750
+#: crates/app/qml/PreferencesDialog.qml:754
 msgid "Pause on battery"
 msgstr "使用电池时暂停"
 
-#: crates/app/qml/CloudPrefs.qml:134
+#: crates/app/qml/CloudPrefs.qml:145
 msgid "Pause on metered connections"
 msgstr "在按流量计费的连接上暂停"
 
-#: crates/app/qml/CloudFlyout.qml:28 crates/app/src/controller/cloud.rs:999
+#: crates/app/qml/CloudFlyout.qml:28 crates/app/src/controller/cloud.rs:1041
 msgid "Paused"
 msgstr "已暂停"
 
@@ -2184,7 +2209,7 @@ msgstr "已固定的文件夹"
 msgid "Play"
 msgstr "播放"
 
-#: crates/app/qml/PreferencesDialog.qml:485
+#: crates/app/qml/PreferencesDialog.qml:487
 msgid "Pool Party"
 msgstr "Pool Party"
 
@@ -2205,12 +2230,12 @@ msgstr "首选项"
 msgid "Preferences pages"
 msgstr "首选项页面"
 
-#: crates/app/qml/PreferencesDialog.qml:622
-#: crates/app/qml/PreferencesDialog.qml:680
+#: crates/app/qml/PreferencesDialog.qml:624
+#: crates/app/qml/PreferencesDialog.qml:682
 msgid "Press keys…"
 msgstr "请按键…"
 
-#: crates/app/qml/PreferencesDialog.qml:573
+#: crates/app/qml/PreferencesDialog.qml:575
 msgid "Press the new shortcut for “"
 msgstr "请按下新的快捷键：“"
 
@@ -2255,7 +2280,7 @@ msgstr "快速访问"
 msgid "Quit"
 msgstr "退出"
 
-#: crates/app/qml/PreferencesDialog.qml:792
+#: crates/app/qml/PreferencesDialog.qml:794
 msgid "Rebuild"
 msgstr "重建"
 
@@ -2320,7 +2345,7 @@ msgstr "报告问题"
 msgid "Restore"
 msgstr "恢复"
 
-#: crates/app/qml/PreferencesDialog.qml:576
+#: crates/app/qml/PreferencesDialog.qml:578
 msgid "Restore Defaults"
 msgstr "恢复默认"
 
@@ -2368,7 +2393,7 @@ msgstr "建议"
 msgid "Safe to clear"
 msgstr "可安全清理"
 
-#: crates/app/qml/PreferencesDialog.qml:480
+#: crates/app/qml/PreferencesDialog.qml:482
 msgid "Sand dunes and cool ocean water. Calm and easy on the eyes."
 msgstr "沙丘与清凉海水，宁静护眼。"
 
@@ -2394,11 +2419,11 @@ msgstr "保存 Markdown 文件"
 msgid "Saved"
 msgstr "已保存"
 
-#: crates/app/src/controller/cloud.rs:694
+#: crates/app/src/controller/cloud.rs:736
 msgid "Saved in Downloads:"
 msgstr "已保存到下载："
 
-#: crates/app/qml/PreferencesDialog.qml:722
+#: crates/app/qml/PreferencesDialog.qml:724
 msgid "Saved links, by title, address or tag; they open in the browser."
 msgstr "按标题、地址或标签查找已保存的链接；它们会在浏览器中打开。"
 
@@ -2447,7 +2472,7 @@ msgstr "用逗号分隔"
 msgid "Service recommended"
 msgstr "建议维修"
 
-#: crates/app/qml/CloudAccountDialog.qml:13
+#: crates/app/qml/CloudAccountDialog.qml:16
 msgid "Set Up OneDrive"
 msgstr "设置 OneDrive"
 
@@ -2467,11 +2492,11 @@ msgstr "共享“"
 msgid "SharePoint Libraries"
 msgstr "SharePoint 文档库"
 
-#: crates/app/qml/CloudPrefs.qml:119
+#: crates/app/qml/CloudPrefs.qml:122
 msgid "SharePoint Libraries…"
 msgstr "SharePoint 文档库…"
 
-#: crates/app/src/controller/cloud.rs:604
+#: crates/app/src/controller/cloud.rs:646
 msgid "Shared"
 msgstr "已共享"
 
@@ -2484,7 +2509,7 @@ msgstr "与我共享"
 msgid "Share…"
 msgstr "共享…"
 
-#: crates/app/qml/PreferencesDialog.qml:694 crates/app/qml/ShelfWindow.qml:18
+#: crates/app/qml/PreferencesDialog.qml:696 crates/app/qml/ShelfWindow.qml:18
 #: crates/app/qml/ShelfWindow.qml:37 crates/app/qml/ShelfWindow.qml:63
 msgid "Shelf"
 msgstr "置物架"
@@ -2517,7 +2542,7 @@ msgstr "显示隐藏文件"
 msgid "Show Names"
 msgstr "显示名称"
 
-#: crates/app/qml/PreferencesDialog.qml:698
+#: crates/app/qml/PreferencesDialog.qml:700
 msgid "Show an icon in the top bar"
 msgstr "在顶栏显示图标"
 
@@ -2542,6 +2567,10 @@ msgstr "侧边栏"
 msgid "Sidebar rail"
 msgstr "侧边栏导轨"
 
+#: crates/app/qml/CloudAccountDialog.qml:101
+msgid "Sign In"
+msgstr "登录"
+
 #: crates/app/qml/CloudSignOutDialog.qml:28
 msgid "Sign Out"
 msgstr "退出登录"
@@ -2550,7 +2579,7 @@ msgstr "退出登录"
 msgid "Sign Out of OneDrive?"
 msgstr "退出 OneDrive 登录？"
 
-#: crates/app/qml/CloudPrefs.qml:121 crates/app/qml/Sidebar.qml:395
+#: crates/app/qml/CloudPrefs.qml:124 crates/app/qml/Sidebar.qml:395
 msgid "Sign Out…"
 msgstr "退出登录…"
 
@@ -2558,15 +2587,23 @@ msgstr "退出登录…"
 msgid "Sign in again"
 msgstr "重新登录"
 
-#: crates/app/qml/CloudAccountDialog.qml:32
+#: crates/app/qml/CloudAccountDialog.qml:35
 msgid "Sign in to Microsoft in the browser window that opened. Steward never sees your password."
 msgstr "请在打开的浏览器窗口中登录 Microsoft。Steward 永远看不到你的密码。"
 
-#: crates/app/src/controller/cloud.rs:427
+#: crates/app/qml/CloudAccountDialog.qml:65
+msgid "Sign in with your own Microsoft Entra app registration. Your files and sign-in go only between this computer and Microsoft."
+msgstr "使用你自己的 Microsoft Entra 应用注册登录。你的文件和登录信息只在这台电脑与 Microsoft 之间传输。"
+
+#: crates/app/qml/CloudPrefs.qml:93
+msgid "Signed in with your own app registration"
+msgstr "已使用你自己的应用注册登录"
+
+#: crates/app/src/controller/cloud.rs:469
 msgid "Signed out of OneDrive"
 msgstr "已退出 OneDrive 登录"
 
-#: crates/app/qml/CloudFlyout.qml:30 crates/app/src/controller/cloud.rs:1001
+#: crates/app/qml/CloudFlyout.qml:30 crates/app/src/controller/cloud.rs:1043
 msgid "Signed out: sign in again"
 msgstr "已退出：请重新登录"
 
@@ -2579,7 +2616,7 @@ msgstr "大小"
 msgid "Skip"
 msgstr "跳过"
 
-#: crates/app/qml/PreferencesDialog.qml:557
+#: crates/app/qml/PreferencesDialog.qml:559
 #: crates/app/qml/WelcomeDialog.qml:191
 msgid "Small"
 msgstr "小"
@@ -2596,7 +2633,7 @@ msgstr "软件"
 msgid "Some"
 msgstr "中等"
 
-#: crates/app/src/controller/cloud.rs:1008
+#: crates/app/src/controller/cloud.rs:1050
 msgid "Some items could not sync"
 msgstr "部分项目无法同步"
 
@@ -2620,7 +2657,7 @@ msgstr "排序与大小"
 msgid "Sorted folder"
 msgstr "整理好的文件夹"
 
-#: crates/app/src/controller/cloud.rs:742
+#: crates/app/src/controller/cloud.rs:784
 msgid "Space is freed in a moment"
 msgstr "空间即将释放"
 
@@ -2628,7 +2665,7 @@ msgstr "空间即将释放"
 msgid "Specific people"
 msgstr "特定人员"
 
-#: crates/app/qml/PreferencesDialog.qml:483
+#: crates/app/qml/PreferencesDialog.qml:485
 msgid "Spice-market warmth with a deep sea-blue accent."
 msgstr "香料集市般的温暖，配深海蓝点缀。"
 
@@ -2640,7 +2677,7 @@ msgstr "分栏"
 msgid "Split into two panes"
 msgstr "拆分为两个窗格"
 
-#: crates/app/qml/CloudAccountDialog.qml:108
+#: crates/app/qml/CloudAccountDialog.qml:169
 msgid "Start"
 msgstr "开始"
 
@@ -2652,7 +2689,7 @@ msgstr "开始索引"
 msgid "Start Using Steward"
 msgstr "开始使用 Steward"
 
-#: crates/app/qml/PreferencesDialog.qml:704
+#: crates/app/qml/PreferencesDialog.qml:706
 msgid "Starts Steward in the background, without a window, so the Shelf and the icon are ready."
 msgstr "在后台启动 Steward（不显示窗口），让置物架和图标随时可用。"
 
@@ -2681,7 +2718,7 @@ msgstr "Steward 从不运行这些命令。如有需要，请复制命令并在�
 msgid "Steward runs in"
 msgstr "Steward 运行在"
 
-#: crates/app/qml/CloudPrefs.qml:67
+#: crates/app/qml/CloudPrefs.qml:68
 msgid "Steward talks to Microsoft only after you add an account: sign-in at login.microsoftonline.com and your files at graph.microsoft.com. Your sign-in is kept in the keyring, never in a file."
 msgstr "只有在你添加账户后 Steward 才会与 Microsoft 通信：登录使用 login.microsoftonline.com，文件使用 graph.microsoft.com。你的登录信息保存在密钥环中，绝不写入文件。"
 
@@ -2689,7 +2726,7 @@ msgstr "只有在你添加账户后 Steward 才会与 Microsoft 通信：登录�
 msgid "Stop"
 msgstr "停止"
 
-#: crates/app/qml/PreferencesDialog.qml:773
+#: crates/app/qml/PreferencesDialog.qml:775
 msgid "Stop leaving out "
 msgstr "不再排除 "
 
@@ -2714,7 +2751,7 @@ msgstr "样式"
 msgid "Suggestions"
 msgstr "建议"
 
-#: crates/app/qml/PreferencesDialog.qml:480
+#: crates/app/qml/PreferencesDialog.qml:482
 msgid "Surf & Turf"
 msgstr "Surf & Turf"
 
@@ -2742,7 +2779,7 @@ msgstr "图标和颜色"
 msgid "Symbol and Colour…"
 msgstr "图标和颜色…"
 
-#: crates/app/qml/CloudPrefs.qml:133
+#: crates/app/qml/CloudPrefs.qml:144
 msgid "Sync"
 msgstr "同步"
 
@@ -2751,11 +2788,11 @@ msgid "Sync Now"
 msgstr "立即同步"
 
 #: crates/app/qml/CloudBadge.qml:16 crates/app/qml/CloudFlyout.qml:27
-#: crates/app/src/controller/cloud.rs:996
+#: crates/app/src/controller/cloud.rs:1038
 msgid "Syncing"
 msgstr "正在同步"
 
-#: crates/app/src/controller/cloud.rs:994
+#: crates/app/src/controller/cloud.rs:1036
 msgid "Syncing, items left:"
 msgstr "正在同步，剩余项目："
 
@@ -2830,15 +2867,15 @@ msgstr "通过 Ubuntu apt 软件源安装的 Steward 软件包可以显示此内
 msgid "The Trash is empty"
 msgstr "回收站是空的"
 
-#: crates/app/qml/CloudAccountDialog.qml:102
+#: crates/app/qml/CloudAccountDialog.qml:163
 msgid "The folder must be empty. Files on demand need FUSE (the fuse3 package)."
 msgstr "文件夹必须为空。按需文件需要 FUSE（fuse3 软件包）。"
 
-#: crates/app/qml/PreferencesDialog.qml:729
+#: crates/app/qml/PreferencesDialog.qml:731
 msgid "The index is not running."
 msgstr "索引未运行。"
 
-#: crates/app/qml/PreferencesDialog.qml:730
+#: crates/app/qml/PreferencesDialog.qml:732
 msgid "The index is up to date and following changes."
 msgstr "索引已是最新，并在跟踪更改。"
 
@@ -2883,7 +2920,7 @@ msgstr "温度状态"
 msgid "They can"
 msgstr "他们可以"
 
-#: crates/app/qml/CloudPrefs.qml:102
+#: crates/app/qml/CloudPrefs.qml:105
 msgid "They move into OneDrive; a link keeps them where apps expect them."
 msgstr "它们会移入 OneDrive；链接让应用仍能在原处找到它们。"
 
@@ -2896,8 +2933,8 @@ msgid "This Is Not a Folder"
 msgstr "这不是文件夹"
 
 #: crates/app/qml/CloudPrefs.qml:60
-msgid "This build of Steward cannot sign in to OneDrive."
-msgstr "此版本的 Steward 无法登录 OneDrive。"
+msgid "This build has no app registration of its own: sign in with yours (Add Account)."
+msgstr "此版本没有自带的应用注册：请使用你自己的注册登录（添加账户）。"
 
 #: crates/app/src/controller/about.rs:179
 msgid "This computer"
@@ -2935,7 +2972,7 @@ msgstr "整理下载…"
 msgid "Tidy a folder"
 msgstr "整理文件夹"
 
-#: crates/app/src/controller/cloud.rs:969
+#: crates/app/src/controller/cloud.rs:1011
 msgid "Tidy is off in OneDrive folders, where its moves would sync everywhere. Grouped by kind instead."
 msgstr "整理在 OneDrive 文件夹中已关闭，因为它的移动会同步到所有地方。已改为按类型分组。"
 
@@ -2977,7 +3014,7 @@ msgstr "工具"
 msgid "Trash"
 msgstr "回收站"
 
-#: crates/app/qml/CloudAccountDialog.qml:56
+#: crates/app/qml/CloudAccountDialog.qml:117
 msgid "Try Again"
 msgstr "重试"
 
@@ -2985,7 +3022,7 @@ msgstr "重试"
 msgid "Two folders side by side"
 msgstr "两个文件夹并排"
 
-#: crates/app/qml/PreferencesDialog.qml:716
+#: crates/app/qml/PreferencesDialog.qml:718
 msgid "Type a workspace’s name in the Activities overview to open it."
 msgstr "在“活动”概览中输入工作区名称即可打开它。"
 
@@ -3014,7 +3051,7 @@ msgstr "取消收藏 "
 msgid "Unknown"
 msgstr "未知"
 
-#: crates/app/qml/CloudPrefs.qml:137 crates/app/qml/CloudPrefs.qml:139
+#: crates/app/qml/CloudPrefs.qml:148 crates/app/qml/CloudPrefs.qml:150
 msgid "Unlimited"
 msgstr "不限"
 
@@ -3031,7 +3068,7 @@ msgstr "未使用的 Docker 镜像"
 msgid "Up"
 msgstr "已运行"
 
-#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1010
+#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1052
 msgid "Up to date"
 msgstr "已是最新"
 
@@ -3039,7 +3076,7 @@ msgstr "已是最新"
 msgid "Up to the parent folder"
 msgstr "返回上一级文件夹"
 
-#: crates/app/qml/CloudPrefs.qml:136
+#: crates/app/qml/CloudPrefs.qml:147
 msgid "Upload limit"
 msgstr "上传限制"
 
@@ -3055,14 +3092,22 @@ msgstr "用量"
 msgid "Usage is read from Claude Code's logs; other tools keep no local usage Steward can read yet."
 msgstr "用量读取自 Claude Code 的日志；其他工具尚未保存 Steward 可读取的本地用量。"
 
-#: crates/app/qml/PreferencesDialog.qml:465
+#: crates/app/qml/PreferencesDialog.qml:467
 msgid "Use Aqua Splash"
 msgstr "使用 Aqua Splash"
+
+#: crates/app/qml/CloudPrefs.qml:139
+msgid "Use My Own App Registration…"
+msgstr "使用我自己的应用注册…"
 
 #: crates/app/qml/PreferencesDialog.qml:232
 #: crates/app/qml/PreferencesDialog.qml:239
 msgid "Use as default file manager"
 msgstr "用作默认文件管理器"
+
+#: crates/app/qml/CloudAccountDialog.qml:49
+msgid "Use my own app registration…"
+msgstr "使用我自己的应用注册…"
 
 #: crates/app/src/controller/about.rs:244
 msgid "Used"
@@ -3084,7 +3129,7 @@ msgstr "版本历史"
 msgid "Version History…"
 msgstr "版本历史…"
 
-#: crates/app/src/controller/cloud.rs:672
+#: crates/app/src/controller/cloud.rs:714
 msgid "Version restored; it syncs back in a moment"
 msgstr "版本已恢复；稍后会同步回来"
 
@@ -3121,7 +3166,7 @@ msgstr "等待同步"
 msgid "Warm"
 msgstr "偏热"
 
-#: crates/app/qml/PreferencesDialog.qml:482
+#: crates/app/qml/PreferencesDialog.qml:484
 msgid "Warm minerals: amber, mineral yellow and bronze."
 msgstr "温暖的矿物色：琥珀、矿物黄与青铜。"
 
@@ -3145,7 +3190,7 @@ msgstr "用途"
 msgid "What’s New in Steward "
 msgstr "Steward 新功能 "
 
-#: crates/app/qml/CloudPrefs.qml:146
+#: crates/app/qml/CloudPrefs.qml:157
 msgid "When a file changed in both places"
 msgstr "当文件在两处都有更改时"
 
@@ -3178,7 +3223,7 @@ msgstr "将移动到 "
 msgid "Working…"
 msgstr "正在处理…"
 
-#: crates/app/qml/PreferencesDialog.qml:665
+#: crates/app/qml/PreferencesDialog.qml:667
 msgid "Works from any app. Steward adds it to GNOME’s keyboard shortcuts and removes it when you turn this off."
 msgstr "在任何应用中都可使用。Steward 会将其添加到 GNOME 键盘快捷键中，关闭此项时将其移除。"
 
@@ -3210,7 +3255,7 @@ msgstr "工作区设置"
 msgid "Workspaces"
 msgstr "工作区"
 
-#: crates/app/qml/PreferencesDialog.qml:715
+#: crates/app/qml/PreferencesDialog.qml:717
 msgid "Workspaces in Activities search"
 msgstr "在“活动”搜索中显示工作区"
 
@@ -3234,7 +3279,7 @@ msgstr "昨天 %H:%M"
 msgid "You Can't Open This Folder"
 msgstr "你无法打开此文件夹"
 
-#: crates/app/qml/CloudAccountDialog.qml:123
+#: crates/app/qml/CloudAccountDialog.qml:184
 msgid "You are signed in. Syncing continues."
 msgstr "你已登录，同步将继续。"
 
@@ -3446,7 +3491,7 @@ msgstr "个月"
 msgid "new folder"
 msgstr "新文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:613
+#: crates/app/qml/PreferencesDialog.qml:615
 #: crates/app/qml/ShortcutsDialog.qml:24
 msgid "no shortcut"
 msgstr "无快捷键"
@@ -3690,7 +3735,7 @@ msgstr "”已在“"
 msgid "” looks. It keeps this look when renamed or moved."
 msgstr "”中。重命名或移动后会保持这个外观。"
 
-#: crates/app/qml/PreferencesDialog.qml:573
+#: crates/app/qml/PreferencesDialog.qml:575
 msgid "”. Esc cancels."
 msgstr "”。按 Esc 取消。"
 
@@ -3701,6 +3746,9 @@ msgstr "‹ 全部建议"
 #: crates/app/qml/SearchOverlay.qml:265
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ 移动   ↵ 打开   空格 预览   Ctrl+↵ 在文件夹中显示"
+
+#~ msgid "This build of Steward cannot sign in to OneDrive."
+#~ msgstr "此版本的 Steward 无法登录 OneDrive。"
 
 #~ msgid "A calm blue-green for the whole window: cool surfaces, sea-blue text and aqua highlights, in light and dark."
 #~ msgstr "为整个窗口带来宁静的蓝绿色：清爽的背景、海蓝色文字和水绿色点缀，浅色与深色均适用。"
