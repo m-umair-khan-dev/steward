@@ -18,7 +18,7 @@ pub const ROLES: [&str; 7] = [
     "plain", "comment", "string", "number", "keyword", "type", "function",
 ];
 
-const SCOPES: [(&str, usize); 12] = [
+const SCOPES: [(&str, usize); 13] = [
     ("comment, punctuation.definition.comment", 1),
     ("string, constant.character, markup.raw", 2),
     ("constant.numeric, constant.language, constant.other", 3),
@@ -40,6 +40,13 @@ const SCOPES: [(&str, usize); 12] = [
     ("entity.other.attribute-name", 5),
     ("markup.heading, markup.bold", 4),
     ("meta.diff.header, markup.inserted, markup.deleted", 2),
+    // Words that declare something (Rust's fn, struct, impl; class in many
+    // languages) are scoped storage.type.<what> but read as keywords, as on
+    // GitHub; the longer selector wins over storage.type above.
+    (
+        "storage.type.function, storage.type.struct, storage.type.enum, storage.type.impl, storage.type.trait, storage.type.class, storage.type.module, storage.type.type",
+        4,
+    ),
 ];
 
 fn syntaxes() -> &'static SyntaxSet {
