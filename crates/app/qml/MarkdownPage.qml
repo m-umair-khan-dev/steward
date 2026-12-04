@@ -1,9 +1,11 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// The Markdown page (P7-T07): Preview, Edit and Split, the outline of the
-// headings, and Save and Revert. The preview is QML's own Markdown (no web
-// engine, so no scripts); the text it gets has remote images removed.
+// The Markdown page (P7-T07, P11-T18): Preview, Edit and Split, the outline
+// of the headings, and Save and Revert. The preview is rich text the app
+// renders from the Markdown (comrak, as GitHub reads it; code colours by
+// syntect; sanitized by ammonia), in this window's colours: no web engine,
+// no scripts, no network.
 Rectangle {
     id: root
     property var model: ({ name: "" })
@@ -26,7 +28,52 @@ Rectangle {
         loaded = model.load
     }
     onModelChanged: reload()
-    onVisibleChanged: reload()
+    onVisibleChanged: { reload(); sendTheme() }
+
+    // The window's colours for the renderer, opaque, as #rrggbb.
+    function solid(c) {
+        const b = Theme.pane
+        return Qt.rgba(c.r * c.a + b.r * (1 - c.a), c.g * c.a + b.g * (1 - c.a), c.b * c.a + b.b * (1 - c.a), 1).toString()
+    }
+    function tint(c, a) { return solid(Qt.rgba(c.r, c.g, c.b, a)) }
+    readonly property string themeJson: JSON.stringify({
+        ink: solid(Theme.ink), muted: solid(Theme.muted), link: solid(Theme.accentText),
+        line: tint(Theme.ink, 0.16), code: solid(Theme.sunken), mark: tint(Theme.warning, 0.3),
+        roles: [Theme.ink, Theme.faint, Theme.successText, Theme.dangerText, Theme.accentText, Theme.warning, Theme.ink].map(solid),
+        alerts: [Theme.infoText, Theme.successText, Theme.importantText, Theme.warning, Theme.dangerText]
+                    .map(c => [solid(c), tint(c, 0.09)]),
+        // Rounded, so resizing the window does not render on every pixel.
+        maxImage: Math.max(80, Math.floor(preview.width / 40) * 40)
+    })
+    function sendTheme() { if (visible) p.activate("win.md-theme", themeJson) }
+    onThemeJsonChanged: sendTheme()
+    Component.onCompleted: sendTheme()
+
+    // Where a piece of text starts in the preview, searching from `from`;
+    // -1 if it is not there.
+    function find(needle, from) {
+        if (!needle) return -1
+        return preview.getText(0, preview.length).indexOf(needle, from)
+    }
+    function scrollPreview(at) {
+        if (at < 0) return
+        const y = preview.y + preview.positionToRectangle(at).y - 12
+        previewFlick.contentY = Math.max(0, Math.min(y, previewFlick.contentHeight - previewFlick.height))
+    }
+    // A link to a heading or a footnote ("#install"): the anchors come in
+    // document order, so each is looked for after the one before.
+    function scrollToAnchor(name) {
+        let from = 0
+        for (const a of (model.anchors || [])) {
+            const at = find(a.needle, from)
+            if (at >= 0) from = at
+            if (a.name === name) { scrollPreview(at); return }
+        }
+    }
+    function follow(link) {
+        if (link.startsWith("#")) scrollToAnchor(decodeURIComponent(link.slice(1)))
+        else p.activate("win.md-link", link)
+    }
 
     // Outline: jump to a heading.
     function jump(line) {
@@ -39,9 +86,15 @@ Rectangle {
             editorFlick.contentY = Math.max(0, Math.min(r.y - 12, editorFlick.contentHeight - editorFlick.height))
         }
         if (showPreview) {
-            const share = line / Math.max(1, model.lines || 1)
-            previewFlick.contentY = Math.max(0, Math.min(share * previewFlick.contentHeight - 12,
-                                                         previewFlick.contentHeight - previewFlick.height))
+            // The heading's own text, found in order from the first heading.
+            const headings = model.outline || []
+            let from = 0, at = -1
+            for (let i = 0; i < headings.length; i++) {
+                at = find(headings[i].text, from)
+                if (at >= 0) from = at
+                if (headings[i].line === line) break
+            }
+            scrollPreview(at)
         }
     }
 
@@ -157,25 +210,26 @@ Rectangle {
             x: root.showEditor ? body.half + 1 : 0
             width: body.width - x; height: body.height
             clip: true
-            contentHeight: preview.implicitHeight + 48
+            contentHeight: preview.contentHeight + 48
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
-            Text {
+            TextEdit {
                 id: preview
                 x: 32; y: 24
-                width: Math.min(previewFlick.width - 64, 820)
-                textFormat: Text.MarkdownText
+                width: Math.min(previewFlick.width - 64, 860)
+                readOnly: true
+                selectByMouse: true
+                textFormat: TextEdit.RichText
                 text: root.model.preview || ""
                 baseUrl: root.model.base || ""
-                wrapMode: Text.Wrap
+                wrapMode: TextEdit.Wrap
                 color: Theme.ink
-                linkColor: Theme.accentText
+                selectionColor: Theme.alpha(Theme.accent, 0.35)
+                selectedTextColor: Theme.ink
                 font.pixelSize: 15
-                lineHeight: 1.25
-                Accessible.role: Accessible.StaticText
                 Accessible.name: p.t("Preview")
-                onLinkActivated: link => p.activate("win.md-link", link)
-                HoverHandler { cursorShape: preview.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                onLinkActivated: link => root.follow(link)
+                HoverHandler { cursorShape: preview.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor }
             }
         }
     }

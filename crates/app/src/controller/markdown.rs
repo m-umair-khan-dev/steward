@@ -2,11 +2,16 @@
 //! shows it with Preview, Edit and Split, an outline of its headings, and
 //! Save and Revert. The preview is QML's own Markdown rendering (no web
 //! engine, no scripts); remote images are removed before it sees the text.
-//! Save goes through `core::ops`.
+//! Save goes through `core::ops`. Since P11-T18 the preview is rendered by
+//! `core::markdown::render` (comrak, syntect, ammonia) in the window's
+//! colours, which the page sends with `win.md-theme`.
 //!
 //! Leaving the page with unsaved changes keeps them: opening the same file
 //! again brings them back, until they are saved or reverted.
 
+use std::cell::RefCell;
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
 
 use gettextrs::gettext;
@@ -29,6 +34,27 @@ pub struct MarkdownState {
     /// Bumped whenever the editor must take the buffer (open, revert), so
     /// typing never resets the cursor.
     load: u64,
+    /// The window's colours for the preview (`win.md-theme`), as sent.
+    theme: String,
+    /// The last preview, by a hash of the text, folder and colours: the page
+    /// state is sent often, the text changes less.
+    rendered: RefCell<Option<(u64, markdown::Rendered)>>,
+}
+
+fn labels() -> markdown::Labels {
+    markdown::Labels {
+        alerts: [
+            gettext("Note"),
+            gettext("Tip"),
+            gettext("Important"),
+            gettext("Warning"),
+            gettext("Caution"),
+        ],
+        copy: gettext("Copy"),
+        footnotes: gettext("Footnotes"),
+        diagram: gettext("Mermaid diagram"),
+        math: gettext("Math"),
+    }
 }
 
 pub fn is_markdown(path: &Path) -> bool {
@@ -84,6 +110,32 @@ impl Controller {
         }
     }
 
+    /// The window's colours for the preview, as JSON from the page.
+    pub fn md_theme(&mut self, theme: &str) {
+        if self.md.theme != theme {
+            self.md.theme = theme.to_string();
+            self.mark(dirty::TOOLS);
+        }
+    }
+
+    /// The preview of the current text, rendered once per change.
+    fn md_rendered(&self, folder: &Path) -> markdown::Rendered {
+        let mut hasher = DefaultHasher::new();
+        (&self.md.buffer, folder, &self.md.theme).hash(&mut hasher);
+        let key = hasher.finish();
+        if let Some((k, r)) = self.md.rendered.borrow().as_ref()
+            && *k == key
+        {
+            return r.clone();
+        }
+        let palette = serde_json::from_str::<Value>(&self.md.theme)
+            .map(|v| markdown::Palette::from_json(&v))
+            .unwrap_or_default();
+        let r = markdown::render(&self.md.buffer, folder, &palette, &labels());
+        *self.md.rendered.borrow_mut() = Some((key, r.clone()));
+        r
+    }
+
     pub fn md_save(&mut self) {
         let Some(path) = self.md.path.clone() else {
             return;
@@ -120,6 +172,20 @@ impl Controller {
     /// A link in the preview: web links open in the browser, links to other
     /// Markdown files in the same folder open here.
     pub fn md_link(&mut self, link: &str) {
+        // A code block's Copy link.
+        if let Some(index) = link.strip_prefix("copy:") {
+            let folder = self.md.path.as_deref().and_then(Path::parent).map(Path::to_path_buf);
+            let code = folder
+                .and_then(|f| self.md_rendered(&f).codes.get(index.parse::<usize>().ok()?).cloned());
+            if let Some(code) = code {
+                crate::bridge::qobject::clipboard_set(
+                    &vec!["text/plain;charset=utf-8".into(), "text/plain".into()],
+                    &vec![code.clone(), code],
+                );
+                self.emit(Event::Toast(gettext("Copied"), false));
+            }
+            return;
+        }
         let folder = self
             .md
             .path
@@ -170,6 +236,7 @@ impl Controller {
             .into_iter()
             .map(|h| json!({ "level": h.level, "text": h.text, "line": h.line }))
             .collect();
+        let rendered = self.md_rendered(folder);
         json!({
             "name": self.md_name(),
             "path": path.display().to_string(),
@@ -178,7 +245,10 @@ impl Controller {
             "load": self.md.load,
             "text": self.md.buffer,
             "lines": self.md.buffer.lines().count().max(1),
-            "preview": markdown::preview(&self.md.buffer, folder),
+            "preview": rendered.html,
+            "anchors": rendered.anchors.iter()
+                .map(|a| json!({ "name": a.name, "needle": a.needle }))
+                .collect::<Vec<_>>(),
             "base": format!("file://{}/", folder.display()),
             "outline": outline,
             "modified": self.md.buffer != self.md.original,
@@ -194,7 +264,11 @@ impl Controller {
             "buffer": self.md.buffer,
             "outline": markdown::outline(&self.md.buffer).into_iter().map(|h| h.text).collect::<Vec<_>>(),
             "preview": self.md.path.as_deref().and_then(Path::parent)
-                .map(|f| markdown::preview(&self.md.buffer, f)),
+                .map(|f| self.md_rendered(f).html),
+            "anchors": self.md.path.as_deref().and_then(Path::parent)
+                .map(|f| self.md_rendered(f).anchors.into_iter().map(|a| a.name).collect::<Vec<_>>()),
+            "codes": self.md.path.as_deref().and_then(Path::parent)
+                .map(|f| self.md_rendered(f).codes),
         })
     }
 }

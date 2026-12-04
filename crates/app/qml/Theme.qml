@@ -215,6 +215,10 @@ QtObject {
     readonly property color successLine: alpha("#2c8a57", 0.35)
     readonly property color successText: dark ? "#8fd6ad" : "#1f6b42"
     readonly property color warning: dark ? "#c07c1b" : "#965d04"
+    // Markdown alerts (P11-T18): Note and Important, beside success,
+    // warning and danger; text on cards at 4.5:1 or more.
+    readonly property color infoText: dark ? "#7cb4ff" : "#0b5cad"
+    readonly property color importantText: dark ? "#c4a5f7" : "#6e3fb5"
     // Usage charts (AI Agents): one series colour.
     readonly property color chart: aqua ? paletteSet.chart : "#d97757"
 

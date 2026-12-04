@@ -1,9 +1,15 @@
-//! Markdown (P7-T07; DESIGN.md §4.2, §8.5): the outline of a document, and
-//! the text the preview renders. The preview has no scripts (QML's own
-//! Markdown, no web engine) and no network: remote images are removed before
-//! rendering, and local images are allowed only from the document's folder.
+//! Markdown (P7-T07, P11-T18; DESIGN.md §4.2, §8.5): the outline of a
+//! document, and the preview (`render`): GitHub-compatible parsing by comrak,
+//! code colours by syntect, drawn by Qt's rich text. The preview has no
+//! scripts (no web engine) and no network: images load only from the
+//! document's folder, and ammonia sanitizes the HTML.
 
 use std::path::Path;
+
+mod highlight;
+mod render;
+
+pub use render::{Anchor, Labels, Palette, Rendered, render};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Heading {
@@ -74,134 +80,6 @@ fn local_image(address: &str, folder: &Path) -> Option<String> {
         .then(|| format!("file://{}", full.display()))
 }
 
-/// The document as the preview renders it: images become local file URLs
-/// when they are inside the document's folder, and alt text otherwise.
-/// HTML is left to QML's renderer, which runs no scripts and loads nothing
-/// for tags it does not support.
-pub fn preview(text: &str, folder: &Path) -> String {
-    let text = &inline_reference_images(text);
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text.as_str();
-    while let Some(start) = rest.find("![") {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 2..];
-        let parsed = after.find("](").and_then(|close| {
-            let alt = &after[..close];
-            let tail = &after[close + 2..];
-            let end = tail.find(')')?;
-            let target = tail[..end].split_whitespace().next().unwrap_or("");
-            Some((alt, target, close + 2 + end + 1))
-        });
-        match parsed {
-            Some((alt, target, used)) => {
-                match local_image(target, folder) {
-                    Some(url) => out.push_str(&format!("![{alt}]({url})")),
-                    None => {
-                        out.push_str(&format!("[{}]", if alt.is_empty() { "image" } else { alt }))
-                    }
-                }
-                rest = &after[used..];
-            }
-            None => {
-                out.push_str("![");
-                rest = after;
-            }
-        }
-    }
-    out.push_str(rest);
-    // HTML images (<img src=…>) are dropped the same way: only local ones stay.
-    strip_remote_img_tags(&out, folder)
-}
-
-/// Reference definitions: `[label]: address` lines, by lower-case label.
-fn definitions(text: &str) -> std::collections::HashMap<String, String> {
-    text.lines()
-        .filter_map(|line| {
-            let line = line.trim_start();
-            let rest = line.strip_prefix('[')?;
-            let (label, after) = rest.split_once("]:")?;
-            let address = after.split_whitespace().next()?;
-            Some((label.trim().to_lowercase(), address.to_string()))
-        })
-        .collect()
-}
-
-/// `![alt][label]`, `![alt][]` and `![label]` become `![alt](address)`, so
-/// one place decides which images may load. An image whose label has no
-/// definition is left as text.
-fn inline_reference_images(text: &str) -> String {
-    let defs = definitions(text);
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.find("![") {
-        out.push_str(&rest[..start]);
-        let after = &rest[start + 2..];
-        let Some(close) = after.find(']') else {
-            out.push_str("![");
-            rest = after;
-            continue;
-        };
-        let alt = &after[..close];
-        let tail = &after[close + 1..];
-        if tail.starts_with('(') {
-            out.push_str("![");
-            rest = after;
-            continue;
-        }
-        let (label, used) = match tail
-            .strip_prefix('[')
-            .and_then(|t| t.find(']').map(|e| (&t[..e], e + 2)))
-        {
-            Some(("", used)) => (alt, used),
-            Some((label, used)) => (label, used),
-            None => (alt, 0),
-        };
-        match defs.get(&label.trim().to_lowercase()) {
-            Some(address) => {
-                out.push_str(&format!("![{alt}]({address})"));
-                rest = &tail[used..];
-            }
-            None => {
-                out.push_str("![");
-                rest = after;
-            }
-        }
-    }
-    out.push_str(rest);
-    out
-}
-
-fn strip_remote_img_tags(text: &str, folder: &Path) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    while let Some(start) = rest.to_ascii_lowercase().find("<img") {
-        out.push_str(&rest[..start]);
-        let tag_end = rest[start..]
-            .find('>')
-            .map(|e| start + e + 1)
-            .unwrap_or(rest.len());
-        let tag = &rest[start..tag_end];
-        let src = tag
-            .split("src=")
-            .nth(1)
-            .and_then(|v| {
-                let q = v.chars().next()?;
-                if q == '"' || q == '\'' {
-                    v[1..].split(q).next()
-                } else {
-                    v.split([' ', '>']).next()
-                }
-            })
-            .unwrap_or("");
-        if let Some(url) = local_image(src, folder) {
-            out.push_str(&format!("<img src=\"{url}\">"));
-        }
-        rest = &rest[tag_end..];
-    }
-    out.push_str(rest);
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -219,26 +97,63 @@ mod tests {
         );
     }
 
+    fn folder(name: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("steward-md-{name}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn html(text: &str, dir: &Path) -> String {
+        render(text, dir, &Palette::default(), &Labels::default()).html
+    }
+
     #[test]
     fn remote_images_are_removed_and_local_ones_kept() {
-        let dir = std::env::temp_dir().join(format!("steward-md-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = folder("img");
         std::fs::write(dir.join("pic.png"), b"x").unwrap();
-        let text = "A ![logo](https://example.invalid/logo.png) and ![](pic.png \"t\") and ![up](../etc/passwd)\n<img src=\"http://x.invalid/a.png\"> <IMG src='pic.png'>";
-        let out = preview(text, &dir);
-        assert!(
-            !out.contains("example.invalid") && !out.contains("x.invalid"),
-            "{out}"
-        );
-        assert!(out.contains("[logo]") && out.contains("[up]"));
-        assert!(out.contains(&format!(
-            "file://{}",
-            dir.join("pic.png").canonicalize().unwrap().display()
-        )));
-        let refs = "![a][r1] ![r2] ![b][]\n\n[r1]: https://one.invalid/a.png\n[R2]: http://two.invalid/b.png\n[b]: pic.png\n";
-        let out = preview(refs, &dir);
-        assert!(!out.contains("![a]") && !out.contains("![r2]"), "{out}");
-        assert!(out.contains("![b](file://"), "{out}");
+        let text = "A ![logo](https://example.invalid/logo.png) and ![](pic.png \"t\") and ![up](../etc/passwd)\n\n<img src=\"http://x.invalid/a.png\"> <IMG src='pic.png'>\n\n![a][r1] ![b][]\n\n[r1]: https://one.invalid/a.png\n[b]: pic.png\n";
+        let out = html(text, &dir);
+        assert!(!out.contains(".invalid"), "{out}");
+        assert!(out.contains("[logo]") && out.contains("[up]") && out.contains("[a]"), "{out}");
+        let local = format!("file://{}", dir.join("pic.png").canonicalize().unwrap().display());
+        assert_eq!(out.matches(&local).count(), 3, "{out}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn github_markdown_renders() {
+        let dir = folder("gfm");
+        let text = "---\ntitle: Notes\ndate: 2026-12-04\n---\n\n# Intro\n\n> [!WARNING]\n> Back up first.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n- [x] done\n- [ ] todo\n\nA note[^n] and ~~old~~ :rocket: and $x^2$.\n\n```rust\nfn main() {}\n```\n\n[^n]: The footnote.\n";
+        let r = render(text, &dir, &Palette::default(), &Labels::default());
+        let out = &r.html;
+        for want in ["Notes", "2026-12-04", "Warning", "Back up first", "<th", "align=\"right\"", "☑", "☐", "<s>old</s>", "🚀", "x^2", "copy:0", "fn-n", "The footnote", "Footnotes"] {
+            assert!(out.contains(want), "{want} missing in {out}");
+        }
+        assert!(!out.contains("title: Notes"), "front matter is a table, not text");
+        assert_eq!(r.codes, ["fn main() {}"]);
+        let names: Vec<&str> = r.anchors.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["intro", "fnref-n", "fn-n"]);
+        assert_eq!(r.anchors[0].needle, "Intro");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn html_is_sanitized() {
+        let dir = folder("html");
+        let text = "<script>alert(1)</script>\n\n<a href=\"javascript:alert(1)\">x</a> <span style=\"color:red; background-image:url(http://e.invalid/)\">y</span> <kbd>Ctrl</kbd>\n\n<iframe src=\"https://e.invalid\"></iframe>\n";
+        let out = html(text, &dir);
+        assert!(!out.contains("script") && !out.contains("alert") && !out.contains("javascript"), "{out}");
+        assert!(!out.contains("e.invalid") && !out.contains("iframe"), "{out}");
+        assert!(out.contains("<kbd>Ctrl</kbd>") && out.contains("color:red"), "{out}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn heading_anchors_match_github() {
+        let dir = folder("anchor");
+        let r = render("# Hello, World!\n\n## Hello, World!\n\n## `code` here\n", &dir, &Palette::default(), &Labels::default());
+        let names: Vec<&str> = r.anchors.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["hello-world", "hello-world-1", "code-here"]);
         let _ = std::fs::remove_dir_all(dir);
     }
 }
