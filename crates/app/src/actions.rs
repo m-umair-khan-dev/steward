@@ -605,6 +605,12 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "md-revert", || controller::with(|c| c.md_revert()));
     // OneDrive (ADR 0017).
     simple(&win, "cloud-add", || controller::with(|c| c.cloud_add()));
+    simple(&win, "cloud-add-own-ask", || {
+        controller::with(|c| c.cloud_add_own_ask())
+    });
+    with_string(&win, "cloud-add-own", |v| {
+        controller::with(|c| c.cloud_add_own(v))
+    });
     simple(&win, "cloud-cancel-signin", || {
         controller::with(|c| c.cloud_cancel_signin())
     });

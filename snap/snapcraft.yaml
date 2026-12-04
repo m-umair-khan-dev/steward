@@ -7,11 +7,41 @@ name: steward
 title: Steward
 base: core24
 adopt-info: steward
-summary: The file manager for Ubuntu that keeps your folders tidy
+summary: The calm file manager for Ubuntu that keeps your folders tidy
 description: |
   Steward sorts a messy Downloads in one click, frees up space safely, and
-  undoes anything. It shows a plan before anything moves, and one Undo puts
-  everything back. Nothing is uploaded and nothing is tracked.
+  undoes anything. It shows you the plan before anything moves, and one Undo
+  puts everything back. Nothing is uploaded and nothing is tracked.
+
+  **New in 1.3: Aqua Splash**
+
+  The colour of the year 2027, free for everyone. One switch in Preferences ›
+  Appearance turns the whole window Aqua Splash, with six palettes: Surf &
+  Turf, A Place in Space, A Treasured Medley, Destinations, Birds of a
+  Feather and Pool Party. Each is a complete theme in light and dark.
+
+  **What it does**
+
+  - **Tidy** sorts a messy folder into kind folders after showing you the
+    plan. One Undo puts everything back.
+  - **Find anything** with Ctrl+K: folders and files by name, ranked as you
+    type, with Peek on Space.
+  - **Free Up Space** shows what is safe to clear and why. Everything goes to
+    the Trash, and Undo brings it back.
+  - **Two panes** with F3: copy across with F5, move with F6.
+  - **Workspaces** gather folders and files from anywhere on one page.
+  - **Folder sizes** on every folder, worked out quietly in the background.
+  - **Extract Here** unpacks ZIP, 7z, RAR, tar and more.
+  - **Installed** lists what apt, Snap, Flatpak and the language tools
+    installed, and why.
+  - **About This Computer** shows battery health, storage, memory and
+    security at a glance.
+  - **Bookmarks** keep web links with their title and picture.
+
+  **Calm by design**
+
+  No accounts, no telemetry, no ads. Every colour meets WCAG 2.2 AA
+  contrast. Free and open source (GPL-3.0), written in Rust.
 license: GPL-3.0-or-later
 grade: stable
 confinement: strict
@@ -19,6 +49,7 @@ icon: data/icons/hicolor/scalable/apps/io.github.m_umair_khan_dev.steward.svg
 website: https://github.com/m-umair-khan-dev/steward
 source-code: https://github.com/m-umair-khan-dev/steward
 issues: https://github.com/m-umair-khan-dev/steward/issues
+contact: https://github.com/m-umair-khan-dev/steward/issues
 platforms:
   amd64:
 

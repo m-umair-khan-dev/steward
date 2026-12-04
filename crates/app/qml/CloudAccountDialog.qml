@@ -9,6 +9,9 @@ Sheet {
     property var cloud: ({ accounts: [] })
     readonly property var account: (cloud.accounts || []).find(a => a.id === info.account) || null
     readonly property bool waiting: !!cloud.signingIn && !account
+    // Asking for the user's own app registration (no built-in one, or chosen).
+    readonly property bool own: !!info.own
+    readonly property bool idOk: /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(clientId.text.trim())
     property string mode: "full-sync"
     title: account ? (account.setupPending ? p.t("Set Up OneDrive") : account.name) : p.t("Add OneDrive Account")
     cardWidth: 520
@@ -40,11 +43,69 @@ Sheet {
                              onClicked: Qt.openUrlExternally(root.cloud.signinUrl) }
                 PillButton { text: p.t("Cancel"); onClicked: root.close() }
             }
+            // For people and companies who prefer their own registration.
+            Text {
+                visible: !root.own
+                text: p.t("Use my own app registration…")
+                color: Theme.accentText; font.pixelSize: 12; font.underline: true
+                Accessible.role: Accessible.Link
+                Accessible.name: text
+                Accessible.onPressAction: p.activate("win.cloud-add-own-ask", "")
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: p.activate("win.cloud-add-own-ask", "") }
+            }
         }
 
-        // Sign-in failed or unavailable
+        // Your own app registration (Microsoft Entra)
         Column {
-            visible: !root.waiting && !root.account
+            visible: !root.waiting && !root.account && root.own
+            width: parent.width
+            spacing: 8
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+                   text: p.t("Sign in with your own Microsoft Entra app registration. Your files and sign-in go only between this computer and Microsoft.") }
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                   text: p.t("In entra.microsoft.com: App registrations › New registration; redirect URI “Public client/native” http://localhost; delegated permissions Files.ReadWrite.All, User.Read, offline_access, Sites.Read.All; no client secret.") }
+            Text {
+                text: p.t("How to register an app")
+                color: Theme.accentText; font.pixelSize: 12; font.underline: true
+                Accessible.role: Accessible.Link
+                Accessible.name: text
+                Accessible.onPressAction: Qt.openUrlExternally("https://github.com/m-umair-khan-dev/steward/blob/main/docs/onedrive-app-registration.md")
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                TapHandler { onTapped: Qt.openUrlExternally("https://github.com/m-umair-khan-dev/steward/blob/main/docs/onedrive-app-registration.md") }
+            }
+            Text { text: p.t("Application (client) ID"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; topPadding: 4 }
+            TextField {
+                id: clientId
+                width: parent.width
+                color: Theme.ink
+                placeholderText: "1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f"
+                Accessible.name: p.t("Application (client) ID")
+                background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.line }
+            }
+            Text { text: p.t("Directory (tenant) ID or domain, optional"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold }
+            TextField {
+                id: tenant
+                width: parent.width
+                color: Theme.ink
+                placeholderText: p.t("Empty: any account the registration allows")
+                Accessible.name: p.t("Directory (tenant) ID or domain")
+                background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.line }
+            }
+            Text { visible: (root.cloud.signinError || "") !== ""; width: parent.width; wrapMode: Text.WordWrap
+                   color: Theme.dangerText; font.pixelSize: 13; text: root.cloud.signinError || "" }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                PillButton { text: p.t("Cancel"); onClicked: root.close() }
+                PillButton { text: p.t("Sign In"); primary: true; enabled: root.idOk
+                             onClicked: p.activate("win.cloud-add-own", JSON.stringify({ clientId: clientId.text, tenant: tenant.text })) }
+            }
+        }
+
+        // Sign-in failed
+        Column {
+            visible: !root.waiting && !root.account && !root.own
             width: parent.width
             spacing: 10
             Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.dangerText; font.pixelSize: 14
