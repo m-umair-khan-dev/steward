@@ -61,6 +61,10 @@ const INTERFACE: &str = r#"
     <method name="StartSignIn">
       <arg type="s" name="hint" direction="in"/><arg type="s" name="url" direction="out"/>
     </method>
+    <method name="StartOwnSignIn">
+      <arg type="s" name="client_id" direction="in"/><arg type="s" name="tenant" direction="in"/>
+      <arg type="s" name="hint" direction="in"/><arg type="s" name="url" direction="out"/>
+    </method>
     <method name="CancelSignIn"/>
     <method name="SetAccount">
       <arg type="s" name="id" direction="in"/><arg type="s" name="json" direction="in"/>
@@ -296,7 +300,11 @@ impl Daemon {
         if let Some(c) = worker.and_then(|w| w.client.lock().ok().and_then(|c| c.clone())) {
             return Ok(c);
         }
-        make_client(&owner).map(Arc::new).map_err(|e| e.to_string())
+        let account = self.config.account(id).ok_or("no such account")?;
+        let registration = registration_of(account).map_err(|e| e.to_string())?;
+        make_client(&owner, &registration)
+            .map(Arc::new)
+            .map_err(|e| e.to_string())
     }
 
     /// The account, client and state record for a path inside a sync folder.
@@ -546,7 +554,7 @@ impl Daemon {
                     .map(|w| w.status.snapshot())
                     .unwrap_or_default();
                 json!({
-                    "id": a.id, "kind": a.kind, "name": a.name, "email": a.email,
+                    "id": a.id, "kind": a.kind, "name": a.name, "email": a.email, "ownApp": a.client_id.is_some(),
                     "root": a.root, "mode": a.mode, "selected": a.selected,
                     "parent": a.parent, "backupFolders": a.backup_folders,
                     "setupPending": a.paused_until == Some(SETUP_PENDING),
@@ -555,7 +563,10 @@ impl Daemon {
                 })
             })
             .collect();
-        json!({ "accounts": list, "available": signin::client_id().is_some() }).to_string()
+        // available: a sign-in is possible (always: the user can bring an
+        // app registration); builtIn: the build carries its own.
+        let built_in = signin::client_id().is_some();
+        json!({ "accounts": list, "available": true, "builtIn": built_in }).to_string()
     }
 
     fn states(&mut self, paths: Vec<String>) -> String {
@@ -782,9 +793,20 @@ struct WorkerEnv {
     on_battery: Arc<AtomicBool>,
 }
 
-fn make_client(owner: &str) -> Result<Client, Error> {
-    let client_id = signin::client_id()
-        .ok_or_else(|| Error::SignIn("OneDrive is not available in this build".into()))?;
+/// The app registration an account signs in with: its own (checked again),
+/// or the build's.
+fn registration_of(account: &Account) -> Result<signin::Registration, Error> {
+    match &account.client_id {
+        Some(id) => signin::Registration::own(id, account.tenant.as_deref().unwrap_or_default())
+            .map_err(Error::SignIn),
+        None => signin::Registration::built_in().ok_or_else(|| {
+            Error::SignIn("this build has no app registration: sign in again with your own".into())
+        }),
+    }
+}
+
+fn make_client(owner: &str, registration: &signin::Registration) -> Result<Client, Error> {
+    let client_id = registration.client_id.clone();
     let refresh = secrets::load(owner)
         .map_err(Error::SignIn)?
         .ok_or_else(|| Error::SignIn("signed out".into()))?;
@@ -799,7 +821,7 @@ fn make_client(owner: &str) -> Result<Client, Error> {
             eprintln!("steward-cloud: could not keep the new sign-in: {e}");
         }
     });
-    Ok(Client::new(client_id, tokens, on_refresh, now))
+    Ok(Client::new(client_id, tokens, on_refresh, now).with_tenant(registration.tenant.as_deref()))
 }
 
 fn tell_main(id: &str) {
@@ -840,14 +862,16 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
             });
         } else {
             if engine.is_none() {
-                match make_client(&owner).and_then(|mut c| {
-                    c.upload_limit = settings.upload_limit;
-                    c.download_limit = settings.download_limit;
-                    let client = Arc::new(c);
-                    let store = Store::open(&Store::path_for(&account.id))
-                        .map_err(|e| Error::Network(e.to_string()))?;
-                    Ok((client, store))
-                }) {
+                match registration_of(&account)
+                    .and_then(|r| make_client(&owner, &r))
+                    .and_then(|mut c| {
+                        c.upload_limit = settings.upload_limit;
+                        c.download_limit = settings.download_limit;
+                        let client = Arc::new(c);
+                        let store = Store::open(&Store::path_for(&account.id))
+                            .map_err(|e| Error::Network(e.to_string()))?;
+                        Ok((client, store))
+                    }) {
                     Ok((client, store)) => {
                         if let Ok(mut slot) = env.client.lock() {
                             *slot = Some(client.clone());
@@ -977,10 +1001,11 @@ fn mount_view(
 
 // --- sign-in ---------------------------------------------------------------------------------
 
-fn start_sign_in(hint: &str) -> Result<String, String> {
-    let client_id = signin::client_id().ok_or("OneDrive is not available in this build")?;
-    let pending =
-        signin::start(&client_id, (!hint.is_empty()).then_some(hint)).map_err(|e| e.to_string())?;
+/// Signs in with a registration: the build's (StartSignIn) or the user's
+/// own (StartOwnSignIn, checked by Registration::own).
+fn start_sign_in(registration: signin::Registration, hint: &str) -> Result<String, String> {
+    let pending = signin::start(&registration, (!hint.is_empty()).then_some(hint))
+        .map_err(|e| e.to_string())?;
     let url = pending.url.clone();
     let cancel = Arc::new(AtomicBool::new(false));
     with(|d| {
@@ -993,7 +1018,7 @@ fn start_sign_in(hint: &str) -> Result<String, String> {
         let result = pending
             .finish(&|| flag.load(Ordering::SeqCst), now)
             .map_err(|e| e.to_string())
-            .and_then(|tokens| new_account(&client_id, tokens));
+            .and_then(|tokens| new_account(&registration, tokens));
         glib::MainContext::default().invoke(move || {
             with(|d| d.signed_in(result));
         });
@@ -1006,12 +1031,20 @@ fn start_sign_in(hint: &str) -> Result<String, String> {
 
 /// After sign-in: who it is, which drive, and the account record (setup
 /// still to be finished by the user).
-fn new_account(client_id: &str, tokens: Tokens) -> Result<Account, String> {
+fn new_account(registration: &signin::Registration, tokens: Tokens) -> Result<Account, String> {
     let refresh = tokens
         .refresh
         .clone()
         .ok_or("Microsoft did not allow staying signed in")?;
-    let client = Client::new(client_id.to_string(), tokens, Box::new(|_| {}), now);
+    let client = Client::new(
+        registration.client_id.clone(),
+        tokens,
+        Box::new(|_| {}),
+        now,
+    )
+    .with_tenant(registration.tenant.as_deref());
+    // Remember the user's own registration; the build's is implied.
+    let own = signin::Registration::built_in().as_ref() != Some(registration);
     let me = client.me().map_err(|e| e.to_string())?;
     let drive = client.my_drive().map_err(|e| e.to_string())?;
     let id = me["id"].as_str().ok_or("no account id")?.to_string();
@@ -1052,6 +1085,12 @@ fn new_account(client_id: &str, tokens: Tokens) -> Result<Account, String> {
         parent: None,
         backup_folders: false,
         paused_until: Some(SETUP_PENDING),
+        client_id: own.then(|| registration.client_id.clone()),
+        tenant: if own {
+            registration.tenant.clone()
+        } else {
+            None
+        },
     })
 }
 
@@ -1061,8 +1100,12 @@ impl Daemon {
         match result {
             Ok(mut account) => {
                 let id = account.id.clone();
-                if self.config.account(&id).is_some() {
-                    // Signed in again: keep the setup, restart the worker.
+                if let Some(existing) = self.config.account_mut(&id) {
+                    // Signed in again (perhaps with another registration):
+                    // keep the setup, restart the worker.
+                    existing.client_id = account.client_id.clone();
+                    existing.tenant = account.tenant.clone();
+                    self.save();
                     self.stop_worker(&id);
                     if let Some(a) = self.config.account(&id).cloned()
                         && a.paused_until != Some(SETUP_PENDING)
@@ -1206,7 +1249,16 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
         }
         "StartSignIn" => answer(
             invocation,
-            start_sign_in(&s(0)).map(|url| Some((url,).to_variant())),
+            signin::Registration::built_in()
+                .ok_or_else(|| "this build has no app registration: use your own".to_string())
+                .and_then(|r| start_sign_in(r, &s(0)))
+                .map(|url| Some((url,).to_variant())),
+        ),
+        "StartOwnSignIn" => answer(
+            invocation,
+            signin::Registration::own(&s(0), &s(1))
+                .and_then(|r| start_sign_in(r, &s(2)))
+                .map(|url| Some((url,).to_variant())),
         ),
         "CancelSignIn" => {
             with(|d| {
@@ -1654,6 +1706,9 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                     parent: Some(parent.clone()),
                     backup_folders: false,
                     paused_until: Some(SETUP_PENDING),
+                    // A library signs in as its account does.
+                    client_id: account.client_id.clone(),
+                    tenant: account.tenant.clone(),
                 });
                 d.save();
                 d.emit("AccountsChanged", None);

@@ -176,3 +176,29 @@ def test_E12_10_sign_in_through_the_browser_redirect(app_factory, home, graph):
     wait_for(lambda: any(a.get("setupPending") for a in cloud(app).get("accounts") or []), "the account to set up", timeout=20)
     tokens = json.loads((home.path / ".local" / "share" / "steward-test-tokens.json").read_text())
     assert "fake-user" in tokens, "the token went to the (test) keyring"
+
+
+def test_E12_11_a_build_without_a_registration_signs_in_with_the_users_own(app_factory, home, graph):
+    """No built-in app registration: Add Account asks for the user's own,
+    checks it, and that client id is the one Microsoft sees, now and on
+    every refresh. It is kept with the account (not a secret)."""
+    own = "11111111-2222-4333-8444-555555555555"
+    app = app_factory(extra_env=cloud_env(home, graph) | {"STEWARD_ONEDRIVE_CLIENT_ID": "", "BROWSER": "true"})
+    app.action("win.cloud-add")
+    wait_for(lambda: app.state()["dialog"] == "cloud-account", "the account dialog", timeout=20)
+    wait_for(lambda: cloud(app).get("builtIn") is False, "no built-in registration", timeout=20)
+
+    # A malformed id is refused by the daemon too, not only by the dialog.
+    app.action("win.cloud-add-own", GLib.Variant("s", json.dumps({"clientId": "not-a-guid", "tenant": ""})))
+    wait_for(lambda: "client) id" in (cloud(app).get("signinError") or ""), "the id is checked", timeout=20)
+
+    app.action("win.cloud-add-own", GLib.Variant("s", json.dumps({"clientId": own.upper(), "tenant": ""})))
+    wait_for(lambda: cloud(app).get("signinUrl"), "the sign-in address", timeout=20)
+    url = cloud(app)["signinUrl"]
+    assert f"client_id={own}" in url, "the user's own registration"
+    with urllib.request.urlopen(url, timeout=20) as page:
+        assert b"Signed in" in page.read()
+    wait_for(lambda: any(a.get("ownApp") for a in cloud(app).get("accounts") or []), "the account", timeout=20)
+    assert graph.client_ids and set(graph.client_ids) == {own}, "Microsoft saw only the user's id"
+    saved = json.loads((home.path / ".config" / "steward" / "cloud.json").read_text())
+    assert saved["accounts"][0]["clientId"] == own

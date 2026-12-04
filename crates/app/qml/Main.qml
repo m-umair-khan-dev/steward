@@ -122,6 +122,9 @@ Window {
     // colour chosen in Preferences.
     Binding { target: Theme; property: "systemAccent"; value: (win.prefs.colorScheme || "system") === "system" || win.prefs.accent === "system" }
     Binding { target: Theme; property: "accentName"; value: win.prefs.accent && win.prefs.accent !== "system" ? win.prefs.accent : "steward" }
+    // Aqua Splash (P11-T10) wins over the colour above and over Ubuntu's accent.
+    Binding { target: Theme; property: "featured"; value: win.prefs.featured || "" }
+    Binding { target: Theme; property: "palette"; value: win.prefs.featuredPalette || "surf-turf" }
     Binding { target: Theme; property: "motion"; value: win.prefs.motion === true }
     // Ubuntu's own accent setting first; the platform palette where it has none.
     Binding { target: Theme; property: "systemAccentColor"; value: win.prefs.systemAccentColor || win.palette.highlight }

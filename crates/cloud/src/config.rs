@@ -64,6 +64,12 @@ pub struct Account {
     pub backup_folders: bool,
     #[serde(default)]
     pub paused_until: Option<i64>,
+    /// Signed in with the user's own app registration: its client id and
+    /// directory (not secrets). None: the build's registration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tenant: Option<String>,
 }
 
 /// Settings shared by every account.
@@ -279,6 +285,8 @@ mod tests {
             parent: None,
             backup_folders: false,
             paused_until: None,
+            client_id: None,
+            tenant: None,
         }
     }
 

@@ -130,7 +130,8 @@ Rectangle {
             // Cloud (ADR 0017): one row per OneDrive account or library; "+"
             // adds one (nothing contacts Microsoft before that).
             Item {
-                width: parent.width; height: cloudHeading.implicitHeight
+                visible: root.model.cloudSupported !== false
+                width: parent.width; height: visible ? cloudHeading.implicitHeight : 0
                 Heading { id: cloudHeading; text: p.t("Cloud") }
                 IconButton {
                     anchors.right: parent.right; anchors.rightMargin: 14
@@ -140,8 +141,9 @@ Rectangle {
                 }
             }
             Item {
+                visible: root.model.cloudSupported !== false
                 width: parent.width
-                height: cloudList.implicitHeight
+                height: visible ? cloudList.implicitHeight : 0
                 Accessible.role: Accessible.List
                 Accessible.name: p.t("Cloud")
                 Column {

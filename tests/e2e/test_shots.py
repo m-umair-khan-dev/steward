@@ -40,6 +40,11 @@ def home(fixture_source) -> Home:
     return copy
 
 
+# The store's images show the window as the snap has it: without OneDrive
+# (the snap does not carry the client yet). SHOTS_CLOUD=1 keeps it.
+NO_CLOUD = {} if os.environ.get("SHOTS_CLOUD") else {"STEWARD_TEST_NO_CLOUD": "1"}
+
+
 def s(text: str) -> GLib.Variant:
     return GLib.Variant("s", text)
 
@@ -94,7 +99,7 @@ def screens(app, home):
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_shots(app_factory, home, theme):
     OUT.mkdir(parents=True, exist_ok=True)
-    app = app_factory(extra_env={"STEWARD_MOTION": "1", "STEWARD_FAKE_NOW": home.manifest["now"],
+    app = app_factory(extra_env={"STEWARD_MOTION": "1", "STEWARD_FAKE_NOW": home.manifest["now"], **NO_CLOUD,
                                  "STEWARD_SYSINFO_FIXTURE": str(FIXTURE)})
     app.action("app.color-scheme", s(theme))
     app.wait_for(lambda: app.state()["dark"] == (theme == "dark"), f"the {theme} style")
@@ -110,3 +115,42 @@ def test_shots(app_factory, home, theme):
             app.press("f3")
         if app.state()["active_window"]["dialog"]:
             app.action("win.tidy-cancel")
+
+
+def _aqua(app, palette):
+    """Aqua Splash on, with `palette`, through Preferences like a person would."""
+    from test_p11_sidebar import click_pref, reveal
+    app.action("app.preferences")
+    app.wait_for(lambda: app.state()["dialog"] == "preferences", "Preferences")
+    app.a11y_click("Appearance", within="Preferences")
+    reveal(app, "Use Aqua Splash")
+    if app.state()["appearance"]["featured"] != "aqua-splash":
+        click_pref(app, "Use Aqua Splash")
+        app.wait_for(lambda: app.state()["appearance"]["featured"] == "aqua-splash", "Aqua Splash on")
+    app.wait_for(lambda: "Surf & Turf" in app.a11y_names(), "the palettes")
+    names = {"surf-turf": "Surf & Turf", "space": "A Place in Space", "medley": "A Treasured Medley",
+             "destinations": "Destinations", "birds": "Birds of a Feather", "pool": "Pool Party"}
+    click_pref(app, names[palette], role="radio button")
+    app.wait_for(lambda: app.state()["appearance"]["palette"] == palette, palette)
+    # The open card is taller than the page: show the palette list.
+    reveal(app, "A Treasured Medley", role="radio button")
+
+
+@pytest.mark.parametrize("theme,palettes", [("light", ["surf-turf", "pool"]), ("dark", ["space", "surf-turf"])])
+def test_aqua_shots(app_factory, home, theme, palettes):
+    """Aqua Splash (P11-T10) for the store and the site: the palette list,
+    and the window in palettes (folders, file types, chips)."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    app = app_factory(extra_env={"STEWARD_MOTION": "1", "STEWARD_FAKE_NOW": home.manifest["now"], **NO_CLOUD,
+                                 "STEWARD_SYSINFO_FIXTURE": str(FIXTURE)})
+    app.action("app.color-scheme", s(theme))
+    app.wait_for(lambda: app.state()["dark"] == (theme == "dark"), f"the {theme} style")
+    for palette in palettes:
+        _aqua(app, palette)
+        app.wait_idle()
+        app.screenshot(OUT / f"aqua-palettes-{palette}-{theme}.png")
+        app.press("escape")
+        app.wait_for(lambda: not app.state()["dialog"], "Preferences closed")
+        app.open_folder(home / "Downloads")
+        app.wait_idle()
+        app.screenshot(OUT / f"aqua-folder-{palette}-{theme}.png")

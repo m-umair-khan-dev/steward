@@ -29,11 +29,86 @@ pub fn client_id() -> Option<String> {
     if cfg!(feature = "e2e")
         && let Ok(id) = std::env::var("STEWARD_ONEDRIVE_CLIENT_ID")
     {
-        return Some(id);
+        // Empty: a test of a build without its own registration.
+        return (!id.is_empty()).then_some(id);
     }
     option_env!("STEWARD_ONEDRIVE_CLIENT_ID")
         .filter(|s| !s.is_empty())
         .map(str::to_string)
+}
+
+/// An application registration to sign in with: the build's own (the
+/// default, when the build has one), or the user's own, for people and
+/// companies who prefer their own Microsoft Entra registration.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Registration {
+    pub client_id: String,
+    /// The directory, for a single-tenant registration (an id or a domain);
+    /// None signs in through `common` (or the build's directory).
+    pub tenant: Option<String>,
+}
+
+impl Registration {
+    /// The build's registration, if it has one.
+    pub fn built_in() -> Option<Self> {
+        client_id().map(|client_id| Self {
+            client_id,
+            tenant: None,
+        })
+    }
+
+    /// The user's own, checked: the client id must be a GUID; the tenant,
+    /// if given, a GUID, a domain, or one of Microsoft's names.
+    pub fn own(client_id: &str, tenant: &str) -> Result<Self, String> {
+        let client_id = client_id.trim();
+        let tenant = tenant.trim();
+        if !valid_guid(client_id) {
+            return Err(
+                "the application (client) id must look like 1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f"
+                    .into(),
+            );
+        }
+        if !tenant.is_empty() && !valid_tenant(tenant) {
+            return Err(
+                "the directory must be its id, a domain such as contoso.onmicrosoft.com, or empty"
+                    .into(),
+            );
+        }
+        Ok(Self {
+            client_id: client_id.to_ascii_lowercase(),
+            tenant: (!tenant.is_empty()).then(|| tenant.to_ascii_lowercase()),
+        })
+    }
+
+    /// Microsoft's sign-in address for this registration.
+    pub fn login(&self) -> String {
+        client::login_base_for(self.tenant.as_deref())
+    }
+}
+
+/// 8-4-4-4-12 hexadecimal digits.
+pub fn valid_guid(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('-').collect();
+    parts.len() == 5
+        && parts
+            .iter()
+            .zip([8, 4, 4, 4, 12])
+            .all(|(p, n)| p.len() == n && p.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
+/// A directory: a GUID, a domain (letters, digits, hyphens, dots, with a
+/// dot), or `organizations` / `consumers` / `common`.
+pub fn valid_tenant(text: &str) -> bool {
+    valid_guid(text)
+        || matches!(text, "common" | "organizations" | "consumers")
+        || (text.contains('.')
+            && text.len() <= 253
+            && !text.starts_with('.')
+            && !text.ends_with('.')
+            && !text.contains("..")
+            && text
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.'))
 }
 
 const DONE_PAGE: &str = "<!doctype html><meta charset=utf-8><title>Steward</title>\
@@ -82,11 +157,14 @@ pub struct Pending {
     state: String,
     pkce: Pkce,
     client_id: String,
+    login: String,
 }
 
 /// Starts a sign-in: opens the listener and returns the address the
 /// browser should open. `hint` pre-fills the email (adding an account).
-pub fn start(client_id: &str, hint: Option<&str>) -> Result<Pending, Error> {
+pub fn start(registration: &Registration, hint: Option<&str>) -> Result<Pending, Error> {
+    let client_id = registration.client_id.as_str();
+    let login = registration.login();
     let listener =
         TcpListener::bind(("127.0.0.1", 0)).map_err(|e| Error::Network(e.to_string()))?;
     let port = listener
@@ -98,7 +176,7 @@ pub fn start(client_id: &str, hint: Option<&str>) -> Result<Pending, Error> {
     let pkce = Pkce::new();
     let mut url = auth::authorize_url(client_id, &redirect, &state, &pkce).replacen(
         auth::AUTHORITY,
-        &client::login_base(),
+        &login,
         1,
     );
     url.push_str("&prompt=select_account");
@@ -116,6 +194,7 @@ pub fn start(client_id: &str, hint: Option<&str>) -> Result<Pending, Error> {
         state,
         pkce,
         client_id: client_id.to_string(),
+        login,
     })
 }
 
@@ -155,7 +234,7 @@ impl Pending {
                 Ok(code) => {
                     let body =
                         auth::code_request(&self.client_id, &self.redirect, &code, &self.pkce);
-                    let result = client::token_request(&body, now());
+                    let result = client::token_request(&self.login, &body, now());
                     let page = if result.is_ok() {
                         DONE_PAGE
                     } else {
@@ -192,7 +271,11 @@ mod tests {
 
     #[test]
     fn the_listener_is_loopback_only_and_refuses_forged_answers() {
-        let pending = start("client", None).unwrap();
+        let reg = Registration {
+            client_id: "client".into(),
+            tenant: None,
+        };
+        let pending = start(&reg, None).unwrap();
         assert!(pending.listener.local_addr().unwrap().ip().is_loopback());
         assert!(pending.url.contains("code_challenge_method=S256"));
         let port = pending.listener.local_addr().unwrap().port();
@@ -212,5 +295,38 @@ mod tests {
         let stop = move || started.elapsed() > Duration::from_secs(2);
         assert_eq!(pending.finish(&stop, || 0), Err(Error::Cancelled));
         assert!(forged.join().unwrap().starts_with("HTTP/1.1 400"));
+    }
+}
+
+#[cfg(test)]
+mod registration_tests {
+    use super::*;
+
+    #[test]
+    fn own_registrations_are_checked() {
+        let ok = Registration::own(" 0A1B2C3D-4e5f-4a6b-8c7d-9e0f1a2b3c4d ", "").unwrap();
+        assert_eq!(ok.client_id, "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d");
+        assert_eq!(ok.tenant, None);
+        let t = Registration::own(
+            "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+            "Contoso.onmicrosoft.com",
+        )
+        .unwrap();
+        assert_eq!(t.tenant.as_deref(), Some("contoso.onmicrosoft.com"));
+        assert!(Registration::own("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", "organizations").is_ok());
+        for bad in [
+            "",
+            "not-a-guid",
+            "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4",
+            "0a1b2c3d_4e5f_4a6b_8c7d_9e0f1a2b3c4d",
+        ] {
+            assert!(Registration::own(bad, "").is_err(), "{bad:?}");
+        }
+        for bad in ["../x", "a b.com", ".com", "contoso", "x..com", "c?.com"] {
+            assert!(
+                Registration::own("0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d", bad).is_err(),
+                "{bad:?}"
+            );
+        }
     }
 }

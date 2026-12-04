@@ -56,7 +56,7 @@ msgstr ""
 msgid " on port "
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:457 crates/app/qml/ShortcutsDialog.qml:24
+#: crates/app/qml/PreferencesDialog.qml:615 crates/app/qml/ShortcutsDialog.qml:24
 msgid " or "
 msgstr ""
 
@@ -108,15 +108,15 @@ msgstr ""
 msgid ", shared"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:143
+#: crates/app/qml/CloudPrefs.qml:154
 msgid "14 days"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:143
+#: crates/app/qml/CloudPrefs.qml:154
 msgid "30 days"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:143
+#: crates/app/qml/CloudPrefs.qml:154
 msgid "60 days"
 msgstr ""
 
@@ -124,11 +124,23 @@ msgstr ""
 msgid ": your own command"
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:483
+msgid "A Place in Space"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:484
+msgid "A Treasured Medley"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:461
+msgid "A calm blue-green for the whole window, in six palettes, light and dark."
+msgstr ""
+
 #: crates/app/qml/AboutDialog.qml:24
 msgid "A file manager for Ubuntu that keeps folders tidy."
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:628
+#: crates/app/qml/PreferencesDialog.qml:786
 msgid "A folder to leave out, e.g. ~/Videos/Raw"
 msgstr ""
 
@@ -140,7 +152,7 @@ msgstr ""
 msgid "A messy folder, sorted"
 msgstr ""
 
-#: crates/app/qml/AgentsPage.qml:13 crates/app/qml/Main.qml:259 crates/app/src/controller.rs:1866
+#: crates/app/qml/AgentsPage.qml:13 crates/app/qml/Main.qml:262 crates/app/src/controller.rs:1866
 msgid "AI Agents"
 msgstr ""
 
@@ -156,7 +168,7 @@ msgstr ""
 msgid "About Steward"
 msgstr ""
 
-#: crates/app/qml/AboutPage.qml:12 crates/app/qml/Main.qml:258 crates/app/qml/Sidebar.qml:219
+#: crates/app/qml/AboutPage.qml:12 crates/app/qml/Main.qml:261 crates/app/qml/Sidebar.qml:219
 msgid "About This Computer"
 msgstr ""
 
@@ -168,7 +180,7 @@ msgstr ""
 msgid "Account Settings…"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:64
+#: crates/app/qml/CloudPrefs.qml:65
 msgid "Accounts"
 msgstr ""
 
@@ -184,7 +196,7 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:128
+#: crates/app/qml/CloudPrefs.qml:132
 msgid "Add Account…"
 msgstr ""
 
@@ -192,7 +204,7 @@ msgstr ""
 msgid "Add Link"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:13
+#: crates/app/qml/CloudAccountDialog.qml:16
 msgid "Add OneDrive Account"
 msgstr ""
 
@@ -204,7 +216,7 @@ msgstr ""
 msgid "Add a folder to “"
 msgstr ""
 
-#: crates/app/qml/Main.qml:558
+#: crates/app/qml/Main.qml:561
 msgid "Add to Holding"
 msgstr ""
 
@@ -212,7 +224,7 @@ msgstr ""
 msgid "Add to My OneDrive"
 msgstr ""
 
-#: crates/app/qml/Main.qml:567
+#: crates/app/qml/Main.qml:570
 msgid "Add to “"
 msgstr ""
 
@@ -220,7 +232,7 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:846
+#: crates/app/src/controller/cloud.rs:909
 msgid "Added to your OneDrive"
 msgstr ""
 
@@ -244,7 +256,7 @@ msgstr ""
 msgid "Also move the files on this computer to the Trash"
 msgstr ""
 
-#: crates/app/qml/Main.qml:538
+#: crates/app/qml/Main.qml:541
 msgid "Always Keep on This Device"
 msgstr ""
 
@@ -256,11 +268,11 @@ msgstr ""
 msgid "An operation was interrupted:"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:404
+#: crates/app/qml/PreferencesDialog.qml:562
 msgid "Animations follow the system: Settings › Accessibility › Seeing › Reduce Animation."
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:164
+#: crates/app/qml/CloudPrefs.qml:175
 msgid "Any size"
 msgstr ""
 
@@ -284,6 +296,10 @@ msgstr ""
 msgid "Appearance"
 msgstr ""
 
+#: crates/app/qml/CloudAccountDialog.qml:77 crates/app/qml/CloudAccountDialog.qml:83
+msgid "Application (client) ID"
+msgstr ""
+
 #: crates/app/qml/FolderStyleDialog.qml:63
 msgid "Apply"
 msgstr ""
@@ -296,6 +312,14 @@ msgstr ""
 msgid "Apps"
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:421 crates/app/qml/PreferencesDialog.qml:447
+msgid "Aqua Splash"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:478
+msgid "Aqua Splash palettes"
+msgstr ""
+
 #: crates/app/src/controller/about.rs:316
 msgid "Architecture"
 msgstr ""
@@ -304,7 +328,7 @@ msgstr ""
 msgid "Archives"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:148
+#: crates/app/qml/CloudPrefs.qml:159
 msgid "Ask before deleting more than"
 msgstr ""
 
@@ -340,7 +364,7 @@ msgstr ""
 msgid "Back"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:100 crates/app/qml/CloudPrefs.qml:107
+#: crates/app/qml/CloudPrefs.qml:103 crates/app/qml/CloudPrefs.qml:110
 msgid "Back up Desktop, Documents and Pictures"
 msgstr ""
 
@@ -356,6 +380,10 @@ msgstr ""
 msgid "Big files"
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:486
+msgid "Birds of a Feather"
+msgstr ""
+
 #: crates/app/qml/PreferencesDialog.qml:370
 msgid "Blue"
 msgstr ""
@@ -364,7 +392,7 @@ msgstr ""
 msgid "Bookmark collection"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:562
+#: crates/app/qml/PreferencesDialog.qml:720
 msgid "Bookmark collections in Activities search"
 msgstr ""
 
@@ -372,8 +400,12 @@ msgstr ""
 msgid "Bookmark removed"
 msgstr ""
 
-#: crates/app/qml/BookmarksPage.qml:14 crates/app/qml/Main.qml:260 crates/app/qml/Sidebar.qml:109 crates/app/qml/Sidebar.qml:97
+#: crates/app/qml/BookmarksPage.qml:14 crates/app/qml/Main.qml:263 crates/app/qml/Sidebar.qml:109 crates/app/qml/Sidebar.qml:97
 msgid "Bookmarks"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:487
+msgid "Bright and playful, with a deep blue accent."
 msgstr ""
 
 #: crates/app/src/controller.rs:1701
@@ -388,7 +420,7 @@ msgstr ""
 msgid "Came with others"
 msgstr ""
 
-#: crates/app/qml/AddLinkDialog.qml:28 crates/app/qml/BookmarkDialog.qml:56 crates/app/qml/CloudAccountDialog.qml:41 crates/app/qml/CloudAccountDialog.qml:55
+#: crates/app/qml/AddLinkDialog.qml:28 crates/app/qml/BookmarkDialog.qml:56 crates/app/qml/CloudAccountDialog.qml:100 crates/app/qml/CloudAccountDialog.qml:116
 msgid "Cancel"
 msgstr ""
 
@@ -404,7 +436,7 @@ msgstr ""
 msgid "Cannot tidy this folder:"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:400 crates/app/qml/WelcomeDialog.qml:187 crates/app/qml/WelcomeDialog.qml:190
+#: crates/app/qml/PreferencesDialog.qml:558 crates/app/qml/WelcomeDialog.qml:187 crates/app/qml/WelcomeDialog.qml:190
 msgid "Card size"
 msgstr ""
 
@@ -416,15 +448,15 @@ msgstr ""
 msgid "Cargo registry cache"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:482
+#: crates/app/qml/PreferencesDialog.qml:640
 msgid "Change shortcut for "
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:537
+#: crates/app/qml/PreferencesDialog.qml:695
 msgid "Change the Shelf key"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:418
+#: crates/app/qml/PreferencesDialog.qml:576
 msgid "Choose Change, then press the keys you want."
 msgstr ""
 
@@ -432,7 +464,7 @@ msgstr ""
 msgid "Choose Folders"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:117 crates/app/qml/Sidebar.qml:392
+#: crates/app/qml/CloudPrefs.qml:120 crates/app/qml/Sidebar.qml:392
 msgid "Choose Folders…"
 msgstr ""
 
@@ -444,11 +476,11 @@ msgstr ""
 msgid "Clear"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:487
+#: crates/app/qml/PreferencesDialog.qml:645
 msgid "Clear shortcut for "
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:543
+#: crates/app/qml/PreferencesDialog.qml:701
 msgid "Click it to open the Shelf. With the icon on, closing the window keeps Steward running for the Shelf."
 msgstr ""
 
@@ -456,7 +488,7 @@ msgstr ""
 msgid "Click to open the Shelf"
 msgstr ""
 
-#: crates/app/qml/CloudAccessDialog.qml:40 crates/app/qml/CloudAccountDialog.qml:126 crates/app/qml/CloudLibrariesDialog.qml:43 crates/app/qml/CloudVersionsDialog.qml:47
+#: crates/app/qml/CloudAccessDialog.qml:40 crates/app/qml/CloudAccountDialog.qml:187 crates/app/qml/CloudLibrariesDialog.qml:43 crates/app/qml/CloudVersionsDialog.qml:47
 msgid "Close"
 msgstr ""
 
@@ -492,7 +524,7 @@ msgstr ""
 msgid "Collection name"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:563
+#: crates/app/qml/PreferencesDialog.qml:721
 msgid "Collections of saved links, by name."
 msgstr ""
 
@@ -502,6 +534,10 @@ msgstr ""
 
 #: crates/app/qml/FolderStyleDialog.qml:52 crates/app/qml/WorkspaceDialog.qml:55
 msgid "Colour "
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:422 crates/app/qml/PreferencesDialog.qml:458
+msgid "Colour of the Year 2027"
 msgstr ""
 
 #: crates/app/qml/Rail.qml:61 crates/app/qml/Sidebar.qml:218 crates/app/qml/Sidebar.qml:227 crates/app/src/controller.rs:1443
@@ -516,7 +552,7 @@ msgstr ""
 msgid "Condition"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:145
+#: crates/app/qml/CloudPrefs.qml:156
 msgid "Conflicts"
 msgstr ""
 
@@ -548,11 +584,11 @@ msgstr ""
 msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr ""
 
-#: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:561 crates/app/src/actions.rs:69 crates/app/src/controller/ops.rs:369
+#: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:564 crates/app/src/actions.rs:69 crates/app/src/controller/ops.rs:369
 msgid "Copy"
 msgstr ""
 
-#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:531
+#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:534
 msgid "Copy Link"
 msgstr ""
 
@@ -580,7 +616,7 @@ msgstr ""
 msgid "Copy to the other pane"
 msgstr ""
 
-#: crates/app/qml/Main.qml:486
+#: crates/app/qml/Main.qml:489
 msgid "Copy to “"
 msgstr ""
 
@@ -648,7 +684,7 @@ msgstr ""
 msgid "Ctrl+L to type a path"
 msgstr ""
 
-#: crates/app/qml/Main.qml:562 crates/app/src/actions.rs:70 crates/app/src/controller/ops.rs:308
+#: crates/app/qml/Main.qml:565 crates/app/src/actions.rs:70 crates/app/src/controller/ops.rs:308
 msgid "Cut"
 msgstr ""
 
@@ -666,6 +702,10 @@ msgstr ""
 
 #: crates/app/qml/Header.qml:72
 msgid "Date"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:533
+msgid "Default"
 msgstr ""
 
 #: crates/app/qml/PreferencesDialog.qml:210
@@ -688,8 +728,20 @@ msgstr ""
 msgid "Desktop"
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:485
+msgid "Destinations"
+msgstr ""
+
 #: crates/app/src/controller/clean.rs:61
 msgid "Developer caches"
+msgstr ""
+
+#: crates/app/qml/CloudAccountDialog.qml:92
+msgid "Directory (tenant) ID or domain"
+msgstr ""
+
+#: crates/app/qml/CloudAccountDialog.qml:86
+msgid "Directory (tenant) ID or domain, optional"
 msgstr ""
 
 #: crates/app/qml/CleanPage.qml:58
@@ -720,11 +772,11 @@ msgstr ""
 msgid "Download"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:138
+#: crates/app/qml/CloudPrefs.qml:149
 msgid "Download limit"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:820
+#: crates/app/src/controller/cloud.rs:883
 msgid "Downloading…"
 msgstr ""
 
@@ -748,7 +800,7 @@ msgstr ""
 msgid "Drop files here to keep them at hand. Nothing moves."
 msgstr ""
 
-#: crates/app/qml/Main.qml:553 crates/app/src/controller/ops.rs:266
+#: crates/app/qml/Main.qml:556 crates/app/src/controller/ops.rs:266
 msgid "Duplicate"
 msgstr ""
 
@@ -804,7 +856,7 @@ msgstr ""
 msgid "Empty Trash"
 msgstr ""
 
-#: crates/app/qml/CleanPage.qml:272 crates/app/qml/Main.qml:573 crates/app/qml/TrashBar.qml:25
+#: crates/app/qml/CleanPage.qml:272 crates/app/qml/Main.qml:576 crates/app/qml/TrashBar.qml:25
 msgid "Empty Trash…"
 msgstr ""
 
@@ -816,11 +868,15 @@ msgstr ""
 msgid "Empty the Trash?"
 msgstr ""
 
+#: crates/app/qml/CloudAccountDialog.qml:91
+msgid "Empty: any account the registration allows"
+msgstr ""
+
 #: crates/app/src/controller/about.rs:251
 msgid "Encrypted"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:69
+#: crates/app/qml/CloudAccountDialog.qml:130
 msgid "Every file is kept on this computer. Works offline."
 msgstr ""
 
@@ -844,7 +900,7 @@ msgstr ""
 msgid "Extract"
 msgstr ""
 
-#: crates/app/qml/Main.qml:550
+#: crates/app/qml/Main.qml:553
 msgid "Extract Here"
 msgstr ""
 
@@ -858,6 +914,10 @@ msgstr ""
 
 #: crates/app/qml/Sidebar.qml:117 crates/app/src/controller/bookmarks.rs:310 crates/app/src/controller/bookmarks.rs:333
 msgid "Favourites"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:486
+msgid "Feather greys with peacock teal."
 msgstr ""
 
 #: crates/app/qml/PreferencesDialog.qml:252 crates/app/qml/PreferencesDialog.qml:259
@@ -876,15 +936,15 @@ msgstr ""
 msgid "Files"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:70
+#: crates/app/qml/CloudAccountDialog.qml:131
 msgid "Files are listed but download when you open them. Saves space."
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:163
+#: crates/app/qml/CloudPrefs.qml:174
 msgid "Files larger than"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:70 crates/app/qml/CloudPrefs.qml:141 crates/app/qml/CloudPrefs.qml:88
+#: crates/app/qml/CloudAccountDialog.qml:131 crates/app/qml/CloudPrefs.qml:152 crates/app/qml/CloudPrefs.qml:89
 msgid "Files on demand"
 msgstr ""
 
@@ -900,7 +960,7 @@ msgstr ""
 msgid "Filters"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:426 crates/app/qml/PreferencesDialog.qml:427
+#: crates/app/qml/PreferencesDialog.qml:584 crates/app/qml/PreferencesDialog.qml:585
 msgid "Find a shortcut"
 msgstr ""
 
@@ -912,11 +972,11 @@ msgstr ""
 msgid "Find folders and files"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:115
+#: crates/app/qml/CloudPrefs.qml:118
 msgid "Finish Setting Up…"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:333
+#: crates/app/src/controller/cloud.rs:355
 msgid "Finish setting up"
 msgstr ""
 
@@ -936,11 +996,11 @@ msgstr ""
 msgid "Folder contents"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:92 crates/app/qml/CloudAccountDialog.qml:98
+#: crates/app/qml/CloudAccountDialog.qml:153 crates/app/qml/CloudAccountDialog.qml:159
 msgid "Folder on this computer"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:629
+#: crates/app/qml/PreferencesDialog.qml:787
 msgid "Folder to leave out"
 msgstr ""
 
@@ -984,7 +1044,7 @@ msgstr ""
 msgid "Free"
 msgstr ""
 
-#: crates/app/qml/AboutPage.qml:177 crates/app/qml/CleanPage.qml:15 crates/app/qml/CleanPage.qml:39 crates/app/qml/Main.qml:258
+#: crates/app/qml/AboutPage.qml:177 crates/app/qml/CleanPage.qml:15 crates/app/qml/CleanPage.qml:39 crates/app/qml/Main.qml:261
 msgid "Free Up Space"
 msgstr ""
 
@@ -996,7 +1056,7 @@ msgstr ""
 msgid "Free up space"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:142
+#: crates/app/qml/CloudPrefs.qml:153
 msgid "Free up space for files not opened in"
 msgstr ""
 
@@ -1012,7 +1072,7 @@ msgstr ""
 msgid "Full charge"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:69 crates/app/qml/CloudPrefs.qml:89
+#: crates/app/qml/CloudAccountDialog.qml:130 crates/app/qml/CloudPrefs.qml:90
 msgid "Full sync"
 msgstr ""
 
@@ -1088,7 +1148,7 @@ msgstr ""
 msgid "Holding"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:604 crates/app/src/controller.rs:1442 crates/app/src/controller/shelf.rs:315 crates/app/src/sidebar.rs:44
+#: crates/app/qml/PreferencesDialog.qml:762 crates/app/src/controller.rs:1442 crates/app/src/controller/shelf.rs:315 crates/app/src/sidebar.rs:44
 msgid "Home"
 msgstr ""
 
@@ -1112,8 +1172,12 @@ msgstr ""
 msgid "Hot"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:66
+#: crates/app/qml/CloudAccountDialog.qml:127
 msgid "How should your files sync?"
+msgstr ""
+
+#: crates/app/qml/CloudAccountDialog.qml:69
+msgid "How to register an app"
 msgstr ""
 
 #: crates/app/qml/WelcomeDialog.qml:26 crates/app/src/controller/workspaces.rs:386 crates/core/src/kind.rs
@@ -1130,6 +1194,10 @@ msgstr ""
 
 #: crates/app/qml/SearchOverlay.qml:217 crates/app/qml/SearchOverlay.qml:219
 msgid "In OneDrive"
+msgstr ""
+
+#: crates/app/qml/CloudAccountDialog.qml:67
+msgid "In entra.microsoft.com: App registrations › New registration; redirect URI “Public client/native” http://localhost; delegated permissions Files.ReadWrite.All, User.Read, offline_access, Sites.Read.All; no client secret."
 msgstr ""
 
 #: crates/app/src/controller/clean.rs:129
@@ -1152,11 +1220,11 @@ msgstr ""
 msgid "In use since"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:604
+#: crates/app/qml/PreferencesDialog.qml:762
 msgid "Indexed: "
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:574
+#: crates/app/qml/PreferencesDialog.qml:732
 msgid "Indexing is paused."
 msgstr ""
 
@@ -1164,7 +1232,7 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
-#: crates/app/qml/InstalledPage.qml:13 crates/app/qml/Main.qml:258 crates/app/src/controller.rs:1864
+#: crates/app/qml/InstalledPage.qml:13 crates/app/qml/Main.qml:261 crates/app/src/controller.rs:1864
 msgid "Installed"
 msgstr ""
 
@@ -1200,7 +1268,7 @@ msgstr ""
 msgid "Keep Both"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:147
+#: crates/app/qml/CloudPrefs.qml:158
 msgid "Keep both"
 msgstr ""
 
@@ -1216,7 +1284,7 @@ msgstr ""
 msgid "Kept"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:723
+#: crates/app/src/controller/cloud.rs:786
 msgid "Kept on this device"
 msgstr ""
 
@@ -1228,7 +1296,7 @@ msgstr ""
 msgid "Kernel"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:520
+#: crates/app/qml/PreferencesDialog.qml:678
 msgid "Key"
 msgstr ""
 
@@ -1236,7 +1304,7 @@ msgstr ""
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:436
+#: crates/app/qml/PreferencesDialog.qml:594
 msgid "Keyboard shortcuts"
 msgstr ""
 
@@ -1248,7 +1316,7 @@ msgstr ""
 msgid "LEFT WHERE THEY ARE"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:401 crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/PreferencesDialog.qml:559 crates/app/qml/WelcomeDialog.qml:191
 msgid "Large"
 msgstr ""
 
@@ -1256,7 +1324,7 @@ msgstr ""
 msgid "Larger"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:106
+#: crates/app/qml/CloudAccountDialog.qml:167
 msgid "Later"
 msgstr ""
 
@@ -1264,11 +1332,11 @@ msgstr ""
 msgid "Latest downloads"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:634
+#: crates/app/qml/PreferencesDialog.qml:792
 msgid "Leave Out"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:607
+#: crates/app/qml/PreferencesDialog.qml:765
 msgid "Left out"
 msgstr ""
 
@@ -1284,7 +1352,7 @@ msgstr ""
 msgid "Link address"
 msgstr ""
 
-#: crates/app/src/controller/bookmarks.rs:192 crates/app/src/controller/cloud.rs:548
+#: crates/app/src/controller/bookmarks.rs:192 crates/app/src/controller/cloud.rs:611
 msgid "Link copied"
 msgstr ""
 
@@ -1300,7 +1368,7 @@ msgstr ""
 msgid "Links"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:565
+#: crates/app/qml/PreferencesDialog.qml:723
 msgid "Links in Activities search"
 msgstr ""
 
@@ -1380,7 +1448,7 @@ msgstr ""
 msgid "Manage Access"
 msgstr ""
 
-#: crates/app/qml/CloudShareDialog.qml:65 crates/app/qml/Main.qml:532
+#: crates/app/qml/CloudShareDialog.qml:65 crates/app/qml/Main.qml:535
 msgid "Manage Access…"
 msgstr ""
 
@@ -1388,7 +1456,7 @@ msgstr ""
 msgid "Many Deletions"
 msgstr ""
 
-#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:993
+#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1048
 msgid "Many deletions are waiting for your answer"
 msgstr ""
 
@@ -1412,7 +1480,7 @@ msgstr ""
 msgid "Maximum capacity"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:401 crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/PreferencesDialog.qml:559 crates/app/qml/WelcomeDialog.qml:191
 msgid "Medium"
 msgstr ""
 
@@ -1452,7 +1520,7 @@ msgstr ""
 msgid "Move"
 msgstr ""
 
-#: crates/app/qml/Main.qml:488
+#: crates/app/qml/Main.qml:491
 msgid "Move   F6"
 msgstr ""
 
@@ -1468,7 +1536,7 @@ msgstr ""
 msgid "Move ticked items to the Trash"
 msgstr ""
 
-#: crates/app/qml/CleanPage.qml:406 crates/app/qml/Main.qml:564 crates/app/qml/PreviewPane.qml:116
+#: crates/app/qml/CleanPage.qml:406 crates/app/qml/Main.qml:567 crates/app/qml/PreviewPane.qml:116
 msgid "Move to Trash"
 msgstr ""
 
@@ -1500,11 +1568,11 @@ msgstr ""
 msgid "Name, e.g. Taxes 2026"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:159
+#: crates/app/qml/CloudPrefs.qml:170
 msgid "Names and patterns not to sync"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:153
+#: crates/app/qml/CloudPrefs.qml:164
 msgid "Names and patterns, separated by commas; * matches anything."
 msgstr ""
 
@@ -1512,11 +1580,11 @@ msgstr ""
 msgid "Needs administrator"
 msgstr ""
 
-#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:992
+#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1047
 msgid "Needs attention"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:143
+#: crates/app/qml/CloudPrefs.qml:154
 msgid "Never"
 msgstr ""
 
@@ -1524,7 +1592,7 @@ msgstr ""
 msgid "New Collection"
 msgstr ""
 
-#: crates/app/qml/Header.qml:210 crates/app/qml/Main.qml:576
+#: crates/app/qml/Header.qml:210 crates/app/qml/Main.qml:579
 msgid "New Folder"
 msgstr ""
 
@@ -1548,12 +1616,20 @@ msgstr ""
 msgid "New workspace"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:147
+#: crates/app/qml/PreferencesDialog.qml:453
+msgid "New · Free"
+msgstr ""
+
+#: crates/app/qml/CloudPrefs.qml:158
 msgid "Newer"
 msgstr ""
 
 #: crates/app/qml/WelcomeDialog.qml:212
 msgid "Next"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:483
+msgid "Night-sky blues with soft violets and mauves."
 msgstr ""
 
 #: crates/app/src/controller/about.rs:253
@@ -1568,7 +1644,7 @@ msgstr ""
 msgid "No app could open"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:35
+#: crates/app/qml/CloudAccountDialog.qml:38
 msgid "No browser window? Open the sign-in page yourself."
 msgstr ""
 
@@ -1612,7 +1688,7 @@ msgstr ""
 msgid "No terminal found. Choose one in Preferences › General."
 msgstr ""
 
-#: crates/app/qml/Header.qml:72 crates/app/qml/PreferencesDialog.qml:468
+#: crates/app/qml/Header.qml:72 crates/app/qml/PreferencesDialog.qml:626
 msgid "None"
 msgstr ""
 
@@ -1656,7 +1732,7 @@ msgstr ""
 msgid "Not opened in 90 days"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:151
+#: crates/app/qml/CloudPrefs.qml:162
 msgid "Not synced"
 msgstr ""
 
@@ -1692,7 +1768,7 @@ msgstr ""
 msgid "Nothing is in this folder yet."
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:71
+#: crates/app/qml/CloudAccountDialog.qml:132
 msgid "Nothing is kept here; browse OneDrive in Steward."
 msgstr ""
 
@@ -1736,7 +1812,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: crates/app/qml/CloudFlyout.qml:29 crates/app/src/controller/cloud.rs:987
+#: crates/app/qml/CloudFlyout.qml:29 crates/app/src/controller/cloud.rs:1042
 msgid "Offline; changes will sync later"
 msgstr ""
 
@@ -1784,11 +1860,11 @@ msgstr ""
 msgid "OneDrive files you haven't opened lately"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:388
+#: crates/app/src/controller/cloud.rs:451
 msgid "OneDrive is syncing"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:449
+#: crates/app/src/controller/cloud.rs:512
 msgid "OneDrive paused"
 msgstr ""
 
@@ -1796,11 +1872,11 @@ msgstr ""
 msgid "OneDrive status"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:147
+#: crates/app/qml/CloudPrefs.qml:158
 msgid "OneDrive’s"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:71 crates/app/qml/CloudPrefs.qml:89
+#: crates/app/qml/CloudAccountDialog.qml:132 crates/app/qml/CloudPrefs.qml:90
 msgid "Online only"
 msgstr ""
 
@@ -1816,7 +1892,7 @@ msgstr ""
 msgid "Only you can open it."
 msgstr ""
 
-#: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:548 crates/app/qml/PeekOverlay.qml:71 crates/app/qml/Sidebar.qml:384
+#: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:551 crates/app/qml/PeekOverlay.qml:71 crates/app/qml/Sidebar.qml:384
 msgid "Open"
 msgstr ""
 
@@ -1828,7 +1904,7 @@ msgstr ""
 msgid "Open Folder"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:39
+#: crates/app/qml/CloudAccountDialog.qml:42
 msgid "Open Sign-in Page"
 msgstr ""
 
@@ -1836,19 +1912,19 @@ msgstr ""
 msgid "Open With"
 msgstr ""
 
-#: crates/app/qml/Main.qml:549
+#: crates/app/qml/Main.qml:552
 msgid "Open With…"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:547
+#: crates/app/qml/PreferencesDialog.qml:705
 msgid "Open at login"
 msgstr ""
 
-#: crates/app/qml/Main.qml:556 crates/app/qml/Main.qml:579
+#: crates/app/qml/Main.qml:559 crates/app/qml/Main.qml:582
 msgid "Open in Editor"
 msgstr ""
 
-#: crates/app/qml/Main.qml:555 crates/app/qml/Main.qml:578
+#: crates/app/qml/Main.qml:558 crates/app/qml/Main.qml:581
 msgid "Open in Terminal"
 msgstr ""
 
@@ -1860,7 +1936,7 @@ msgstr ""
 msgid "Open it from the folder that contains it."
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:507 crates/app/qml/PreferencesDialog.qml:514
+#: crates/app/qml/PreferencesDialog.qml:665 crates/app/qml/PreferencesDialog.qml:672
 msgid "Open the Shelf with a key"
 msgstr ""
 
@@ -1948,6 +2024,10 @@ msgstr ""
 msgid "Pages"
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:479
+msgid "Palette"
+msgstr ""
+
 #: crates/app/qml/PaneHeader.qml:14
 msgid "Pane"
 msgstr ""
@@ -1956,7 +2036,7 @@ msgstr ""
 msgid "Password (optional; not every account allows it)"
 msgstr ""
 
-#: crates/app/qml/Header.qml:211 crates/app/qml/Main.qml:577 crates/app/src/actions.rs:71
+#: crates/app/qml/Header.qml:211 crates/app/qml/Main.qml:580 crates/app/src/actions.rs:71
 msgid "Paste"
 msgstr ""
 
@@ -1980,19 +2060,19 @@ msgstr ""
 msgid "Pause for 8 hours"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:580 crates/app/qml/PreferencesDialog.qml:584
+#: crates/app/qml/PreferencesDialog.qml:738 crates/app/qml/PreferencesDialog.qml:742
 msgid "Pause indexing"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:135 crates/app/qml/PreferencesDialog.qml:592 crates/app/qml/PreferencesDialog.qml:596
+#: crates/app/qml/CloudPrefs.qml:146 crates/app/qml/PreferencesDialog.qml:750 crates/app/qml/PreferencesDialog.qml:754
 msgid "Pause on battery"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:134
+#: crates/app/qml/CloudPrefs.qml:145
 msgid "Pause on metered connections"
 msgstr ""
 
-#: crates/app/qml/CloudFlyout.qml:28 crates/app/src/controller/cloud.rs:986
+#: crates/app/qml/CloudFlyout.qml:28 crates/app/src/controller/cloud.rs:1041
 msgid "Paused"
 msgstr ""
 
@@ -2024,7 +2104,7 @@ msgstr ""
 msgid "Pin a folder from its menu to see it here."
 msgstr ""
 
-#: crates/app/qml/Main.qml:559
+#: crates/app/qml/Main.qml:562
 msgid "Pin to Shelf"
 msgstr ""
 
@@ -2034,6 +2114,10 @@ msgstr ""
 
 #: crates/app/qml/PeekOverlay.qml:228
 msgid "Play"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:487
+msgid "Pool Party"
 msgstr ""
 
 #: crates/app/src/controller/about.rs:232
@@ -2052,11 +2136,11 @@ msgstr ""
 msgid "Preferences pages"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:466 crates/app/qml/PreferencesDialog.qml:524
+#: crates/app/qml/PreferencesDialog.qml:624 crates/app/qml/PreferencesDialog.qml:682
 msgid "Press keys…"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:417
+#: crates/app/qml/PreferencesDialog.qml:575
 msgid "Press the new shortcut for “"
 msgstr ""
 
@@ -2084,7 +2168,7 @@ msgstr ""
 msgid "Projects"
 msgstr ""
 
-#: crates/app/qml/Main.qml:546 crates/app/qml/TrashBar.qml:24
+#: crates/app/qml/Main.qml:549 crates/app/qml/TrashBar.qml:24
 msgid "Put Back"
 msgstr ""
 
@@ -2100,7 +2184,7 @@ msgstr ""
 msgid "Quit"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:636
+#: crates/app/qml/PreferencesDialog.qml:794
 msgid "Rebuild"
 msgstr ""
 
@@ -2144,7 +2228,7 @@ msgstr ""
 msgid "Renamed to"
 msgstr ""
 
-#: crates/app/qml/Main.qml:552
+#: crates/app/qml/Main.qml:555
 msgid "Rename…"
 msgstr ""
 
@@ -2164,7 +2248,7 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:420
+#: crates/app/qml/PreferencesDialog.qml:578
 msgid "Restore Defaults"
 msgstr ""
 
@@ -2212,6 +2296,10 @@ msgstr ""
 msgid "Safe to clear"
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:482
+msgid "Sand dunes and cool ocean water. Calm and easy on the eyes."
+msgstr ""
+
 #: crates/app/qml/BookmarkDialog.qml:57 crates/app/qml/CloudFoldersDialog.qml:76 crates/app/qml/MarkdownPage.qml:72 crates/app/qml/WorkspaceDialog.qml:66
 msgid "Save"
 msgstr ""
@@ -2232,11 +2320,11 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:673
+#: crates/app/src/controller/cloud.rs:736
 msgid "Saved in Downloads:"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:566
+#: crates/app/qml/PreferencesDialog.qml:724
 msgid "Saved links, by title, address or tag; they open in the browser."
 msgstr ""
 
@@ -2272,7 +2360,7 @@ msgstr ""
 msgid "See the plan, then sort. One Undo puts it back."
 msgstr ""
 
-#: crates/app/qml/Header.qml:212 crates/app/qml/Main.qml:574 crates/app/qml/Main.qml:581
+#: crates/app/qml/Header.qml:212 crates/app/qml/Main.qml:577 crates/app/qml/Main.qml:584
 msgid "Select All"
 msgstr ""
 
@@ -2284,7 +2372,7 @@ msgstr ""
 msgid "Service recommended"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:13
+#: crates/app/qml/CloudAccountDialog.qml:16
 msgid "Set Up OneDrive"
 msgstr ""
 
@@ -2304,11 +2392,11 @@ msgstr ""
 msgid "SharePoint Libraries"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:119
+#: crates/app/qml/CloudPrefs.qml:122
 msgid "SharePoint Libraries…"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:583
+#: crates/app/src/controller/cloud.rs:646
 msgid "Shared"
 msgstr ""
 
@@ -2316,11 +2404,11 @@ msgstr ""
 msgid "Shared with me"
 msgstr ""
 
-#: crates/app/qml/Main.qml:530
+#: crates/app/qml/Main.qml:533
 msgid "Share…"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:538 crates/app/qml/ShelfWindow.qml:18 crates/app/qml/ShelfWindow.qml:37 crates/app/qml/ShelfWindow.qml:63
+#: crates/app/qml/PreferencesDialog.qml:696 crates/app/qml/ShelfWindow.qml:18 crates/app/qml/ShelfWindow.qml:37 crates/app/qml/ShelfWindow.qml:63
 msgid "Shelf"
 msgstr ""
 
@@ -2344,7 +2432,7 @@ msgstr ""
 msgid "Show "
 msgstr ""
 
-#: crates/app/qml/Header.qml:214 crates/app/qml/Main.qml:582
+#: crates/app/qml/Header.qml:214 crates/app/qml/Main.qml:585
 msgid "Show Hidden Files"
 msgstr ""
 
@@ -2352,7 +2440,7 @@ msgstr ""
 msgid "Show Names"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:542
+#: crates/app/qml/PreferencesDialog.qml:700
 msgid "Show an icon in the top bar"
 msgstr ""
 
@@ -2376,6 +2464,10 @@ msgstr ""
 msgid "Sidebar rail"
 msgstr ""
 
+#: crates/app/qml/CloudAccountDialog.qml:101
+msgid "Sign In"
+msgstr ""
+
 #: crates/app/qml/CloudSignOutDialog.qml:28
 msgid "Sign Out"
 msgstr ""
@@ -2384,7 +2476,7 @@ msgstr ""
 msgid "Sign Out of OneDrive?"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:121 crates/app/qml/Sidebar.qml:395
+#: crates/app/qml/CloudPrefs.qml:124 crates/app/qml/Sidebar.qml:395
 msgid "Sign Out…"
 msgstr ""
 
@@ -2392,15 +2484,23 @@ msgstr ""
 msgid "Sign in again"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:32
+#: crates/app/qml/CloudAccountDialog.qml:35
 msgid "Sign in to Microsoft in the browser window that opened. Steward never sees your password."
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:406
+#: crates/app/qml/CloudAccountDialog.qml:65
+msgid "Sign in with your own Microsoft Entra app registration. Your files and sign-in go only between this computer and Microsoft."
+msgstr ""
+
+#: crates/app/qml/CloudPrefs.qml:93
+msgid "Signed in with your own app registration"
+msgstr ""
+
+#: crates/app/src/controller/cloud.rs:469
 msgid "Signed out of OneDrive"
 msgstr ""
 
-#: crates/app/qml/CloudFlyout.qml:30 crates/app/src/controller/cloud.rs:988
+#: crates/app/qml/CloudFlyout.qml:30 crates/app/src/controller/cloud.rs:1043
 msgid "Signed out: sign in again"
 msgstr ""
 
@@ -2412,7 +2512,7 @@ msgstr ""
 msgid "Skip"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:401 crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/PreferencesDialog.qml:559 crates/app/qml/WelcomeDialog.qml:191
 msgid "Small"
 msgstr ""
 
@@ -2428,7 +2528,7 @@ msgstr ""
 msgid "Some"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:995
+#: crates/app/src/controller/cloud.rs:1050
 msgid "Some items could not sync"
 msgstr ""
 
@@ -2452,12 +2552,16 @@ msgstr ""
 msgid "Sorted folder"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:721
+#: crates/app/src/controller/cloud.rs:784
 msgid "Space is freed in a moment"
 msgstr ""
 
 #: crates/app/qml/CloudShareDialog.qml:31
 msgid "Specific people"
+msgstr ""
+
+#: crates/app/qml/PreferencesDialog.qml:485
+msgid "Spice-market warmth with a deep sea-blue accent."
 msgstr ""
 
 #: crates/app/qml/MarkdownPage.qml:56
@@ -2468,7 +2572,7 @@ msgstr ""
 msgid "Split into two panes"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:108
+#: crates/app/qml/CloudAccountDialog.qml:169
 msgid "Start"
 msgstr ""
 
@@ -2480,7 +2584,7 @@ msgstr ""
 msgid "Start Using Steward"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:548
+#: crates/app/qml/PreferencesDialog.qml:706
 msgid "Starts Steward in the background, without a window, so the Shelf and the icon are ready."
 msgstr ""
 
@@ -2508,7 +2612,7 @@ msgstr ""
 msgid "Steward runs in"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:67
+#: crates/app/qml/CloudPrefs.qml:68
 msgid "Steward talks to Microsoft only after you add an account: sign-in at login.microsoftonline.com and your files at graph.microsoft.com. Your sign-in is kept in the keyring, never in a file."
 msgstr ""
 
@@ -2516,7 +2620,7 @@ msgstr ""
 msgid "Stop"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:617
+#: crates/app/qml/PreferencesDialog.qml:775
 msgid "Stop leaving out "
 msgstr ""
 
@@ -2540,6 +2644,10 @@ msgstr ""
 msgid "Suggestions"
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:482
+msgid "Surf & Turf"
+msgstr ""
+
 #: crates/app/src/controller/about.rs:277
 msgid "Swap"
 msgstr ""
@@ -2560,11 +2668,11 @@ msgstr ""
 msgid "Symbol and Colour"
 msgstr ""
 
-#: crates/app/qml/Main.qml:554
+#: crates/app/qml/Main.qml:557
 msgid "Symbol and Colour…"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:133
+#: crates/app/qml/CloudPrefs.qml:144
 msgid "Sync"
 msgstr ""
 
@@ -2572,11 +2680,11 @@ msgstr ""
 msgid "Sync Now"
 msgstr ""
 
-#: crates/app/qml/CloudBadge.qml:16 crates/app/qml/CloudFlyout.qml:27 crates/app/src/controller/cloud.rs:983
+#: crates/app/qml/CloudBadge.qml:16 crates/app/qml/CloudFlyout.qml:27 crates/app/src/controller/cloud.rs:1038
 msgid "Syncing"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:981
+#: crates/app/src/controller/cloud.rs:1036
 msgid "Syncing, items left:"
 msgstr ""
 
@@ -2592,7 +2700,7 @@ msgstr ""
 msgid "System journal"
 msgstr ""
 
-#: crates/app/qml/Main.qml:493
+#: crates/app/qml/Main.qml:496
 msgid "Tab switches pane · drag to move, Ctrl-drag to copy"
 msgstr ""
 
@@ -2648,15 +2756,15 @@ msgstr ""
 msgid "The Trash is empty"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:102
+#: crates/app/qml/CloudAccountDialog.qml:163
 msgid "The folder must be empty. Files on demand need FUSE (the fuse3 package)."
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:573
+#: crates/app/qml/PreferencesDialog.qml:731
 msgid "The index is not running."
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:574
+#: crates/app/qml/PreferencesDialog.qml:732
 msgid "The index is up to date and following changes."
 msgstr ""
 
@@ -2700,7 +2808,7 @@ msgstr ""
 msgid "They can"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:102
+#: crates/app/qml/CloudPrefs.qml:105
 msgid "They move into OneDrive; a link keeps them where apps expect them."
 msgstr ""
 
@@ -2713,7 +2821,7 @@ msgid "This Is Not a Folder"
 msgstr ""
 
 #: crates/app/qml/CloudPrefs.qml:60
-msgid "This build of Steward cannot sign in to OneDrive."
+msgid "This build has no app registration of its own: sign in with yours (Add Account)."
 msgstr ""
 
 #: crates/app/src/controller/about.rs:179
@@ -2752,7 +2860,7 @@ msgstr ""
 msgid "Tidy a folder"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:956
+#: crates/app/src/controller/cloud.rs:1011
 msgid "Tidy is off in OneDrive folders, where its moves would sync everywhere. Grouped by kind instead."
 msgstr ""
 
@@ -2792,7 +2900,7 @@ msgstr ""
 msgid "Trash"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:56
+#: crates/app/qml/CloudAccountDialog.qml:117
 msgid "Try Again"
 msgstr ""
 
@@ -2800,7 +2908,7 @@ msgstr ""
 msgid "Two folders side by side"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:560
+#: crates/app/qml/PreferencesDialog.qml:718
 msgid "Type a workspace’s name in the Activities overview to open it."
 msgstr ""
 
@@ -2828,7 +2936,7 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:137 crates/app/qml/CloudPrefs.qml:139
+#: crates/app/qml/CloudPrefs.qml:148 crates/app/qml/CloudPrefs.qml:150
 msgid "Unlimited"
 msgstr ""
 
@@ -2844,7 +2952,7 @@ msgstr ""
 msgid "Up"
 msgstr ""
 
-#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:997
+#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1052
 msgid "Up to date"
 msgstr ""
 
@@ -2852,7 +2960,7 @@ msgstr ""
 msgid "Up to the parent folder"
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:136
+#: crates/app/qml/CloudPrefs.qml:147
 msgid "Upload limit"
 msgstr ""
 
@@ -2868,8 +2976,20 @@ msgstr ""
 msgid "Usage is read from Claude Code's logs; other tools keep no local usage Steward can read yet."
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:467
+msgid "Use Aqua Splash"
+msgstr ""
+
+#: crates/app/qml/CloudPrefs.qml:139
+msgid "Use My Own App Registration…"
+msgstr ""
+
 #: crates/app/qml/PreferencesDialog.qml:232 crates/app/qml/PreferencesDialog.qml:239
 msgid "Use as default file manager"
+msgstr ""
+
+#: crates/app/qml/CloudAccountDialog.qml:49
+msgid "Use my own app registration…"
 msgstr ""
 
 #: crates/app/src/controller/about.rs:244
@@ -2888,11 +3008,11 @@ msgstr ""
 msgid "Version History"
 msgstr ""
 
-#: crates/app/qml/Main.qml:534
+#: crates/app/qml/Main.qml:537
 msgid "Version History…"
 msgstr ""
 
-#: crates/app/src/controller/cloud.rs:651
+#: crates/app/src/controller/cloud.rs:714
 msgid "Version restored; it syncs back in a moment"
 msgstr ""
 
@@ -2904,7 +3024,7 @@ msgstr ""
 msgid "View"
 msgstr ""
 
-#: crates/app/qml/CloudPage.qml:109 crates/app/qml/Main.qml:533
+#: crates/app/qml/CloudPage.qml:109 crates/app/qml/Main.qml:536
 msgid "View Online"
 msgstr ""
 
@@ -2928,6 +3048,10 @@ msgstr ""
 msgid "Warm"
 msgstr ""
 
+#: crates/app/qml/PreferencesDialog.qml:484
+msgid "Warm minerals: amber, mineral yellow and bronze."
+msgstr ""
+
 #: crates/app/qml/AgentsPage.qml:48
 msgid "Week"
 msgstr ""
@@ -2948,7 +3072,7 @@ msgstr ""
 msgid "What’s New in Steward "
 msgstr ""
 
-#: crates/app/qml/CloudPrefs.qml:146
+#: crates/app/qml/CloudPrefs.qml:157
 msgid "When a file changed in both places"
 msgstr ""
 
@@ -2980,7 +3104,7 @@ msgstr ""
 msgid "Working…"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:509
+#: crates/app/qml/PreferencesDialog.qml:667
 msgid "Works from any app. Steward adds it to GNOME’s keyboard shortcuts and removes it when you turn this off."
 msgstr ""
 
@@ -3012,7 +3136,7 @@ msgstr ""
 msgid "Workspaces"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:559
+#: crates/app/qml/PreferencesDialog.qml:717
 msgid "Workspaces in Activities search"
 msgstr ""
 
@@ -3036,7 +3160,7 @@ msgstr ""
 msgid "You Can't Open This Folder"
 msgstr ""
 
-#: crates/app/qml/CloudAccountDialog.qml:123
+#: crates/app/qml/CloudAccountDialog.qml:184
 msgid "You are signed in. Syncing continues."
 msgstr ""
 
@@ -3244,7 +3368,7 @@ msgstr ""
 msgid "new folder"
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:457 crates/app/qml/ShortcutsDialog.qml:24
+#: crates/app/qml/PreferencesDialog.qml:615 crates/app/qml/ShortcutsDialog.qml:24
 msgid "no shortcut"
 msgstr ""
 
@@ -3482,7 +3606,7 @@ msgstr ""
 msgid "” looks. It keeps this look when renamed or moved."
 msgstr ""
 
-#: crates/app/qml/PreferencesDialog.qml:417
+#: crates/app/qml/PreferencesDialog.qml:575
 msgid "”. Esc cancels."
 msgstr ""
 
