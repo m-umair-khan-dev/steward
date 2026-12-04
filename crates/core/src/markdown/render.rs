@@ -47,9 +47,11 @@ impl Default for Palette {
             line: s("#e3dcd6"),
             code: s("#f2ede7"),
             mark: s("#fff2a8"),
-            roles: ["#26191f", "#71656d", "#1d6b3a", "#a3312a", "#77216f", "#8a4a00", "#26191f"]
-                .map(s)
-                .to_vec(),
+            roles: [
+                "#26191f", "#71656d", "#1d6b3a", "#a3312a", "#77216f", "#8a4a00", "#26191f",
+            ]
+            .map(s)
+            .to_vec(),
             alerts: vec![
                 (s("#1f5fa8"), s("#eef4fb")),
                 (s("#1d6b3a"), s("#edf7f0")),
@@ -93,10 +95,8 @@ impl Palette {
         }
         if let Some(alerts) = value.get("alerts").and_then(Value::as_array) {
             for (slot, v) in out.alerts.iter_mut().zip(alerts) {
-                if let (Some(fg), Some(bg)) = (
-                    v.get(0).and_then(colour),
-                    v.get(1).and_then(colour),
-                ) {
+                if let (Some(fg), Some(bg)) = (v.get(0).and_then(colour), v.get(1).and_then(colour))
+                {
                     *slot = (fg, bg);
                 }
             }
@@ -227,7 +227,9 @@ impl Writer<'_> {
     }
 
     fn boxed(&mut self, bar: &str, background: Option<&str>, inner: impl FnOnce(&mut Self)) {
-        let bg = background.map(|b| format!(" bgcolor=\"{b}\"")).unwrap_or_default();
+        let bg = background
+            .map(|b| format!(" bgcolor=\"{b}\""))
+            .unwrap_or_default();
         let _ = write!(
             self.out,
             "<table width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"margin-top:2px; margin-bottom:14px\">\
@@ -265,9 +267,21 @@ impl Writer<'_> {
             if role == 0 {
                 self.out.push_str(&text);
             } else {
-                let italic = if highlight::ROLES[role] == "comment" { " font-style:italic;" } else { "" };
-                let bold = if highlight::ROLES[role] == "function" { " font-weight:600;" } else { "" };
-                let _ = write!(self.out, "<span style=\"color:{};{italic}{bold}\">{text}</span>", p.roles[role]);
+                let italic = if highlight::ROLES[role] == "comment" {
+                    " font-style:italic;"
+                } else {
+                    ""
+                };
+                let bold = if highlight::ROLES[role] == "function" {
+                    " font-weight:600;"
+                } else {
+                    ""
+                };
+                let _ = write!(
+                    self.out,
+                    "<span style=\"color:{};{italic}{bold}\">{text}</span>",
+                    p.roles[role]
+                );
             }
         }
         self.out.push_str("</pre></td></tr></table>");
@@ -281,20 +295,27 @@ impl Writer<'_> {
                     .ok()
                     .map(|s| s.width.min(self.palette.max_image as usize));
                 let width = width.map(|w| format!(" width=\"{w}\"")).unwrap_or_default();
-                let _ = write!(self.out, "<img src=\"{}\" alt=\"{}\"{width}>", escape(&src), escape(alt));
+                let _ = write!(
+                    self.out,
+                    "<img src=\"{}\" alt=\"{}\"{width}>",
+                    escape(&src),
+                    escape(alt)
+                );
             }
             None => {
                 let shown = if alt.is_empty() { "image" } else { alt };
-                let _ = write!(self.out, "<span style=\"color:{}\">[{}]</span>", self.palette.muted, escape(shown));
+                let _ = write!(
+                    self.out,
+                    "<span style=\"color:{}\">[{}]</span>",
+                    self.palette.muted,
+                    escape(shown)
+                );
             }
         }
     }
 
     fn front_matter(&mut self, raw: &str) {
-        let body: Vec<&str> = raw
-            .lines()
-            .filter(|l| l.trim() != "---")
-            .collect();
+        let body: Vec<&str> = raw.lines().filter(|l| l.trim() != "---").collect();
         let pairs: Vec<(&str, &str)> = body
             .iter()
             .filter(|l| !l.starts_with([' ', '\t', '-', '#']) && !l.trim().is_empty())
@@ -308,7 +329,11 @@ impl Writer<'_> {
             p.code
         );
         if pairs.is_empty() {
-            let _ = write!(self.out, "<tr><td><pre style=\"margin:0\">{}</pre></td></tr>", escape(&body.join("\n")));
+            let _ = write!(
+                self.out,
+                "<tr><td><pre style=\"margin:0\">{}</pre></td></tr>",
+                escape(&body.join("\n"))
+            );
         }
         for (key, value) in pairs {
             let _ = write!(
@@ -339,7 +364,8 @@ impl Writer<'_> {
                         self.out.push_str("<br>");
                     }
                 } else {
-                    self.out.push_str("<p style=\"margin-top:0; margin-bottom:12px\">");
+                    self.out
+                        .push_str("<p style=\"margin-top:0; margin-bottom:12px\">");
                     self.children(node);
                     self.out.push_str("</p>");
                 }
@@ -347,7 +373,10 @@ impl Writer<'_> {
             NodeValue::Heading(h) => {
                 let text = plain(node);
                 let name = self.anchorizer.anchorize(&text);
-                self.anchors.push(Anchor { name: name.clone(), needle: text.clone() });
+                self.anchors.push(Anchor {
+                    name: name.clone(),
+                    needle: text.clone(),
+                });
                 self.block_needle = text;
                 let (size, top) = match h.level {
                     1 => ("xx-large", 22),
@@ -390,7 +419,10 @@ impl Writer<'_> {
                     _ => 0,
                 };
                 let (fg, bg) = p.alerts[i].clone();
-                let title = alert.title.clone().unwrap_or_else(|| self.labels.alerts[i].clone());
+                let title = alert
+                    .title
+                    .clone()
+                    .unwrap_or_else(|| self.labels.alerts[i].clone());
                 self.boxed(&fg.clone(), Some(&bg), |w| {
                     let _ = write!(
                         w.out,
@@ -402,8 +434,16 @@ impl Writer<'_> {
                 });
             }
             NodeValue::List(list) => {
-                let tag = if list.list_type == ListType::Ordered { "ol" } else { "ul" };
-                let style = if list.is_task_list { " style=\"list-style-type:none\"" } else { "" };
+                let tag = if list.list_type == ListType::Ordered {
+                    "ol"
+                } else {
+                    "ul"
+                };
+                let style = if list.is_task_list {
+                    " style=\"list-style-type:none\""
+                } else {
+                    ""
+                };
                 let start = if list.list_type == ListType::Ordered && list.start != 1 {
                     format!(" start=\"{}\"", list.start)
                 } else {
@@ -459,7 +499,11 @@ impl Writer<'_> {
                     Some(TableAlignment::Right) => " align=\"right\"",
                     _ => " align=\"left\"",
                 };
-                let bg = if self.header_row { format!(" bgcolor=\"{}\"", p.code) } else { String::new() };
+                let bg = if self.header_row {
+                    format!(" bgcolor=\"{}\"", p.code)
+                } else {
+                    String::new()
+                };
                 let _ = write!(self.out, "<{tag}{align}{bg}>");
                 self.children(node);
                 let _ = write!(self.out, "</{tag}>");
@@ -515,13 +559,13 @@ impl Writer<'_> {
                 }
             }
             NodeValue::FootnoteReference(r) => {
-                let number = *self
-                    .footnotes
-                    .entry(r.name.clone())
-                    .or_insert(r.ix);
+                let number = *self.footnotes.entry(r.name.clone()).or_insert(r.ix);
                 let back = format!("fnref-{}", r.name);
                 if !self.anchors.iter().any(|a| a.name == back) {
-                    self.anchors.push(Anchor { name: back.clone(), needle: self.block_needle.clone() });
+                    self.anchors.push(Anchor {
+                        name: back.clone(),
+                        needle: self.block_needle.clone(),
+                    });
                 }
                 let _ = write!(
                     self.out,
@@ -544,7 +588,14 @@ impl Writer<'_> {
                 let number = self.footnotes.get(&def.name).copied().unwrap_or(0);
                 let name = format!("fn-{}", def.name);
                 let needle = plain(node);
-                self.anchors.push(Anchor { name: name.clone(), needle: format!("{number} {needle}").trim().chars().take(60).collect() });
+                self.anchors.push(Anchor {
+                    name: name.clone(),
+                    needle: format!("{number} {needle}")
+                        .trim()
+                        .chars()
+                        .take(60)
+                        .collect(),
+                });
                 let _ = write!(
                     self.out,
                     "<table cellspacing=\"0\" cellpadding=\"0\" style=\"margin-bottom:6px; font-size:small\"><tr>\
@@ -579,19 +630,82 @@ impl Writer<'_> {
 fn sanitizer(folder: PathBuf) -> ammonia::Builder<'static> {
     let mut b = ammonia::Builder::empty();
     b.add_tags([
-        "a", "abbr", "b", "big", "blockquote", "br", "center", "cite", "code", "dd", "del",
-        "details", "div", "dl", "dt", "em", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "i", "img",
-        "ins", "kbd", "li", "mark", "ol", "p", "pre", "q", "s", "samp", "small", "span", "strike",
-        "strong", "sub", "summary", "sup", "table", "tbody", "td", "tfoot", "th", "thead", "tr",
-        "tt", "u", "ul", "var",
+        "a",
+        "abbr",
+        "b",
+        "big",
+        "blockquote",
+        "br",
+        "center",
+        "cite",
+        "code",
+        "dd",
+        "del",
+        "details",
+        "div",
+        "dl",
+        "dt",
+        "em",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "hr",
+        "i",
+        "img",
+        "ins",
+        "kbd",
+        "li",
+        "mark",
+        "ol",
+        "p",
+        "pre",
+        "q",
+        "s",
+        "samp",
+        "small",
+        "span",
+        "strike",
+        "strong",
+        "sub",
+        "summary",
+        "sup",
+        "table",
+        "tbody",
+        "td",
+        "tfoot",
+        "th",
+        "thead",
+        "tr",
+        "tt",
+        "u",
+        "ul",
+        "var",
     ]);
     b.clean_content_tags(HashSet::from(["script", "style"]));
     let mut attrs: HashMap<&str, HashSet<&str>> = HashMap::new();
     attrs.insert("a", HashSet::from(["href", "name", "title"]));
     attrs.insert("img", HashSet::from(["src", "alt", "width", "height"]));
-    attrs.insert("table", HashSet::from(["width", "cellspacing", "cellpadding", "border", "bgcolor", "align"]));
+    attrs.insert(
+        "table",
+        HashSet::from([
+            "width",
+            "cellspacing",
+            "cellpadding",
+            "border",
+            "bgcolor",
+            "align",
+        ]),
+    );
     for cell in ["td", "th"] {
-        attrs.insert(cell, HashSet::from(["width", "height", "bgcolor", "colspan", "rowspan", "align", "valign"]));
+        attrs.insert(
+            cell,
+            HashSet::from([
+                "width", "height", "bgcolor", "colspan", "rowspan", "align", "valign",
+            ]),
+        );
     }
     attrs.insert("tr", HashSet::from(["bgcolor", "align", "valign"]));
     attrs.insert("ol", HashSet::from(["start", "type"]));
@@ -601,10 +715,29 @@ fn sanitizer(folder: PathBuf) -> ammonia::Builder<'static> {
     b.tag_attributes(attrs);
     b.generic_attributes(HashSet::from(["style"]));
     b.filter_style_properties(HashSet::from([
-        "color", "background-color", "font-family", "font-size", "font-style", "font-weight",
-        "text-decoration", "text-align", "vertical-align", "white-space", "margin", "margin-top",
-        "margin-bottom", "margin-left", "margin-right", "padding", "padding-top", "padding-bottom",
-        "padding-left", "padding-right", "border-color", "border-collapse", "list-style-type",
+        "color",
+        "background-color",
+        "font-family",
+        "font-size",
+        "font-style",
+        "font-weight",
+        "text-decoration",
+        "text-align",
+        "vertical-align",
+        "white-space",
+        "margin",
+        "margin-top",
+        "margin-bottom",
+        "margin-left",
+        "margin-right",
+        "padding",
+        "padding-top",
+        "padding-bottom",
+        "padding-left",
+        "padding-right",
+        "border-color",
+        "border-collapse",
+        "list-style-type",
     ]));
     b.url_schemes(HashSet::from(["http", "https", "mailto", "file", "copy"]));
     b.url_relative(ammonia::UrlRelative::PassThrough);
@@ -640,7 +773,9 @@ pub fn render(text: &str, folder: &Path, palette: &Palette, labels: &Labels) -> 
         header_row: false,
     };
     writer.node(root);
-    let html = sanitizer(folder.to_path_buf()).clean(&writer.out).to_string();
+    let html = sanitizer(folder.to_path_buf())
+        .clean(&writer.out)
+        .to_string();
     Rendered {
         html,
         anchors: writer.anchors,

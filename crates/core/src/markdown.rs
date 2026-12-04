@@ -114,8 +114,14 @@ mod tests {
         let text = "A ![logo](https://example.invalid/logo.png) and ![](pic.png \"t\") and ![up](../etc/passwd)\n\n<img src=\"http://x.invalid/a.png\"> <IMG src='pic.png'>\n\n![a][r1] ![b][]\n\n[r1]: https://one.invalid/a.png\n[b]: pic.png\n";
         let out = html(text, &dir);
         assert!(!out.contains(".invalid"), "{out}");
-        assert!(out.contains("[logo]") && out.contains("[up]") && out.contains("[a]"), "{out}");
-        let local = format!("file://{}", dir.join("pic.png").canonicalize().unwrap().display());
+        assert!(
+            out.contains("[logo]") && out.contains("[up]") && out.contains("[a]"),
+            "{out}"
+        );
+        let local = format!(
+            "file://{}",
+            dir.join("pic.png").canonicalize().unwrap().display()
+        );
         assert_eq!(out.matches(&local).count(), 3, "{out}");
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -126,10 +132,29 @@ mod tests {
         let text = "---\ntitle: Notes\ndate: 2026-12-04\n---\n\n# Intro\n\n> [!WARNING]\n> Back up first.\n\n| a | b |\n|:-|-:|\n| 1 | 2 |\n\n- [x] done\n- [ ] todo\n\nA note[^n] and ~~old~~ :rocket: and $x^2$.\n\n```rust\nfn main() {}\n```\n\n[^n]: The footnote.\n";
         let r = render(text, &dir, &Palette::default(), &Labels::default());
         let out = &r.html;
-        for want in ["Notes", "2026-12-04", "Warning", "Back up first", "<th", "align=\"right\"", "☑", "☐", "<s>old</s>", "🚀", "x^2", "copy:0", "fn-n", "The footnote", "Footnotes"] {
+        for want in [
+            "Notes",
+            "2026-12-04",
+            "Warning",
+            "Back up first",
+            "<th",
+            "align=\"right\"",
+            "☑",
+            "☐",
+            "<s>old</s>",
+            "🚀",
+            "x^2",
+            "copy:0",
+            "fn-n",
+            "The footnote",
+            "Footnotes",
+        ] {
             assert!(out.contains(want), "{want} missing in {out}");
         }
-        assert!(!out.contains("title: Notes"), "front matter is a table, not text");
+        assert!(
+            !out.contains("title: Notes"),
+            "front matter is a table, not text"
+        );
         assert_eq!(r.codes, ["fn main() {}"]);
         let names: Vec<&str> = r.anchors.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, ["intro", "fnref-n", "fn-n"]);
@@ -142,16 +167,30 @@ mod tests {
         let dir = folder("html");
         let text = "<script>alert(1)</script>\n\n<a href=\"javascript:alert(1)\">x</a> <span style=\"color:red; background-image:url(http://e.invalid/)\">y</span> <kbd>Ctrl</kbd>\n\n<iframe src=\"https://e.invalid\"></iframe>\n";
         let out = html(text, &dir);
-        assert!(!out.contains("script") && !out.contains("alert") && !out.contains("javascript"), "{out}");
-        assert!(!out.contains("e.invalid") && !out.contains("iframe"), "{out}");
-        assert!(out.contains("<kbd>Ctrl</kbd>") && out.contains("color:red"), "{out}");
+        assert!(
+            !out.contains("script") && !out.contains("alert") && !out.contains("javascript"),
+            "{out}"
+        );
+        assert!(
+            !out.contains("e.invalid") && !out.contains("iframe"),
+            "{out}"
+        );
+        assert!(
+            out.contains("<kbd>Ctrl</kbd>") && out.contains("color:red"),
+            "{out}"
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]
     fn heading_anchors_match_github() {
         let dir = folder("anchor");
-        let r = render("# Hello, World!\n\n## Hello, World!\n\n## `code` here\n", &dir, &Palette::default(), &Labels::default());
+        let r = render(
+            "# Hello, World!\n\n## Hello, World!\n\n## `code` here\n",
+            &dir,
+            &Palette::default(),
+            &Labels::default(),
+        );
         let names: Vec<&str> = r.anchors.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, ["hello-world", "hello-world-1", "code-here"]);
         let _ = std::fs::remove_dir_all(dir);

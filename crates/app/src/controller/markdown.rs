@@ -174,9 +174,18 @@ impl Controller {
     pub fn md_link(&mut self, link: &str) {
         // A code block's Copy link.
         if let Some(index) = link.strip_prefix("copy:") {
-            let folder = self.md.path.as_deref().and_then(Path::parent).map(Path::to_path_buf);
-            let code = folder
-                .and_then(|f| self.md_rendered(&f).codes.get(index.parse::<usize>().ok()?).cloned());
+            let folder = self
+                .md
+                .path
+                .as_deref()
+                .and_then(Path::parent)
+                .map(Path::to_path_buf);
+            let code = folder.and_then(|f| {
+                self.md_rendered(&f)
+                    .codes
+                    .get(index.parse::<usize>().ok()?)
+                    .cloned()
+            });
             if let Some(code) = code {
                 crate::bridge::qobject::clipboard_set(
                     &vec!["text/plain;charset=utf-8".into(), "text/plain".into()],

@@ -23,9 +23,18 @@ const SCOPES: [(&str, usize); 12] = [
     ("string, constant.character, markup.raw", 2),
     ("constant.numeric, constant.language, constant.other", 3),
     ("keyword, storage.modifier, variable.language", 4),
-    ("storage.type, entity.name.type, support.type, support.class", 5),
-    ("entity.name.class, entity.name.struct, entity.name.enum, entity.other.inherited-class", 5),
-    ("entity.name.function, support.function, meta.function-call variable.function", 6),
+    (
+        "storage.type, entity.name.type, support.type, support.class",
+        5,
+    ),
+    (
+        "entity.name.class, entity.name.struct, entity.name.enum, entity.other.inherited-class",
+        5,
+    ),
+    (
+        "entity.name.function, support.function, meta.function-call variable.function",
+        6,
+    ),
     ("variable.function", 6),
     ("entity.name.tag", 4),
     ("entity.other.attribute-name", 5),
@@ -41,7 +50,12 @@ fn syntaxes() -> &'static SyntaxSet {
 fn theme() -> &'static Theme {
     static THEME: OnceLock<Theme> = OnceLock::new();
     THEME.get_or_init(|| {
-        let mark = |role: usize| Color { r: role as u8 + 1, g: 0, b: 0, a: 255 };
+        let mark = |role: usize| Color {
+            r: role as u8 + 1,
+            g: 0,
+            b: 0,
+            a: 255,
+        };
         Theme {
             settings: ThemeSettings {
                 foreground: Some(mark(0)),
@@ -112,7 +126,9 @@ pub fn spans(code: &str, language: &str) -> Vec<(usize, String)> {
             return vec![(0, code.to_string())];
         };
         for (style, text) in runs {
-            let role = (style.foreground.r as usize).saturating_sub(1).min(ROLES.len() - 1);
+            let role = (style.foreground.r as usize)
+                .saturating_sub(1)
+                .min(ROLES.len() - 1);
             match out.last_mut() {
                 Some((last, joined)) if *last == role => joined.push_str(text),
                 _ => out.push((role, text.to_string())),
@@ -139,12 +155,18 @@ mod tests {
         assert_eq!(role("\"s\""), Some("string"));
         assert_eq!(role("42"), Some("number"));
         let joined: String = runs.iter().map(|(_, t)| t.as_str()).collect();
-        assert_eq!(joined, "// hi\nfn main() { let x = \"s\"; 42 }\n", "no text lost");
+        assert_eq!(
+            joined, "// hi\nfn main() { let x = \"s\"; 42 }\n",
+            "no text lost"
+        );
     }
 
     #[test]
     fn unknown_languages_are_plain() {
-        assert_eq!(spans("a b", "no-such-language"), vec![(0, "a b".to_string())]);
+        assert_eq!(
+            spans("a b", "no-such-language"),
+            vec![(0, "a b".to_string())]
+        );
         assert!(known("python") && known("sh") && known("json") && !known("mermaid"));
     }
 }
