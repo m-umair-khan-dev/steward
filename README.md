@@ -12,14 +12,14 @@
   <p>
     <a href="#install"><strong>Install</strong></a> ·
     <a href="#features">Features</a> ·
+    <a href="#highlights">Highlights</a> ·
     <a href="#screenshots">Screenshots</a> ·
     <a href="#build-from-source">Build from source</a> ·
     <a href="#contributing">Contribute</a>
   </p>
 </div>
 
-![Steward showing a folder as cards, in the dark style](docs/screenshots/folder-dark.png#gh-dark-mode-only)
-![Steward showing a folder as cards, in the light style](docs/screenshots/folder-light.png#gh-light-mode-only)
+![Steward, the calm file manager for Ubuntu: tidy in one click, undo anything, no accounts and no telemetry](docs/screenshots/overview.png)
 
 > [!NOTE]
 > Steward is released: .deb packages for Ubuntu 24.04, 26.04 and 26.10 are on the
@@ -71,7 +71,21 @@ Your files stay where they are. Nothing is uploaded and nothing is tracked.
 - Works with Files (Nautilus): drag and drop and copy and paste both ways
 - In English, German, Spanish, French, Japanese and Simplified Chinese
 
+## Highlights
+
+| | |
+|---|---|
+| ![A tidy Downloads in one click: the plan first, Undo with Ctrl+Z](docs/screenshots/tidy.png) | ![Aqua Splash, the colour of the year 2027, with six palettes](docs/screenshots/aqua-splash.png) |
+| **Tidy**: see the plan, then sort in one click | **New in 1.3, Aqua Splash**: the colour of 2027, six palettes, free |
+| ![Free Up Space: every suggestion says why it is safe](docs/screenshots/free-up-space.png) | ![Everything in one calm app](docs/screenshots/everything.png) |
+| **Free Up Space**: gigabytes back, safely | **And more**: search, two panes, Workspaces, OneDrive |
+
 ## Screenshots
+
+In your style, light or dark (this one follows GitHub's theme):
+
+![Steward showing a folder as cards, in the dark style](docs/screenshots/folder-dark.png#gh-dark-mode-only)
+![Steward showing a folder as cards, in the light style](docs/screenshots/folder-light.png#gh-light-mode-only)
 
 | | |
 |---|---|
