@@ -1,12 +1,70 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// A menu in our style. model: [{ text, action, param, checked } | { separator: true }].
+// A menu in our style.
+//
+// model: entries, top to bottom:
+//   { text, action, param, icon, checked, enabled, visible, keys }
+//   { separator: true }
+//   { text, icon, enabled, submenu: [entries] }   (opens beside the menu)
+// quick: a row of large buttons above the list, for the commonest commands:
+//   { text, a11y, icon, action, param, enabled, visible }
+//
+// The menu adapts to what it holds: entries with `visible: false` are left
+// out, and so are the separators they leave doubled or at the ends; the icon
+// column only appears when an entry has an icon or a tick; shortcuts are read
+// from the shortcut table (the user's own keys included) unless an entry gives
+// `keys`; the width follows the longest label and its shortcut, within the
+// window; a long menu scrolls; submenus open on whichever side has room.
 Menu {
     id: root
     property var model: []
+    property var quick: []
+    // Set on a submenu: the icon of the entry that opens it.
+    property string iconName: ""
 
+    readonly property var entries: tidy((model || []).filter(e => e && e.visible !== false))
+    readonly property var buttons: (quick || []).filter(e => e && e.visible !== false)
+    readonly property bool hasLead: entries.some(e => !e.separator && (!!e.icon || e.checked !== undefined))
+    readonly property bool hasSub: entries.some(e => !!e.submenu)
+
+    // Shortcuts by action and parameter, from the same table as the keys.
+    readonly property var shortcuts: {
+        try { return JSON.parse(p.accels) } catch (error) { return [] }
+    }
+    function keysFor(entry) {
+        if (!entry || entry.separator || entry.submenu) return ""
+        if (entry.keys !== undefined) return entry.keys
+        const found = shortcuts.find(a => a.action === entry.action && (a.param || "") === (entry.param || ""))
+        return found && found.keys.length ? found.keys[0] : ""
+    }
+    // No separator first, last or twice in a row.
+    function tidy(list) {
+        const out = []
+        for (const e of list) {
+            if (e.separator && (!out.length || out[out.length - 1].separator)) continue
+            out.push(e)
+        }
+        while (out.length && out[out.length - 1].separator) out.pop()
+        return out
+    }
+
+    FontMetrics { id: labelMetrics; font.pixelSize: 13 }
+    FontMetrics { id: keyMetrics; font.pixelSize: 12 }
+    readonly property real labelWidth: entries.reduce((w, e) => Math.max(w, labelMetrics.advanceWidth(e.text || "")), 0)
+    readonly property real keyWidth: entries.reduce((w, e) => Math.max(w, keyMetrics.advanceWidth(keysFor(e))), 0)
+    readonly property real wanted: 10 + (hasLead ? 28 : 0) + labelWidth + (keyWidth > 0 ? 32 + keyWidth : 0)
+                                   + (hasSub ? 22 : 0) + 10 + leftPadding + rightPadding
+    readonly property real room: (parent && parent.Window.window ? parent.Window.window.width : 1000) - 2 * margins
+
+    width: Math.min(Math.max(220, buttons.length * 66 + leftPadding + rightPadding, Math.ceil(wanted)),
+                    Math.max(220, Math.min(420, room)))
     padding: 6
+    margins: 8
+    overlap: 4
+    cascade: true
+    delegate: itemComponent
+
     background: Rectangle {
         implicitWidth: 220
         radius: 12
@@ -17,41 +75,193 @@ Menu {
         layer.effect: FxShadow { shadowOpacity: 0.22; shadowBlur: 0.8; shadowVerticalOffset: 6 }
     }
 
-    Instantiator {
-        model: root.model
-        delegate: MenuItem {
+    // One row of the list. Also the row Qt makes for a submenu (subMenu set).
+    Component {
+        id: itemComponent
+        MenuItem {
             id: item
-            required property var modelData
-            text: modelData.text || ""
-            enabled: !modelData.separator && modelData.enabled !== false
-            height: modelData.separator ? 9 : 32
-            onTriggered: p.activate(modelData.action, modelData.param || "")
+            property var modelData: ({})
+            readonly property bool separator: !subMenu && !!modelData.separator
+            readonly property string iconName: subMenu ? (subMenu.iconName || "") : (modelData.icon || "")
+            readonly property bool ticked: !subMenu && !!modelData.checked
+            readonly property string keys: root.keysFor(modelData)
+
+            text: subMenu ? subMenu.title : (modelData.text || "")
+            enabled: subMenu ? subMenu.enabled : (!separator && modelData.enabled !== false)
+            height: separator ? 9 : 32
+            Accessible.name: text
+            // Our own tick and chevron are drawn below, not the style's.
+            arrow: null
+            indicator: null
+            onTriggered: if (!subMenu && !separator) p.activate(modelData.action, modelData.param || "")
+
             contentItem: Item {
                 Rectangle {
-                    visible: !!item.modelData.separator
+                    visible: item.separator
                     anchors.verticalCenter: parent.verticalCenter
-                    width: parent.width; height: 1; color: Theme.line
+                    x: -2; width: parent.width + 4; height: 1; color: Theme.line
                 }
+                // The icon column: the entry's icon, or its tick when it has none.
                 Icon {
-                    visible: !!item.modelData.checked
+                    visible: !item.separator && root.hasLead && (item.iconName !== "" || item.ticked)
+                    x: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    name: "check"; size: 15; color: Theme.accentText
+                    name: item.iconName || "check"
+                    size: item.iconName ? 17 : 15
+                    color: !item.enabled ? Theme.disabled : (item.iconName ? Theme.muted : Theme.accentText)
                 }
                 Text {
-                    visible: !item.modelData.separator
-                    x: 24
+                    visible: !item.separator
+                    x: root.hasLead ? 32 : 8
+                    width: tail.x - x - 12
                     anchors.verticalCenter: parent.verticalCenter
                     text: item.text
+                    elide: Text.ElideRight
                     color: item.enabled ? Theme.ink : Theme.disabled
                     font.pixelSize: 13
+                }
+                Row {
+                    id: tail
+                    visible: !item.separator
+                    anchors.right: parent.right
+                    anchors.rightMargin: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+                    // A tick beside an entry that has an icon of its own.
+                    Icon {
+                        visible: item.ticked && item.iconName !== ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "check"; size: 15; color: Theme.accentText
+                    }
+                    Text {
+                        visible: item.keys !== ""
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: item.keys
+                        color: item.enabled ? Theme.muted : Theme.disabled
+                        font.pixelSize: 12
+                    }
+                    Icon {
+                        visible: !!item.subMenu
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "chevron"; size: 13
+                        color: item.enabled ? Theme.muted : Theme.disabled
+                    }
                 }
             }
             background: Rectangle {
                 radius: 8
-                color: item.highlighted && !item.modelData.separator ? Theme.hover : "transparent"
+                color: item.highlighted && !item.separator ? Theme.hover : "transparent"
             }
         }
-        onObjectAdded: (index, object) => root.insertItem(index, object)
-        onObjectRemoved: (index, object) => root.removeItem(object)
+    }
+
+    // The row of large buttons: icon over a short label.
+    Component {
+        id: quickComponent
+        Item {
+            id: bar
+            width: root.availableWidth
+            height: 64
+            Row {
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                Repeater {
+                    model: root.buttons
+                    delegate: MenuItem {
+                        id: button
+                        required property var modelData
+                        width: Math.floor(bar.width / Math.max(1, root.buttons.length))
+                        height: 56
+                        text: modelData.text || ""
+                        enabled: modelData.enabled !== false
+                        // Read by tests and screen readers as the command it is.
+                        Accessible.name: modelData.a11y || text
+                        ToolTip.visible: hovered && (keys !== "" || (modelData.a11y || "") !== "")
+                        ToolTip.delay: 600
+                        ToolTip.text: (modelData.a11y || text) + (keys !== "" ? "  (" + keys + ")" : "")
+                        readonly property string keys: root.keysFor(modelData)
+                        arrow: null
+                        indicator: null
+                        onClicked: {
+                            root.dismiss()
+                            p.activate(modelData.action, modelData.param || "")
+                        }
+                        contentItem: Item {
+                            Icon {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 6
+                                name: button.modelData.icon || ""
+                                size: 20
+                                color: button.enabled ? Theme.ink : Theme.disabled
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 31
+                                width: parent.width - 4
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                text: button.text
+                                color: button.enabled ? Theme.muted : Theme.disabled
+                                font.pixelSize: 12
+                            }
+                        }
+                        background: Rectangle {
+                            radius: 8
+                            color: button.hovered && button.enabled ? Theme.hover : "transparent"
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 3
+                x: -2; width: parent.width + 4; height: 1; color: Theme.line
+            }
+        }
+    }
+
+    // The list, rebuilt when the entries change. Submenus are menus of this
+    // same kind, made at run time (a QML type cannot contain itself).
+    property Item quickBar: null
+    readonly property int offset: quickBar ? 1 : 0
+    onButtonsChanged: {
+        if (buttons.length && !quickBar) {
+            quickBar = quickComponent.createObject(null)
+            insertItem(0, quickBar)
+        } else if (!buttons.length && quickBar) {
+            removeItem(quickBar)   // removes and destroys it
+            quickBar = null
+        }
+    }
+    Component.onCompleted: buttonsChanged()
+
+    Instantiator {
+        model: root.entries
+        delegate: QtObject {
+            required property var modelData
+            property var made: null
+            property bool isMenu: false
+        }
+        onObjectAdded: (index, holder) => {
+            const e = holder.modelData
+            if (e.submenu) {
+                const component = Qt.createComponent(Qt.resolvedUrl("MenuPopup.qml"))
+                const sub = component.createObject(null, { title: e.text || "", iconName: e.icon || "",
+                                                           model: e.submenu, enabled: e.enabled !== false })
+                holder.made = sub
+                holder.isMenu = true
+                root.insertMenu(index + root.offset, sub)
+            } else {
+                holder.made = itemComponent.createObject(null, { modelData: e })
+                root.insertItem(index + root.offset, holder.made)
+            }
+        }
+        onObjectRemoved: (index, holder) => {
+            // Both remove and destroy what they are given.
+            if (!holder.made) return
+            if (holder.isMenu) root.removeMenu(holder.made)
+            else root.removeItem(holder.made)
+            holder.made = null
+        }
     }
 }
