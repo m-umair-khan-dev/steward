@@ -55,10 +55,11 @@ Column {
     }
 
     Text {
-        visible: root.cloud.available === false
+        visible: root.cloud.builtIn === false
         width: root.width; wrapMode: Text.WordWrap
-        text: p.t("This build of Steward cannot sign in to OneDrive.")
+        text: p.t("This build has no app registration of its own: sign in with yours (Add Account).")
         color: Theme.muted; font.pixelSize: 13
+        Accessible.role: Accessible.StaticText; Accessible.name: text
     }
 
     Heading_ { text: p.t("Accounts") }
@@ -89,6 +90,8 @@ Column {
                                        : acc.modelData.mode === "browse" ? p.t("Online only") : p.t("Full sync"))
                                color: Theme.muted; font.pixelSize: 12 }
                         Text { visible: acc.modelData.mode !== "browse"; text: acc.modelData.root; color: Theme.muted; font.pixelSize: 12 }
+                        Text { visible: !!acc.modelData.ownApp; text: p.t("Signed in with your own app registration")
+                               color: Theme.muted; font.pixelSize: 12 }
                     }
                 }
                 Item {
@@ -123,11 +126,19 @@ Column {
             }
         }
     }
-    PillButton {
-        enabled: root.cloud.available !== false
-        text: p.t("Add Account…")
-        primary: root.accounts.length === 0
-        onClicked: p.activate("win.cloud-add", "")
+    Row {
+        spacing: 8
+        PillButton {
+            text: p.t("Add Account…")
+            primary: root.accounts.length === 0
+            onClicked: p.activate("win.cloud-add", "")
+        }
+        // For people and companies who prefer their own Entra registration.
+        PillButton {
+            visible: root.cloud.builtIn !== false
+            text: p.t("Use My Own App Registration…")
+            onClicked: p.activate("win.cloud-add-own-ask", "")
+        }
     }
 
     Heading_ { text: p.t("Sync") }

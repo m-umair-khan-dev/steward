@@ -54,6 +54,8 @@ pub struct CloudState {
     pub page: String,
     /// Files not opened lately, for Free Up Space.
     unused: Value,
+    /// The OneDrive client is installed here (not in the snap yet).
+    pub supported: bool,
 }
 
 fn config_path() -> PathBuf {
@@ -104,8 +106,35 @@ fn daemon_binary() -> Option<PathBuf> {
     beside.exists().then_some(beside)
 }
 
+/// Whether this installation has the OneDrive client: beside the app (the
+/// .deb in development, the Flatpak) or installed with D-Bus activation (the
+/// .deb). The snap does not carry it yet (it needs its own store review), so
+/// there the OneDrive parts of the window stay hidden.
+pub fn client_installed() -> bool {
+    if std::env::var_os("SNAP").is_some() {
+        return false;
+    }
+    // Store screenshots show the window as the snap has it (test builds only).
+    if cfg!(feature = "e2e") && std::env::var_os("STEWARD_TEST_NO_CLOUD").is_some() {
+        return false;
+    }
+    daemon_binary().is_some()
+        || [glib::user_data_dir()]
+            .into_iter()
+            .chain(glib::system_data_dirs())
+            .any(|d| {
+                d.join("dbus-1/services")
+                    .join(format!("{BUS_NAME}.service"))
+                    .exists()
+            })
+}
+
 impl Controller {
     pub(super) fn cloud_init(&mut self) {
+        self.cloud.supported = client_installed();
+        if !self.cloud.supported {
+            return;
+        }
         let (roots, any) = read_roots();
         self.cloud.roots = roots;
         if any {
@@ -119,6 +148,9 @@ impl Controller {
     }
 
     fn cloud_connect(&mut self) {
+        if !self.cloud.supported {
+            return;
+        }
         if self.cloud.proxy.is_some() || self.cloud.starting {
             return;
         }
@@ -314,7 +346,9 @@ impl Controller {
 
     pub fn cloud_json(&self) -> Value {
         json!({
+            "supported": self.cloud.supported,
             "available": self.cloud.accounts["available"].as_bool().unwrap_or(true),
+            "builtIn": self.cloud.accounts["builtIn"].as_bool().unwrap_or(true),
             "accounts": self.cloud.accounts["accounts"].clone(),
             "here": self.cloud_here(),
             "signingIn": self.cloud.signing_in,
@@ -368,6 +402,9 @@ impl Controller {
     // --- commands ------------------------------------------------------------------------
 
     pub fn cloud_add(&mut self) {
+        if !self.cloud.supported {
+            return;
+        }
         self.cloud.signing_in = true;
         self.cloud.signin_error.clear();
         self.cloud.signin_url.clear();
@@ -376,6 +413,11 @@ impl Controller {
         self.cloud_call("StartSignIn", Some(("",).to_variant()), |c, r| {
             match r {
                 Ok(v) => c.cloud.signin_url = v.child_value(0).get().unwrap_or_default(),
+                // A build without its own registration: ask for the user's.
+                Err(e) if e.contains("no app registration") => {
+                    c.cloud.signing_in = false;
+                    c.cloud_add_own_ask();
+                }
                 Err(e) => {
                     c.cloud.signing_in = false;
                     c.cloud.signin_error = e;
@@ -383,6 +425,51 @@ impl Controller {
             }
             c.mark(dirty::CLOUD);
         });
+        self.mark(dirty::CLOUD);
+    }
+
+    /// The account dialog, asking for the user's own app registration.
+    pub fn cloud_add_own_ask(&mut self) {
+        if !self.cloud.supported {
+            return;
+        }
+        self.cloud.signing_in = false;
+        self.cloud.signin_error.clear();
+        self.dialog_data = json!({ "account": "", "own": true });
+        self.show_dialog("cloud-account");
+        self.mark(dirty::CLOUD);
+    }
+
+    /// Signs in with the user's own registration: `{"clientId", "tenant"}`.
+    /// The daemon checks both again.
+    pub fn cloud_add_own(&mut self, json: &str) {
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
+        let client_id = v["clientId"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        let tenant = v["tenant"].as_str().unwrap_or_default().trim().to_string();
+        self.cloud.signing_in = true;
+        self.cloud.signin_error.clear();
+        self.cloud.signin_url.clear();
+        self.dialog_data = json!({ "account": "", "own": true });
+        self.cloud_call(
+            "StartOwnSignIn",
+            Some((client_id, tenant, String::new()).to_variant()),
+            |c, r| {
+                match r {
+                    Ok(v) => c.cloud.signin_url = v.child_value(0).get().unwrap_or_default(),
+                    Err(e) => {
+                        c.cloud.signing_in = false;
+                        c.cloud.signin_error = e;
+                    }
+                }
+                c.mark(dirty::CLOUD);
+            },
+        );
         self.mark(dirty::CLOUD);
     }
 

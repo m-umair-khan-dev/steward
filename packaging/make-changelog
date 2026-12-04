@@ -7,7 +7,7 @@ newest first: the same file feeds the site's changelog and What's New.
 
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -37,10 +37,25 @@ def wrap(text: str, width: int = 74) -> list[str]:
     return lines + [line] if line else lines
 
 
+def stamps(notes_newest_first: list[dict]) -> list[datetime]:
+    """Each release at noon UTC on its date, but always later than the
+    release before it: Debian wants every newer entry strictly later
+    (lintian's latest-changelog-entry-without-new-date), and two releases
+    can share a day (1.2.0 and 1.3.0 did)."""
+    out, previous = [], None
+    for note in reversed(notes_newest_first):
+        when = datetime.fromisoformat(note["date"]).replace(hour=12, tzinfo=timezone.utc)
+        if previous is not None and when <= previous:
+            when = previous + timedelta(hours=1)
+        out.append(when)
+        previous = when
+    return list(reversed(out))
+
+
 def main() -> None:
     release = sys.argv[1]
-    for note in notes():
-        when = datetime.fromisoformat(note["date"]).replace(hour=12, tzinfo=timezone.utc)
+    all_notes = notes()
+    for note, when in zip(all_notes, stamps(all_notes)):
         print(f"steward ({note['version']}-1~ubuntu{release}) stable; urgency=medium\n")
         for item in note["items"]:
             first, *rest = wrap(item)

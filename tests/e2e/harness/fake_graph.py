@@ -78,6 +78,7 @@ class FakeGraph:
         self.access_tokens: set[str] = set()
         self.sessions: dict[str, dict] = {}
         self.requests: list[tuple[str, str]] = []
+        self.client_ids: list[str] = []   # the client id of every token request
         # Faults
         self.throttle_next = 0
         self.expire_next_token = False
@@ -310,6 +311,7 @@ class FakeGraph:
                 if path == "/login/token":
                     form = urllib.parse.parse_qs(body.decode())
                     grant = form.get("grant_type", [""])[0]
+                    g.client_ids.append(form.get("client_id", [""])[0])
                     if grant == "authorization_code":
                         code = form["code"][0]
                         challenge = g.codes.pop(code, None)

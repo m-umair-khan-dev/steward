@@ -41,6 +41,27 @@
       <default>'steward'</default>
       <summary>The colour: aubergine (matches the icon), the system accent, or one of the app's other colours</summary>
     </key>
+    <key name="featured-colour" type="s">
+      <choices>
+        <choice value=""/>
+        <choice value="aqua-splash"/>
+      </choices>
+      <default>''</default>
+      <summary>A featured colour over the one chosen above: Aqua Splash (the colour of the year 2027), or none</summary>
+      <description>Kept apart from "accent" so turning it off brings back the colour chosen before.</description>
+    </key>
+    <key name="featured-palette" type="s">
+      <choices>
+        <choice value="surf-turf"/>
+        <choice value="space"/>
+        <choice value="medley"/>
+        <choice value="destinations"/>
+        <choice value="birds"/>
+        <choice value="pool"/>
+      </choices>
+      <default>'surf-turf'</default>
+      <summary>Aqua Splash's palette: Surf &amp; Turf (the default), A Place in Space, A Treasured Medley, Destinations, Birds of a Feather or Pool Party</summary>
+    </key>
     <key name="show-hidden" type="b">
       <default>false</default>
       <summary>Show hidden files</summary>
