@@ -1857,6 +1857,7 @@ impl Controller {
             "workspaces": self.workspaces_json(),
             "bookmarks": self.bookmarks_sidebar_json(),
             "cloud": self.cloud_sidebar_json(),
+            "cloudSupported": self.cloud.supported,
             "cloudPage": self.cloud.page,
             "tools": [
                 { "id": "clean", "label": gettext("Free Up Space"), "icon": "gauge",

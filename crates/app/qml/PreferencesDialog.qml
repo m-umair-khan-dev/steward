@@ -173,7 +173,8 @@ Sheet {
         name: p.t("Preferences pages")
         options: [{ id: "general", label: p.t("General") }, { id: "appearance", label: p.t("Appearance") },
                   { id: "shortcuts", label: p.t("Shortcuts") }, { id: "shelf", label: p.t("Shelf and Tray") },
-                  { id: "search", label: p.t("Search and Index") }, { id: "cloud", label: p.t("Cloud") }]
+                  { id: "search", label: p.t("Search and Index") }]
+                 .concat(root.cloud.supported === false ? [] : [{ id: "cloud", label: p.t("Cloud") }])
         current: root.page
         onPicked: id => root.page = id
     }
