@@ -65,7 +65,17 @@ pub fn graph_base() -> String {
 /// (`STEWARD_ONEDRIVE_TENANT`: a tenant id for a single-tenant
 /// registration), or `common`.
 pub fn login_base() -> String {
-    let tenant = option_env!("STEWARD_ONEDRIVE_TENANT").unwrap_or("common");
+    login_base_for(None)
+}
+
+/// The sign-in address for an account: its own directory when it signed in
+/// with the user's own app registration (a tenant id or domain), otherwise
+/// the build's. Anything but a plain id becomes `common` (auth::authority_for).
+pub fn login_base_for(tenant: Option<&str>) -> String {
+    let tenant = tenant
+        .filter(|t| !t.is_empty())
+        .or(option_env!("STEWARD_ONEDRIVE_TENANT"))
+        .unwrap_or("common");
     override_or("STEWARD_LOGIN_BASE", &auth::authority_for(tenant))
 }
 
@@ -138,9 +148,10 @@ fn error_message(body: &str) -> String {
         .unwrap_or_else(|| body.chars().take(200).collect())
 }
 
-/// Trades a code or refresh token for tokens.
-pub fn token_request(body: &str, now: i64) -> Result<Tokens> {
-    let url = format!("{}/token", login_base());
+/// Trades a code or refresh token for tokens at a sign-in address
+/// (`login_base_for`).
+pub fn token_request(login: &str, body: &str, now: i64) -> Result<Tokens> {
+    let url = format!("{login}/token");
     if !allowed(&url) {
         return Err(Error::Network("refused: not an HTTPS address".into()));
     }
@@ -162,6 +173,8 @@ pub fn token_request(body: &str, now: i64) -> Result<Tokens> {
 pub struct Client {
     agent: ureq::Agent,
     client_id: String,
+    /// The sign-in address its tokens are refreshed at.
+    login: String,
     tokens: Mutex<Tokens>,
     /// Called with a rotated refresh token, to save it in the keyring.
     on_refresh: Box<dyn Fn(&str) + Send + Sync>,
@@ -188,12 +201,20 @@ impl Client {
         Self {
             agent: agent(),
             client_id,
+            login: login_base(),
             tokens: Mutex::new(tokens),
             on_refresh,
             now,
             upload_limit: 0,
             download_limit: 0,
         }
+    }
+
+    /// Refreshes at this directory's sign-in address (an account that uses
+    /// its own app registration in its own directory).
+    pub fn with_tenant(mut self, tenant: Option<&str>) -> Self {
+        self.login = login_base_for(tenant);
+        self
     }
 
     fn access_token(&self, force: bool) -> Result<String> {
@@ -204,7 +225,8 @@ impl Client {
                 .refresh
                 .clone()
                 .ok_or_else(|| Error::SignIn("no refresh token".into()))?;
-            let fresh = token_request(&auth::refresh_request(&self.client_id, &refresh), now)?;
+            let body = auth::refresh_request(&self.client_id, &refresh);
+            let fresh = token_request(&self.login, &body, now)?;
             if let Some(rotated) = &fresh.refresh {
                 (self.on_refresh)(rotated);
             }

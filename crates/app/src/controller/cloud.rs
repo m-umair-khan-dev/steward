@@ -315,6 +315,7 @@ impl Controller {
     pub fn cloud_json(&self) -> Value {
         json!({
             "available": self.cloud.accounts["available"].as_bool().unwrap_or(true),
+            "builtIn": self.cloud.accounts["builtIn"].as_bool().unwrap_or(true),
             "accounts": self.cloud.accounts["accounts"].clone(),
             "here": self.cloud_here(),
             "signingIn": self.cloud.signing_in,
@@ -376,6 +377,11 @@ impl Controller {
         self.cloud_call("StartSignIn", Some(("",).to_variant()), |c, r| {
             match r {
                 Ok(v) => c.cloud.signin_url = v.child_value(0).get().unwrap_or_default(),
+                // A build without its own registration: ask for the user's.
+                Err(e) if e.contains("no app registration") => {
+                    c.cloud.signing_in = false;
+                    c.cloud_add_own_ask();
+                }
                 Err(e) => {
                     c.cloud.signing_in = false;
                     c.cloud.signin_error = e;
@@ -383,6 +389,48 @@ impl Controller {
             }
             c.mark(dirty::CLOUD);
         });
+        self.mark(dirty::CLOUD);
+    }
+
+    /// The account dialog, asking for the user's own app registration.
+    pub fn cloud_add_own_ask(&mut self) {
+        self.cloud.signing_in = false;
+        self.cloud.signin_error.clear();
+        self.dialog_data = json!({ "account": "", "own": true });
+        self.show_dialog("cloud-account");
+        self.mark(dirty::CLOUD);
+    }
+
+    /// Signs in with the user's own registration: `{"clientId", "tenant"}`.
+    /// The daemon checks both again.
+    pub fn cloud_add_own(&mut self, json: &str) {
+        let Ok(v) = serde_json::from_str::<Value>(json) else {
+            return;
+        };
+        let client_id = v["clientId"]
+            .as_str()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        let tenant = v["tenant"].as_str().unwrap_or_default().trim().to_string();
+        self.cloud.signing_in = true;
+        self.cloud.signin_error.clear();
+        self.cloud.signin_url.clear();
+        self.dialog_data = json!({ "account": "", "own": true });
+        self.cloud_call(
+            "StartOwnSignIn",
+            Some((client_id, tenant, String::new()).to_variant()),
+            |c, r| {
+                match r {
+                    Ok(v) => c.cloud.signin_url = v.child_value(0).get().unwrap_or_default(),
+                    Err(e) => {
+                        c.cloud.signing_in = false;
+                        c.cloud.signin_error = e;
+                    }
+                }
+                c.mark(dirty::CLOUD);
+            },
+        );
         self.mark(dirty::CLOUD);
     }
 
