@@ -270,6 +270,11 @@ pub fn accels_json() -> Value {
 
 /// Activates `scope.name` (e.g. "win.back") with an optional string parameter.
 pub fn activate(detailed: &str, param: &str) {
+    // Every command is marked, so a slow one or a hang is written down with
+    // its name (P11-T20).
+    let what = label(detailed, param);
+    steward_core::log_debug!("{what}");
+    let _busy = steward_core::log::busy(what);
     let (app, win) = groups();
     let Some((scope, name)) = detailed.split_once('.') else {
         return;
@@ -284,6 +289,18 @@ pub fn activate(detailed: &str, param: &str) {
         .is_some_and(|t| t == *glib::VariantTy::STRING);
     let parameter = wants_string.then(|| param.to_variant());
     action.activate(parameter.as_ref());
+}
+
+/// An action as the log names it: the parameter shortened to one line.
+fn label(detailed: &str, param: &str) -> String {
+    if param.is_empty() {
+        return detailed.to_string();
+    }
+    let mut short: String = param.chars().take(120).collect();
+    if short.len() < param.len() {
+        short.push('…');
+    }
+    format!("{detailed} {short:?}")
 }
 
 pub fn set_state(name: &str, state: &glib::Variant) {
@@ -373,6 +390,7 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&app, "report-copy", || {
         controller::with(|c| c.report_copy())
     });
+    simple(&app, "report-log", || controller::with(|c| c.report_log()));
     simple(&app, "about", || {
         controller::with(|c| c.show_dialog("about"))
     });

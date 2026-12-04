@@ -277,7 +277,7 @@ fn check_relative(rel: &str) -> Result<String, String> {
 impl Daemon {
     fn save(&self) {
         if let Err(e) = self.config.save() {
-            eprintln!("steward-cloud: could not save the settings: {e}");
+            steward_core::log_warn!("could not save the settings: {e}");
         }
     }
 
@@ -359,7 +359,7 @@ impl Daemon {
             .spawn(move || worker(account_copy, settings, rx, shared))
             .is_err()
         {
-            eprintln!("steward-cloud: could not start a worker");
+            steward_core::log_warn!("could not start a worker");
             return;
         }
         self.workers
@@ -818,7 +818,7 @@ fn make_client(owner: &str, registration: &signin::Registration) -> Result<Clien
     let owner_id = owner.to_string();
     let on_refresh = Box::new(move |rotated: &str| {
         if let Err(e) = secrets::store(&owner_id, "Steward: OneDrive", rotated) {
-            eprintln!("steward-cloud: could not keep the new sign-in: {e}");
+            steward_core::log_warn!("could not keep the new sign-in: {e}");
         }
     });
     Ok(Client::new(client_id, tokens, on_refresh, now).with_tenant(registration.tenant.as_deref()))
@@ -1024,7 +1024,7 @@ fn start_sign_in(registration: signin::Registration, hint: &str) -> Result<Strin
         });
     });
     if let Err(e) = signin::open_browser(&url) {
-        eprintln!("steward-cloud: could not open the browser: {e}");
+        steward_core::log_warn!("could not open the browser: {e}");
     }
     Ok(url)
 }
@@ -1788,7 +1788,7 @@ fn register(connection: &gio::DBusConnection) {
         .method_call(|_, _, _, _, method, params, invocation| handle(method, &params, invocation))
         .build();
     if let Err(error) = result {
-        eprintln!("steward-cloud: could not register {OBJECT_PATH}: {error}");
+        steward_core::log_warn!("could not register {OBJECT_PATH}: {error}");
     }
 }
 
@@ -1849,6 +1849,8 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
+    // The log (P11-T20): ~/.local/state/steward/steward-cloud.log.
+    steward_core::log::init("steward-cloud");
     rustix_umask();
 
     let config = Config::load();
@@ -1889,7 +1891,7 @@ fn main() -> ExitCode {
         },
         |_, _| {},
         move |_, _| {
-            eprintln!("steward-cloud: {BUS_NAME} is taken; leaving");
+            steward_core::log_warn!("{BUS_NAME} is taken; leaving");
             quit.quit();
         },
     );

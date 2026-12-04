@@ -154,10 +154,7 @@ fn worker(
                     match index.crawl(root, &rules, &keep_going) {
                         Ok(stats) => finished &= stats.finished,
                         Err(error) => {
-                            eprintln!(
-                                "steward-indexer: crawl of {} failed: {error}",
-                                root.display()
-                            )
+                            steward_core::log_warn!("crawl of {} failed: {error}", root.display())
                         }
                     }
                 }
@@ -170,10 +167,7 @@ fn worker(
             Work::Refresh(dir) => {
                 set_state("updating");
                 if let Err(error) = index.refresh_dir(&dir, &rules) {
-                    eprintln!(
-                        "steward-indexer: refresh of {} failed: {error}",
-                        dir.display()
-                    );
+                    steward_core::log_warn!("refresh of {} failed: {error}", dir.display());
                 }
                 let folders = index.folders_under(&dir);
                 after_work(
@@ -244,7 +238,7 @@ impl Main {
             if self.monitors.len() >= self.watch_limit {
                 if !self.polling {
                     self.polling = true;
-                    eprintln!("steward-indexer: watch limit reached; re-crawling every 15 minutes");
+                    steward_core::log_warn!("watch limit reached; re-crawling every 15 minutes");
                     glib::timeout_add_local(POLL_EVERY, || {
                         with(|main| main.queue(Work::Crawl));
                         glib::ControlFlow::Continue
@@ -406,7 +400,7 @@ fn register(connection: &gio::DBusConnection) {
         })
         .build();
     if let Err(error) = result {
-        eprintln!("steward-indexer: could not register {OBJECT_PATH}: {error}");
+        steward_core::log_warn!("could not register {OBJECT_PATH}: {error}");
     }
 }
 
@@ -472,7 +466,7 @@ fn extract_main(file: &Path) -> ExitCode {
 fn sandbox() -> Option<Sandbox> {
     let me = std::env::current_exe().ok()?;
     let Some(mut sandbox) = Sandbox::new(me) else {
-        eprintln!("steward-indexer: bwrap not found; search inside files is off");
+        steward_core::log_warn!("bwrap not found; search inside files is off");
         return None;
     };
     // Tests plant extractors that hang or try the network (E7-09).
@@ -523,13 +517,13 @@ fn read_contents(index: &mut Index, sandbox: &Sandbox, folders: &[PathBuf], shar
             }
             let outcome = sandbox.extract(&pending.path);
             if outcome == extract::Outcome::TimedOut {
-                eprintln!(
-                    "steward-indexer: reading {} took too long; skipped",
+                steward_core::log_warn!(
+                    "reading {} took too long; skipped",
                     pending.path.display()
                 );
             }
             if let Err(error) = index.content_store(pending, &outcome) {
-                eprintln!("steward-indexer: could not store text: {error}");
+                steward_core::log_warn!("could not store text: {error}");
                 return;
             }
         }
@@ -554,6 +548,8 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     }
+    // The log (P11-T20): ~/.local/state/steward/steward-indexer.log.
+    steward_core::log::init("steward-indexer");
     // When the app started us, go when it goes.
     if std::env::var_os("STEWARD_INDEXER_CHILD").is_some() {
         let _ =
@@ -569,14 +565,14 @@ fn main() -> ExitCode {
         Ok(index) => index,
         Err(error) => {
             // A damaged index is only a cache: start again.
-            eprintln!("steward-indexer: {error}; rebuilding {}", path.display());
+            steward_core::log_warn!("{error}; rebuilding {}", path.display());
             for suffix in ["", "-wal", "-shm"] {
                 let _ = std::fs::remove_file(format!("{}{suffix}", path.display())); // E2-13 allow: the index's own files
             }
             match Index::open(&path) {
                 Ok(index) => index,
                 Err(error) => {
-                    eprintln!("steward-indexer: cannot open {}: {error}", path.display());
+                    steward_core::log_warn!("cannot open {}: {error}", path.display());
                     return ExitCode::FAILURE;
                 }
             }
@@ -631,7 +627,7 @@ fn main() -> ExitCode {
         // systemd, starts the indexer again when it is needed).
         "index-roots" | "index-exclude" | "content-folders" => {
             let _ = settings;
-            eprintln!("steward-indexer: roots or exclusions changed; restarting");
+            steward_core::log_warn!("roots or exclusions changed; restarting");
             std::process::exit(0);
         }
         _ => {}
@@ -655,7 +651,7 @@ fn main() -> ExitCode {
         |_, _| {},
         move |_, _| {
             // Another indexer already runs (or the bus went away).
-            eprintln!("steward-indexer: {BUS_NAME} is taken; leaving");
+            steward_core::log_warn!("{BUS_NAME} is taken; leaving");
             quit.quit();
         },
     );

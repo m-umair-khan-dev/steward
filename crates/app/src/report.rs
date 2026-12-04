@@ -4,13 +4,18 @@
 //! open the browser with no sign in Steward). Nothing is sent until the
 //! person submits the report themselves.
 
-/// The Steward version and the system, as the report starts with them.
+/// The Steward version and the system, as the report starts with them,
+/// and where the log is (P11-T20), so it can be attached.
 pub fn details() -> String {
-    format!(
+    let mut text = format!(
         "Steward: {}\nSystem: {}",
         env!("CARGO_PKG_VERSION"),
         release()
-    )
+    );
+    if let Some(log) = steward_core::log::app_log_path() {
+        text.push_str(&format!("\nLog: {}", crate::paths::display_path(&log)));
+    }
+    text
 }
 
 fn release() -> String {
@@ -28,7 +33,7 @@ fn release() -> String {
 pub fn issue_url() -> String {
     let release = release();
     let body = format!(
-        "**Steward:** {}\n**System:** {release}\n\n**What I did:**\n\n**What I expected:**\n\n**What happened:**\n",
+        "**Steward:** {}\n**System:** {release}\n\n**What I did:**\n\n**What I expected:**\n\n**What happened:**\n\n**Log:** attach steward.log from Report a Bug › Show Log, if you can.\n",
         env!("CARGO_PKG_VERSION")
     );
     format!(

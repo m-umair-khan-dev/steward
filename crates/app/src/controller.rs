@@ -1116,6 +1116,16 @@ impl Controller {
         self.emit(Event::Toast(gettext("Copied the details"), false));
     }
 
+    /// Show Log: the log's folder in Steward, with the window's log
+    /// selected, ready to attach to the report (P11-T20).
+    pub fn report_log(&mut self) {
+        let Some(log) = steward_core::log::app_log_path() else {
+            return;
+        };
+        self.close_dialog();
+        self.go_to(&log.display().to_string());
+    }
+
     pub fn dialog_data(&self) -> &Value {
         &self.dialog_data
     }

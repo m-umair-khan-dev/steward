@@ -19,6 +19,14 @@ Sheet {
             lineHeight: 1.2
             text: p.t("Reports are written on GitHub, where you can follow the fix. Open GitHub fills in the details below; describe what you did and what happened, then submit. You need a free GitHub account.")
         }
+        Text {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            color: Theme.muted
+            font.pixelSize: 13
+            lineHeight: 1.2
+            text: p.t("Steward keeps a log of what went wrong. Show Log opens its folder; attach steward.log to the report.")
+        }
         Rectangle {
             width: parent.width
             height: details.implicitHeight + 24
@@ -42,6 +50,7 @@ Sheet {
         Row {
             anchors.right: parent.right
             spacing: 8
+            PillButton { text: p.t("Show Log"); onClicked: p.activate("app.report-log", "") }
             PillButton { text: p.t("Copy Details"); onClicked: p.activate("app.report-copy", "") }
             PillButton { text: p.t("Cancel"); onClicked: root.close() }
             PillButton { text: p.t("Open GitHub"); primary: true; onClicked: p.activate("app.report-open", "") }

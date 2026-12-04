@@ -13,6 +13,7 @@ BIG = 16 * 1024 * 1024
 # and settings). Read-only checks ignore these; everything else must not change.
 APP_OWNED = (
     ".local/share/steward",
+    ".local/state/steward",
     ".cache/steward",
     ".config/steward",
     ".config/glib-2.0",
