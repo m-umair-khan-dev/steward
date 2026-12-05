@@ -36,6 +36,12 @@ blake3 = "1"
 ureq = "3"
 # Search inside files (P7-T09): OpenDocument and Office files are zipped XML.
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# Markdown preview (P11-T18): GitHub-compatible parsing, code colours, and
+# an HTML sanitizer for the HTML a document may carry.
+comrak = { version = "1.3", default-features = false, features = ["shortcodes"] }
+syntect = { version = "5.3", default-features = false, features = ["default-fancy"] }
+ammonia = "4.2"
+imagesize = "0.14"
 # OneDrive (ADR 0017): PKCE (SHA-256, secure random), base64url and query
 # encoding. All three were already in the build through rustls and ureq.
 ring = "0.17"

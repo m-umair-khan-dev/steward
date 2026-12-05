@@ -475,6 +475,10 @@ msgstr "Cargo 会重新下载 crate"
 msgid "Cargo registry cache"
 msgstr "Cargo 注册表缓存"
 
+#: crates/app/src/controller/markdown.rs:51
+msgid "Caution"
+msgstr "小心"
+
 #: crates/app/qml/PreferencesDialog.qml:641
 msgid "Change shortcut for "
 msgstr "更改快捷键： "
@@ -603,6 +607,7 @@ msgstr "内容： "
 msgid "Continue"
 msgstr "继续"
 
+#: crates/app/src/controller/markdown.rs:194
 #: crates/app/src/controller/ops.rs:310 crates/app/src/controller/ops.rs:669
 #: crates/app/src/controller/shelf.rs:217
 msgid "Copied"
@@ -625,7 +630,7 @@ msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "已复制卸载命令。粘贴到终端中即可运行。"
 
 #: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:554
-#: crates/app/src/actions.rs:69 crates/app/src/controller/ops.rs:369
+#: crates/app/src/actions.rs:69 crates/app/src/controller/markdown.rs:53
 msgid "Copy"
 msgstr "复制"
 
@@ -679,7 +684,7 @@ msgstr "无法完成："
 
 #: crates/app/src/controller/agents.rs:149
 #: crates/app/src/controller/bookmarks.rs:181
-#: crates/app/src/controller/markdown.rs:149
+#: crates/app/src/controller/markdown.rs:224
 msgid "Could not open it"
 msgstr "无法打开"
 
@@ -691,7 +696,7 @@ msgstr "无法放回："
 msgid "Could not redo"
 msgstr "无法重做："
 
-#: crates/app/src/controller/markdown.rs:100
+#: crates/app/src/controller/markdown.rs:152
 msgid "Could not save"
 msgstr "无法保存"
 
@@ -871,7 +876,7 @@ msgstr "已创建副本"
 msgid "Duplicates"
 msgstr "重复文件"
 
-#: crates/app/qml/CloudShareDialog.qml:38 crates/app/qml/MarkdownPage.qml:55
+#: crates/app/qml/CloudShareDialog.qml:38 crates/app/qml/MarkdownPage.qml:105
 msgid "Edit"
 msgstr "编辑"
 
@@ -1098,6 +1103,10 @@ msgstr "同名文件夹"
 msgid "Follow System Style"
 msgstr "跟随系统样式"
 
+#: crates/app/src/controller/markdown.rs:54
+msgid "Footnotes"
+msgstr "脚注"
+
 #: crates/app/src/controller/clean.rs:128
 msgid "For apps you already have"
 msgstr "用于已安装的应用"
@@ -1265,6 +1274,10 @@ msgstr "图片和视频"
 #: crates/app/src/controller/clean.rs:547
 msgid "Images no container uses"
 msgstr "没有容器使用的镜像"
+
+#: crates/app/src/controller/markdown.rs:49
+msgid "Important"
+msgstr "重要"
 
 #: crates/app/qml/SearchOverlay.qml:217 crates/app/qml/SearchOverlay.qml:219
 msgid "In OneDrive"
@@ -1554,17 +1567,21 @@ msgstr "大量删除"
 msgid "Many deletions are waiting for your answer"
 msgstr "大量删除正在等待你的答复"
 
-#: crates/app/qml/MarkdownPage.qml:15
+#: crates/app/qml/MarkdownPage.qml:17
 msgid "Markdown"
 msgstr "Markdown"
 
-#: crates/app/qml/MarkdownPage.qml:136
+#: crates/app/qml/MarkdownPage.qml:186
 msgid "Markdown text"
 msgstr "Markdown 文本"
 
 #: crates/app/qml/BookmarksPage.qml:45 crates/app/qml/BookmarksPage.qml:58
 msgid "Masonry"
 msgstr "瀑布流"
+
+#: crates/app/src/controller/markdown.rs:56
+msgid "Math"
+msgstr "公式"
 
 #: crates/app/qml/Header.qml:235
 msgid "Maximize"
@@ -1582,6 +1599,10 @@ msgstr "中"
 #: crates/app/src/controller/about.rs:269
 msgid "Memory"
 msgstr "内存"
+
+#: crates/app/src/controller/markdown.rs:55
+msgid "Mermaid diagram"
+msgstr "Mermaid 图表"
 
 #: crates/app/qml/WelcomeDialog.qml:117
 msgid "Mess It Up Again"
@@ -1848,6 +1869,10 @@ msgstr "不同步"
 msgid "Not synced (excluded)"
 msgstr "不同步（已排除）"
 
+#: crates/app/src/controller/markdown.rs:47
+msgid "Note"
+msgstr "注意"
+
 #: crates/app/src/controller/ops.rs:658
 msgid "Nothing changed"
 msgstr "没有变化"
@@ -2109,7 +2134,7 @@ msgstr "橙色"
 msgid "Other"
 msgstr "其他"
 
-#: crates/app/qml/MarkdownPage.qml:87 crates/app/qml/MarkdownPage.qml:96
+#: crates/app/qml/MarkdownPage.qml:137 crates/app/qml/MarkdownPage.qml:146
 msgid "Outline"
 msgstr "大纲"
 
@@ -2269,7 +2294,7 @@ msgstr "请按下新的快捷键：“"
 msgid "Pressure"
 msgstr "压力"
 
-#: crates/app/qml/MarkdownPage.qml:176 crates/app/qml/MarkdownPage.qml:55
+#: crates/app/qml/MarkdownPage.qml:105 crates/app/qml/MarkdownPage.qml:227
 #: crates/app/qml/PreviewPane.qml:11
 msgid "Preview"
 msgstr "预览"
@@ -2396,7 +2421,7 @@ msgstr "继续"
 msgid "Resume Syncing"
 msgstr "继续同步"
 
-#: crates/app/qml/MarkdownPage.qml:70
+#: crates/app/qml/MarkdownPage.qml:120
 msgid "Revert"
 msgstr "还原"
 
@@ -2429,7 +2454,7 @@ msgid "Sand dunes and cool ocean water. Calm and easy on the eyes."
 msgstr "沙丘与清凉海水，宁静护眼。"
 
 #: crates/app/qml/BookmarkDialog.qml:57
-#: crates/app/qml/CloudFoldersDialog.qml:76 crates/app/qml/MarkdownPage.qml:72
+#: crates/app/qml/CloudFoldersDialog.qml:76 crates/app/qml/MarkdownPage.qml:122
 #: crates/app/qml/WorkspaceDialog.qml:66
 msgid "Save"
 msgstr "保存"
@@ -2446,7 +2471,7 @@ msgstr "保存列表"
 msgid "Save the Markdown file"
 msgstr "保存 Markdown 文件"
 
-#: crates/app/src/controller/markdown.rs:97
+#: crates/app/src/controller/markdown.rs:149
 msgid "Saved"
 msgstr "已保存"
 
@@ -2705,7 +2730,7 @@ msgstr "特定人员"
 msgid "Spice-market warmth with a deep sea-blue accent."
 msgstr "香料集市般的温暖，配深海蓝点缀。"
 
-#: crates/app/qml/MarkdownPage.qml:56
+#: crates/app/qml/MarkdownPage.qml:106
 msgid "Split"
 msgstr "分栏"
 
@@ -3024,6 +3049,10 @@ msgstr "整理此文件夹"
 msgid "Tidy “"
 msgstr "整理“"
 
+#: crates/app/src/controller/markdown.rs:48
+msgid "Tip"
+msgstr "提示"
+
 #: crates/app/qml/BookmarkDialog.qml:30 crates/app/qml/BookmarkDialog.qml:31
 msgid "Title"
 msgstr "标题"
@@ -3095,7 +3124,7 @@ msgstr "未知"
 msgid "Unlimited"
 msgstr "不限"
 
-#: crates/app/qml/MarkdownPage.qml:66
+#: crates/app/qml/MarkdownPage.qml:116
 msgid "Unsaved changes"
 msgstr "未保存的更改"
 
@@ -3209,6 +3238,10 @@ msgstr "偏热"
 #: crates/app/qml/PreferencesDialog.qml:485
 msgid "Warm minerals: amber, mineral yellow and bronze."
 msgstr "温暖的矿物色：琥珀、矿物黄与青铜。"
+
+#: crates/app/src/controller/markdown.rs:50
+msgid "Warning"
+msgstr "警告"
 
 #: crates/app/qml/AgentsPage.qml:48
 msgid "Week"
