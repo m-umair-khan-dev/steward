@@ -35,16 +35,40 @@ jobs:
     env:
       UBUNTU_VERSION: ${{ matrix.ubuntu }}
       CARGO_BUILD_JOBS: "4"
+      # Images, crates and compiled dependencies come from GitHub Actions'
+      # cache unless what they are built from changed (Makefile,
+      # compose.ci.yaml, the cache steps below).
+      CI_CACHE: "1"
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
+
+      # Lets docker build reach GitHub Actions' cache (type=gha).
+      - uses: crazy-max/ghaction-github-runtime@v3
 
       # Thumbnails and search inside files run their helpers in bwrap, which
       # needs unprivileged user namespaces. GitHub's Ubuntu 24.04 runners
       # turn them off through AppArmor; Ubuntu desktops leave them on.
       - name: Allow unprivileged user namespaces (bwrap)
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # Downloaded crates and compiled dependencies, shared by lint, the tests
+      # and the end-to-end build (compose.ci.yaml). Restored from the newest
+      # cache for this release; a new one is saved only when Cargo.lock, the
+      # toolchain or the image changed.
+      - name: Restore the cargo cache
+        id: cargo-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/cargo
+          key: cargo-dev-${{ matrix.ubuntu }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'docker/desktop.Dockerfile', 'docker/versions.env') }}
+          restore-keys: cargo-dev-${{ matrix.ubuntu }}-
+
+      - name: Use it in the containers
+        run: |
+          mkdir -p "$RUNNER_TEMP/cargo/registry" "$RUNNER_TEMP/cargo/target"
+          echo "CARGO_CI_CACHE=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
 
       - name: Build the dev image
         run: make images
@@ -57,6 +81,26 @@ jobs:
 
       - name: End-to-end tests
         run: make e2e
+
+      # Keeps what is worth keeping, as Swatinem/rust-cache does: the crate
+      # archives and the compiled dependencies, not the unpacked sources
+      # (cargo unpacks them again in seconds) or Steward's own crates (they
+      # change with every commit).
+      - name: Trim the cargo cache
+        if: ${{ !cancelled() && steps.cargo-cache.outputs.cache-hit != 'true' }}
+        run: |
+          rm -rf "$CARGO_CI_CACHE/registry/src"
+          find "$CARGO_CI_CACHE/target" -regextype posix-extended \
+            -regex '.*/(deps|\.fingerprint|build)/(lib)?steward[-_][^/]*' -prune -exec rm -rf {} +
+          find "$CARGO_CI_CACHE/target" -type d -name incremental -prune -exec rm -rf {} +
+          du -sh "$CARGO_CI_CACHE"/*
+
+      - name: Save the cargo cache
+        if: ${{ !cancelled() && steps.cargo-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/cargo
+          key: ${{ steps.cargo-cache.outputs.cache-primary-key }}
 
       - name: Upload test artifacts
         if: always()
@@ -78,13 +122,48 @@ jobs:
     env:
       UBUNTU_VERSION: ${{ matrix.ubuntu }}
       CARGO_BUILD_JOBS: "4"
+      # Images, crates and compiled dependencies come from GitHub Actions'
+      # cache unless what they are built from changed (Makefile,
+      # compose.ci.yaml, the cache steps below).
+      CI_CACHE: "1"
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
+        id: buildx
+
+      # Lets docker build reach GitHub Actions' cache (type=gha).
+      - uses: crazy-max/ghaction-github-runtime@v3
 
       - name: Allow unprivileged user namespaces (bwrap)
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      # The crates and compiled dependencies of the release build live in
+      # BuildKit cache mounts (docker/desktop.Dockerfile), which GitHub's
+      # layer cache does not keep. They go through actions/cache instead:
+      # injected into the builder before the build, extracted after it.
+      - name: Restore the cargo cache
+        id: cargo-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/cargo-mounts
+          key: cargo-deb-${{ matrix.ubuntu }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'docker/desktop.Dockerfile', 'docker/versions.env') }}
+          restore-keys: cargo-deb-${{ matrix.ubuntu }}-
+
+      - name: Put it into the builder's cache mounts
+        uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          builder: ${{ steps.buildx.outputs.name }}
+          scratch-dir: ${{ runner.temp }}/cache-dance
+          cache-map: |
+            {
+              "${{ runner.temp }}/cargo-mounts/registry": "/usr/local/cargo/registry",
+              "${{ runner.temp }}/cargo-mounts/target": {
+                "target": "/var/cache/cargo-target",
+                "id": "cargo-target-package-${{ matrix.ubuntu }}"
+              }
+            }
+          skip-extraction: ${{ steps.cargo-cache.outputs.cache-hit }}
 
       - name: Build the .deb (lintian runs inside)
         run: make deb
