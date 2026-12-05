@@ -8,6 +8,7 @@ Item {
     property string name: "folder"
     property color color: Theme.ink
     property int size: 18
+    readonly property real raster: Math.max(2, Screen.devicePixelRatio)
 
     implicitWidth: size
     implicitHeight: size
@@ -16,7 +17,9 @@ Item {
         id: image
         anchors.fill: parent
         source: !root.name ? "" : (Theme.effects ? "qrc:/icons/" + root.name + ".svg" : p.svgicon(root.name, root.color.toString()))
-        sourceSize: Qt.size(root.size * 2, root.size * 2)
+        // Drawn at the screen's pixel ratio, at least twice the size (P11-T22),
+        // so line icons stay crisp on very high-DPI screens too.
+        sourceSize: Qt.size(Math.ceil(root.size * root.raster), Math.ceil(root.size * root.raster))
         visible: !Theme.effects
         smooth: true
     }

@@ -147,7 +147,14 @@ Window {
     onWidthChanged: report()
     onHeightChanged: report()
     onActiveChanged: report()
-    Component.onCompleted: { effectsAvailable = probeEffects(); report(); p.darkmode(Theme.dark) }
+    // The screen's pixel ratio, so thumbnails are as sharp as the screen
+    // (P11-T22); it changes when the window moves to another screen.
+    readonly property real pixelRatio: Screen.devicePixelRatio
+    onPixelRatioChanged: p.activate("win.pixel-ratio", String(pixelRatio))
+    Component.onCompleted: {
+        effectsAvailable = probeEffects(); report(); p.darkmode(Theme.dark)
+        p.activate("win.pixel-ratio", String(pixelRatio))
+    }
 
     // Keyboard shortcuts from the one table (actions.rs).
     Instantiator {

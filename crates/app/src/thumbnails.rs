@@ -18,7 +18,36 @@ use gio::prelude::*;
 use steward_core::FileEntry;
 
 const MAX_RUNNING: usize = 2;
-const SIZE: &str = "256"; // the "large" size in the FreeDesktop spec
+
+/// The FreeDesktop thumbnail sizes Steward makes, as (cache folder,
+/// pixels). Large is the size on ordinary screens; the bigger ones are for
+/// high-DPI screens, where a card needs more pixels than 256 (P11-T22).
+pub const SIZES: [(&str, u32); 3] = [("large", 256), ("x-large", 512), ("xx-large", 1024)];
+
+/// The smallest size that covers `needed` device pixels; never smaller
+/// than large.
+pub fn size_for(needed: f64) -> (&'static str, u32) {
+    SIZES
+        .iter()
+        .copied()
+        .find(|&(_, px)| f64::from(px) >= needed)
+        .unwrap_or(SIZES[SIZES.len() - 1])
+}
+
+/// The size of an existing thumbnail, read from its cache folder (one we
+/// do not know counts as large).
+pub fn size_of_path(path: &str) -> u32 {
+    let folder = Path::new(path)
+        .parent()
+        .and_then(Path::file_name)
+        .and_then(|name| name.to_str());
+    match folder {
+        Some("normal") => 128,
+        Some("x-large") => 512,
+        Some("xx-large") => 1024,
+        _ => 256,
+    }
+}
 const TIMEOUT: Duration = Duration::from_secs(15);
 
 struct Spec {
@@ -35,6 +64,8 @@ pub struct Thumbnailer {
     attempts: RefCell<std::collections::HashMap<String, u32>>,
     running: Cell<usize>,
     serial: Cell<u64>,
+    /// The size made now: large, or bigger on a high-DPI screen.
+    size: Cell<(&'static str, u32)>,
 }
 
 impl Thumbnailer {
@@ -55,6 +86,7 @@ impl Thumbnailer {
             attempts: RefCell::default(),
             running: Cell::new(0),
             serial: Cell::new(0),
+            size: Cell::new(SIZES[0]),
         })
     }
 
@@ -64,10 +96,25 @@ impl Thumbnailer {
             .find(|spec| spec.mime_types.iter().any(|m| m == content_type))
     }
 
+    /// The thumbnail size wanted for the screen (see [`size_for`]).
+    pub fn set_size(&self, size: (&'static str, u32)) {
+        self.size.set(size);
+    }
+
+    /// The thumbnail size made now, in pixels.
+    pub fn size(&self) -> u32 {
+        self.size.get().1
+    }
+
     fn wants(&self, entry: &FileEntry) -> bool {
         let data = entry.data();
+        // None yet, or one smaller than the screen needs (that one stays on
+        // screen until the bigger one is ready).
+        let too_small = entry
+            .thumbnail_path()
+            .is_none_or(|path| size_of_path(&path) < self.size());
         !data.is_dir
-            && entry.thumbnail_path().is_none()
+            && too_small
             && data
                 .file
                 .path()
@@ -130,6 +177,8 @@ impl Thumbnailer {
                 }
                 this.queued.borrow_mut().remove(&uri);
                 this.running.set(this.running.get() - 1);
+                // The screen may have asked for a bigger size meanwhile.
+                this.request(&entry);
                 this.pump();
             });
         }
@@ -144,7 +193,8 @@ impl Thumbnailer {
         let md5 =
             glib::compute_checksum_for_string(glib::ChecksumType::Md5, &uri).ok_or("checksum")?;
 
-        let cache = glib::user_cache_dir().join("thumbnails").join("large");
+        let (folder, pixels) = self.size.get();
+        let cache = glib::user_cache_dir().join("thumbnails").join(folder);
         create_private_dir(&cache)?;
         self.serial.set(self.serial.get() + 1);
         let work = glib::user_cache_dir()
@@ -159,7 +209,7 @@ impl Thumbnailer {
             .map(|e| format!(".{}", e.to_string_lossy()))
             .unwrap_or_default();
         let inner_input = format!("/tmp/input{ext}");
-        let argv = sandbox_argv(bwrap, &input, &inner_input, &work, &spec.exec);
+        let argv = sandbox_argv(bwrap, &input, &inner_input, &work, &spec.exec, pixels);
         let argv_refs: Vec<&std::ffi::OsStr> = argv.iter().map(OsString::as_os_str).collect();
         let process = gio::Subprocess::newv(
             &argv_refs,
@@ -208,6 +258,7 @@ fn sandbox_argv(
     inner_input: &str,
     work: &Path,
     exec: &[OsString],
+    pixels: u32,
 ) -> Vec<OsString> {
     let mut argv: Vec<OsString> = vec![bwrap.into()];
     let mut add = |items: &[&str]| argv.extend(items.iter().map(OsString::from));
@@ -254,13 +305,14 @@ fn sandbox_argv(
         "--",
     ]);
     let input_uri = format!("file://{inner_input}");
+    let size = pixels.to_string();
     for arg in exec {
         let replaced = arg
             .to_string_lossy()
             .replace("%u", &input_uri)
             .replace("%i", inner_input)
             .replace("%o", "/tmp/out/thumb.png")
-            .replace("%s", SIZE);
+            .replace("%s", &size);
         argv.push(replaced.into());
     }
     argv
@@ -354,6 +406,20 @@ fn crc32(bytes: &[u8]) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sizes_cover_the_screen_and_never_shrink() {
+        assert_eq!(size_for(0.0), ("large", 256));
+        assert_eq!(size_for(245.0), ("large", 256), "small cards at 125%");
+        assert_eq!(size_for(300.0), ("x-large", 512), "medium cards at 125%");
+        assert_eq!(size_for(592.0), ("xx-large", 1024), "large cards at 200%");
+        assert_eq!(size_for(5000.0), ("xx-large", 1024), "the biggest there is");
+        assert_eq!(size_of_path("/c/thumbnails/normal/a.png"), 128);
+        assert_eq!(size_of_path("/c/thumbnails/large/a.png"), 256);
+        assert_eq!(size_of_path("/c/thumbnails/x-large/a.png"), 512);
+        assert_eq!(size_of_path("/c/thumbnails/xx-large/a.png"), 1024);
+        assert_eq!(size_of_path("/elsewhere/a.png"), 256);
+    }
 
     #[test]
     fn crc_matches_the_png_spec() {
