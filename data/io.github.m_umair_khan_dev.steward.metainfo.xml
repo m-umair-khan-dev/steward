@@ -69,6 +69,20 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.4.0" date="2026-12-05">
+      <description>
+        <p>Faster folders, a GitHub-quality Markdown preview, and sharper pictures on high-resolution screens.</p>
+        <ul>
+          <li>Folders open at once, with a spinner only for a folder that is really slow</li>
+          <li>Markdown shown as on GitHub: notes and warnings, tables, task lists, footnotes, and coloured code with a Copy button</li>
+          <li>Bigger thumbnails and crisper icons on screens scaled above 100%</li>
+          <li>Drives appear and disappear in the sidebar as you plug them in and remove them</li>
+          <li>A lighter indexer, with much less background work in large home folders</li>
+          <li>Steward keeps a log; Report a Bug › Show Log finds it so you can attach it</li>
+          <li>OneDrive in the App Center version, signed in through your keyring</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.2" date="2026-12-04">
       <description>
         <p>Right-click menus, redesigned, and a clearer way to report a bug.</p>
