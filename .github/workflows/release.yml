@@ -136,6 +136,16 @@ jobs:
       snap: ${{ steps.build.outputs.snap }}
     steps:
       - uses: actions/checkout@v4
+      # OneDrive's built-in registration for the snap: the public client id
+      # only (never a tenant). Unset variable: no file, and users bring their
+      # own registration.
+      - name: OneDrive client id
+        env:
+          CLIENT_ID: ${{ vars.STEWARD_ONEDRIVE_CLIENT_ID }}
+        run: |
+          if [ -n "$CLIENT_ID" ]; then
+            printf 'STEWARD_ONEDRIVE_CLIENT_ID=%s\n' "$CLIENT_ID" > snap/onedrive.env
+          fi
       - id: build
         uses: snapcore/action-build@v1
       - uses: actions/upload-artifact@v4
