@@ -32,7 +32,7 @@ Rectangle {
             width: 34; height: 34
             anchors.verticalCenter: parent.verticalCenter
             source: "qrc:/brand/app.svg"
-            sourceSize: Qt.size(width * 2, height * 2)
+            sourceSize: Qt.size(Math.ceil(width * Math.max(2, Screen.devicePixelRatio)), Math.ceil(height * Math.max(2, Screen.devicePixelRatio)))
             smooth: true
         }
         Text {
