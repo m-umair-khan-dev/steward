@@ -39,10 +39,16 @@ endif
 export UBUNTU_VERSION UBUNTU_IMAGE HOST_UID HOST_GID
 export NEXTEST_VERSION NEXTEST_SHA256 WATCHEXEC_VERSION WATCHEXEC_SHA256 CARGO_DEB_VERSION CADDY_IMAGE NODE_IMAGE
 
-COMPOSE := docker compose -f compose.desktop.yaml
+# CI_CACHE=1 (set in CI): image layers come from and go to GitHub Actions'
+# cache, so an image is only rebuilt when something it is built from changes.
+# Local builds never use it.
+comma := ,
+COMPOSE := docker compose -f compose.desktop.yaml $(if $(CI_CACHE),-f compose.ci.yaml)
+CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNTU_VERSION))
+CI_CACHE_TO = $(if $(CI_CACHE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
-.PHONY: help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots flatpak
+.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots flatpak
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -77,18 +83,28 @@ e2e: images ## End-to-end tests (make e2e k=E0_03 for one)
 	$(RUN) -e E2E_K="$(k)" -e STEWARD_MONKEY_STEPS="$(steps)" -e STEWARD_MONKEY_SEED="$(seed)" e2e
 
 # Packaging (P6-T08). One .deb per Ubuntu release, built and tested in Docker.
-DEB_BUILD = docker build -f docker/desktop.Dockerfile \
+# CI uses buildx's own builder (docker-container driver): Docker's built-in
+# driver cannot export layers to GitHub Actions' cache.
+DEB_BUILD = docker $(if $(CI_CACHE),buildx )build -f docker/desktop.Dockerfile \
 	--build-arg UBUNTU_IMAGE=$(UBUNTU_IMAGE) --build-arg UBUNTU_VERSION=$(UBUNTU_VERSION) \
 	--build-arg CARGO_DEB_VERSION=$(CARGO_DEB_VERSION) \
 	--build-arg STEWARD_ONEDRIVE_CLIENT_ID=$(STEWARD_ONEDRIVE_CLIENT_ID) \
 	--build-arg STEWARD_ONEDRIVE_TENANT=$(STEWARD_ONEDRIVE_TENANT)
 
-deb: ## Build the .deb for UBUNTU_VERSION into dist/
-	$(DEB_BUILD) --target artifact --output type=local,dest=dist/$(UBUNTU_VERSION) .
+# In CI the toolchain stages (Ubuntu packages, Rust, lintian, cargo-deb) are
+# cached on their own: they change rarely, while the compiled stages change
+# with every commit and would crowd them out of the cache. Downloaded crates
+# and compiled dependencies live in cache mounts, which CI keeps separately
+# (.github/workflows, buildkit-cache-dance).
+deb-base:
+	$(if $(CI_CACHE),$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) $(call CI_CACHE_TO,debtools) --target debtools .,@true)
+
+deb: deb-base ## Build the .deb for UBUNTU_VERSION into dist/
+	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) --target artifact --output type=local,dest=dist/$(UBUNTU_VERSION) .
 	@ls -l dist/$(UBUNTU_VERSION)
 
 deb-test: ## Install the .deb in a clean Ubuntu with apt; lintian and the smoke scenarios
-	$(DEB_BUILD) --target install-test -t steward-install-test:$(UBUNTU_VERSION) .
+	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) $(call CI_CACHE_FROM,install) $(call CI_CACHE_TO,install) --target install-test $(if $(CI_CACHE),--load) -t steward-install-test:$(UBUNTU_VERSION) .
 	docker run --rm --security-opt seccomp=unconfined --tmpfs /tmp:exec,mode=1777 \
 	  -v $(CURDIR)/artifacts:/workspace/artifacts steward-install-test:$(UBUNTU_VERSION)
 
