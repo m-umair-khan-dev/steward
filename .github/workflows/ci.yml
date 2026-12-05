@@ -35,10 +35,16 @@ jobs:
     env:
       UBUNTU_VERSION: ${{ matrix.ubuntu }}
       CARGO_BUILD_JOBS: "4"
+      # Images come from GitHub Actions' cache unless what they are built
+      # from changed (Makefile, compose.ci.yaml).
+      CI_CACHE: "1"
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
+
+      # Lets docker build reach GitHub Actions' cache (type=gha).
+      - uses: crazy-max/ghaction-github-runtime@v3
 
       # Thumbnails and search inside files run their helpers in bwrap, which
       # needs unprivileged user namespaces. GitHub's Ubuntu 24.04 runners
@@ -78,10 +84,16 @@ jobs:
     env:
       UBUNTU_VERSION: ${{ matrix.ubuntu }}
       CARGO_BUILD_JOBS: "4"
+      # Images come from GitHub Actions' cache unless what they are built
+      # from changed (Makefile, compose.ci.yaml).
+      CI_CACHE: "1"
     steps:
       - uses: actions/checkout@v4
 
       - uses: docker/setup-buildx-action@v3
+
+      # Lets docker build reach GitHub Actions' cache (type=gha).
+      - uses: crazy-max/ghaction-github-runtime@v3
 
       - name: Allow unprivileged user namespaces (bwrap)
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0

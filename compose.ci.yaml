@@ -1,0 +1,11 @@
+# CI only (make with CI_CACHE=1): the dev image's layers come from and go to
+# GitHub Actions' cache, so the image is only rebuilt when something it is
+# built from changes (the Dockerfile, the Ubuntu release, the tool versions).
+# One cache per Ubuntu release. Local builds never read this file.
+services:
+  dev-image:
+    build:
+      cache_from:
+        - type=gha,scope=dev-${UBUNTU_VERSION:-26.10}
+      cache_to:
+        - type=gha,mode=max,scope=dev-${UBUNTU_VERSION:-26.10}
