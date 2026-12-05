@@ -361,7 +361,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         .store()
         .connect_items_changed(|_, _, _, _| schedule_recompute());
     for signal in ["mount-added", "mount-removed", "mount-changed"] {
-        gio::VolumeMonitor::get().connect_local(signal, false, |_| {
+        sidebar::volume_monitor().connect_local(signal, false, |_| {
             later(|c| c.reload_sidebar());
             None
         });
@@ -420,6 +420,11 @@ pub fn init(notifier: impl Fn() + 'static) {
         }
     });
 }
+
+/// How often the preferences were built for the window (E11-19: opening
+/// folders must not rebuild them).
+#[cfg(feature = "e2e")]
+static PREFS_BUILDS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 fn schedule_recompute() {
     let pending = CONTROLLER.with(|cell| {
@@ -2032,6 +2037,8 @@ impl Controller {
     }
 
     pub fn prefs_json(&mut self) -> Value {
+        #[cfg(feature = "e2e")]
+        PREFS_BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let s = settings::get();
         json!({
             "colorScheme": s.string("color-scheme").to_string(),
@@ -2116,6 +2123,11 @@ impl Controller {
             .collect();
         let expanded = sidebar["expanded"].as_bool().unwrap_or(true);
         json!({
+            // E11-19: what refreshing the window rebuilt.
+            "builds": {
+                "prefs": PREFS_BUILDS.load(std::sync::atomic::Ordering::Relaxed),
+                "sidebar": sidebar::loads(),
+            },
             "folder": {
                 "uri": folder["uri"], "path": folder["path"], "title": folder["title"],
                 "summary": folder["summary"], "status": folder["status"], "state": folder["state"],
