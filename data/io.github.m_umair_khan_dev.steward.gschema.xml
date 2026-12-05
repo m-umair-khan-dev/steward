@@ -118,7 +118,8 @@
     </key>
     <key name="index-pause-on-battery" type="b">
       <default>true</default>
-      <summary>Pause indexing while on battery</summary>
+      <summary>Lighter indexing while on battery</summary>
+      <description>On battery, file names and folder sizes stay up to date, and reading the text inside documents waits until the computer is plugged in.</description>
     </key>
     <key name="welcome-shown" type="b">
       <default>false</default>

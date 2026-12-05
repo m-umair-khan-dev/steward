@@ -18,7 +18,7 @@ pub use crawl::{Control, CrawlStats, Rules};
 pub use query::{Hit, rank};
 
 /// Bump when the schema changes: an index with another version is rebuilt.
-pub const SCHEMA_VERSION: i64 = 3;
+pub const SCHEMA_VERSION: i64 = 4;
 
 const SCHEMA: &str = "
 CREATE TABLE entry (
@@ -56,7 +56,8 @@ CREATE VIRTUAL TABLE content_fts USING fts5 (body, tokenize='unicode61 remove_di
 CREATE TABLE content_state (
     entry_id INTEGER PRIMARY KEY,
     mtime INTEGER NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('ok', 'failed', 'timeout'))
+    -- skipped: not a format Steward reads (P11-T07); looked at again only when it changes.
+    status TEXT NOT NULL CHECK (status IN ('ok', 'failed', 'timeout', 'skipped'))
 );
 CREATE TRIGGER entry_content_ad AFTER DELETE ON entry BEGIN
     DELETE FROM content_fts WHERE rowid = old.id;

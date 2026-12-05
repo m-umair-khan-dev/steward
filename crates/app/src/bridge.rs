@@ -195,29 +195,34 @@ impl qobject::Presenter {
         let (updates, events, dialog_data) = controller::with(|c| {
             let (flags, events) = c.take_changes();
             let mut updates: Vec<(u32, String)> = Vec::new();
-            let mut push = |flag: u32, value: serde_json::Value| {
-                if flags & flag != 0 {
-                    updates.push((flag, value.to_string()));
-                }
-            };
-            push(dirty::FOLDER, c.folder_json());
-            push(dirty::ROWS, c.rows_json());
-            push(dirty::ITEMS, c.items_json());
-            push(dirty::SELECTION, c.selection_json());
-            push(dirty::THUMBS, c.thumbs_json());
-            push(dirty::COUNTS, c.counts_json());
-            push(dirty::SIDEBAR, c.sidebar_json());
-            push(dirty::PREVIEW, c.preview_json());
-            push(dirty::PATH, c.path_json());
-            push(dirty::NAV, c.nav_json());
-            push(dirty::PREFS, c.prefs_json());
-            push(dirty::OPS, c.ops_json());
-            push(dirty::SEARCH, c.search_json());
-            push(dirty::PEEK, c.peek_json());
-            push(dirty::PANE, c.pane_json());
-            push(dirty::WORKSPACE, c.workspace_json());
-            push(dirty::TOOLS, c.tools_json());
-            push(dirty::CLOUD, c.cloud_json());
+            // Only the parts that changed are built (P11-T21): building every
+            // part on every refresh made opening a folder rebuild the
+            // preferences and the sidebar several times, about 2 s in all.
+            macro_rules! push {
+                ($flag:expr, $json:expr) => {
+                    if flags & $flag != 0 {
+                        updates.push(($flag, $json.to_string()));
+                    }
+                };
+            }
+            push!(dirty::FOLDER, c.folder_json());
+            push!(dirty::ROWS, c.rows_json());
+            push!(dirty::ITEMS, c.items_json());
+            push!(dirty::SELECTION, c.selection_json());
+            push!(dirty::THUMBS, c.thumbs_json());
+            push!(dirty::COUNTS, c.counts_json());
+            push!(dirty::SIDEBAR, c.sidebar_json());
+            push!(dirty::PREVIEW, c.preview_json());
+            push!(dirty::PATH, c.path_json());
+            push!(dirty::NAV, c.nav_json());
+            push!(dirty::PREFS, c.prefs_json());
+            push!(dirty::OPS, c.ops_json());
+            push!(dirty::SEARCH, c.search_json());
+            push!(dirty::PEEK, c.peek_json());
+            push!(dirty::PANE, c.pane_json());
+            push!(dirty::WORKSPACE, c.workspace_json());
+            push!(dirty::TOOLS, c.tools_json());
+            push!(dirty::CLOUD, c.cloud_json());
             (updates, events, c.dialog_data().to_string())
         });
         for (flag, value) in updates {
