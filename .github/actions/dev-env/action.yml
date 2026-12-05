@@ -1,0 +1,54 @@
+# The dev container's setup, shared by the lint, test and end-to-end jobs
+# (ci.yml): BuildKit with GitHub Actions' cache, user namespaces for bwrap,
+# the cargo cache for this kind of job, and the dev image.
+name: Dev environment
+description: Dev image and cargo cache for one kind of CI job
+inputs:
+  kind:
+    description: "What the job compiles (lint, test, e2e); each keeps its own cargo cache"
+    required: true
+outputs:
+  cache-hit:
+    description: "'true' when the cargo cache matched exactly (nothing new to save)"
+    value: ${{ steps.cargo.outputs.cache-hit }}
+  cache-key:
+    description: The key a new cargo cache is saved under
+    value: ${{ steps.cargo.outputs.cache-primary-key }}
+runs:
+  using: composite
+  steps:
+    - uses: docker/setup-buildx-action@v3
+
+    # Lets docker build reach GitHub Actions' cache (type=gha).
+    - uses: crazy-max/ghaction-github-runtime@v3
+
+    # Thumbnails and search inside files run their helpers in bwrap, which
+    # needs unprivileged user namespaces. GitHub's Ubuntu 24.04 runners turn
+    # them off through AppArmor; Ubuntu desktops leave them on.
+    - name: Allow unprivileged user namespaces (bwrap)
+      shell: bash
+      run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+    # Downloaded crates and compiled dependencies (compose.ci.yaml). Each
+    # kind of job keeps its own, since each compiles something different;
+    # a new kind starts from any cache of this release. A new cache is
+    # saved only when Cargo.lock, the toolchain or the image changed.
+    - name: Restore the cargo cache
+      id: cargo
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/cargo
+        key: cargo-dev-${{ env.UBUNTU_VERSION }}-${{ inputs.kind }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'docker/desktop.Dockerfile', 'docker/versions.env') }}
+        restore-keys: |
+          cargo-dev-${{ env.UBUNTU_VERSION }}-${{ inputs.kind }}-
+          cargo-dev-${{ env.UBUNTU_VERSION }}-
+
+    - name: Use it in the containers
+      shell: bash
+      run: |
+        mkdir -p "$RUNNER_TEMP/cargo/registry" "$RUNNER_TEMP/cargo/target"
+        echo "CARGO_CI_CACHE=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
+
+    - name: Build the dev image
+      shell: bash
+      run: make images
