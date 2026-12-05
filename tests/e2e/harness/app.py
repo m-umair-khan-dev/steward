@@ -45,6 +45,9 @@ class App:
             "STEWARD_NO_WELCOME": "1",
             "G_DEBUG": "fatal-criticals",
             "RUST_BACKTRACE": "1",
+            # Every action the app runs goes into app.log (P11-T20), so a
+            # failure's artifacts show what the app was doing.
+            "STEWARD_LOG": "debug",
             "QT_QPA_PLATFORM": "wayland",
             # GPU shader caches belong to the machine, not the fixture home
             # (the index would count them, E3-01).
