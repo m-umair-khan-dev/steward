@@ -35,6 +35,18 @@ fn place_icon(key: &str) -> &'static str {
     }
 }
 
+/// GIO's volume monitor, kept for the life of the app (P11-T21). GIO only
+/// keeps one while someone holds it: asking for it again each time made a
+/// new one, which starts GNOME's monitor services over D-Bus and waits for
+/// each (about 0.5 s), and its mount signals never arrived. Kept, it
+/// answers from memory and reports drives as they come and go.
+pub fn volume_monitor() -> gio::VolumeMonitor {
+    thread_local! {
+        static MONITOR: gio::VolumeMonitor = gio::VolumeMonitor::get();
+    }
+    MONITOR.with(Clone::clone)
+}
+
 fn default_entries() -> Vec<SidebarEntry> {
     let mut entries: Vec<SidebarEntry> = places::standard_places()
         .into_iter()
@@ -64,7 +76,7 @@ fn default_entries() -> Vec<SidebarEntry> {
         icon: "trash",
         can_eject: false,
     });
-    for mount in gio::VolumeMonitor::get().mounts() {
+    for mount in volume_monitor().mounts() {
         if mount.is_shadowed() || !(mount.can_unmount() || mount.can_eject()) {
             continue;
         }
@@ -81,8 +93,19 @@ fn default_entries() -> Vec<SidebarEntry> {
     entries
 }
 
+/// How often the sidebar was read (E11-19: opening folders must not).
+#[cfg(feature = "e2e")]
+static LOADS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+#[cfg(feature = "e2e")]
+pub fn loads() -> u64 {
+    LOADS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// The entries to show, in the user's order, and the keys they hid.
 pub fn load() -> (Vec<SidebarEntry>, Vec<String>) {
+    #[cfg(feature = "e2e")]
+    LOADS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let choices = app_data::store()
         .borrow()
         .sidebar_choices()
