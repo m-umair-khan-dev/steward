@@ -158,7 +158,7 @@ COPY --from=package /out/ /
 
 # ---- install-test: a clean Ubuntu installs the .deb with apt (E6-05) ---------
 ARG UBUNTU_IMAGE=ubuntu:24.04
-FROM ${UBUNTU_IMAGE} AS install-test
+FROM ${UBUNTU_IMAGE} AS install-base
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8
@@ -173,6 +173,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       python3 python3-gi gir1.2-atspi-2.0 python3-pytest python3-pil \
       xdg-user-dirs locales && \
     locale-gen de_DE.UTF-8
+
+# install-base changes rarely and is cached on its own in CI (Makefile);
+# from here on everything changes with the package.
+FROM install-base AS install-test
 COPY --from=package /out/ /tmp/deb/
 # Docker's Ubuntu image skips translations and man pages to stay small; a
 # desktop installs them, and the test checks they arrive.

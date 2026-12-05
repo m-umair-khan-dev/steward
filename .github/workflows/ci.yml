@@ -49,9 +49,11 @@ jobs:
         uses: ./.github/actions/dev-env
         with:
           kind: lint
+          # One job writes the dev image's cache, and only on main.
+          write-image-cache: ${{ github.ref == 'refs/heads/main' }}
       - name: Lint
         run: make lint
-      - if: ${{ !cancelled() && steps.dev.outputs.cache-hit != 'true' }}
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.dev.outputs.cache-hit != 'true' }}
         uses: ./.github/actions/cargo-save
         with:
           key: ${{ steps.dev.outputs.cache-key }}
@@ -73,7 +75,7 @@ jobs:
           kind: test
       - name: Unit and integration tests
         run: make test
-      - if: ${{ !cancelled() && steps.dev.outputs.cache-hit != 'true' }}
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.dev.outputs.cache-hit != 'true' }}
         uses: ./.github/actions/cargo-save
         with:
           key: ${{ steps.dev.outputs.cache-key }}
@@ -101,7 +103,7 @@ jobs:
       - name: End-to-end tests, part ${{ matrix.shard }} of 4
         run: make e2e shard=${{ matrix.shard }}/4
       # The parts compile the same thing; one saves it.
-      - if: ${{ !cancelled() && matrix.shard == 1 && steps.dev.outputs.cache-hit != 'true' }}
+      - if: ${{ !cancelled() && github.ref == 'refs/heads/main' && matrix.shard == 1 && steps.dev.outputs.cache-hit != 'true' }}
         uses: ./.github/actions/cargo-save
         with:
           key: ${{ steps.dev.outputs.cache-key }}
@@ -129,6 +131,8 @@ jobs:
       # cache unless what they are built from changed (Makefile,
       # compose.ci.yaml, the cache steps below).
       CI_CACHE: "1"
+      # Main writes the image caches; pull requests only read them.
+      CI_CACHE_WRITE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -143,16 +147,26 @@ jobs:
 
       # The crates and compiled dependencies of the release build live in
       # BuildKit cache mounts (docker/desktop.Dockerfile), which GitHub's
-      # layer cache does not keep. They go through actions/cache instead:
-      # injected into the builder before the build, extracted after it.
-      - name: Restore the cargo cache
-        id: cargo-cache
+      # layer cache does not keep. They go through actions/cache instead
+      # (buildkit-cache-dance): injected into the builder before the build,
+      # and, on main only, extracted after it and saved (pull requests read
+      # main's caches; their own would only fill the 10 GB).
+      - name: Restore the cargo cache (saved after the build)
+        id: cargo-write
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/cargo-mounts
           key: cargo-deb-${{ matrix.ubuntu }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'docker/desktop.Dockerfile', 'docker/versions.env') }}
           restore-keys: cargo-deb-${{ matrix.ubuntu }}-
-
+      - name: Restore the cargo cache
+        id: cargo-read
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/cargo-mounts
+          key: cargo-deb-${{ matrix.ubuntu }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'docker/desktop.Dockerfile', 'docker/versions.env') }}
+          restore-keys: cargo-deb-${{ matrix.ubuntu }}-
       - name: Put it into the builder's cache mounts
         uses: reproducible-containers/buildkit-cache-dance@v3
         with:
@@ -166,7 +180,7 @@ jobs:
                 "id": "cargo-target-package-${{ matrix.ubuntu }}"
               }
             }
-          skip-extraction: ${{ steps.cargo-cache.outputs.cache-hit }}
+          skip-extraction: ${{ github.ref != 'refs/heads/main' || steps.cargo-write.outputs.cache-hit == 'true' }}
 
       - name: Build the .deb (lintian runs inside)
         run: make deb

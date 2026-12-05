@@ -7,6 +7,9 @@ inputs:
   kind:
     description: "What the job compiles (lint, test, e2e); each keeps its own cargo cache"
     required: true
+  write-image-cache:
+    description: "'true' in the one job on main that writes the dev image's cache (Makefile CI_CACHE_WRITE)"
+    default: "false"
 outputs:
   cache-hit:
     description: "'true' when the cargo cache matched exactly (nothing new to save)"
@@ -32,7 +35,8 @@ runs:
     # Downloaded crates and compiled dependencies (compose.ci.yaml). Each
     # kind of job keeps its own, since each compiles something different;
     # a new kind starts from any cache of this release. A new cache is
-    # saved only when Cargo.lock, the toolchain or the image changed.
+    # saved only on main (pull requests read main's caches), and only when
+    # Cargo.lock, the toolchain or the image changed.
     - name: Restore the cargo cache
       id: cargo
       uses: actions/cache/restore@v4
@@ -51,4 +55,6 @@ runs:
 
     - name: Build the dev image
       shell: bash
+      env:
+        CI_CACHE_WRITE: ${{ inputs.write-image-cache == 'true' && '1' || '' }}
       run: make images
