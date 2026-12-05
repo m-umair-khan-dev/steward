@@ -14,7 +14,7 @@ def test_E11_18_the_log_is_kept_and_report_a_bug_shows_it(session, home, app_fac
     app.action("app.report-bug")
     app.wait_for(lambda: app.state()["dialog"] == "report-bug", "the Report a Bug dialog")
     # At the debug level every command is written down by name.
-    app.wait_for(lambda: "app.report-bug" in log.read_text(), "the command in the log")
+    app.wait_for(lambda: "action report-bug" in log.read_text(), "the command in the log")
 
     app.mouse_click("Show Log", role="button")
     app.wait_for(lambda: app.state()["dialog"] != "report-bug", "the dialog to close")

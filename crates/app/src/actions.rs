@@ -270,11 +270,6 @@ pub fn accels_json() -> Value {
 
 /// Activates `scope.name` (e.g. "win.back") with an optional string parameter.
 pub fn activate(detailed: &str, param: &str) {
-    // Every command is marked, so a slow one or a hang is written down with
-    // its name (P11-T20).
-    let what = label(detailed, param);
-    steward_core::log_debug!("{what}");
-    let _busy = steward_core::log::busy(what);
     let (app, win) = groups();
     let Some((scope, name)) = detailed.split_once('.') else {
         return;
@@ -289,6 +284,16 @@ pub fn activate(detailed: &str, param: &str) {
         .is_some_and(|t| t == *glib::VariantTy::STRING);
     let parameter = wants_string.then(|| param.to_variant());
     action.activate(parameter.as_ref());
+}
+
+/// Runs an action's handler marked busy with its name, so a slow command
+/// or a hang is written down with what it was (P11-T20). Every way in
+/// comes through here: QML, shortcuts, menus and D-Bus.
+fn traced(name: &str, param: &str, run: impl FnOnce()) {
+    let what = label(name, param);
+    steward_core::log_debug!("action {what}");
+    let _busy = steward_core::log::busy(format!("action {what}"));
+    run();
 }
 
 /// An action as the log names it: the parameter shortened to one line.
@@ -328,16 +333,18 @@ fn remember(action: &gio::SimpleAction) {
 
 fn simple(group: &gio::SimpleActionGroup, name: &str, run: fn()) {
     let action = gio::SimpleAction::new(name, None);
-    action.connect_activate(move |_, _| run());
+    let label = name.to_string();
+    action.connect_activate(move |_, _| traced(&label, "", run));
     group.add_action(&action);
     remember(&action);
 }
 
 fn with_string(group: &gio::SimpleActionGroup, name: &str, run: fn(&str)) {
     let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
+    let label = name.to_string();
     action.connect_activate(move |_, param| {
         if let Some(value) = param.and_then(|p| p.get::<String>()) {
-            run(&value);
+            traced(&label, &value, || run(&value));
         }
     });
     group.add_action(&action);
@@ -347,10 +354,13 @@ fn with_string(group: &gio::SimpleActionGroup, name: &str, run: fn(&str)) {
 fn choice(group: &gio::SimpleActionGroup, name: &str, initial: &str, apply: fn(&str)) {
     let action =
         gio::SimpleAction::new_stateful(name, Some(glib::VariantTy::STRING), &initial.to_variant());
+    let label = name.to_string();
     action.connect_change_state(move |action, value| {
         if let Some(value) = value.and_then(|v| v.get::<String>()) {
-            action.set_state(&value.to_variant());
-            apply(&value);
+            traced(&label, &value, || {
+                action.set_state(&value.to_variant());
+                apply(&value);
+            });
         }
     });
     group.add_action(&action);
@@ -359,10 +369,13 @@ fn choice(group: &gio::SimpleActionGroup, name: &str, initial: &str, apply: fn(&
 
 fn toggle(group: &gio::SimpleActionGroup, name: &str, initial: bool, apply: fn(bool)) {
     let action = gio::SimpleAction::new_stateful(name, None, &initial.to_variant());
+    let label = name.to_string();
     action.connect_change_state(move |action, value| {
         if let Some(value) = value.and_then(|v| v.get::<bool>()) {
-            action.set_state(&value.to_variant());
-            apply(value);
+            traced(&label, if value { "on" } else { "off" }, || {
+                action.set_state(&value.to_variant());
+                apply(value);
+            });
         }
     });
     group.add_action(&action);
