@@ -1430,6 +1430,11 @@ msgstr "你关注的 SharePoint 网站的文档库。在网页上关注网站后
 msgid "Light"
 msgstr "浅色"
 
+#: crates/app/qml/PreferencesDialog.qml:751
+#: crates/app/qml/PreferencesDialog.qml:755
+msgid "Lighter on battery"
+msgstr "使用电池时轻量运行"
+
 #: crates/app/qml/AddLinkDialog.qml:20
 msgid "Link address"
 msgstr "链接地址"
@@ -2178,8 +2183,7 @@ msgstr "暂停 8 小时"
 msgid "Pause indexing"
 msgstr "暂停索引"
 
-#: crates/app/qml/CloudPrefs.qml:146 crates/app/qml/PreferencesDialog.qml:751
-#: crates/app/qml/PreferencesDialog.qml:755
+#: crates/app/qml/CloudPrefs.qml:146
 msgid "Pause on battery"
 msgstr "使用电池时暂停"
 

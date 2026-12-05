@@ -1430,6 +1430,11 @@ msgstr "フォロー中の SharePoint サイトのライブラリです。ここ
 msgid "Light"
 msgstr "ライト"
 
+#: crates/app/qml/PreferencesDialog.qml:751
+#: crates/app/qml/PreferencesDialog.qml:755
+msgid "Lighter on battery"
+msgstr "バッテリー駆動時は軽量に"
+
 #: crates/app/qml/AddLinkDialog.qml:20
 msgid "Link address"
 msgstr "リンクのアドレス"
@@ -2178,8 +2183,7 @@ msgstr "8 時間一時停止"
 msgid "Pause indexing"
 msgstr "インデックス作成を一時停止"
 
-#: crates/app/qml/CloudPrefs.qml:146 crates/app/qml/PreferencesDialog.qml:751
-#: crates/app/qml/PreferencesDialog.qml:755
+#: crates/app/qml/CloudPrefs.qml:146
 msgid "Pause on battery"
 msgstr "バッテリー駆動中は一時停止"
 
