@@ -1,0 +1,28 @@
+# Saves the cargo cache the dev-env action restored, keeping what is worth
+# keeping, as Swatinem/rust-cache does: the crate archives and the compiled
+# dependencies, not the unpacked sources (cargo unpacks them again in
+# seconds), Steward's own crates (they change with every commit) or
+# incremental files.
+name: Save the cargo cache
+description: Trims and saves the cargo cache under the given key
+inputs:
+  key:
+    description: The dev-env action's cache-key output
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Trim the cargo cache
+      shell: bash
+      run: |
+        rm -rf "$CARGO_CI_CACHE/registry/src"
+        find "$CARGO_CI_CACHE/target" -regextype posix-extended \
+          -regex '.*/(deps|\.fingerprint|build)/(lib)?steward[-_][^/]*' -prune -exec rm -rf {} +
+        find "$CARGO_CI_CACHE/target" -type d -name incremental -prune -exec rm -rf {} +
+        du -sh "$CARGO_CI_CACHE"/*
+
+    - name: Save the cargo cache
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/cargo
+        key: ${{ inputs.key }}

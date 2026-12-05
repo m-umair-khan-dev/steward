@@ -82,16 +82,16 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # The crates and compiled dependencies of the release build live in
       # BuildKit cache mounts (docker/desktop.Dockerfile), which GitHub's
-      # layer cache does not keep. They go through actions/cache instead:
-      # injected into the builder before the build, extracted after it.
+      # layer cache does not keep. They go through actions/cache instead
+      # (buildkit-cache-dance): injected into the builder before the build.
+      # ci.yml saves them on main; a release only reads them.
       - name: Restore the cargo cache
-        id: cargo-cache
-        uses: actions/cache@v4
+        id: cargo-read
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/cargo-mounts
           key: cargo-deb-${{ matrix.ubuntu }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'docker/desktop.Dockerfile', 'docker/versions.env') }}
           restore-keys: cargo-deb-${{ matrix.ubuntu }}-
-
       - name: Put it into the builder's cache mounts
         uses: reproducible-containers/buildkit-cache-dance@v3
         with:
@@ -105,7 +105,7 @@ jobs:
                 "id": "cargo-target-package-${{ matrix.ubuntu }}"
               }
             }
-          skip-extraction: ${{ steps.cargo-cache.outputs.cache-hit }}
+          skip-extraction: "true"
       - name: Build the .deb (lintian runs inside)
         run: make deb
       - name: Install it in a clean Ubuntu; smoke tests

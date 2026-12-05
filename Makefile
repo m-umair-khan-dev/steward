@@ -39,13 +39,17 @@ endif
 export UBUNTU_VERSION UBUNTU_IMAGE HOST_UID HOST_GID
 export NEXTEST_VERSION NEXTEST_SHA256 WATCHEXEC_VERSION WATCHEXEC_SHA256 CARGO_DEB_VERSION CADDY_IMAGE NODE_IMAGE
 
-# CI_CACHE=1 (set in CI): image layers come from and go to GitHub Actions'
-# cache, so an image is only rebuilt when something it is built from changes.
-# Local builds never use it.
+# CI_CACHE=1 (set in CI): image layers come from GitHub Actions' cache, so an
+# image is only rebuilt when something it is built from changes. Only jobs
+# that also set CI_CACHE_WRITE=1 (one per image, on main) write it: caches
+# written by a pull request serve only that pull request, and every writer
+# adds to the repository's 10 GB, which GitHub enforces by evicting the
+# oldest caches. Local builds never use either.
 comma := ,
-COMPOSE := docker compose -f compose.desktop.yaml $(if $(CI_CACHE),-f compose.ci.yaml)
+COMPOSE := docker compose -f compose.desktop.yaml $(if $(CI_CACHE),-f compose.ci.yaml) \
+	$(if $(CI_CACHE_WRITE),-f compose.ci-write.yaml)
 CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNTU_VERSION))
-CI_CACHE_TO = $(if $(CI_CACHE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
+CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
 .PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots flatpak
@@ -79,8 +83,8 @@ lockfile: images ## Create or update Cargo.lock
 test: images ## Unit and integration tests
 	$(RUN) test
 
-e2e: images ## End-to-end tests (make e2e k=E0_03 for one)
-	$(RUN) -e E2E_K="$(k)" -e STEWARD_MONKEY_STEPS="$(steps)" -e STEWARD_MONKEY_SEED="$(seed)" e2e
+e2e: images ## End-to-end tests (make e2e k=E0_03 for one, shard=2/4 for a part)
+	$(RUN) -e E2E_K="$(k)" -e E2E_SHARD="$(shard)" -e STEWARD_MONKEY_STEPS="$(steps)" -e STEWARD_MONKEY_SEED="$(seed)" e2e
 
 # Packaging (P6-T08). One .deb per Ubuntu release, built and tested in Docker.
 # CI uses buildx's own builder (docker-container driver): Docker's built-in
@@ -97,14 +101,15 @@ DEB_BUILD = docker $(if $(CI_CACHE),buildx )build -f docker/desktop.Dockerfile \
 # and compiled dependencies live in cache mounts, which CI keeps separately
 # (.github/workflows, buildkit-cache-dance).
 deb-base:
-	$(if $(CI_CACHE),$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) $(call CI_CACHE_TO,debtools) --target debtools .,@true)
+	$(if $(CI_CACHE_WRITE),$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) $(call CI_CACHE_TO,debtools) --target debtools .,@true)
+	$(if $(CI_CACHE_WRITE),$(DEB_BUILD) $(call CI_CACHE_FROM,install) $(call CI_CACHE_TO,install) --target install-base .,@true)
 
 deb: deb-base ## Build the .deb for UBUNTU_VERSION into dist/
 	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) --target artifact --output type=local,dest=dist/$(UBUNTU_VERSION) .
 	@ls -l dist/$(UBUNTU_VERSION)
 
 deb-test: ## Install the .deb in a clean Ubuntu with apt; lintian and the smoke scenarios
-	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) $(call CI_CACHE_FROM,install) $(call CI_CACHE_TO,install) --target install-test $(if $(CI_CACHE),--load) -t steward-install-test:$(UBUNTU_VERSION) .
+	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) $(call CI_CACHE_FROM,install) --target install-test $(if $(CI_CACHE),--load) -t steward-install-test:$(UBUNTU_VERSION) .
 	docker run --rm --security-opt seccomp=unconfined --tmpfs /tmp:exec,mode=1777 \
 	  -v $(CURDIR)/artifacts:/workspace/artifacts steward-install-test:$(UBUNTU_VERSION)
 
