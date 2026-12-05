@@ -203,7 +203,8 @@ class Sweep:
                 self.result.missing.append(f"{control['role']} {control['name']!r}")
                 continue
             x, y, w, h = target["extents"]
-            self.app.click_at(x + w / 2, y + h / 2)
+            self.at = (round(x + w / 2), round(y + h / 2))
+            self.app.click_at(*self.at)
             self.result.clicked += 1
             if not self.app.running():
                 self.result.fail(control, "crash",
@@ -213,7 +214,8 @@ class Sweep:
             try:
                 self.app.wait_idle(timeout=10)
             except (AssertionError, Exception) as error:  # noqa: BLE001
-                self.result.fail(control, "hang", f"not idle 10 s after the click: {error}")
+                self.result.fail(control, "hang",
+                                 f"not idle 10 s after the click at {self.at}: {error}")
             for line in self._new_problems():
                 self.result.fail(control, "qml-error", line.strip()[:300])
             if in_dialog and control["setting"]:
