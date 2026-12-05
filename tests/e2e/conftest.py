@@ -6,6 +6,7 @@ app's state, accessibility tree, a screenshot and all logs are saved under
 artifacts/e2e/<test-id>/.
 """
 
+import json
 import os
 import re
 import subprocess
@@ -21,6 +22,45 @@ from harness import App, Home, Session  # noqa: E402
 REPO = Path(__file__).resolve().parents[2]
 ARTIFACTS = REPO / "artifacts" / "e2e"
 MAKE_FIXTURE = REPO / "docker" / "scripts" / "make-fixture-home"
+
+
+# CI splits the suite over several machines: E2E_SHARD="2/4" (make e2e
+# shard=2/4) runs the second of four parts. Tests are dealt out by their
+# measured times, longest first, each to the part with the least time so far
+# (pytest-split's least_duration), so the parts finish together. Tests not
+# measured yet count as the median. tests/tools/e2e_durations.py refreshes
+# the times. Every part sees the same collection, so each test runs once.
+DURATIONS = Path(__file__).parent / "durations.json"
+
+
+def _shard_key(item) -> str:
+    return f"{item.path.stem}::{item.name}"
+
+
+@pytest.hookimpl(trylast=True)  # after -m and -k have deselected
+def pytest_collection_modifyitems(config, items):
+    shard = os.environ.get("E2E_SHARD", "").strip()
+    if not shard:
+        return
+    match = re.fullmatch(r"(\d+)/(\d+)", shard)
+    if not match or not 1 <= int(match[1]) <= int(match[2]):
+        raise pytest.UsageError(f"E2E_SHARD={shard!r}: expected N/TOTAL, e.g. 2/4")
+    part, total = int(match[1]) - 1, int(match[2])
+    known = json.loads(DURATIONS.read_text()) if DURATIONS.exists() else {}
+    times = sorted(known.values())
+    median = times[len(times) // 2] if times else 1.0
+    loads = [0.0] * total
+    mine = set()
+    for item in sorted(items, key=lambda i: (-known.get(_shard_key(i), median), _shard_key(i))):
+        target = min(range(total), key=lambda n: (loads[n], n))
+        loads[target] += known.get(_shard_key(item), median)
+        if target == part:
+            mine.add(item.nodeid)
+    others = [item for item in items if item.nodeid not in mine]
+    if others:
+        config.hook.pytest_deselected(items=others)
+    items[:] = [item for item in items if item.nodeid in mine]
+    print(f"\nE2E_SHARD {shard}: {len(items)} tests, about {loads[part] / 60:.0f} min")
 
 
 @pytest.hookimpl(hookwrapper=True, tryfirst=True)
