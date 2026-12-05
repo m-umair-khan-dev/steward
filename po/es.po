@@ -475,6 +475,10 @@ msgstr "Cargo vuelve a descargar los crates"
 msgid "Cargo registry cache"
 msgstr "Caché del registro de Cargo"
 
+#: crates/app/src/controller/markdown.rs:51
+msgid "Caution"
+msgstr "Precaución"
+
 #: crates/app/qml/PreferencesDialog.qml:641
 msgid "Change shortcut for "
 msgstr "Cambiar el atajo de "
@@ -603,6 +607,7 @@ msgstr "Contenido de "
 msgid "Continue"
 msgstr "Continuar"
 
+#: crates/app/src/controller/markdown.rs:194
 #: crates/app/src/controller/ops.rs:310 crates/app/src/controller/ops.rs:669
 #: crates/app/src/controller/shelf.rs:217
 msgid "Copied"
@@ -625,7 +630,7 @@ msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "Orden de eliminación copiada. Péguela en una terminal para ejecutarla."
 
 #: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:554
-#: crates/app/src/actions.rs:69 crates/app/src/controller/ops.rs:369
+#: crates/app/src/actions.rs:69 crates/app/src/controller/markdown.rs:53
 msgid "Copy"
 msgstr "Copiar"
 
@@ -679,7 +684,7 @@ msgstr "No se pudo hacer para"
 
 #: crates/app/src/controller/agents.rs:149
 #: crates/app/src/controller/bookmarks.rs:181
-#: crates/app/src/controller/markdown.rs:149
+#: crates/app/src/controller/markdown.rs:224
 msgid "Could not open it"
 msgstr "No se pudo abrir"
 
@@ -691,7 +696,7 @@ msgstr "No se pudo devolver:"
 msgid "Could not redo"
 msgstr "No se pudo rehacer:"
 
-#: crates/app/src/controller/markdown.rs:100
+#: crates/app/src/controller/markdown.rs:152
 msgid "Could not save"
 msgstr "No se pudo guardar"
 
@@ -871,7 +876,7 @@ msgstr "Duplicado:"
 msgid "Duplicates"
 msgstr "Duplicados"
 
-#: crates/app/qml/CloudShareDialog.qml:38 crates/app/qml/MarkdownPage.qml:55
+#: crates/app/qml/CloudShareDialog.qml:38 crates/app/qml/MarkdownPage.qml:105
 msgid "Edit"
 msgstr "Editar"
 
@@ -1098,6 +1103,10 @@ msgstr "Carpetas con ese nombre"
 msgid "Follow System Style"
 msgstr "Seguir el estilo del sistema"
 
+#: crates/app/src/controller/markdown.rs:54
+msgid "Footnotes"
+msgstr "Notas al pie"
+
 #: crates/app/src/controller/clean.rs:128
 msgid "For apps you already have"
 msgstr "Para aplicaciones que ya tiene"
@@ -1266,6 +1275,10 @@ msgstr "Imágenes y vídeos"
 msgid "Images no container uses"
 msgstr "Imágenes que ningún contenedor usa"
 
+#: crates/app/src/controller/markdown.rs:49
+msgid "Important"
+msgstr "Importante"
+
 #: crates/app/qml/SearchOverlay.qml:217 crates/app/qml/SearchOverlay.qml:219
 msgid "In OneDrive"
 msgstr "En OneDrive"
@@ -1430,6 +1443,11 @@ msgstr "Bibliotecas de los sitios de SharePoint que sigues. Sigue un sitio en la
 msgid "Light"
 msgstr "Claro"
 
+#: crates/app/qml/PreferencesDialog.qml:751
+#: crates/app/qml/PreferencesDialog.qml:755
+msgid "Lighter on battery"
+msgstr "Más ligero con batería"
+
 #: crates/app/qml/AddLinkDialog.qml:20
 msgid "Link address"
 msgstr "Dirección del enlace"
@@ -1549,17 +1567,21 @@ msgstr "Muchas eliminaciones"
 msgid "Many deletions are waiting for your answer"
 msgstr "Muchas eliminaciones esperan tu respuesta"
 
-#: crates/app/qml/MarkdownPage.qml:15
+#: crates/app/qml/MarkdownPage.qml:17
 msgid "Markdown"
 msgstr "Markdown"
 
-#: crates/app/qml/MarkdownPage.qml:136
+#: crates/app/qml/MarkdownPage.qml:186
 msgid "Markdown text"
 msgstr "Texto Markdown"
 
 #: crates/app/qml/BookmarksPage.qml:45 crates/app/qml/BookmarksPage.qml:58
 msgid "Masonry"
 msgstr "Mosaico"
+
+#: crates/app/src/controller/markdown.rs:56
+msgid "Math"
+msgstr "Fórmula"
 
 #: crates/app/qml/Header.qml:235
 msgid "Maximize"
@@ -1577,6 +1599,10 @@ msgstr "Mediano"
 #: crates/app/src/controller/about.rs:269
 msgid "Memory"
 msgstr "Memoria"
+
+#: crates/app/src/controller/markdown.rs:55
+msgid "Mermaid diagram"
+msgstr "Diagrama Mermaid"
 
 #: crates/app/qml/WelcomeDialog.qml:117
 msgid "Mess It Up Again"
@@ -1843,6 +1869,10 @@ msgstr "No sincronizado"
 msgid "Not synced (excluded)"
 msgstr "No sincronizado (excluido)"
 
+#: crates/app/src/controller/markdown.rs:47
+msgid "Note"
+msgstr "Nota"
+
 #: crates/app/src/controller/ops.rs:658
 msgid "Nothing changed"
 msgstr "Nada cambió"
@@ -2104,7 +2134,7 @@ msgstr "Naranja"
 msgid "Other"
 msgstr "Otros"
 
-#: crates/app/qml/MarkdownPage.qml:87 crates/app/qml/MarkdownPage.qml:96
+#: crates/app/qml/MarkdownPage.qml:137 crates/app/qml/MarkdownPage.qml:146
 msgid "Outline"
 msgstr "Esquema"
 
@@ -2178,8 +2208,7 @@ msgstr "Pausar 8 horas"
 msgid "Pause indexing"
 msgstr "Pausar la indexación"
 
-#: crates/app/qml/CloudPrefs.qml:146 crates/app/qml/PreferencesDialog.qml:751
-#: crates/app/qml/PreferencesDialog.qml:755
+#: crates/app/qml/CloudPrefs.qml:146
 msgid "Pause on battery"
 msgstr "Pausar con batería"
 
@@ -2265,7 +2294,7 @@ msgstr "Pulse el nuevo atajo para «"
 msgid "Pressure"
 msgstr "Presión"
 
-#: crates/app/qml/MarkdownPage.qml:176 crates/app/qml/MarkdownPage.qml:55
+#: crates/app/qml/MarkdownPage.qml:105 crates/app/qml/MarkdownPage.qml:227
 #: crates/app/qml/PreviewPane.qml:11
 msgid "Preview"
 msgstr "Vista previa"
@@ -2392,7 +2421,7 @@ msgstr "Reanudar"
 msgid "Resume Syncing"
 msgstr "Reanudar sincronización"
 
-#: crates/app/qml/MarkdownPage.qml:70
+#: crates/app/qml/MarkdownPage.qml:120
 msgid "Revert"
 msgstr "Revertir"
 
@@ -2425,7 +2454,7 @@ msgid "Sand dunes and cool ocean water. Calm and easy on the eyes."
 msgstr "Dunas de arena y agua fresca del océano. Sereno y cómodo para la vista."
 
 #: crates/app/qml/BookmarkDialog.qml:57
-#: crates/app/qml/CloudFoldersDialog.qml:76 crates/app/qml/MarkdownPage.qml:72
+#: crates/app/qml/CloudFoldersDialog.qml:76 crates/app/qml/MarkdownPage.qml:122
 #: crates/app/qml/WorkspaceDialog.qml:66
 msgid "Save"
 msgstr "Guardar"
@@ -2442,7 +2471,7 @@ msgstr "Guardar la lista"
 msgid "Save the Markdown file"
 msgstr "Guardar el archivo Markdown"
 
-#: crates/app/src/controller/markdown.rs:97
+#: crates/app/src/controller/markdown.rs:149
 msgid "Saved"
 msgstr "Guardado"
 
@@ -2705,7 +2734,7 @@ msgstr "Personas concretas"
 msgid "Spice-market warmth with a deep sea-blue accent."
 msgstr "La calidez de un mercado de especias con un acento azul mar profundo."
 
-#: crates/app/qml/MarkdownPage.qml:56
+#: crates/app/qml/MarkdownPage.qml:106
 msgid "Split"
 msgstr "Dividido"
 
@@ -3028,6 +3057,10 @@ msgstr "Ordenar esta carpeta"
 msgid "Tidy “"
 msgstr "Ordenar “"
 
+#: crates/app/src/controller/markdown.rs:48
+msgid "Tip"
+msgstr "Consejo"
+
 #: crates/app/qml/BookmarkDialog.qml:30 crates/app/qml/BookmarkDialog.qml:31
 msgid "Title"
 msgstr "Título"
@@ -3099,7 +3132,7 @@ msgstr "Desconocido"
 msgid "Unlimited"
 msgstr "Sin límite"
 
-#: crates/app/qml/MarkdownPage.qml:66
+#: crates/app/qml/MarkdownPage.qml:116
 msgid "Unsaved changes"
 msgstr "Cambios sin guardar"
 
@@ -3213,6 +3246,10 @@ msgstr "Templado"
 #: crates/app/qml/PreferencesDialog.qml:485
 msgid "Warm minerals: amber, mineral yellow and bronze."
 msgstr "Minerales cálidos: ámbar, amarillo mineral y bronce."
+
+#: crates/app/src/controller/markdown.rs:50
+msgid "Warning"
+msgstr "Advertencia"
 
 #: crates/app/qml/AgentsPage.qml:48
 msgid "Week"

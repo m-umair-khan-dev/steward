@@ -12,5 +12,9 @@ ExecStart=/usr/libexec/steward-indexer
 Nice=19
 IOSchedulingClass=idle
 CPUSchedulingPolicy=idle
+# And a hard cap: at most a quarter of one core, even on an idle machine
+# (P11-T09; fans and battery notice a full core).
+CPUWeight=idle
+CPUQuota=25%
 Restart=on-failure
 RestartSec=30

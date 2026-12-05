@@ -577,6 +577,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     with_string(&win, "md-link", |link| {
         controller::with(|c| c.md_link(link))
     });
+    with_string(&win, "md-theme", |theme| {
+        controller::with(|c| c.md_theme(theme))
+    });
     simple(&win, "md-save", || controller::with(|c| c.md_save()));
     with_string(&win, "bookmarks-show", |f| {
         controller::with(|c| c.bookmarks_show(f))
