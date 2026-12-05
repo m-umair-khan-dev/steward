@@ -8,6 +8,18 @@ Item {
     property string title: ""
     property string text: ""
     property bool loading: false
+    // The spinner waits a moment (P11-T21): most folders list in a few
+    // milliseconds, and a spinner flashing up for them reads as slowness.
+    // Only a folder that is still loading after this long shows one.
+    readonly property int spinnerDelay: 400
+    property bool slow: false
+    onLoadingChanged: {
+        slow = false
+        if (loading) slowTimer.restart()
+        else slowTimer.stop()
+    }
+    Timer { id: slowTimer; interval: root.spinnerDelay; onTriggered: root.slow = root.loading }
+    Component.onCompleted: if (loading) slowTimer.restart()
 
     Accessible.role: Accessible.StaticText
     Accessible.name: title
@@ -17,8 +29,8 @@ Item {
         spacing: 12
         width: Math.min(parent.width - 48, 420)
         BusyIndicator {
-            visible: root.loading
-            running: root.loading
+            visible: root.loading && root.slow
+            running: visible
             anchors.horizontalCenter: parent.horizontalCenter
         }
         Rectangle {
