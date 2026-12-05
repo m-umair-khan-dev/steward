@@ -523,66 +523,97 @@ Window {
     }
     readonly property int selectedCount: Object.keys(win.selection).length
     // Inside a OneDrive folder: sharing, versions, and (on demand) keeping
-    // files on this device or freeing their space (plan §4.3).
+    // files on this device or freeing their space (plan §4.3), in a submenu.
     function cloudMenu() {
         if (!win.cloudHere) return []
         const one = win.selectedCount === 1
-        const onDemand = win.cloudHere.mode === "on-demand"
         let items = [
-            { separator: true },
-            { text: p.t("Share…"), action: "win.cloud-share-ask", param: "", enabled: one },
-            { text: p.t("Copy Link"), action: "win.cloud-copy-link", param: "", enabled: one },
-            { text: p.t("Manage Access…"), action: "win.cloud-access-ask", param: "", enabled: one },
-            { text: p.t("View Online"), action: "win.cloud-view-online", param: "", enabled: one },
-            { text: p.t("Version History…"), action: "win.cloud-versions-ask", param: "", enabled: one && !win.folder.selectedFolder }
+            { text: p.t("Share…"), icon: "share", action: "win.cloud-share-ask", param: "", enabled: one },
+            { text: p.t("Copy Link"), icon: "link", action: "win.cloud-copy-link", param: "", enabled: one },
+            { text: p.t("Manage Access…"), icon: "people", action: "win.cloud-access-ask", param: "", enabled: one },
+            { text: p.t("View Online"), icon: "globe", action: "win.cloud-view-online", param: "", enabled: one },
+            { text: p.t("Version History…"), icon: "history", action: "win.cloud-versions-ask", param: "",
+              enabled: one && !win.folder.selectedFolder }
         ]
-        if (onDemand) items = items.concat([
+        if (win.cloudHere.mode === "on-demand") items = items.concat([
             { separator: true },
-            { text: p.t("Always Keep on This Device"), action: "win.cloud-pin", param: JSON.stringify({ state: "pinned" }) },
-            { text: p.t("Free Up Space"), action: "win.cloud-pin", param: JSON.stringify({ state: "online" }) }
+            { text: p.t("Always Keep on This Device"), icon: "available", action: "win.cloud-pin", param: JSON.stringify({ state: "pinned" }) },
+            { text: p.t("Free Up Space"), icon: "cloud-online", action: "win.cloud-pin", param: JSON.stringify({ state: "online" }) }
         ])
-        return items
+        return [{ text: p.t("OneDrive"), icon: "cloud", submenu: items }]
     }
+    // Laid out like Windows 11's: the commonest commands as large buttons on
+    // top, then the rest with icons and shortcuts, less common ones in
+    // submenus. What does not apply to the selection is left out.
     MenuPopup {
         id: itemMenu
+        readonly property bool one: win.selectedCount === 1
+        readonly property var workspaces: win.sidebar.workspaces || []
+        quick: win.ops.trash ? [] : [
+            { text: p.t("Cut"), icon: "scissors", action: "win.cut", param: "" },
+            { text: p.t("Copy"), icon: "copy", action: "win.copy", param: "" },
+            { text: p.t("Rename"), a11y: p.t("Rename…"), icon: "pencil", action: "win.rename", param: "", enabled: itemMenu.one },
+            { text: p.t("Share"), a11y: p.t("Share…"), icon: "share", action: "win.cloud-share-ask", param: "",
+              enabled: itemMenu.one, visible: !!win.cloudHere },
+            { text: p.t("Trash"), a11y: p.t("Move to Trash"), icon: "trash", action: "win.trash", param: "" }
+        ]
         model: win.ops.trash ? [
-            { text: p.t("Put Back"), action: "win.restore", param: "" }
+            { text: p.t("Put Back"), icon: "undo", action: "win.restore", param: "" }
         ] : [
-            { text: p.t("Open"), action: "win.open-selected", param: "" },
-            { text: p.t("Open With…"), action: "win.open-with", param: "", enabled: win.selectedCount === 1 },
-            { text: p.t("Extract Here"), action: "win.extract-here", param: "", enabled: !!win.folder.selectionArchives },
+            { text: p.t("Open"), icon: "open", action: "win.open-selected", param: "" },
+            { text: p.t("Open With…"), icon: "open-with", action: "win.open-with", param: "", enabled: itemMenu.one },
+            { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
             { separator: true },
-            { text: p.t("Rename…"), action: "win.rename", param: "", enabled: win.selectedCount === 1 },
-            { text: p.t("Duplicate"), action: "win.duplicate", param: "" },
-            { text: p.t("Symbol and Colour…"), action: "win.folder-style-ask", param: "", enabled: win.selectedCount === 1 },
-            { text: p.t("Open in Terminal"), action: "win.open-terminal", param: win.menuFolderPath(), enabled: win.menuFolderPath() !== "" },
-            { text: p.t("Open in Editor"), action: "win.open-editor", param: win.menuFolderPath(), enabled: win.menuFolderPath() !== "" },
+            { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },
+            { text: p.t("Symbol and Colour…"), icon: "palette", action: "win.folder-style-ask", param: "", enabled: itemMenu.one },
             { separator: true },
-            { text: p.t("Add to Holding"), action: "win.shelf-hold", param: "" },
-            { text: p.t("Pin to Shelf"), action: "win.shelf-pin", param: win.menuFolderPath(), enabled: win.menuFolderPath() !== "" },
+            { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: win.menuFolderPath(),
+              visible: win.menuFolderPath() !== "" },
+            { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: win.menuFolderPath(),
+              visible: win.menuFolderPath() !== "" },
             { separator: true },
-            { text: p.t("Copy"), action: "win.copy", param: "" },
-            { text: p.t("Cut"), action: "win.cut", param: "" },
-            { separator: true },
-            { text: p.t("Move to Trash"), action: "win.trash", param: "" }
+            { text: p.t("Add to Holding"), icon: "box", action: "win.shelf-hold", param: "" },
+            { text: p.t("Pin to Shelf"), icon: "pin", action: "win.shelf-pin", param: win.menuFolderPath(),
+              visible: win.menuFolderPath() !== "" },
+            { text: p.t("Add to Workspace"), icon: "briefcase", visible: itemMenu.workspaces.length > 0,
+              submenu: itemMenu.workspaces.map(w => ({ text: w.name, action: "win.workspace-add", param: String(w.id) })) }
         ].concat(win.cloudMenu())
-         .concat((win.sidebar.workspaces || []).length ? [{ separator: true }] : [])
-         .concat((win.sidebar.workspaces || []).map(w => ({ text: p.t("Add to “") + w.name + "”", action: "win.workspace-add",
-                                                            param: String(w.id) })))
     }
     MenuPopup {
         id: backgroundMenu
         model: win.ops.trash ? [
-            { text: p.t("Empty Trash…"), action: "win.empty-trash", param: "" },
-            { text: p.t("Select All"), action: "win.select-all", param: "" }
+            { text: p.t("Empty Trash…"), icon: "trash", action: "win.empty-trash", param: "" },
+            { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" }
         ] : [
-            { text: p.t("New Folder"), action: "win.new-folder", param: "" },
-            { text: p.t("Paste"), action: "win.paste", param: "" },
-            { text: p.t("Open in Terminal"), action: "win.open-terminal", param: "" },
-            { text: p.t("Open in Editor"), action: "win.open-editor", param: "" },
+            { text: p.t("View"), icon: "grid", submenu: [
+                { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (win.folder.viewMode || "grid") === "grid" },
+                { text: p.t("List"), action: "win.view-mode", param: "list", checked: win.folder.viewMode === "list" },
+                { separator: true },
+                { text: p.t("Larger"), action: "win.zoom-in", param: "" },
+                { text: p.t("Smaller"), action: "win.zoom-out", param: "" },
+                { text: p.t("Normal Size"), action: "win.zoom-reset", param: "" }
+            ] },
+            { text: p.t("Sort By"), icon: "sort", submenu: [
+                { text: p.t("Name"), action: "win.sort-by", param: "name", checked: win.folder.sort === "name" },
+                { text: p.t("Size"), action: "win.sort-by", param: "size", checked: win.folder.sort === "size" },
+                { text: p.t("Modified"), action: "win.sort-by", param: "modified", checked: win.folder.sort === "modified" },
+                { text: p.t("Created"), action: "win.sort-by", param: "created", checked: win.folder.sort === "created" },
+                { text: p.t("Kind"), action: "win.sort-by", param: "kind", checked: win.folder.sort === "kind" },
+                { separator: true },
+                { text: p.t("Descending"), action: "win.sort-descending", param: "", checked: !!win.folder.descending }
+            ] },
+            { text: p.t("Reload"), icon: "sync", action: "win.reload", param: "" },
             { separator: true },
-            { text: p.t("Select All"), action: "win.select-all", param: "" },
-            { text: p.t("Show Hidden Files"), action: "win.show-hidden", param: "", checked: !!win.prefs.showHidden }
+            { text: win.ops.undo ? p.t("Undo ") + win.ops.undo : p.t("Undo"), icon: "undo", action: "win.undo", param: "",
+              visible: !!win.ops.undo },
+            { text: p.t("Paste"), icon: "paste", action: "win.paste", param: "" },
+            { text: p.t("New Folder"), icon: "folder-plus", action: "win.new-folder", param: "" },
+            { separator: true },
+            { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: "" },
+            { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: "" },
+            { separator: true },
+            { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" },
+            { text: p.t("Show Hidden Files"), icon: "eye", action: "win.show-hidden", param: "", checked: !!win.prefs.showHidden }
         ]
     }
 
