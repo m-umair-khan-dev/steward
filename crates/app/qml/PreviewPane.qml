@@ -147,7 +147,7 @@ Rectangle {
                         source: root.model.thumb ? "file://" + root.model.thumb : ""
                         fillMode: Image.PreserveAspectFit
                         asynchronous: true
-                        sourceSize.width: width * 2
+                        sourceSize.width: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
                     }
                     GlassFolder {
                         visible: !!root.model.dir

@@ -42,7 +42,7 @@ mod welcome;
 mod workspaces;
 
 use crate::sidebar::{self, SidebarEntry};
-use crate::thumbnails::Thumbnailer;
+use crate::thumbnails::{self, Thumbnailer};
 use crate::{actions, app_data, format, paths, settings, tint};
 
 // --- view options ---------------------------------------------------------------
@@ -190,6 +190,8 @@ pub struct Controller {
     home_space: Option<(u64, u64)>,
     thumbs: HashMap<String, String>,
     thumb_watch: HashSet<String>,
+    /// Device pixels per pixel on the window's screen (P11-T22).
+    pixel_ratio: f64,
     counts: HashMap<String, u32>,
     counting: HashSet<String>,
     cards: HashMap<String, (i32, bool, String)>,
@@ -298,6 +300,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         home_space: None,
         thumbs: HashMap::new(),
         thumb_watch: HashSet::new(),
+        pixel_ratio: 1.0,
         counts: HashMap::new(),
         counting: HashSet::new(),
         cards: HashMap::new(),
@@ -727,6 +730,7 @@ impl Controller {
             }
             "row-size" => {
                 self.row_size = RowSize::from_id(&settings.string("row-size")).unwrap_or_default();
+                self.update_thumbnail_size();
                 self.mark(dirty::ROWS | dirty::FOLDER);
             }
             "preview-visible" => {
@@ -1391,9 +1395,17 @@ impl Controller {
             return;
         }
         let uri = uri.to_string();
-        if self.thumbs.contains_key(&uri) {
+        let wanted = self.thumbnailer.size();
+        let current = self.thumbs.get(&uri).map(|p| thumbnails::size_of_path(p));
+        if current.is_some_and(|size| size >= wanted) {
             return;
         }
+        self.want_thumbnail(&entry);
+    }
+
+    /// Asks for a thumbnail of `entry` and shows it once it is made.
+    fn want_thumbnail(&mut self, entry: &FileEntry) {
+        let uri = entry.data().uri();
         if self.thumb_watch.insert(uri.clone()) {
             entry.connect_notify_local(Some("thumbnail-path"), move |entry, _| {
                 let path = entry.thumbnail_path();
@@ -1406,7 +1418,49 @@ impl Controller {
                 });
             });
         }
-        self.thumbnailer.request(&entry);
+        self.thumbnailer.request(entry);
+    }
+
+    /// The window's screen and its pixel ratio (win.pixel-ratio, sent by
+    /// QML when the window opens or moves to another screen).
+    pub fn set_pixel_ratio(&mut self, text: &str) {
+        let Ok(ratio) = text.trim().parse::<f64>() else {
+            return;
+        };
+        if ratio.is_finite() {
+            self.pixel_ratio = ratio.clamp(1.0, 8.0);
+            self.update_thumbnail_size();
+        }
+    }
+
+    /// Thumbnails as big as the screen needs (P11-T22). On an ordinary
+    /// screen they stay at the usual 256 px; on a high-DPI one a card or the
+    /// preview may need more device pixels than that, and the bigger
+    /// FreeDesktop sizes (512, 1024) are made and shown instead. Cards on
+    /// screen get the bigger thumbnail at once, keeping the smaller one
+    /// until it is ready.
+    fn update_thumbnail_size(&mut self) {
+        const PREVIEW_WIDTH: f64 = 320.0;
+        let needed = if self.pixel_ratio > 1.0 {
+            f64::from(self.row_size.file_width()).max(PREVIEW_WIDTH) * self.pixel_ratio
+        } else {
+            0.0
+        };
+        let size = thumbnails::size_for(needed);
+        let before = self.thumbnailer.size();
+        self.thumbnailer.set_size(size);
+        if size.1 <= before {
+            return;
+        }
+        let on_screen: Vec<FileEntry> = self
+            .visible
+            .iter()
+            .filter(|e| !e.is_dir() && self.on_screen.contains_key(&e.data().uri()))
+            .cloned()
+            .collect();
+        for entry in &on_screen {
+            self.want_thumbnail(entry);
+        }
     }
 
     fn count_items(&mut self, entry: &FileEntry) {
@@ -2133,6 +2187,15 @@ impl Controller {
             .collect();
         let expanded = sidebar["expanded"].as_bool().unwrap_or(true);
         json!({
+            // E11-20: the thumbnail size made for the screen, and the size
+            // of each thumbnail the folder shows.
+            "thumbnails": {
+                "size": self.thumbnailer.size(),
+                "shown": self.visible.iter()
+                    .filter_map(|e| self.thumbs.get(&e.data().uri()))
+                    .map(|p| thumbnails::size_of_path(p))
+                    .collect::<Vec<_>>(),
+            },
             // E11-19: what refreshing the window rebuilt.
             "builds": {
                 "prefs": PREFS_BUILDS.load(std::sync::atomic::Ordering::Relaxed),

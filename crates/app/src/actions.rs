@@ -590,6 +590,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     with_string(&win, "md-link", |link| {
         controller::with(|c| c.md_link(link))
     });
+    with_string(&win, "pixel-ratio", |ratio| {
+        controller::with(|c| c.set_pixel_ratio(ratio))
+    });
     with_string(&win, "md-theme", |theme| {
         controller::with(|c| c.md_theme(theme))
     });

@@ -11,7 +11,17 @@ use crate::kind::Kind;
 pub const ATTRIBUTES: &str = "standard::name,standard::display-name,standard::type,\
 standard::size,standard::is-hidden,standard::is-backup,standard::is-symlink,\
 standard::fast-content-type,standard::content-type,standard::icon,standard::symbolic-icon,\
-time::modified,time::created,access::can-read,thumbnail::path,thumbnail::is-valid";
+time::modified,time::created,access::can-read,thumbnail::path,thumbnail::is-valid,\
+thumbnail::path-xxlarge,thumbnail::is-valid-xxlarge,thumbnail::path-xlarge,thumbnail::is-valid-xlarge";
+
+/// The thumbnail attributes to try, biggest first (P11-T22): high-DPI
+/// screens get the x-large and xx-large thumbnails when they exist, and the
+/// usual one otherwise.
+const THUMBNAILS: [(&str, &str); 3] = [
+    ("thumbnail::path-xxlarge", "thumbnail::is-valid-xxlarge"),
+    ("thumbnail::path-xlarge", "thumbnail::is-valid-xlarge"),
+    ("thumbnail::path", "thumbnail::is-valid"),
+];
 
 /// Plain data about a file, taken from a `gio::FileInfo`.
 #[derive(Debug, Clone)]
@@ -137,9 +147,15 @@ impl FileEntry {
 
     pub fn from_info(parent: &gio::File, info: &gio::FileInfo) -> Self {
         let entry = Self::new(EntryData::from_info(parent, info));
-        let valid =
-            !info.has_attribute("thumbnail::is-valid") || info.boolean("thumbnail::is-valid");
-        if valid && let Some(path) = info.attribute_byte_string("thumbnail::path") {
+        let thumbnail = THUMBNAILS.iter().find_map(|&(path, valid)| {
+            let valid = !info.has_attribute(valid) || info.boolean(valid);
+            if valid {
+                info.attribute_byte_string(path)
+            } else {
+                None
+            }
+        });
+        if let Some(path) = thumbnail {
             *entry.imp().thumbnail_path.borrow_mut() = Some(path.to_string());
         }
         entry

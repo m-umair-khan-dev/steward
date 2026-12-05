@@ -26,7 +26,7 @@ Rectangle {
             width: 34; height: 34
             anchors.horizontalCenter: parent.horizontalCenter
             source: "qrc:/brand/app.svg"
-            sourceSize: Qt.size(width * 2, height * 2)
+            sourceSize: Qt.size(Math.ceil(width * Math.max(2, Screen.devicePixelRatio)), Math.ceil(height * Math.max(2, Screen.devicePixelRatio)))
             smooth: true
             Accessible.role: Accessible.Button
             Accessible.name: p.t("Expand sidebar")

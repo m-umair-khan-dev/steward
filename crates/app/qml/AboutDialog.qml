@@ -13,7 +13,7 @@ Sheet {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 72; height: 72
             source: "qrc:/brand/app.svg"
-            sourceSize: Qt.size(width * 2, height * 2)
+            sourceSize: Qt.size(Math.ceil(width * Math.max(2, Screen.devicePixelRatio)), Math.ceil(height * Math.max(2, Screen.devicePixelRatio)))
             smooth: true
         }
         Text { anchors.horizontalCenter: parent.horizontalCenter; text: p.t("Steward"); color: Theme.ink

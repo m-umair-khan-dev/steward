@@ -92,7 +92,7 @@ Item {
                 source: root.thumb ? "file://" + root.thumb : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
-                sourceSize.width: width * 2
+                sourceSize.width: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
                 opacity: status === Image.Ready ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 180 } }
             }
