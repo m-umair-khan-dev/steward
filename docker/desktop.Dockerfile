@@ -123,10 +123,18 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cp "${CARGO_TARGET_DIR}/release/steward" "${CARGO_TARGET_DIR}/release/steward-indexer" \
        "${CARGO_TARGET_DIR}/release/steward-cli" "${CARGO_TARGET_DIR}/release/steward-cloud" /out/
 
-# ---- package: the .deb for this Ubuntu release (P6-T08) ----------------------
-FROM base AS package
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+# ---- debtools: lintian and cargo-deb (cached on their own in CI) -------------
+FROM base AS debtools
 ARG CARGO_DEB_VERSION
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends lintian
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    cargo install cargo-deb --version "${CARGO_DEB_VERSION}" --locked && cargo deb --version
+
+# ---- package: the .deb for this Ubuntu release (P6-T08) ----------------------
+FROM debtools AS package
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # The Microsoft Entra application id that turns OneDrive on (ADR 0017). A
 # public client id, not a secret: it is visible in the binary anyway. Empty
 # builds say OneDrive is not available.
@@ -137,11 +145,6 @@ ARG STEWARD_ONEDRIVE_TENANT=""
 # One build cache per Ubuntu release: objects built against one release's Qt
 # must never be linked on another (24.04 has Qt 6.4, 26.10 Qt 6.11).
 ARG UBUNTU_VERSION=unknown
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
-    --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends lintian
-RUN --mount=type=cache,target=/usr/local/cargo/registry \
-    cargo install cargo-deb --version "${CARGO_DEB_VERSION}" --locked && cargo deb --version
 COPY . .
 # E6-07: lintian on the package, with the accepted tags (each with its reason).
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
