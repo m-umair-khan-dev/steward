@@ -161,7 +161,7 @@ msgid "A messy folder, sorted"
 msgstr "杂乱的文件夹，整理好了"
 
 #: crates/app/qml/AgentsPage.qml:13 crates/app/qml/Main.qml:262
-#: crates/app/src/controller.rs:1895
+#: crates/app/src/controller.rs:1905
 msgid "AI Agents"
 msgstr "AI 智能体"
 
@@ -249,7 +249,7 @@ msgstr "已添加"
 msgid "Added to your OneDrive"
 msgstr "已添加到你的 OneDrive"
 
-#: crates/app/qml/CloudPage.qml:45 crates/app/src/controller.rs:1577
+#: crates/app/qml/CloudPage.qml:45 crates/app/src/controller.rs:1587
 #: crates/app/src/controller/installed.rs:202
 #: crates/app/src/controller/search.rs:260
 msgid "All"
@@ -431,7 +431,7 @@ msgstr "书签"
 msgid "Bright and playful, with a deep blue accent."
 msgstr "明亮活泼，带深蓝色点缀。"
 
-#: crates/app/src/controller.rs:1729
+#: crates/app/src/controller.rs:1739
 msgid "By kind"
 msgstr "按类型"
 
@@ -579,7 +579,7 @@ msgid "Colour of the Year 2027"
 msgstr "2027 年度色彩"
 
 #: crates/app/qml/Rail.qml:61 crates/app/qml/Sidebar.qml:220
-#: crates/app/qml/Sidebar.qml:229 crates/app/src/controller.rs:1471
+#: crates/app/qml/Sidebar.qml:229 crates/app/src/controller.rs:1481
 msgid "Computer"
 msgstr "电脑"
 
@@ -634,7 +634,7 @@ msgstr "已复制卸载命令。粘贴到终端中即可运行。"
 msgid "Copy"
 msgstr "复制"
 
-#: crates/app/qml/ReportDialog.qml:45
+#: crates/app/qml/ReportDialog.qml:54
 msgid "Copy Details"
 msgstr "复制详细信息"
 
@@ -720,7 +720,7 @@ msgstr "无法停止"
 msgid "Could not sync; see the cloud menu"
 msgstr "无法同步；请查看云菜单"
 
-#: crates/app/src/controller.rs:1502
+#: crates/app/src/controller.rs:1512
 msgid "Couldn't Open This Folder"
 msgstr "无法打开此文件夹"
 
@@ -729,7 +729,7 @@ msgid "Create"
 msgstr "创建"
 
 #: crates/app/qml/Header.qml:93 crates/app/qml/Main.qml:600
-#: crates/app/src/controller.rs:1922
+#: crates/app/src/controller.rs:1932
 msgid "Created"
 msgstr "创建时间"
 
@@ -789,7 +789,7 @@ msgstr "桌面"
 msgid "Destinations"
 msgstr "Destinations"
 
-#: crates/app/qml/ReportDialog.qml:39
+#: crates/app/qml/ReportDialog.qml:47
 msgid "Details for the report"
 msgstr "报告的详细信息"
 
@@ -913,7 +913,7 @@ msgstr "电子邮件地址"
 msgid "Emptied the Trash"
 msgstr "已清空回收站"
 
-#: crates/app/src/controller.rs:1551
+#: crates/app/src/controller.rs:1561
 msgid "Empty"
 msgstr "空"
 
@@ -1000,7 +1000,7 @@ msgstr "文件操作不可用"
 msgid "File system"
 msgstr "文件系统"
 
-#: crates/app/src/controller.rs:1796
+#: crates/app/src/controller.rs:1806
 msgid "Files"
 msgstr "文件"
 
@@ -1055,12 +1055,12 @@ msgstr "完成设置"
 msgid "Firewall"
 msgstr "防火墙"
 
-#: crates/app/src/controller.rs:1658 crates/app/src/controller.rs:1839
-#: crates/app/src/controller.rs:1913
+#: crates/app/src/controller.rs:1668 crates/app/src/controller.rs:1849
+#: crates/app/src/controller.rs:1923
 msgid "Folder"
 msgstr "文件夹"
 
-#: crates/app/src/controller.rs:1524
+#: crates/app/src/controller.rs:1534
 msgid "Folder Is Empty"
 msgstr "文件夹为空"
 
@@ -1077,7 +1077,7 @@ msgstr "这台电脑上的文件夹"
 msgid "Folder to leave out"
 msgstr "要排除的文件夹"
 
-#: crates/app/src/controller.rs:1711 crates/app/src/controller.rs:1788
+#: crates/app/src/controller.rs:1721 crates/app/src/controller.rs:1798
 #: crates/app/src/controller/search.rs:281
 #: crates/app/src/controller/workspaces.rs:385
 msgid "Folders"
@@ -1140,7 +1140,7 @@ msgstr "释放空间"
 msgid "Free up space for files not opened in"
 msgstr "为以下时间未打开的文件释放空间"
 
-#: crates/app/src/controller.rs:1655
+#: crates/app/src/controller.rs:1665
 msgid "From"
 msgstr "来源"
 
@@ -1229,7 +1229,7 @@ msgstr "高"
 msgid "Holding"
 msgstr "暂存"
 
-#: crates/app/qml/PreferencesDialog.qml:763 crates/app/src/controller.rs:1470
+#: crates/app/qml/PreferencesDialog.qml:763 crates/app/src/controller.rs:1480
 #: crates/app/src/controller/shelf.rs:315 crates/app/src/sidebar.rs:44
 msgid "Home"
 msgstr "主目录"
@@ -1321,7 +1321,7 @@ msgid "Info"
 msgstr "信息"
 
 #: crates/app/qml/InstalledPage.qml:13 crates/app/qml/Main.qml:261
-#: crates/app/src/controller.rs:1893
+#: crates/app/src/controller.rs:1903
 msgid "Installed"
 msgstr "已安装"
 
@@ -1333,7 +1333,7 @@ msgstr "已安装应用的安装包。仅当位于“下载”或桌面、超过
 msgid "Installers"
 msgstr "安装包"
 
-#: crates/app/src/controller.rs:1494
+#: crates/app/src/controller.rs:1504
 msgid "It was moved or deleted, or its drive is no longer connected."
 msgstr "它已被移动或删除，或其所在驱动器已断开。"
 
@@ -1760,7 +1760,7 @@ msgstr "夜空蓝配柔和的紫罗兰与淡紫。"
 msgid "No"
 msgstr "否"
 
-#: crates/app/src/controller.rs:1508
+#: crates/app/src/controller.rs:1518
 msgid "No Matches"
 msgstr "没有匹配项"
 
@@ -1780,7 +1780,7 @@ msgstr "没有浏览器窗口？请自己打开登录页面。"
 msgid "No editor found. Choose one in Preferences › General."
 msgstr "未找到编辑器。请在首选项 › 常规中选择。"
 
-#: crates/app/src/controller.rs:1226 crates/app/src/controller/downloads.rs:132
+#: crates/app/src/controller.rs:1236 crates/app/src/controller/downloads.rs:132
 msgid "No folder called"
 msgstr "没有名为以下的文件夹："
 
@@ -1792,7 +1792,7 @@ msgstr "这里没有文件夹"
 msgid "No installed app can open this kind of file"
 msgstr "没有已安装的应用能打开此类文件"
 
-#: crates/app/src/controller.rs:1517
+#: crates/app/src/controller.rs:1527
 msgid "No items in this folder are"
 msgstr "此文件夹中没有以下类型的项目："
 
@@ -1804,7 +1804,7 @@ msgstr "未找到文档库。"
 msgid "No links here yet. Paste a link with Ctrl+V, drop one onto this page, or choose Add Link."
 msgstr "这里还没有链接。按 Ctrl+V 粘贴链接、将链接拖到此页面，或选择“添加链接”。"
 
-#: crates/app/src/controller.rs:1509
+#: crates/app/src/controller.rs:1519
 msgid "No names in this folder contain what you typed."
 msgstr "此文件夹中没有名称包含你输入的内容。"
 
@@ -1897,7 +1897,7 @@ msgstr "没有叫这个名字的项目。"
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr "不会删除任何内容，撤销即可全部还原。"
 
-#: crates/app/src/controller.rs:1525
+#: crates/app/src/controller.rs:1535
 msgid "Nothing is in this folder yet."
 msgstr "此文件夹还是空的。"
 
@@ -1909,7 +1909,7 @@ msgstr "这里不保存任何内容；在 Steward 中浏览 OneDrive。"
 msgid "Nothing is running."
 msgstr "没有正在运行的操作。"
 
-#: crates/app/src/controller.rs:1514
+#: crates/app/src/controller.rs:1524
 msgid "Nothing of This Kind"
 msgstr "没有这类项目"
 
@@ -2041,7 +2041,7 @@ msgstr "打开 "
 msgid "Open Folder"
 msgstr "打开文件夹"
 
-#: crates/app/qml/ReportDialog.qml:47
+#: crates/app/qml/ReportDialog.qml:56
 msgid "Open GitHub"
 msgstr "打开 GitHub"
 
@@ -2073,7 +2073,7 @@ msgstr "在终端中打开"
 msgid "Open in the browser: port "
 msgstr "在浏览器中打开：端口 "
 
-#: crates/app/src/controller.rs:1499
+#: crates/app/src/controller.rs:1509
 msgid "Open it from the folder that contains it."
 msgstr "请从包含它的文件夹中打开。"
 
@@ -2594,6 +2594,10 @@ msgstr "显示 "
 msgid "Show Hidden Files"
 msgstr "显示隐藏文件"
 
+#: crates/app/qml/ReportDialog.qml:53
+msgid "Show Log"
+msgstr "显示日志"
+
 #: crates/app/qml/AboutPage.qml:32
 msgid "Show Names"
 msgstr "显示名称"
@@ -2771,11 +2775,15 @@ msgstr "Steward"
 msgid "Steward answers other apps now; folders open in it once Steward is installed"
 msgstr "Steward 现在会响应其他应用；安装 Steward 后文件夹将在其中打开"
 
+#: crates/app/qml/ReportDialog.qml:28
+msgid "Steward keeps a log of what went wrong. Show Log opens its folder; attach steward.log to the report."
+msgstr "Steward 会记录出错的情况。“显示日志”会打开其所在文件夹；请将 steward.log 附加到报告中。"
+
 #: crates/app/qml/CleanPage.qml:213
 msgid "Steward never runs these. Copy a command and run it in a terminal if you want to."
 msgstr "Steward 从不运行这些命令。如有需要，请复制命令并在终端中运行。"
 
-#: crates/app/src/controller.rs:1268
+#: crates/app/src/controller.rs:1278
 msgid "Steward runs in"
 msgstr "Steward 运行在"
 
@@ -2920,7 +2928,7 @@ msgstr "置物架最多容纳九个文件夹，请先取消固定一个"
 msgid "The Snap is no longer installed"
 msgstr "该 Snap 已不再安装"
 
-#: crates/app/src/controller.rs:1269
+#: crates/app/src/controller.rs:1279
 msgid "The Steward package from Ubuntu’s apt repository can show this."
 msgstr "通过 Ubuntu apt 软件源安装的 Steward 软件包可以显示此内容。"
 
@@ -2989,11 +2997,11 @@ msgstr "他们可以"
 msgid "They move into OneDrive; a link keeps them where apps expect them."
 msgstr "它们会移入 OneDrive；链接让应用仍能在原处找到它们。"
 
-#: crates/app/src/controller.rs:1493
+#: crates/app/src/controller.rs:1503
 msgid "This Folder Is Gone"
 msgstr "此文件夹已不存在"
 
-#: crates/app/src/controller.rs:1498
+#: crates/app/src/controller.rs:1508
 msgid "This Is Not a Folder"
 msgstr "这不是文件夹"
 
@@ -3079,7 +3087,7 @@ msgid "Tools"
 msgstr "工具"
 
 #: crates/app/qml/Main.qml:558 crates/app/qml/TrashBar.qml:10
-#: crates/app/src/controller.rs:1467 crates/app/src/controller.rs:2006
+#: crates/app/src/controller.rs:1477 crates/app/src/controller.rs:2016
 msgid "Trash"
 msgstr "回收站"
 
@@ -3275,7 +3283,7 @@ msgstr "关闭后，侧边栏会缩成一列图标，指向时滑出。"
 msgid "When you save a bookmark, Steward contacts that link’s site for its title and picture. It is the only request Steward makes."
 msgstr "保存书签时，Steward 会联系该链接的网站以获取标题和图片。这是 Steward 发出的唯一请求。"
 
-#: crates/app/src/controller.rs:1924 crates/app/src/controller/peek.rs:224
+#: crates/app/src/controller.rs:1934 crates/app/src/controller/peek.rs:224
 msgid "Where"
 msgstr "位置"
 
@@ -3348,7 +3356,7 @@ msgstr "是 (LUKS)"
 msgid "Yesterday, %H:%M"
 msgstr "昨天 %H:%M"
 
-#: crates/app/src/controller.rs:1488
+#: crates/app/src/controller.rs:1498
 msgid "You Can't Open This Folder"
 msgstr "你无法打开此文件夹"
 
@@ -3364,7 +3372,7 @@ msgstr "你可以随时在首选项 (Ctrl+,) 中更改。"
 msgid "You could free about"
 msgstr "大约可释放"
 
-#: crates/app/src/controller.rs:1489
+#: crates/app/src/controller.rs:1499
 msgid "You don't have permission to see what's inside."
 msgstr "你没有查看其内容的权限。"
 
@@ -3397,7 +3405,7 @@ msgstr "已"
 msgid "and "
 msgstr "还有 "
 
-#: crates/app/src/controller.rs:1572
+#: crates/app/src/controller.rs:1582
 msgid "available"
 msgstr "可用"
 
@@ -3459,7 +3467,7 @@ msgstr "估计"
 msgid "for"
 msgstr "用于"
 
-#: crates/app/src/controller.rs:1874
+#: crates/app/src/controller.rs:1884
 msgid "free"
 msgstr "可用"
 
@@ -3631,7 +3639,7 @@ msgstr "个结果"
 msgid "results"
 msgstr "个结果"
 
-#: crates/app/src/controller.rs:1569 crates/app/src/controller/pane.rs:336
+#: crates/app/src/controller.rs:1579 crates/app/src/controller/pane.rs:336
 msgid "selected"
 msgstr "已选"
 
@@ -3741,19 +3749,19 @@ msgstr "已用"
 msgid "used of"
 msgstr "已用，共"
 
-#: crates/app/src/controller.rs:1263
+#: crates/app/src/controller.rs:1273
 msgid "which keeps it from asking the system’s own tools."
 msgstr "因此无法调用系统自身的工具。"
 
-#: crates/app/src/controller.rs:1254
+#: crates/app/src/controller.rs:1264
 msgid "which keeps it from reading the system’s list of installed software."
 msgstr "因此无法读取系统已安装软件列表。"
 
-#: crates/app/src/controller.rs:1260
+#: crates/app/src/controller.rs:1270
 msgid "which keeps it from seeing which apps are installed."
 msgstr "因此无法查看已安装哪些应用。"
 
-#: crates/app/src/controller.rs:1257
+#: crates/app/src/controller.rs:1267
 msgid "which keeps it from seeing which packages are installed."
 msgstr "因此无法查看已安装哪些软件包。"
 
@@ -3781,7 +3789,7 @@ msgstr "重复存在"
 msgid "your command"
 msgstr "自定义命令"
 
-#: crates/app/src/controller.rs:1434
+#: crates/app/src/controller.rs:1444
 msgid "{name} hidden. Bring it back in Preferences › General."
 msgstr "已隐藏{name}。可在首选项 › 常规中恢复。"
 

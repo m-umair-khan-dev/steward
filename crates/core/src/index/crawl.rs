@@ -19,7 +19,9 @@ pub struct Rules {
 }
 
 impl Rules {
-    /// Never worth indexing: the app's own data, the Trash, every cache
+    /// Never worth indexing: the app's own data and logs (the logs change
+    /// all the time, and the indexer writing its own would wake it up), the
+    /// Trash, every cache
     /// (`~/.cache` is throwaway by definition, and other apps rewrite it all
     /// the time, which kept the indexer busy) and editor extensions, which
     /// update themselves (product owner's decision, 2026-11-26). Free Up
@@ -30,6 +32,7 @@ impl Rules {
                 ".cache",
                 ".vscode/extensions",
                 ".local/share/steward",
+                ".local/state/steward",
                 ".local/share/Trash",
             ]
             .iter()
@@ -506,6 +509,7 @@ mod rules_tests {
             "/h/.cache/steward/index.db",
             "/h/.vscode/extensions/a/b.js",
             "/h/.local/share/Trash/files/x",
+            "/h/.local/state/steward/steward.log",
         ] {
             assert!(rules.excluded(Path::new(skipped)), "{skipped} is skipped");
         }

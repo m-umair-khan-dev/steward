@@ -32,6 +32,9 @@ pub fn run() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     crate::launch::set_startup(requests);
+    // The log (P11-T20) starts before Qt, so a failure while Qt and GTK
+    // start up is written down too.
+    steward_core::log::init("steward");
     // Qt runs GLib's main loop on Linux. Owning its default context lets the
     // GIO-based engine spawn its futures on it.
     let context = glib::MainContext::default();
@@ -49,11 +52,20 @@ pub fn run() -> ExitCode {
         // The Wayland app ID, so the shell matches the window to its desktop file.
         QGuiApplication::set_desktop_file_name(&QString::from(steward_core::APP_ID));
     }
+    // The main loop beats once a second; a window that stops responding is
+    // written down with what it was busy with.
+    steward_core::log::watchdog();
+    glib::timeout_add_local(std::time::Duration::from_secs(1), || {
+        steward_core::log::beat();
+        glib::ControlFlow::Continue
+    });
     let mut engine = QQmlApplicationEngine::new();
     if let Some(engine) = engine.as_mut() {
+        let _busy = steward_core::log::busy("start-up: loading the window");
         engine.load(&QUrl::from("qrc:/qt/qml/dev/steward/files/qml/Main.qml"));
     }
     let code = app.as_mut().map(|app| app.exec()).unwrap_or(1);
+    steward_core::log_info!("steward exits (code {code})");
     // Make sure every setting reached dconf before the process ends.
     gio::Settings::sync();
     ExitCode::from(u8::try_from(code).unwrap_or(1))

@@ -161,7 +161,7 @@ msgid "A messy folder, sorted"
 msgstr "Ein unordentlicher Ordner, aufgeräumt"
 
 #: crates/app/qml/AgentsPage.qml:13 crates/app/qml/Main.qml:262
-#: crates/app/src/controller.rs:1895
+#: crates/app/src/controller.rs:1905
 msgid "AI Agents"
 msgstr "KI-Agenten"
 
@@ -249,7 +249,7 @@ msgstr "Hinzugefügt:"
 msgid "Added to your OneDrive"
 msgstr "Zu Ihrem OneDrive hinzugefügt"
 
-#: crates/app/qml/CloudPage.qml:45 crates/app/src/controller.rs:1577
+#: crates/app/qml/CloudPage.qml:45 crates/app/src/controller.rs:1587
 #: crates/app/src/controller/installed.rs:202
 #: crates/app/src/controller/search.rs:260
 msgid "All"
@@ -431,7 +431,7 @@ msgstr "Lesezeichen"
 msgid "Bright and playful, with a deep blue accent."
 msgstr "Hell und verspielt, mit tiefblauem Akzent."
 
-#: crates/app/src/controller.rs:1729
+#: crates/app/src/controller.rs:1739
 msgid "By kind"
 msgstr "Nach Art"
 
@@ -579,7 +579,7 @@ msgid "Colour of the Year 2027"
 msgstr "Farbe des Jahres 2027"
 
 #: crates/app/qml/Rail.qml:61 crates/app/qml/Sidebar.qml:220
-#: crates/app/qml/Sidebar.qml:229 crates/app/src/controller.rs:1471
+#: crates/app/qml/Sidebar.qml:229 crates/app/src/controller.rs:1481
 msgid "Computer"
 msgstr "Computer"
 
@@ -634,7 +634,7 @@ msgstr "Entfernen-Befehl kopiert. Fügen Sie ihn in ein Terminal ein, um ihn aus
 msgid "Copy"
 msgstr "Kopieren"
 
-#: crates/app/qml/ReportDialog.qml:45
+#: crates/app/qml/ReportDialog.qml:54
 msgid "Copy Details"
 msgstr "Details kopieren"
 
@@ -720,7 +720,7 @@ msgstr "Konnte nicht beendet werden"
 msgid "Could not sync; see the cloud menu"
 msgstr "Nicht synchronisiert; siehe Cloud-Menü"
 
-#: crates/app/src/controller.rs:1502
+#: crates/app/src/controller.rs:1512
 msgid "Couldn't Open This Folder"
 msgstr "Dieser Ordner konnte nicht geöffnet werden"
 
@@ -729,7 +729,7 @@ msgid "Create"
 msgstr "Erstellen"
 
 #: crates/app/qml/Header.qml:93 crates/app/qml/Main.qml:600
-#: crates/app/src/controller.rs:1922
+#: crates/app/src/controller.rs:1932
 msgid "Created"
 msgstr "Erstellt"
 
@@ -789,7 +789,7 @@ msgstr "Schreibtisch"
 msgid "Destinations"
 msgstr "Destinations"
 
-#: crates/app/qml/ReportDialog.qml:39
+#: crates/app/qml/ReportDialog.qml:47
 msgid "Details for the report"
 msgstr "Details für den Bericht"
 
@@ -913,7 +913,7 @@ msgstr "E-Mail-Adressen"
 msgid "Emptied the Trash"
 msgstr "Papierkorb geleert"
 
-#: crates/app/src/controller.rs:1551
+#: crates/app/src/controller.rs:1561
 msgid "Empty"
 msgstr "Leer"
 
@@ -1000,7 +1000,7 @@ msgstr "Dateivorgänge sind nicht verfügbar"
 msgid "File system"
 msgstr "Dateisystem"
 
-#: crates/app/src/controller.rs:1796
+#: crates/app/src/controller.rs:1806
 msgid "Files"
 msgstr "Dateien"
 
@@ -1055,12 +1055,12 @@ msgstr "Einrichtung abschließen"
 msgid "Firewall"
 msgstr "Firewall"
 
-#: crates/app/src/controller.rs:1658 crates/app/src/controller.rs:1839
-#: crates/app/src/controller.rs:1913
+#: crates/app/src/controller.rs:1668 crates/app/src/controller.rs:1849
+#: crates/app/src/controller.rs:1923
 msgid "Folder"
 msgstr "Ordner"
 
-#: crates/app/src/controller.rs:1524
+#: crates/app/src/controller.rs:1534
 msgid "Folder Is Empty"
 msgstr "Ordner ist leer"
 
@@ -1077,7 +1077,7 @@ msgstr "Ordner auf diesem Computer"
 msgid "Folder to leave out"
 msgstr "Auszulassender Ordner"
 
-#: crates/app/src/controller.rs:1711 crates/app/src/controller.rs:1788
+#: crates/app/src/controller.rs:1721 crates/app/src/controller.rs:1798
 #: crates/app/src/controller/search.rs:281
 #: crates/app/src/controller/workspaces.rs:385
 msgid "Folders"
@@ -1140,7 +1140,7 @@ msgstr "Speicher freigeben"
 msgid "Free up space for files not opened in"
 msgstr "Platz freigeben für Dateien, nicht geöffnet seit"
 
-#: crates/app/src/controller.rs:1655
+#: crates/app/src/controller.rs:1665
 msgid "From"
 msgstr "Aus"
 
@@ -1229,7 +1229,7 @@ msgstr "Hoch"
 msgid "Holding"
 msgstr "Ablage"
 
-#: crates/app/qml/PreferencesDialog.qml:763 crates/app/src/controller.rs:1470
+#: crates/app/qml/PreferencesDialog.qml:763 crates/app/src/controller.rs:1480
 #: crates/app/src/controller/shelf.rs:315 crates/app/src/sidebar.rs:44
 msgid "Home"
 msgstr "Persönlicher Ordner"
@@ -1321,7 +1321,7 @@ msgid "Info"
 msgstr "Info"
 
 #: crates/app/qml/InstalledPage.qml:13 crates/app/qml/Main.qml:261
-#: crates/app/src/controller.rs:1893
+#: crates/app/src/controller.rs:1903
 msgid "Installed"
 msgstr "Installiert"
 
@@ -1333,7 +1333,7 @@ msgstr "Installationspakete für Apps, die bereits installiert sind. Nur angehak
 msgid "Installers"
 msgstr "Installer"
 
-#: crates/app/src/controller.rs:1494
+#: crates/app/src/controller.rs:1504
 msgid "It was moved or deleted, or its drive is no longer connected."
 msgstr "Er wurde verschoben oder gelöscht, oder sein Laufwerk ist nicht mehr verbunden."
 
@@ -1760,7 +1760,7 @@ msgstr "Nachthimmelblau mit sanftem Violett und Mauve."
 msgid "No"
 msgstr "Nein"
 
-#: crates/app/src/controller.rs:1508
+#: crates/app/src/controller.rs:1518
 msgid "No Matches"
 msgstr "Keine Treffer"
 
@@ -1780,7 +1780,7 @@ msgstr "Kein Browserfenster? Öffnen Sie die Anmeldeseite selbst."
 msgid "No editor found. Choose one in Preferences › General."
 msgstr "Kein Editor gefunden. Wählen Sie einen in Einstellungen › Allgemein."
 
-#: crates/app/src/controller.rs:1226 crates/app/src/controller/downloads.rs:132
+#: crates/app/src/controller.rs:1236 crates/app/src/controller/downloads.rs:132
 msgid "No folder called"
 msgstr "Kein Ordner namens"
 
@@ -1792,7 +1792,7 @@ msgstr "Hier sind keine Ordner"
 msgid "No installed app can open this kind of file"
 msgstr "Keine installierte App kann diese Dateiart öffnen"
 
-#: crates/app/src/controller.rs:1517
+#: crates/app/src/controller.rs:1527
 msgid "No items in this folder are"
 msgstr "Keine Objekte in diesem Ordner sind"
 
@@ -1804,7 +1804,7 @@ msgstr "Keine Bibliotheken gefunden."
 msgid "No links here yet. Paste a link with Ctrl+V, drop one onto this page, or choose Add Link."
 msgstr "Noch keine Links. Fügen Sie einen Link mit Strg+V ein, ziehen Sie ihn auf diese Seite oder wählen Sie „Link hinzufügen“."
 
-#: crates/app/src/controller.rs:1509
+#: crates/app/src/controller.rs:1519
 msgid "No names in this folder contain what you typed."
 msgstr "Kein Name in diesem Ordner enthält, was Sie eingegeben haben."
 
@@ -1897,7 +1897,7 @@ msgstr "So heißt nichts."
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr "Nichts wird gelöscht, und Rückgängig stellt alles wieder her."
 
-#: crates/app/src/controller.rs:1525
+#: crates/app/src/controller.rs:1535
 msgid "Nothing is in this folder yet."
 msgstr "In diesem Ordner ist noch nichts."
 
@@ -1909,7 +1909,7 @@ msgstr "Hier wird nichts gespeichert; OneDrive in Steward durchsuchen."
 msgid "Nothing is running."
 msgstr "Es läuft nichts."
 
-#: crates/app/src/controller.rs:1514
+#: crates/app/src/controller.rs:1524
 msgid "Nothing of This Kind"
 msgstr "Nichts von dieser Art"
 
@@ -2041,7 +2041,7 @@ msgstr "Öffnen: "
 msgid "Open Folder"
 msgstr "Ordner öffnen"
 
-#: crates/app/qml/ReportDialog.qml:47
+#: crates/app/qml/ReportDialog.qml:56
 msgid "Open GitHub"
 msgstr "GitHub öffnen"
 
@@ -2073,7 +2073,7 @@ msgstr "Im Terminal öffnen"
 msgid "Open in the browser: port "
 msgstr "Im Browser öffnen: Port "
 
-#: crates/app/src/controller.rs:1499
+#: crates/app/src/controller.rs:1509
 msgid "Open it from the folder that contains it."
 msgstr "Öffnen Sie sie aus dem Ordner, der sie enthält."
 
@@ -2594,6 +2594,10 @@ msgstr "Zeigen: "
 msgid "Show Hidden Files"
 msgstr "Versteckte Dateien anzeigen"
 
+#: crates/app/qml/ReportDialog.qml:53
+msgid "Show Log"
+msgstr "Protokoll zeigen"
+
 #: crates/app/qml/AboutPage.qml:32
 msgid "Show Names"
 msgstr "Namen anzeigen"
@@ -2771,11 +2775,15 @@ msgstr "Steward"
 msgid "Steward answers other apps now; folders open in it once Steward is installed"
 msgstr "Steward antwortet jetzt anderen Apps; Ordner öffnen sich darin, sobald Steward installiert ist"
 
+#: crates/app/qml/ReportDialog.qml:28
+msgid "Steward keeps a log of what went wrong. Show Log opens its folder; attach steward.log to the report."
+msgstr "Steward führt ein Protokoll darüber, was schiefgelaufen ist. „Protokoll zeigen“ öffnet seinen Ordner; hängen Sie steward.log an die Meldung an."
+
 #: crates/app/qml/CleanPage.qml:213
 msgid "Steward never runs these. Copy a command and run it in a terminal if you want to."
 msgstr "Steward führt diese nie aus. Kopieren Sie einen Befehl und führen Sie ihn bei Bedarf in einem Terminal aus."
 
-#: crates/app/src/controller.rs:1268
+#: crates/app/src/controller.rs:1278
 msgid "Steward runs in"
 msgstr "Steward läuft in"
 
@@ -2920,7 +2928,7 @@ msgstr "Das Ablagefach fasst neun Ordner; lösen Sie zuerst einen"
 msgid "The Snap is no longer installed"
 msgstr "Das Snap ist nicht mehr installiert"
 
-#: crates/app/src/controller.rs:1269
+#: crates/app/src/controller.rs:1279
 msgid "The Steward package from Ubuntu’s apt repository can show this."
 msgstr "Das Steward-Paket aus dem apt-Archiv von Ubuntu kann dies anzeigen."
 
@@ -2989,11 +2997,11 @@ msgstr "Sie können"
 msgid "They move into OneDrive; a link keeps them where apps expect them."
 msgstr "Sie wandern in OneDrive; ein Link lässt sie dort erscheinen, wo Apps sie erwarten."
 
-#: crates/app/src/controller.rs:1493
+#: crates/app/src/controller.rs:1503
 msgid "This Folder Is Gone"
 msgstr "Dieser Ordner ist weg"
 
-#: crates/app/src/controller.rs:1498
+#: crates/app/src/controller.rs:1508
 msgid "This Is Not a Folder"
 msgstr "Das ist kein Ordner"
 
@@ -3079,7 +3087,7 @@ msgid "Tools"
 msgstr "Werkzeuge"
 
 #: crates/app/qml/Main.qml:558 crates/app/qml/TrashBar.qml:10
-#: crates/app/src/controller.rs:1467 crates/app/src/controller.rs:2006
+#: crates/app/src/controller.rs:1477 crates/app/src/controller.rs:2016
 msgid "Trash"
 msgstr "Papierkorb"
 
@@ -3275,7 +3283,7 @@ msgstr "Wenn aus, wird die Seitenleiste zu einer Symbolleiste und gleitet heraus
 msgid "When you save a bookmark, Steward contacts that link’s site for its title and picture. It is the only request Steward makes."
 msgstr "Beim Speichern eines Lesezeichens fragt Steward die Website des Links nach Titel und Bild. Das ist die einzige Anfrage, die Steward stellt."
 
-#: crates/app/src/controller.rs:1924 crates/app/src/controller/peek.rs:224
+#: crates/app/src/controller.rs:1934 crates/app/src/controller/peek.rs:224
 msgid "Where"
 msgstr "Ort"
 
@@ -3348,7 +3356,7 @@ msgstr "Ja (LUKS)"
 msgid "Yesterday, %H:%M"
 msgstr "Gestern, %H:%M"
 
-#: crates/app/src/controller.rs:1488
+#: crates/app/src/controller.rs:1498
 msgid "You Can't Open This Folder"
 msgstr "Sie können diesen Ordner nicht öffnen"
 
@@ -3364,7 +3372,7 @@ msgstr "Sie können das jederzeit in den Einstellungen ändern (Strg+,)."
 msgid "You could free about"
 msgstr "Sie könnten etwa freigeben:"
 
-#: crates/app/src/controller.rs:1489
+#: crates/app/src/controller.rs:1499
 msgid "You don't have permission to see what's inside."
 msgstr "Sie haben keine Berechtigung, den Inhalt zu sehen."
 
@@ -3397,7 +3405,7 @@ msgstr "bereits"
 msgid "and "
 msgstr "und "
 
-#: crates/app/src/controller.rs:1572
+#: crates/app/src/controller.rs:1582
 msgid "available"
 msgstr "verfügbar"
 
@@ -3459,7 +3467,7 @@ msgstr "Schätzung"
 msgid "for"
 msgstr "für"
 
-#: crates/app/src/controller.rs:1874
+#: crates/app/src/controller.rs:1884
 msgid "free"
 msgstr "frei"
 
@@ -3631,7 +3639,7 @@ msgstr "Ergebnis"
 msgid "results"
 msgstr "Ergebnisse"
 
-#: crates/app/src/controller.rs:1569 crates/app/src/controller/pane.rs:336
+#: crates/app/src/controller.rs:1579 crates/app/src/controller/pane.rs:336
 msgid "selected"
 msgstr "ausgewählt"
 
@@ -3741,19 +3749,19 @@ msgstr "belegt"
 msgid "used of"
 msgstr "belegt von"
 
-#: crates/app/src/controller.rs:1263
+#: crates/app/src/controller.rs:1273
 msgid "which keeps it from asking the system’s own tools."
 msgstr "wodurch es die Werkzeuge des Systems nicht fragen kann."
 
-#: crates/app/src/controller.rs:1254
+#: crates/app/src/controller.rs:1264
 msgid "which keeps it from reading the system’s list of installed software."
 msgstr "wodurch es die Liste der installierten Software nicht lesen kann."
 
-#: crates/app/src/controller.rs:1260
+#: crates/app/src/controller.rs:1270
 msgid "which keeps it from seeing which apps are installed."
 msgstr "wodurch es nicht sehen kann, welche Apps installiert sind."
 
-#: crates/app/src/controller.rs:1257
+#: crates/app/src/controller.rs:1267
 msgid "which keeps it from seeing which packages are installed."
 msgstr "wodurch es nicht sehen kann, welche Pakete installiert sind."
 
@@ -3781,7 +3789,7 @@ msgstr "doppelt vorhanden"
 msgid "your command"
 msgstr "Ihrem Befehl"
 
-#: crates/app/src/controller.rs:1434
+#: crates/app/src/controller.rs:1444
 msgid "{name} hidden. Bring it back in Preferences › General."
 msgstr "{name} ausgeblendet. Unter Einstellungen › Allgemein wieder einblenden."
 

@@ -13,6 +13,7 @@ BIG = 16 * 1024 * 1024
 # and settings). Read-only checks ignore these; everything else must not change.
 APP_OWNED = (
     ".local/share/steward",
+    ".local/state/steward",
     ".cache/steward",
     ".config/steward",
     ".config/glib-2.0",
@@ -23,6 +24,11 @@ APP_OWNED = (
     ".cache/qtshadercache",
     ".local/share/recently-used.xbel",
 )
+# The folders that hold them, which the app may have to create (a fixture
+# home has no .local/state until Steward writes its log there, P11-T20).
+APP_OWNED_PARENTS = {
+    "/".join(path.split("/")[:depth]) for path in APP_OWNED for depth in range(1, path.count("/") + 1)
+}
 
 
 class Home:
@@ -55,7 +61,7 @@ class Home:
             for name in sorted(dirnames + filenames):
                 full = Path(dirpath) / name
                 rel = full.relative_to(self.path).as_posix()
-                if ignore_app_owned and rel.startswith(APP_OWNED):
+                if ignore_app_owned and (rel.startswith(APP_OWNED) or rel in APP_OWNED_PARENTS):
                     continue
                 st = full.lstat()
                 if stat.S_ISDIR(st.st_mode):

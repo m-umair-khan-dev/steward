@@ -18,6 +18,7 @@ pub mod git;
 pub mod guard;
 pub mod index;
 pub mod kind;
+pub mod log;
 pub mod markdown;
 pub mod natural;
 pub mod openin;
