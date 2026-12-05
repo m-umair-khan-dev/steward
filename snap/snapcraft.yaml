@@ -71,6 +71,12 @@ apps:
     common-id: io.github.m_umair_khan_dev.steward
     desktop: usr/share/applications/io.github.m_umair_khan_dev.steward.desktop
     extensions: [kde-neon-6]
+    environment:
+      # snapd sets HOME to the snap's private folder (~/snap/steward/<rev>);
+      # a file manager shows the user's real home. Settings stay in the
+      # snap's folders (snapd sets XDG_CONFIG_HOME and the others there).
+      # The indexer and the OneDrive client inherit it.
+      HOME: $SNAP_REAL_HOME
     plugs:
       - home                # your files
       - removable-media     # USB drives and memory cards
