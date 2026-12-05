@@ -244,6 +244,13 @@ QtObject {
 
     // Accepts a colour or a colour name ("#6bbe91"): names have no r, g, b.
     function alpha(c, a) { const k = Qt.lighter(c, 1.0); return Qt.rgba(k.r, k.g, k.b, a) }
+    // A colour laid over the pane, made opaque, as #rrggbb (the Markdown
+    // renderer takes plain colours, P11-T18); tint() at a given strength.
+    function solid(c) {
+        const b = pane
+        return Qt.rgba(c.r * c.a + b.r * (1 - c.a), c.g * c.a + b.g * (1 - c.a), c.b * c.a + b.b * (1 - c.a), 1).toString()
+    }
+    function tint(c, a) { return solid(alpha(c, a)) }
 
     // --- file kinds -------------------------------------------------------------
     // [deep, light]. Folders take the chosen colour; the other kinds keep

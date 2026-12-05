@@ -31,11 +31,8 @@ Rectangle {
     onVisibleChanged: { reload(); sendTheme() }
 
     // The window's colours for the renderer, opaque, as #rrggbb.
-    function solid(c) {
-        const b = Theme.pane
-        return Qt.rgba(c.r * c.a + b.r * (1 - c.a), c.g * c.a + b.g * (1 - c.a), c.b * c.a + b.b * (1 - c.a), 1).toString()
-    }
-    function tint(c, a) { return solid(Qt.rgba(c.r, c.g, c.b, a)) }
+    function solid(c) { return Theme.solid(c) }
+    function tint(c, a) { return Theme.tint(c, a) }
     readonly property string themeJson: JSON.stringify({
         ink: solid(Theme.ink), muted: solid(Theme.muted), link: solid(Theme.accentText),
         line: tint(Theme.ink, 0.16), code: solid(Theme.sunken), mark: tint(Theme.warning, 0.3),
