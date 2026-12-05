@@ -96,8 +96,7 @@ pub fn dir_from(env: impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
         Some(dir) => PathBuf::from(dir),
         // The snap may not write hidden folders of the home folder, but its
         // own folder is always writable.
-        None => PathBuf::from(set("SNAP_USER_DATA").or_else(|| set("HOME"))?)
-            .join(".local/state"),
+        None => PathBuf::from(set("SNAP_USER_DATA").or_else(|| set("HOME"))?).join(".local/state"),
     };
     Some(state.join("steward"))
 }
@@ -352,7 +351,10 @@ impl Drop for Busy {
             );
         } else if took >= SLOW {
             let secs = took.as_secs_f64();
-            write(Level::Info, &format!("slow: {} took {secs:.1} s", task.label));
+            write(
+                Level::Info,
+                &format!("slow: {} took {secs:.1} s", task.label),
+            );
         }
     }
 }
