@@ -41,7 +41,22 @@ impl Rules {
     pub fn excluded(&self, path: &Path) -> bool {
         self.exclude.iter().any(|e| path.starts_with(e))
     }
+
+    /// A fingerprint of the rules: a quick crawl is only safe when they are
+    /// the ones the last full crawl used.
+    fn fingerprint(&self) -> i64 {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut exclude = self.exclude.clone();
+        exclude.sort();
+        exclude.hash(&mut hasher);
+        hasher.finish() as i64
+    }
 }
+
+/// How often a full crawl runs even when quick ones would do: a folder's
+/// time does not change when only a file inside it is edited.
+const FULL_CRAWL_EVERY: i64 = 7 * 24 * 60 * 60;
 
 /// Asked between folders: false stops the crawl (it can be resumed later).
 pub type Control<'a> = &'a dyn Fn() -> bool;
@@ -75,6 +90,8 @@ fn visible(name: &str) -> bool {
 
 struct Walk<'a> {
     rules: &'a Rules,
+    /// Trust folders whose time is unchanged since the last crawl.
+    quick: bool,
     keep_going: Control<'a>,
     generation: i64,
     device: u64,
@@ -155,6 +172,7 @@ impl Index {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let hidden = parent_hidden || !visible(&name);
+        let unchanged = walk.quick && self.unchanged_dir(path, meta);
         let id = self.upsert(parent, path, meta, hidden, walk.generation)?;
         walk.stats.entries += 1;
         self.commit_if_due(walk)?;
@@ -169,6 +187,9 @@ impl Index {
         if !(walk.keep_going)() {
             walk.stopped = true;
             return Ok((0, 0));
+        }
+        if unchanged {
+            return self.walk_known(walk, id, hidden);
         }
         let (mut bytes, mut files, mut items) = (0u64, 0u64, 0u64);
         if let Ok(entries) = std::fs::read_dir(path) {
@@ -208,6 +229,27 @@ impl Index {
         rules: &Rules,
         keep_going: Control,
     ) -> rusqlite::Result<CrawlStats> {
+        self.crawl_with(root, rules, keep_going, false)
+    }
+
+    /// Whether a quick crawl is enough: the index is complete, the rules
+    /// are those of the last full crawl, and that crawl is recent.
+    pub fn quick_crawl_ok(&self, rules: &Rules) -> bool {
+        self.is_complete()
+            && self.meta("rules") == rules.fingerprint()
+            && crate::plan::now() - self.meta("full_at") < FULL_CRAWL_EVERY
+    }
+
+    /// Like [`Index::crawl`]; `quick` trusts folders whose time has not
+    /// changed since they were last crawled and only walks into their
+    /// subfolders (P11-T07: a start used to stat every file in the home).
+    pub fn crawl_with(
+        &mut self,
+        root: &Path,
+        rules: &Rules,
+        keep_going: Control,
+        quick: bool,
+    ) -> rusqlite::Result<CrawlStats> {
         let meta = root
             .symlink_metadata()
             .map_err(|_| rusqlite::Error::InvalidPath(root.to_path_buf()))?;
@@ -215,6 +257,7 @@ impl Index {
         let parent = root.parent().and_then(|p| self.id_of(p));
         let mut walk = Walk {
             rules,
+            quick,
             keep_going,
             generation,
             device: meta.dev(),
@@ -231,9 +274,16 @@ impl Index {
             let _ = self.conn.execute_batch("ROLLBACK");
             return result.map(|_| walk.stats);
         }
-        if !walk.stopped {
+        if walk.stopped {
+            // Folders may be half listed: the next crawl must not trust them.
+            self.set_meta("complete", 0)?;
+        } else {
             self.remove_stale(root, generation)?;
             self.set_meta("complete", 1)?;
+            if !quick {
+                self.set_meta("rules", rules.fingerprint())?;
+                self.set_meta("full_at", crate::plan::now())?;
+            }
         }
         self.conn.execute_batch("COMMIT")?;
         walk.stats.finished = !walk.stopped;
@@ -258,10 +308,75 @@ impl Index {
         Ok(())
     }
 
+    /// The folder at `path` is indexed as a folder with this same time.
+    fn unchanged_dir(&self, path: &Path, meta: &Metadata) -> bool {
+        if !meta.is_dir() || meta.file_type().is_symlink() {
+            return false;
+        }
+        self.conn
+            .prepare_cached("SELECT is_dir, mtime FROM entry WHERE path = ?1")
+            .and_then(|mut s| {
+                s.query_row(params![path_text(path)], |r| {
+                    Ok(r.get::<_, bool>(0)? && r.get::<_, i64>(1)? == meta.mtime())
+                })
+            })
+            .unwrap_or(false)
+    }
+
+    /// A folder unchanged since the last crawl: its files are kept as they
+    /// are (marked seen), its subfolders are walked. Returns (bytes, files).
+    fn walk_known(&self, walk: &mut Walk, id: i64, hidden: bool) -> rusqlite::Result<(u64, u64)> {
+        self.conn.execute(
+            "UPDATE entry SET scanned_at = ?2 WHERE parent_id = ?1 AND is_dir = 0",
+            params![id, walk.generation],
+        )?;
+        let dirs: Vec<String> = self
+            .conn
+            .prepare_cached("SELECT path FROM entry WHERE parent_id = ?1 AND is_dir = 1")?
+            .query_map(params![id], |r| r.get(0))?
+            .flatten()
+            .collect();
+        for dir in dirs {
+            if walk.stopped {
+                break;
+            }
+            let child = PathBuf::from(dir);
+            let Ok(child_meta) = child.symlink_metadata() else {
+                continue;
+            };
+            if walk.rules.excluded(&child) || child_meta.dev() != walk.device {
+                continue;
+            }
+            self.walk(walk, &child, &child_meta, Some(id), hidden)?;
+        }
+        self.roll_up_one(id)?;
+        self.conn.query_row(
+            "SELECT tree_size, tree_files FROM entry WHERE id = ?1",
+            params![id],
+            |r| Ok((r.get::<_, i64>(0)? as u64, r.get::<_, i64>(1)? as u64)),
+        )
+    }
+
     /// Recomputes a folder's roll-up from its direct children, then its
     /// parent's, and so on to the top.
     fn roll_up(&self, mut id: i64) -> rusqlite::Result<()> {
         loop {
+            self.roll_up_one(id)?;
+            let parent: Option<i64> = self.conn.query_row(
+                "SELECT parent_id FROM entry WHERE id = ?1",
+                params![id],
+                |r| r.get(0),
+            )?;
+            match parent {
+                Some(p) => id = p,
+                None => return Ok(()),
+            }
+        }
+    }
+
+    /// One folder's roll-up from its direct children.
+    fn roll_up_one(&self, id: i64) -> rusqlite::Result<()> {
+        {
             self.conn.execute(
                 "UPDATE entry SET
                     tree_size = (SELECT COALESCE(SUM(CASE WHEN c.is_dir THEN c.tree_size
@@ -275,16 +390,8 @@ impl Index {
                  WHERE id = ?1",
                 params![id],
             )?;
-            let parent: Option<i64> = self.conn.query_row(
-                "SELECT parent_id FROM entry WHERE id = ?1",
-                params![id],
-                |r| r.get(0),
-            )?;
-            match parent {
-                Some(p) => id = p,
-                None => return Ok(()),
-            }
         }
+        Ok(())
     }
 
     /// Brings one folder up to date after a change inside it: new items are
@@ -325,6 +432,7 @@ impl Index {
         let keep_going = || true;
         let mut walk = Walk {
             rules,
+            quick: false,
             keep_going: &keep_going,
             generation,
             device: meta.dev(),
@@ -409,5 +517,97 @@ mod rules_tests {
         ] {
             assert!(!rules.excluded(Path::new(kept)), "{kept} is indexed");
         }
+    }
+}
+
+#[cfg(test)]
+mod quick_tests {
+    use super::*;
+    use std::time::{Duration, SystemTime};
+
+    /// Moves a folder's time forward, as a change inside it would (a test
+    /// runs within one second, the precision the index keeps).
+    fn touch_later(dir: &Path, secs: u64) {
+        let file = std::fs::File::open(dir).unwrap();
+        file.set_modified(SystemTime::now() + Duration::from_secs(secs))
+            .unwrap();
+    }
+
+    #[test]
+    fn a_quick_crawl_trusts_unchanged_folders() {
+        let root = std::env::temp_dir().join(format!("steward-quick-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("a/deep")).unwrap();
+        std::fs::write(root.join("a/one.txt"), "1").unwrap();
+        std::fs::write(root.join("a/deep/two.txt"), "22").unwrap();
+        let rules = Rules::default();
+        let mut index = Index::open_in_memory().unwrap();
+        assert!(!index.quick_crawl_ok(&rules), "no full crawl yet");
+        index.crawl(&root, &rules, &|| true).unwrap();
+        assert!(
+            index.quick_crawl_ok(&rules),
+            "after a full crawl with these rules"
+        );
+        let other = Rules {
+            exclude: vec![root.join("a")],
+        };
+        assert!(
+            !index.quick_crawl_ok(&other),
+            "different rules need a full crawl"
+        );
+
+        // A new file and a removed one change their folders' times: found.
+        std::fs::write(root.join("a/deep/three.txt"), "333").unwrap();
+        std::fs::remove_file(root.join("a/one.txt")).unwrap();
+        touch_later(&root.join("a/deep"), 10);
+        touch_later(&root.join("a"), 10);
+        // An edit inside an unchanged folder does not change the folder's time.
+        std::fs::write(root.join("a/deep/two.txt"), "2222222").unwrap();
+        touch_later(&root.join("a/deep"), 10);
+        let stats = index.crawl_with(&root, &rules, &|| true, true).unwrap();
+        assert!(stats.finished);
+        assert!(
+            index.id_of(&root.join("a/deep/three.txt")).is_some(),
+            "new file indexed"
+        );
+        assert!(
+            index.id_of(&root.join("a/one.txt")).is_none(),
+            "removed file gone"
+        );
+        assert!(index.is_complete());
+
+        // An edit in a folder whose time is unchanged waits for a full crawl.
+        std::fs::write(root.join("a/deep/three.txt"), "3333333333").unwrap();
+        let file_count = |index: &Index| {
+            index
+                .conn
+                .query_row(
+                    "SELECT size FROM entry WHERE path = ?1",
+                    params![path_text(&root.join("a/deep/three.txt"))],
+                    |r| r.get::<_, i64>(0),
+                )
+                .unwrap()
+        };
+        index.crawl_with(&root, &rules, &|| true, true).unwrap();
+        assert_eq!(file_count(&index), 3, "quick: the old size is kept");
+        index.crawl(&root, &rules, &|| true).unwrap();
+        assert_eq!(file_count(&index), 10, "full: the new size");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_stopped_crawl_makes_the_next_one_full() {
+        let root = std::env::temp_dir().join(format!("steward-stop-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("x")).unwrap();
+        let rules = Rules::default();
+        let mut index = Index::open_in_memory().unwrap();
+        index.crawl(&root, &rules, &|| true).unwrap();
+        index.crawl_with(&root, &rules, &|| false, true).unwrap();
+        assert!(
+            !index.quick_crawl_ok(&rules),
+            "half-listed folders are not trusted"
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

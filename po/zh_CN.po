@@ -228,7 +228,7 @@ msgstr "添加一个 OneDrive 账户"
 msgid "Add a folder to “"
 msgstr "添加文件夹到“"
 
-#: crates/app/qml/Main.qml:561
+#: crates/app/qml/Main.qml:575
 msgid "Add to Holding"
 msgstr "添加到暂存"
 
@@ -236,9 +236,9 @@ msgstr "添加到暂存"
 msgid "Add to My OneDrive"
 msgstr "添加到我的 OneDrive"
 
-#: crates/app/qml/Main.qml:570
-msgid "Add to “"
-msgstr "添加到“"
+#: crates/app/qml/Main.qml:578
+msgid "Add to Workspace"
+msgstr "添加到工作区"
 
 #: crates/app/qml/CloudLibrariesDialog.qml:36
 #: crates/app/src/controller/workspaces.rs:189
@@ -272,7 +272,7 @@ msgstr "已在书签中"
 msgid "Also move the files on this computer to the Trash"
 msgstr "同时将这台电脑上的文件移到回收站"
 
-#: crates/app/qml/Main.qml:541
+#: crates/app/qml/Main.qml:540
 msgid "Always Keep on This Device"
 msgstr "始终保留在此设备上"
 
@@ -629,7 +629,7 @@ msgstr "已复制详细信息"
 msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "已复制卸载命令。粘贴到终端中即可运行。"
 
-#: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:564
+#: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:554
 #: crates/app/src/actions.rs:69 crates/app/src/controller/markdown.rs:53
 msgid "Copy"
 msgstr "复制"
@@ -638,7 +638,7 @@ msgstr "复制"
 msgid "Copy Details"
 msgstr "复制详细信息"
 
-#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:534
+#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:532
 msgid "Copy Link"
 msgstr "复制链接"
 
@@ -728,7 +728,8 @@ msgstr "无法打开此文件夹"
 msgid "Create"
 msgstr "创建"
 
-#: crates/app/qml/Header.qml:93 crates/app/src/controller.rs:1922
+#: crates/app/qml/Header.qml:93 crates/app/qml/Main.qml:600
+#: crates/app/src/controller.rs:1922
 msgid "Created"
 msgstr "创建时间"
 
@@ -736,7 +737,7 @@ msgstr "创建时间"
 msgid "Ctrl+L to type a path"
 msgstr "按 Ctrl+L 输入路径"
 
-#: crates/app/qml/Main.qml:565 crates/app/src/actions.rs:70
+#: crates/app/qml/Main.qml:553 crates/app/src/actions.rs:70
 #: crates/app/src/controller/ops.rs:308
 msgid "Cut"
 msgstr "剪切"
@@ -776,7 +777,7 @@ msgstr "删除"
 msgid "Delete Collection"
 msgstr "删除合集"
 
-#: crates/app/qml/Header.qml:96
+#: crates/app/qml/Header.qml:96 crates/app/qml/Main.qml:603
 msgid "Descending"
 msgstr "降序"
 
@@ -863,7 +864,7 @@ msgstr "驱动器"
 msgid "Drop files here to keep them at hand. Nothing moves."
 msgstr "将文件拖到这里以便随手取用。文件不会被移动。"
 
-#: crates/app/qml/Main.qml:556 crates/app/src/controller/ops.rs:266
+#: crates/app/qml/Main.qml:567 crates/app/src/controller/ops.rs:266
 msgid "Duplicate"
 msgstr "创建副本"
 
@@ -875,7 +876,7 @@ msgstr "已创建副本"
 msgid "Duplicates"
 msgstr "重复文件"
 
-#: crates/app/qml/CloudShareDialog.qml:38 crates/app/qml/MarkdownPage.qml:108
+#: crates/app/qml/CloudShareDialog.qml:38 crates/app/qml/MarkdownPage.qml:105
 msgid "Edit"
 msgstr "编辑"
 
@@ -920,7 +921,7 @@ msgstr "空"
 msgid "Empty Trash"
 msgstr "清空回收站"
 
-#: crates/app/qml/CleanPage.qml:272 crates/app/qml/Main.qml:576
+#: crates/app/qml/CleanPage.qml:272 crates/app/qml/Main.qml:585
 #: crates/app/qml/TrashBar.qml:25
 msgid "Empty Trash…"
 msgstr "清空回收站…"
@@ -965,7 +966,7 @@ msgstr "过期日期"
 msgid "Extract"
 msgstr "解压"
 
-#: crates/app/qml/Main.qml:553
+#: crates/app/qml/Main.qml:565
 msgid "Extract Here"
 msgstr "解压到此处"
 
@@ -1192,7 +1193,7 @@ msgid "Green"
 msgstr "绿色"
 
 #: crates/app/qml/BookmarksPage.qml:44 crates/app/qml/BookmarksPage.qml:56
-#: crates/app/qml/Header.qml:79 crates/app/qml/PreferencesDialog.qml:212
+#: crates/app/qml/Header.qml:79 crates/app/qml/Main.qml:589
 msgid "Grid"
 msgstr "网格"
 
@@ -1399,7 +1400,7 @@ msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
 #: crates/app/qml/FolderList.qml:33 crates/app/qml/Header.qml:72
-#: crates/app/qml/Header.qml:94 crates/app/src/controller.rs:1917
+#: crates/app/qml/Header.qml:94 crates/app/qml/Main.qml:601
 msgid "Kind"
 msgstr "类型"
 
@@ -1412,7 +1413,8 @@ msgstr "保留在原处"
 msgid "Large"
 msgstr "大"
 
-#: crates/app/qml/Header.qml:98 crates/app/src/actions.rs:50
+#: crates/app/qml/Header.qml:98 crates/app/qml/Main.qml:592
+#: crates/app/src/actions.rs:50
 msgid "Larger"
 msgstr "放大"
 
@@ -1441,6 +1443,11 @@ msgstr "你关注的 SharePoint 网站的文档库。在网页上关注网站后
 msgid "Light"
 msgstr "浅色"
 
+#: crates/app/qml/PreferencesDialog.qml:751
+#: crates/app/qml/PreferencesDialog.qml:755
+msgid "Lighter on battery"
+msgstr "使用电池时轻量运行"
+
 #: crates/app/qml/AddLinkDialog.qml:20
 msgid "Link address"
 msgstr "链接地址"
@@ -1467,7 +1474,7 @@ msgid "Links in Activities search"
 msgstr "在“活动”搜索中显示链接"
 
 #: crates/app/qml/BookmarksPage.qml:44 crates/app/qml/BookmarksPage.qml:56
-#: crates/app/qml/Header.qml:79 crates/app/qml/PreferencesDialog.qml:212
+#: crates/app/qml/Header.qml:79 crates/app/qml/Main.qml:590
 msgid "List"
 msgstr "列表"
 
@@ -1548,7 +1555,7 @@ msgstr "个性化"
 msgid "Manage Access"
 msgstr "管理访问权限"
 
-#: crates/app/qml/CloudShareDialog.qml:65 crates/app/qml/Main.qml:535
+#: crates/app/qml/CloudShareDialog.qml:65 crates/app/qml/Main.qml:533
 msgid "Manage Access…"
 msgstr "管理访问权限…"
 
@@ -1564,7 +1571,7 @@ msgstr "大量删除正在等待你的答复"
 msgid "Markdown"
 msgstr "Markdown"
 
-#: crates/app/qml/MarkdownPage.qml:189
+#: crates/app/qml/MarkdownPage.qml:186
 msgid "Markdown text"
 msgstr "Markdown 文本"
 
@@ -1614,7 +1621,7 @@ msgid "Minimize"
 msgstr "最小化"
 
 #: crates/app/qml/FolderList.qml:33 crates/app/qml/Header.qml:92
-#: crates/app/qml/RightPane.qml:31 crates/app/src/controller.rs:1921
+#: crates/app/qml/Main.qml:599 crates/app/qml/RightPane.qml:31
 msgid "Modified"
 msgstr "修改时间"
 
@@ -1649,7 +1656,7 @@ msgstr "上移"
 msgid "Move ticked items to the Trash"
 msgstr "将已勾选的项目移到回收站"
 
-#: crates/app/qml/CleanPage.qml:406 crates/app/qml/Main.qml:567
+#: crates/app/qml/CleanPage.qml:406 crates/app/qml/Main.qml:558
 #: crates/app/qml/PreviewPane.qml:116
 msgid "Move to Trash"
 msgstr "移到回收站"
@@ -1672,7 +1679,7 @@ msgid "My organisation"
 msgstr "我的组织"
 
 #: crates/app/qml/FolderList.qml:33 crates/app/qml/Header.qml:90
-#: crates/app/qml/InstalledPage.qml:146 crates/app/qml/RightPane.qml:29
+#: crates/app/qml/InstalledPage.qml:146 crates/app/qml/Main.qml:597
 msgid "Name"
 msgstr "名称"
 
@@ -1709,7 +1716,7 @@ msgstr "从不"
 msgid "New Collection"
 msgstr "新建合集"
 
-#: crates/app/qml/Header.qml:210 crates/app/qml/Main.qml:579
+#: crates/app/qml/Header.qml:210 crates/app/qml/Main.qml:610
 msgid "New Folder"
 msgstr "新建文件夹"
 
@@ -1818,7 +1825,7 @@ msgstr "无"
 msgid "Normal"
 msgstr "正常"
 
-#: crates/app/qml/Header.qml:100
+#: crates/app/qml/Header.qml:100 crates/app/qml/Main.qml:594
 msgid "Normal Size"
 msgstr "正常大小"
 
@@ -1977,7 +1984,7 @@ msgid "On localhost"
 msgstr "本机 localhost"
 
 #: crates/app/qml/CloudFlyout.qml:44 crates/app/qml/CloudPage.qml:16
-#: crates/app/qml/CloudPage.qml:28
+#: crates/app/qml/CloudPage.qml:28 crates/app/qml/Main.qml:543
 msgid "OneDrive"
 msgstr "OneDrive"
 
@@ -2021,7 +2028,7 @@ msgstr "只包含工具会自行重建的位置。你只会损失时间：下次
 msgid "Only you can open it."
 msgstr "只有你可以打开它。"
 
-#: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:551
+#: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:563
 #: crates/app/qml/PeekOverlay.qml:71 crates/app/qml/Sidebar.qml:386
 msgid "Open"
 msgstr "打开"
@@ -2046,7 +2053,7 @@ msgstr "打开登录页面"
 msgid "Open With"
 msgstr "打开方式"
 
-#: crates/app/qml/Main.qml:552
+#: crates/app/qml/Main.qml:564
 msgid "Open With…"
 msgstr "打开方式…"
 
@@ -2054,11 +2061,11 @@ msgstr "打开方式…"
 msgid "Open at login"
 msgstr "登录时打开"
 
-#: crates/app/qml/Main.qml:559 crates/app/qml/Main.qml:582
+#: crates/app/qml/Main.qml:572 crates/app/qml/Main.qml:613
 msgid "Open in Editor"
 msgstr "在编辑器中打开"
 
-#: crates/app/qml/Main.qml:558 crates/app/qml/Main.qml:581
+#: crates/app/qml/Main.qml:570 crates/app/qml/Main.qml:612
 msgid "Open in Terminal"
 msgstr "在终端中打开"
 
@@ -2127,7 +2134,7 @@ msgstr "橙色"
 msgid "Other"
 msgstr "其他"
 
-#: crates/app/qml/MarkdownPage.qml:140 crates/app/qml/MarkdownPage.qml:149
+#: crates/app/qml/MarkdownPage.qml:137 crates/app/qml/MarkdownPage.qml:146
 msgid "Outline"
 msgstr "大纲"
 
@@ -2171,7 +2178,7 @@ msgstr "窗格"
 msgid "Password (optional; not every account allows it)"
 msgstr "密码（可选；并非所有账户都支持）"
 
-#: crates/app/qml/Header.qml:211 crates/app/qml/Main.qml:580
+#: crates/app/qml/Header.qml:211 crates/app/qml/Main.qml:609
 #: crates/app/src/actions.rs:71
 msgid "Paste"
 msgstr "粘贴"
@@ -2201,8 +2208,7 @@ msgstr "暂停 8 小时"
 msgid "Pause indexing"
 msgstr "暂停索引"
 
-#: crates/app/qml/CloudPrefs.qml:146 crates/app/qml/PreferencesDialog.qml:751
-#: crates/app/qml/PreferencesDialog.qml:755
+#: crates/app/qml/CloudPrefs.qml:146
 msgid "Pause on battery"
 msgstr "使用电池时暂停"
 
@@ -2242,7 +2248,7 @@ msgstr "时间段"
 msgid "Pin a folder from its menu to see it here."
 msgstr "从文件夹的菜单中固定它，即可在此看到。"
 
-#: crates/app/qml/Main.qml:562
+#: crates/app/qml/Main.qml:576
 msgid "Pin to Shelf"
 msgstr "固定到置物架"
 
@@ -2288,7 +2294,7 @@ msgstr "请按下新的快捷键：“"
 msgid "Pressure"
 msgstr "压力"
 
-#: crates/app/qml/MarkdownPage.qml:108 crates/app/qml/MarkdownPage.qml:230
+#: crates/app/qml/MarkdownPage.qml:105 crates/app/qml/MarkdownPage.qml:227
 #: crates/app/qml/PreviewPane.qml:11
 msgid "Preview"
 msgstr "预览"
@@ -2309,7 +2315,7 @@ msgstr "处理器"
 msgid "Projects"
 msgstr "项目"
 
-#: crates/app/qml/Main.qml:549 crates/app/qml/TrashBar.qml:24
+#: crates/app/qml/Main.qml:561 crates/app/qml/TrashBar.qml:24
 msgid "Put Back"
 msgstr "放回"
 
@@ -2350,7 +2356,7 @@ msgstr "已重做："
 msgid "Region"
 msgstr "地区"
 
-#: crates/app/src/actions.rs:34
+#: crates/app/qml/Main.qml:605 crates/app/src/actions.rs:34
 msgid "Reload"
 msgstr "重新加载"
 
@@ -2362,7 +2368,8 @@ msgstr "移除"
 msgid "Remove from Workspace"
 msgstr "从工作区移除"
 
-#: crates/app/src/actions.rs:67 crates/app/src/controller/ops.rs:234
+#: crates/app/qml/Main.qml:555 crates/app/src/actions.rs:67
+#: crates/app/src/controller/ops.rs:234
 msgid "Rename"
 msgstr "重命名"
 
@@ -2414,7 +2421,7 @@ msgstr "继续"
 msgid "Resume Syncing"
 msgstr "继续同步"
 
-#: crates/app/qml/MarkdownPage.qml:123
+#: crates/app/qml/MarkdownPage.qml:120
 msgid "Revert"
 msgstr "还原"
 
@@ -2447,7 +2454,7 @@ msgid "Sand dunes and cool ocean water. Calm and easy on the eyes."
 msgstr "沙丘与清凉海水，宁静护眼。"
 
 #: crates/app/qml/BookmarkDialog.qml:57
-#: crates/app/qml/CloudFoldersDialog.qml:76 crates/app/qml/MarkdownPage.qml:125
+#: crates/app/qml/CloudFoldersDialog.qml:76 crates/app/qml/MarkdownPage.qml:122
 #: crates/app/qml/WorkspaceDialog.qml:66
 msgid "Save"
 msgstr "保存"
@@ -2508,8 +2515,8 @@ msgstr "安全"
 msgid "See the plan, then sort. One Undo puts it back."
 msgstr "先看计划，再整理。一次撤销即可还原。"
 
-#: crates/app/qml/Header.qml:212 crates/app/qml/Main.qml:577
-#: crates/app/qml/Main.qml:584
+#: crates/app/qml/Header.qml:212 crates/app/qml/Main.qml:586
+#: crates/app/qml/Main.qml:615
 msgid "Select All"
 msgstr "全选"
 
@@ -2529,7 +2536,7 @@ msgstr "设置 OneDrive"
 msgid "Settings"
 msgstr "设置"
 
-#: crates/app/qml/CloudShareDialog.qml:67
+#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:556
 msgid "Share"
 msgstr "共享"
 
@@ -2554,7 +2561,7 @@ msgstr "已共享"
 msgid "Shared with me"
 msgstr "与我共享"
 
-#: crates/app/qml/Main.qml:533
+#: crates/app/qml/Main.qml:531 crates/app/qml/Main.qml:556
 msgid "Share…"
 msgstr "共享…"
 
@@ -2583,7 +2590,7 @@ msgstr "显示"
 msgid "Show "
 msgstr "显示 "
 
-#: crates/app/qml/Header.qml:214 crates/app/qml/Main.qml:585
+#: crates/app/qml/Header.qml:214 crates/app/qml/Main.qml:616
 msgid "Show Hidden Files"
 msgstr "显示隐藏文件"
 
@@ -2657,7 +2664,7 @@ msgid "Signed out: sign in again"
 msgstr "已退出：请重新登录"
 
 #: crates/app/qml/FolderList.qml:33 crates/app/qml/Header.qml:91
-#: crates/app/qml/InstalledPage.qml:149 crates/app/qml/RightPane.qml:34
+#: crates/app/qml/InstalledPage.qml:149 crates/app/qml/Main.qml:598
 msgid "Size"
 msgstr "大小"
 
@@ -2670,7 +2677,8 @@ msgstr "跳过"
 msgid "Small"
 msgstr "小"
 
-#: crates/app/qml/Header.qml:99 crates/app/src/actions.rs:51
+#: crates/app/qml/Header.qml:99 crates/app/qml/Main.qml:593
+#: crates/app/src/actions.rs:51
 msgid "Smaller"
 msgstr "缩小"
 
@@ -2693,6 +2701,10 @@ msgstr "部分项目可能还在原处。"
 #: crates/app/qml/CloudAccessDialog.qml:18
 msgid "Someone"
 msgstr "某人"
+
+#: crates/app/qml/Main.qml:596
+msgid "Sort By"
+msgstr "排序方式"
 
 #: crates/app/qml/WelcomeDialog.qml:117
 msgid "Sort It"
@@ -2718,7 +2730,7 @@ msgstr "特定人员"
 msgid "Spice-market warmth with a deep sea-blue accent."
 msgstr "香料集市般的温暖，配深海蓝点缀。"
 
-#: crates/app/qml/MarkdownPage.qml:109
+#: crates/app/qml/MarkdownPage.qml:106
 msgid "Split"
 msgstr "分栏"
 
@@ -2824,7 +2836,7 @@ msgstr "图标 "
 msgid "Symbol and Colour"
 msgstr "图标和颜色"
 
-#: crates/app/qml/Main.qml:557
+#: crates/app/qml/Main.qml:568
 msgid "Symbol and Colour…"
 msgstr "图标和颜色…"
 
@@ -3066,8 +3078,8 @@ msgstr "工具"
 msgid "Tools"
 msgstr "工具"
 
-#: crates/app/qml/TrashBar.qml:10 crates/app/src/controller.rs:1467
-#: crates/app/src/controller.rs:2006 crates/app/src/sidebar.rs:61
+#: crates/app/qml/Main.qml:558 crates/app/qml/TrashBar.qml:10
+#: crates/app/src/controller.rs:1467 crates/app/src/controller.rs:2006
 msgid "Trash"
 msgstr "回收站"
 
@@ -3087,12 +3099,12 @@ msgstr "在“活动”概览中输入工作区名称即可打开它。"
 msgid "Ubuntu’s accent colour, from Settings › Appearance"
 msgstr "Ubuntu 的强调色（设置 › 外观）"
 
-#: crates/app/qml/Header.qml:205 crates/app/qml/ShelfWindow.qml:76
-#: crates/app/qml/Toast.qml:50 crates/app/qml/Toast.qml:52
+#: crates/app/qml/Header.qml:205 crates/app/qml/Main.qml:607
+#: crates/app/qml/ShelfWindow.qml:76 crates/app/qml/Toast.qml:50
 msgid "Undo"
 msgstr "撤销"
 
-#: crates/app/qml/Header.qml:205
+#: crates/app/qml/Header.qml:205 crates/app/qml/Main.qml:607
 msgid "Undo "
 msgstr "撤销： "
 
@@ -3112,7 +3124,7 @@ msgstr "未知"
 msgid "Unlimited"
 msgstr "不限"
 
-#: crates/app/qml/MarkdownPage.qml:119
+#: crates/app/qml/MarkdownPage.qml:116
 msgid "Unsaved changes"
 msgstr "未保存的更改"
 
@@ -3182,7 +3194,7 @@ msgstr "版本 "
 msgid "Version History"
 msgstr "版本历史"
 
-#: crates/app/qml/Main.qml:537
+#: crates/app/qml/Main.qml:535
 msgid "Version History…"
 msgstr "版本历史…"
 
@@ -3195,11 +3207,11 @@ msgid "Videos"
 msgstr "视频"
 
 #: crates/app/qml/BookmarksPage.qml:55 crates/app/qml/CloudShareDialog.qml:38
-#: crates/app/qml/Header.qml:78 crates/app/qml/MarkdownPage.qml:107
+#: crates/app/qml/Header.qml:78 crates/app/qml/Main.qml:588
 msgid "View"
 msgstr "视图"
 
-#: crates/app/qml/CloudPage.qml:109 crates/app/qml/Main.qml:536
+#: crates/app/qml/CloudPage.qml:109 crates/app/qml/Main.qml:534
 msgid "View Online"
 msgstr "在线查看"
 
@@ -3807,6 +3819,9 @@ msgstr "‹ 全部建议"
 #: crates/app/qml/SearchOverlay.qml:265
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ 移动   ↵ 打开   空格 预览   Ctrl+↵ 在文件夹中显示"
+
+#~ msgid "Add to “"
+#~ msgstr "添加到“"
 
 #~ msgid "This build of Steward cannot sign in to OneDrive."
 #~ msgstr "此版本的 Steward 无法登录 OneDrive。"

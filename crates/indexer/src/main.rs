@@ -46,6 +46,16 @@ const INTERFACE: &str = r#"
 
 /// Folders changed in a burst are refreshed together after this pause.
 const SETTLE: Duration = Duration::from_millis(150);
+/// A burst of changes is handled after at most this long, even if it goes on.
+const MAX_WAIT: Duration = Duration::from_secs(2);
+/// A folder is refreshed at most this often; changes in between wait.
+const COOLDOWN: Duration = Duration::from_secs(5);
+/// Quiet folders (see `quiet`) are not watched; a quick crawl this often
+/// keeps them, and anything missed, up to date.
+const QUICK_EVERY: Duration = Duration::from_secs(30 * 60);
+/// Folders of build output and dependencies, which change in bursts of
+/// thousands of files that nobody watches by hand (P11-T07).
+const QUIET_NAMES: &[&str] = &["node_modules", ".git", "__pycache__", ".venv"];
 /// Past the watch limit, everything is re-crawled this often.
 const POLL_EVERY: Duration = Duration::from_secs(15 * 60);
 
@@ -61,8 +71,11 @@ struct Shared {
     /// Files whose text was read: (ok, failed, timeout).
     contents: Mutex<(u64, u64, u64)>,
     complete: AtomicBool,
-    /// Paused by the user (setting) or by the battery.
+    /// Paused by the user (setting).
     paused: AtomicBool,
+    /// On battery (and the setting allows it): names and sizes only, the
+    /// text inside documents waits for the charger (P11-T09).
+    light: AtomicBool,
     /// Work queued or running.
     busy: AtomicUsize,
     /// A crawl stopped by Pause, to finish on Resume.
@@ -77,6 +90,10 @@ struct Main {
     watch_limit: usize,
     polling: bool,
     pending: HashSet<PathBuf>,
+    /// When the oldest pending change came in.
+    pending_since: Option<Instant>,
+    /// When each folder was last sent for a refresh.
+    refreshed: HashMap<PathBuf, Instant>,
     settle: Option<glib::SourceId>,
     settings: gio::Settings,
     on_battery: bool,
@@ -124,6 +141,19 @@ fn roots_and_rules(settings: &gio::Settings) -> (Vec<PathBuf>, Rules) {
     (roots, rules)
 }
 
+/// Build output and dependency folders: indexed (their sizes count) but
+/// not watched. Rust, Python and others mark cache folders with a
+/// CACHEDIR.TAG file (the Cache Directory Tagging spec).
+fn quiet(folder: &Path) -> bool {
+    folder
+        .components()
+        .any(|c| QUIET_NAMES.iter().any(|q| c.as_os_str() == *q))
+        || folder.join("CACHEDIR.TAG").exists()
+        || folder
+            .parent()
+            .is_some_and(|p| p.join("CACHEDIR.TAG").exists())
+}
+
 // --- the worker -------------------------------------------------------------------------
 
 fn worker(
@@ -141,6 +171,9 @@ fn worker(
         }
     };
     for job in jobs {
+        // Where new text may be waiting: everywhere after a crawl, only the
+        // refreshed folder after a refresh (P11-T07).
+        let mut read_in: Vec<PathBuf> = content.clone();
         while shared.paused.load(Ordering::SeqCst) {
             set_state("paused");
             std::thread::sleep(Duration::from_millis(100));
@@ -150,8 +183,11 @@ fn worker(
                 set_state("crawling");
                 let keep_going = || !shared.paused.load(Ordering::SeqCst);
                 let mut finished = true;
+                // A quick crawl trusts folders whose time has not changed
+                // (P11-T07); a full one runs when that is not safe.
+                let quick = index.quick_crawl_ok(&rules);
                 for root in &roots {
-                    match index.crawl(root, &rules, &keep_going) {
+                    match index.crawl_with(root, &rules, &keep_going, quick) {
                         Ok(stats) => finished &= stats.finished,
                         Err(error) => {
                             eprintln!(
@@ -169,6 +205,11 @@ fn worker(
             }
             Work::Refresh(dir) => {
                 set_state("updating");
+                read_in = if content.iter().any(|c| dir.starts_with(c)) {
+                    vec![dir.clone()]
+                } else {
+                    Vec::new()
+                };
                 if let Err(error) = index.refresh_dir(&dir, &rules) {
                     eprintln!(
                         "steward-indexer: refresh of {} failed: {error}",
@@ -187,9 +228,10 @@ fn worker(
         // Then the text of new and changed documents (P7-T09).
         if let Some(sandbox) = &sandbox
             && !shared.paused.load(Ordering::SeqCst)
+            && !shared.light.load(Ordering::SeqCst)
         {
             set_state("reading");
-            read_contents(&mut index, sandbox, &content, &shared);
+            read_contents(&mut index, sandbox, &read_in, &shared);
             if let Ok(mut contents) = shared.contents.lock() {
                 *contents = index.content_counts();
             }
@@ -228,17 +270,23 @@ impl Main {
     }
 
     fn effective_pause(&mut self) {
-        let paused = self.settings.boolean("index-paused")
-            || (self.on_battery && self.settings.boolean("index-pause-on-battery"));
+        let paused = self.settings.boolean("index-paused");
         let was = self.shared.paused.swap(paused, Ordering::SeqCst);
         if was && !paused && self.shared.crawl_owed.swap(false, Ordering::SeqCst) {
+            self.queue(Work::Crawl);
+        }
+        // On battery: lighter, not stopped. Back on the charger, a (quick)
+        // crawl is followed by reading the text that waited.
+        let light = self.on_battery && self.settings.boolean("index-pause-on-battery");
+        let was_light = self.shared.light.swap(light, Ordering::SeqCst);
+        if was_light && !light && !paused {
             self.queue(Work::Crawl);
         }
     }
 
     fn watch(&mut self, folders: &[PathBuf]) {
         for folder in folders {
-            if self.monitors.contains_key(folder) {
+            if self.monitors.contains_key(folder) || quiet(folder) {
                 continue;
             }
             if self.monitors.len() >= self.watch_limit {
@@ -298,21 +346,55 @@ impl Main {
         });
     }
 
-    /// Folders changed: refresh them once things settle.
+    /// Folders changed: refresh them once things settle, or after
+    /// `MAX_WAIT` if changes keep coming (a busy folder used to delay every
+    /// refresh for as long as it was busy).
     fn touch(&mut self, folders: Vec<PathBuf>) {
-        self.pending.extend(folders);
+        self.pending
+            .extend(folders.into_iter().filter(|f| !quiet(f)));
+        if self.pending.is_empty() {
+            return;
+        }
+        let since = *self.pending_since.get_or_insert_with(Instant::now);
         if let Some(source) = self.settle.take() {
             source.remove();
         }
-        self.settle = Some(glib::timeout_add_local_once(SETTLE, || {
-            with(|main| {
-                main.settle = None;
-                let pending: Vec<PathBuf> = main.pending.drain().collect();
-                for dir in pending {
-                    main.queue(Work::Refresh(dir));
-                }
-            });
+        let wait = if since.elapsed() >= MAX_WAIT {
+            Duration::ZERO
+        } else {
+            SETTLE
+        };
+        self.settle = Some(glib::timeout_add_local_once(wait, || {
+            with(|main| main.flush());
         }));
+    }
+
+    /// Sends the pending folders for a refresh, except those refreshed less
+    /// than `COOLDOWN` ago, which wait for the next round.
+    fn flush(&mut self) {
+        self.settle = None;
+        let now = Instant::now();
+        self.refreshed
+            .retain(|_, at| now.duration_since(*at) < COOLDOWN);
+        let pending: Vec<PathBuf> = self.pending.drain().collect();
+        let mut later = Vec::new();
+        for dir in pending {
+            if self.refreshed.contains_key(&dir) {
+                later.push(dir);
+            } else {
+                self.refreshed.insert(dir.clone(), now);
+                self.queue(Work::Refresh(dir));
+            }
+        }
+        if later.is_empty() {
+            self.pending_since = None;
+        } else {
+            self.pending.extend(later);
+            self.pending_since = Some(now);
+            self.settle = Some(glib::timeout_add_local_once(COOLDOWN, || {
+                with(|main| main.flush());
+            }));
+        }
     }
 
     fn emit_changed(&self, folders: &[String]) {
@@ -347,6 +429,7 @@ impl Main {
             "watching": self.monitors.len(),
             "polling": self.polling,
             "onBattery": self.on_battery,
+            "light": self.shared.light.load(Ordering::SeqCst),
             "pid": std::process::id(),
             "contents": { "ok": ok, "failed": failed, "timeout": timeout },
         })
@@ -592,6 +675,7 @@ fn main() -> ExitCode {
         contents: Mutex::new(index.content_counts()),
         complete: AtomicBool::new(index.is_complete()),
         paused: AtomicBool::new(false),
+        light: AtomicBool::new(false),
         busy: AtomicUsize::new(0),
         crawl_owed: AtomicBool::new(false),
     });
@@ -614,6 +698,8 @@ fn main() -> ExitCode {
             watch_limit: watch_limit(),
             polling: false,
             pending: HashSet::new(),
+            pending_since: None,
+            refreshed: HashMap::new(),
             settle: None,
             settings: settings.clone(),
             on_battery: false,
@@ -638,8 +724,17 @@ fn main() -> ExitCode {
     });
     with(|m| {
         m.effective_pause();
-        // Every start checks the whole index against the disk.
+        // Every start checks the index against the disk (quickly, when it
+        // can), and again every half hour for the folders not watched.
         m.queue(Work::Crawl);
+    });
+    glib::timeout_add_local(QUICK_EVERY, || {
+        with(|m| {
+            if m.shared.busy.load(Ordering::SeqCst) == 0 {
+                m.queue(Work::Crawl);
+            }
+        });
+        glib::ControlFlow::Continue
     });
     watch_battery();
 
