@@ -221,6 +221,13 @@ class App:
         The pointer moves first and the app is let idle (at least one frame),
         so the compositor has given it pointer focus before the button goes
         down; otherwise the first click of a session is lost."""
+        device = self._pointer()
+        device.move_to(x, y)
+        self.wait_idle()
+        device.button(button, True)
+        device.button(button, False)
+
+    def _pointer(self) -> Keyboard:
         device = self._input()
         if not self._pointer_ready:
             # Mutter drops the first pointer motion of a remote-desktop
@@ -229,10 +236,30 @@ class App:
             device.move_to(0, 0)
             self.wait_idle()
             self._pointer_ready = True
-        device.move_to(x, y)
+        return device
+
+    def drag_at(self, x0: float, y0: float, x1: float, y1: float, steps: int = 16) -> None:
+        """A real pointer drag, as a person makes one: the button goes down
+        at (x0, y0), the pointer moves to (x1, y1) in steps (well past Qt's
+        drag threshold, each one let idle so the app sees every motion), and
+        the button comes up there."""
+        device = self._pointer()
+        device.move_to(x0, y0)
         self.wait_idle()
-        device.button(button, True)
-        device.button(button, False)
+        device.button("left", True)
+        self.wait_idle()
+        for _ in range(steps):
+            device.move_by((x1 - x0) / steps, (y1 - y0) / steps)
+            self.wait_idle()
+        device.button("left", False)
+        self.wait_idle()
+
+    def mouse_drag(self, source: str, target: str, role: str | None = None) -> None:
+        """Drags the control named `source` onto the one named `target`."""
+        start = wait_for(lambda: self.find_node(source, role), f"a showing {source!r} to drag")
+        end = wait_for(lambda: self.find_node(target, role), f"a showing {target!r} to drop on")
+        (x0, y0, w0, h0), (x1, y1, w1, h1) = start["extents"], end["extents"]
+        self.drag_at(x0 + w0 / 2, y0 + h0 / 2, x1 + w1 / 2, y1 + h1 / 2)
 
     def point_at(self, x: float, y: float) -> None:
         """Moves the real pointer there (hover) without clicking."""

@@ -97,6 +97,12 @@ class Keyboard:
         self._call(self.session_path, SESSION_IFACE, "NotifyPointerMotionRelative",
                    GLib.Variant("(dd)", (float(x), float(y))))
 
+    def move_by(self, dx: float, dy: float) -> None:
+        """Relative motion from where the pointer is (a drag's steps: no jump
+        to the corner in between)."""
+        self._call(self.session_path, SESSION_IFACE, "NotifyPointerMotionRelative",
+                   GLib.Variant("(dd)", (float(dx), float(dy))))
+
     def button(self, name: str, pressed: bool) -> None:
         self._call(self.session_path, SESSION_IFACE, "NotifyPointerButton",
                    GLib.Variant("(ib)", (BUTTONS[name], pressed)))
