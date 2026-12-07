@@ -69,6 +69,15 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.4.1" date="2026-12-07">
+      <description>
+        <p>Drag and drop that works on the desktop, and folder labels you can read at a glance.</p>
+        <ul>
+          <li>Drag files and folders onto a folder: a picture of what you drag follows the pointer, and dragging up or down no longer scrolls the folder instead</li>
+          <li>The item count on folders is drawn in the folder's colour instead of white, so it stands out from the frosted glass</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-05">
       <description>
         <p>Faster folders, a GitHub-quality Markdown preview, and sharper pictures on high-resolution screens.</p>

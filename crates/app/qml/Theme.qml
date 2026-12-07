@@ -280,15 +280,18 @@ QtObject {
             // [deep, light, badge, glass]: badge carries white text (4.5:1);
             // glass is the ink on a folder's light glass front (P11-T30).
             out[kind] = [deep, light, ensureContrast(base, accentInk, 4.5),
-                         ensureContrast(base, glassTop(light), 4.5)]
+                         ensureContrast(base, glassDarkest(light, deep), 4.8)]
         }
         return out
     }
-    // The lightest spot on a folder's glass front, where its count sits: the
-    // light tint at 70% (GlassFolder.qml) over a white sheet of paper. The
-    // light tint has one lightness in both modes, so one ink fits both.
-    function glassTop(light) {
-        return Qt.rgba(light.r * 0.7 + 0.3, light.g * 0.7 + 0.3, light.b * 0.7 + 0.3, 1)
+    // The darkest spot behind a folder's count (dark text is measured
+    // against the darkest spot, W3C F83): the light tint at 70%
+    // (GlassFolder.qml) over the folder's deep back, where no sheet of paper
+    // shows through. 4.8:1 there leaves room for the blur and antialiasing
+    // (a screenshot measured 4.4 where the sum said 4.5).
+    function glassDarkest(light, deep) {
+        return Qt.rgba(light.r * 0.7 + deep.r * 0.3, light.g * 0.7 + deep.g * 0.3,
+                       light.b * 0.7 + deep.b * 0.3, 1)
     }
     function deep(kind) { return (tints[kind] || tints.other)[0] }
     function light(kind) { return (tints[kind] || tints.other)[1] }
