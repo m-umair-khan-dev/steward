@@ -185,13 +185,16 @@ def test_kind_colours(kind):
     assert abs(to_oklch(from_oklch(0.78, C * 0.75, h))[0] - 0.78) < 0.01, "light tints share one lightness"
 
 
-def glass_ink(base):
-    """Theme.glass(): the ink on a folder's light glass front, and the
-    lightest spot it sits on (the light tint at 70% over a white sheet)."""
+def glass_ink(base, deep=None):
+    """Theme.glass(): the ink on a folder's light glass front, and the spots
+    it sits on: the darkest (the light tint at 70% over the folder's deep
+    back) and the lightest (over a white sheet)."""
+    deep = base if deep is None else deep
     L, C, h = to_oklch(base)
     light = from_oklch(0.78, C * 0.75, h)
-    top = [v * 0.7 + 0.3 for v in light]
-    return ensure_contrast(base, top, 4.5), top
+    darkest = [l * 0.7 + d * 0.3 for l, d in zip(light, deep)]
+    lightest = [v * 0.7 + 0.3 for v in light]
+    return ensure_contrast(base, darkest, 4.8), darkest, lightest
 
 
 # Every colour a folder can take: the kind colours, Steward's accents, Ubuntu's
@@ -209,9 +212,15 @@ FOLDER_COLOURS = {
 def test_folder_count_is_readable_on_the_glass(name):
     """P11-T30: the count ("13 items") and the "i" on a folder's glass front
     were white over the light tint, about 2:1. They take Theme.glass()."""
-    ink, top = glass_ink(FOLDER_COLOURS[name])
-    assert contrast(ink, top) >= 4.5
-    assert contrast(WHITE, top) < 3, "white really was unreadable there (the reason for the ink)"
+    base = FOLDER_COLOURS[name]
+    # The folder's back is the kind colour, lifted on dark cards in dark mode.
+    backs = [base, *(ensure_contrast(base, SURFACES["card"][m], 3.0)
+                     for m in ("warm dark", "plain dark", *(f"{p} dark" for p in PALETTES)))]
+    for back in backs:
+        ink, darkest, lightest = glass_ink(base, back)
+        assert contrast(ink, darkest) >= 4.5, "readable over the darkest spot (W3C F83)"
+        assert contrast(ink, lightest) >= 4.5
+    assert contrast(WHITE, lightest) < 3, "white really was unreadable there (the reason for the ink)"
 
 
 def test_glass_folder_uses_the_glass_ink():
