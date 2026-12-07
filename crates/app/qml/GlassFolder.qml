@@ -22,6 +22,8 @@ Item {
 
     readonly property color deep: Theme.deep(kind)
     readonly property color light: Theme.light(kind)
+    // The count and the "i" sit on the light top of the glass: dark ink there.
+    readonly property color ink: Theme.glass(kind)
 
     width: 148
     height: shape.height + 44
@@ -119,7 +121,7 @@ Item {
             Text {
                 x: 10; y: 6
                 text: root.count
-                color: Theme.accentInk; font.pixelSize: 11; font.weight: Font.Bold
+                color: root.ink; font.pixelSize: 11; font.weight: Font.Bold
                 width: parent.width - 20; elide: Text.ElideRight
             }
             // "i": select the folder and show it in the preview pane.
@@ -131,7 +133,7 @@ Item {
                 Accessible.role: Accessible.Button
                 Accessible.name: p.t("About ") + root.label
                 Accessible.onPressAction: root.infoRequested()
-                Icon { anchors.fill: parent; name: "info"; size: 16; color: Theme.fillInk(0.92) }
+                Icon { anchors.fill: parent; name: "info"; size: 16; color: root.ink }
                 MouseArea { anchors.fill: parent; anchors.margins: -4; onClicked: root.infoRequested() }
             }
             Icon {

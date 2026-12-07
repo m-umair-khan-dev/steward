@@ -276,15 +276,27 @@ QtObject {
             const base = Qt.lighter(kindColours[kind], 1.0)
             const deep = dark ? ensureContrast(base, card, 3.0) : base
             const lch = toOklch(base)
-            // [deep, light, badge]: badge carries white text (4.5:1).
-            out[kind] = [deep, fromOklch(0.78, lch[1] * 0.75, lch[2]), ensureContrast(base, accentInk, 4.5)]
+            const light = fromOklch(0.78, lch[1] * 0.75, lch[2])
+            // [deep, light, badge, glass]: badge carries white text (4.5:1);
+            // glass is the ink on a folder's light glass front (P11-T30).
+            out[kind] = [deep, light, ensureContrast(base, accentInk, 4.5),
+                         ensureContrast(base, glassTop(light), 4.5)]
         }
         return out
+    }
+    // The lightest spot on a folder's glass front, where its count sits: the
+    // light tint at 70% (GlassFolder.qml) over a white sheet of paper. The
+    // light tint has one lightness in both modes, so one ink fits both.
+    function glassTop(light) {
+        return Qt.rgba(light.r * 0.7 + 0.3, light.g * 0.7 + 0.3, light.b * 0.7 + 0.3, 1)
     }
     function deep(kind) { return (tints[kind] || tints.other)[0] }
     function light(kind) { return (tints[kind] || tints.other)[1] }
     // A kind's colour behind white text or a white glyph (file badges, chips).
     function badge(kind) { return (tints[kind] || tints.other)[2] }
+    // Text and marks on a folder's light glass front: the kind's colour,
+    // darkened just enough for 4.5:1 there (white was about 2:1).
+    function glass(kind) { return (tints[kind] || tints.other)[3] }
 
     // --- colour maths (WCAG 2.2 contrast, OKLCH) --------------------------------
     function _lin(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4) }

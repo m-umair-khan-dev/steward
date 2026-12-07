@@ -185,6 +185,43 @@ def test_kind_colours(kind):
     assert abs(to_oklch(from_oklch(0.78, C * 0.75, h))[0] - 0.78) < 0.01, "light tints share one lightness"
 
 
+def glass_ink(base):
+    """Theme.glass(): the ink on a folder's light glass front, and the
+    lightest spot it sits on (the light tint at 70% over a white sheet)."""
+    L, C, h = to_oklch(base)
+    light = from_oklch(0.78, C * 0.75, h)
+    top = [v * 0.7 + 0.3 for v in light]
+    return ensure_contrast(base, top, 4.5), top
+
+
+# Every colour a folder can take: the kind colours, Steward's accents, Ubuntu's
+# system accents, Aqua Splash's folder colour and each palette's marks.
+FOLDER_COLOURS = {
+    **{f"kind {k}": c for k, c in KINDS.items()},
+    **{f"accent {k}": v[0] for k, v in ACCENTS.items()},
+    **{f"system {k}": rgb(v) for k, v in SYSTEM_ACCENTS.items()},
+    "aqua folder": rgb(re.search(r'property color aquaFolder: "(#\w+)"', THEME).group(1)),
+    **{f"{p} mark {i}": c for p, pal in PALETTES.items() for i, c in enumerate(pal.get("marks", []))},
+}
+
+
+@pytest.mark.parametrize("name", list(FOLDER_COLOURS))
+def test_folder_count_is_readable_on_the_glass(name):
+    """P11-T30: the count ("13 items") and the "i" on a folder's glass front
+    were white over the light tint, about 2:1. They take Theme.glass()."""
+    ink, top = glass_ink(FOLDER_COLOURS[name])
+    assert contrast(ink, top) >= 4.5
+    assert contrast(WHITE, top) < 3, "white really was unreadable there (the reason for the ink)"
+
+
+def test_glass_folder_uses_the_glass_ink():
+    folder = (QML / "GlassFolder.qml").read_text()
+    assert "Theme.glass(kind)" in folder
+    count = folder.split("text: root.count")[1].split("\n")[1]
+    assert "root.ink" in count, "the count is drawn in the glass ink"
+    assert 'name: "info"; size: 16; color: root.ink' in folder, "so is the info mark"
+
+
 def test_red_is_kept_for_danger():
     danger = rgb(re.search(r'property color danger: "(#\w+)"', THEME).group(1))
     hue = lambda c: math.degrees(to_oklch(c)[2]) % 360
