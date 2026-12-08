@@ -155,6 +155,7 @@ SCREENS = {
     "preferences: shortcuts": (preferences_tab("Shortcuts"), "Preferences"),
     "preferences: shelf and tray": (preferences_tab("Shelf and Tray"), "Preferences"),
     "preferences: search and index": (preferences_tab("Search and Index"), "Preferences"),
+    "preferences: what's new": (preferences_tab("What’s New"), "Preferences"),
     "about dialog": (with_dialog("app.about", "about"), "About"),
     "keyboard shortcuts dialog": (with_dialog("win.show-help-overlay", "shortcuts"), "Keyboard Shortcuts"),
     "tidy dialog": (with_dialog("win.tidy", "tidy", before=in_folder("Downloads")), "Tidy “Downloads”"),

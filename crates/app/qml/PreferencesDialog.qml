@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 
 // Preferences (P6-T03): General, Appearance, Shortcuts (the list of every
-// key, from the same table that binds them) and Search and index.
+// key, from the same table that binds them), Search and index, and What's
+// New: every version's notes, newest first (P11-T33).
 Sheet {
     id: root
     property var prefs: ({})
@@ -43,8 +44,12 @@ Sheet {
     }
 
     property string page: "general"
+    // Every version's release notes, read when What's New is first shown.
+    property var releases: []
+    onPageChanged: if (page === "news" && releases.length === 0) releases = JSON.parse(p.releases())
     title: p.t("Preferences")
-    cardWidth: 660
+    // Wide enough for all seven page names in one row.
+    cardWidth: 720
     cardHeight: 600
     onVisibleChanged: { if (visible) page = root.info.page || "general"; else recording = "" }
 
@@ -175,6 +180,7 @@ Sheet {
                   { id: "shortcuts", label: p.t("Shortcuts") }, { id: "shelf", label: p.t("Shelf and Tray") },
                   { id: "search", label: p.t("Search and Index") }]
                  .concat(root.cloud.supported === false ? [] : [{ id: "cloud", label: p.t("Cloud") }])
+                 .concat([{ id: "news", label: p.t("What’s New") }])
         current: root.page
         onPicked: id => root.page = id
     }
@@ -195,6 +201,63 @@ Sheet {
                             + (shortcuts.visible ? shortcuts.implicitHeight : 0) + (search.visible ? search.implicitHeight : 0)
                             + (shelfPage.visible ? shelfPage.implicitHeight : 0)
                             + (cloudPage.visible ? cloudPage.implicitHeight : 0)
+                            + (newsPage.visible ? newsPage.implicitHeight : 0)
+
+    // What's New: every version, newest first, as in the dialog after an update.
+    Column {
+        id: newsPage
+        visible: root.page === "news"
+        width: parent.width
+        spacing: 22
+        Repeater {
+            model: root.releases
+            delegate: Column {
+                required property var modelData
+                width: newsPage.width
+                spacing: 8
+                Row {
+                    spacing: 10
+                    Text {
+                        id: versionTitle
+                        text: "Steward " + modelData.version
+                        color: Theme.ink; font.pixelSize: 16; font.weight: Font.Bold
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
+                    }
+                    Text {
+                        anchors.baseline: versionTitle.baseline
+                        text: new Date(modelData.date + "T12:00:00").toLocaleDateString(Qt.locale(), "d MMMM yyyy")
+                        color: Theme.muted; font.pixelSize: 12
+                    }
+                }
+                Text {
+                    width: parent.width
+                    visible: text !== ""
+                    text: modelData.summary
+                    wrapMode: Text.WordWrap
+                    color: Theme.muted; font.pixelSize: 13
+                }
+                Repeater {
+                    model: modelData.items
+                    delegate: Row {
+                        required property string modelData
+                        spacing: 10
+                        width: newsPage.width
+                        Rectangle { width: 6; height: 6; radius: 3; color: Theme.accent; y: 7 }
+                        Text {
+                            width: parent.width - 16
+                            wrapMode: Text.WordWrap
+                            textFormat: Text.StyledText
+                            text: parent.modelData
+                            color: Theme.ink; font.pixelSize: 13
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: text.replace(/<[^>]*>/g, "")
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     CloudPrefs {
         id: cloudPage

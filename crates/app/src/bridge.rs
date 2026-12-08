@@ -82,6 +82,9 @@ pub mod qobject {
         fn answer(self: Pin<&mut Presenter>, choice: &QString, all: bool);
         #[qinvokable]
         fn dragged(self: Pin<&mut Presenter>, uri: &QString) -> QString;
+        /// Every version's release notes, as JSON (Preferences › What's New).
+        #[qinvokable]
+        fn releases(self: Pin<&mut Presenter>) -> QString;
         #[qinvokable]
         fn dropped(self: Pin<&mut Presenter>, uris: &QString, target: &QString, ctrl: bool);
         #[qinvokable]
@@ -312,6 +315,10 @@ impl qobject::Presenter {
 
     pub fn answer(self: Pin<&mut Self>, choice: &QString, all: bool) {
         controller::with(|c| c.answer_clash(&choice.to_string(), all));
+    }
+
+    pub fn releases(self: Pin<&mut Self>) -> QString {
+        q(&controller::releases())
     }
 
     pub fn dragged(self: Pin<&mut Self>, uri: &QString) -> QString {

@@ -32,6 +32,9 @@ Sheet {
         }
         Item {
             width: parent.width; height: 44
+            // Every earlier version's notes: Preferences › What's New (P11-T33).
+            PillButton { anchors.left: parent.left; anchors.bottom: parent.bottom; text: p.t("All Versions")
+                         onClicked: { p.activate("win.welcome-done", ""); p.activate("win.whats-new", "") } }
             PillButton { anchors.right: parent.right; anchors.bottom: parent.bottom; primary: true; text: p.t("Continue")
                          onClicked: p.activate("win.welcome-done", "") }
         }
