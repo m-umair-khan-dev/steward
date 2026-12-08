@@ -253,6 +253,8 @@ pub struct Controller {
     /// Whether animations run (DESIGN.md §3.5), and how many cards are in flight.
     motion: bool,
     flying: i32,
+    /// How many times something started moving in the grid (test hook).
+    flights: u32,
     interface: Option<gio::Settings>,
     notifier: Option<Notifier>,
     thumbnailer: Rc<Thumbnailer>,
@@ -355,6 +357,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         on_screen: HashMap::new(),
         motion: false,
         flying: 0,
+        flights: 0,
         interface: interface_settings(),
         notifier: Some(Rc::new(notifier)),
         thumbnailer: Thumbnailer::new(),
@@ -1344,6 +1347,9 @@ impl Controller {
     }
 
     pub fn set_flying(&mut self, count: i32) {
+        if self.flying == 0 && count > 0 {
+            self.flights += 1;
+        }
         self.flying = count.max(0);
     }
 
@@ -2282,6 +2288,7 @@ impl Controller {
             },
             "motion": self.motion,
             "flying": self.flying,
+            "flights": self.flights,
             "dialog": self.dialog,
             "window": { "width": self.window.0, "height": self.window.1, "is_active": self.window.2 },
         })

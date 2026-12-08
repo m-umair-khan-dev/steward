@@ -35,7 +35,9 @@ Item {
     property var liveCards: ({})
     property var liveKinds: ({})
     property int inFlight: 0
-    onInFlightChanged: p.flying(inFlight)
+    // Cards in flight and kind folders springing in, for the tests.
+    readonly property int moving: inFlight + (springKinds ? 1 : 0)
+    onMovingChanged: p.flying(moving)
 
     Accessible.role: Accessible.List
     Accessible.name: p.t("Folder contents")
