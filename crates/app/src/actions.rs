@@ -660,6 +660,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "cloud-preferences", || {
         controller::with(|c| c.cloud_preferences())
     });
+    simple(&win, "whats-new", || {
+        controller::with(|c| c.whats_new_preferences())
+    });
     with_string(&win, "cloud-signout-ask", |id| {
         controller::with(|c| c.cloud_sign_out_ask(id))
     });

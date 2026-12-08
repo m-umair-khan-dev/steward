@@ -19,6 +19,9 @@ const NOTES: &str = include_str!(concat!(
     ".md"
 ));
 
+// RELEASES: every version's release notes, newest first (build.rs).
+include!(concat!(env!("OUT_DIR"), "/releases.rs"));
+
 pub const STEPS: [&str; 3] = ["demo", "tour", "yours"];
 
 #[derive(Default, Debug)]
@@ -60,6 +63,34 @@ pub fn parse_notes(text: &str) -> (String, Vec<String>) {
         }
     }
     (title, items)
+}
+
+/// A front-matter field ("version", "date", "summary") of a release-notes file.
+fn front(text: &str, key: &str) -> String {
+    text.lines()
+        .skip(1)
+        .take_while(|line| line.trim() != "---")
+        .find_map(|line| line.strip_prefix(key)?.strip_prefix(':'))
+        .map(|value| value.trim().to_string())
+        .unwrap_or_default()
+}
+
+/// Every version's notes, newest first, for Preferences › What's New
+/// (P11-T33): version, date (YYYY-MM-DD), title, summary and items.
+pub fn releases_json() -> Value {
+    RELEASES
+        .iter()
+        .map(|text| {
+            let (title, items) = parse_notes(text);
+            json!({
+                "version": front(text, "version"),
+                "date": front(text, "date"),
+                "title": title,
+                "summary": front(text, "summary"),
+                "items": items,
+            })
+        })
+        .collect()
 }
 
 /// Dotted versions compared as numbers ("1.10.0" > "1.9.2").
@@ -118,6 +149,12 @@ impl Controller {
         self.welcome_dialog();
     }
 
+    /// Preferences, open on What's New: every version's notes (P11-T33).
+    pub fn whats_new_preferences(&mut self) {
+        self.dialog_data = json!({ "page": "news" });
+        self.show_dialog("preferences");
+    }
+
     /// Finishing or skipping the welcome, or closing What's New: closing
     /// records that it was seen (see `close_dialog`).
     pub fn first_run_done(&mut self) {
@@ -163,6 +200,33 @@ mod tests {
         assert!(newer("1.0.0", ""));
         assert!(!newer("1.0.0", "1.0.0"));
         assert!(!newer("1.0.0", "1.0.1"));
+    }
+
+    #[test]
+    fn every_release_is_listed_newest_first() {
+        let releases = releases_json();
+        let list = releases.as_array().expect("a list");
+        assert_eq!(
+            list[0]["version"],
+            env!("CARGO_PKG_VERSION"),
+            "this version first"
+        );
+        assert_eq!(
+            list.last().expect("some")["version"],
+            "1.0.0",
+            "the first release last"
+        );
+        let versions: Vec<&str> = list
+            .iter()
+            .map(|r| r["version"].as_str().unwrap_or(""))
+            .collect();
+        for pair in versions.windows(2) {
+            assert!(newer(pair[0], pair[1]), "{} before {}", pair[0], pair[1]);
+        }
+        for release in list {
+            assert!(!release["date"].as_str().unwrap_or("").is_empty());
+            assert!(!release["items"].as_array().expect("items").is_empty());
+        }
     }
 
     #[test]

@@ -133,6 +133,12 @@ pub mod qobject {
         /// GPU tinting).
         #[qinvokable]
         fn svgicon(self: &Presenter, name: &QString, color: &QString) -> QString;
+        /// Every version's release notes, as JSON (Preferences › What's New).
+        /// New invokables go last: QML compiled ahead of time on Qt 6.10
+        /// (Ubuntu 26.04) calls methods by position, and one inserted in the
+        /// middle moved `t` and crashed the app at start-up.
+        #[qinvokable]
+        fn releases(self: &Presenter) -> QString;
     }
 
     impl cxx_qt::Threading for Presenter {}
@@ -312,6 +318,10 @@ impl qobject::Presenter {
 
     pub fn answer(self: Pin<&mut Self>, choice: &QString, all: bool) {
         controller::with(|c| c.answer_clash(&choice.to_string(), all));
+    }
+
+    pub fn releases(&self) -> QString {
+        q(&controller::releases())
     }
 
     pub fn dragged(self: Pin<&mut Self>, uri: &QString) -> QString {

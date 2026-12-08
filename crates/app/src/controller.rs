@@ -41,6 +41,12 @@ mod tools;
 mod welcome;
 mod workspaces;
 
+/// Every version's release notes as JSON, newest first (Preferences ›
+/// What's New, P11-T33).
+pub fn releases() -> String {
+    welcome::releases_json().to_string()
+}
+
 use crate::sidebar::{self, SidebarEntry};
 use crate::thumbnails::{self, Thumbnailer};
 use crate::{actions, app_data, format, paths, settings, tint};

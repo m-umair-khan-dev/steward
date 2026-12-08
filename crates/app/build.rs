@@ -189,4 +189,37 @@ fn main() {
             .expect("run msgfmt");
         assert!(status.success(), "msgfmt failed for {}", path.display());
     }
+
+    // Every version's release notes, newest first, for Preferences › What's
+    // New (P11-T33): site/src/content/changelog/<version>.md, the same files
+    // as the website's changelog and the What's New dialog.
+    let changelog = manifest_dir.join("../../site/src/content/changelog");
+    println!("cargo:rerun-if-changed={}", changelog.display());
+    let mut notes: Vec<(Vec<u64>, PathBuf)> = fs::read_dir(&changelog)
+        .expect("read the changelog folder")
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().is_some_and(|e| e == "md"))
+        .map(|path| {
+            let stem = path
+                .file_stem()
+                .expect("a note has a name")
+                .to_string_lossy();
+            let version = stem.split('.').map(|n| n.parse().unwrap_or(0)).collect();
+            (version, path)
+        })
+        .collect();
+    notes.sort_by(|a, b| b.0.cmp(&a.0));
+    let list: String = notes
+        .iter()
+        .map(|(_, path)| {
+            println!("cargo:rerun-if-changed={}", path.display());
+            format!("    include_str!({:?}),\n", path.display().to_string())
+        })
+        .collect();
+    fs::write(
+        out_dir.join("releases.rs"),
+        format!("pub const RELEASES: &[&str] = &[\n{list}];\n"),
+    )
+    .expect("write releases.rs");
 }
