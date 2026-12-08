@@ -48,7 +48,8 @@ Sheet {
     property var releases: []
     onPageChanged: if (page === "news" && releases.length === 0) releases = JSON.parse(p.releases())
     title: p.t("Preferences")
-    // Wide enough for all seven page names in one row.
+    // Wide enough for all seven page names in one row (with the tabs'
+    // narrower padding), down to the window's smallest width.
     cardWidth: 720
     cardHeight: 600
     onVisibleChanged: { if (visible) page = root.info.page || "general"; else recording = "" }
@@ -176,6 +177,7 @@ Sheet {
     Segmented {
         id: tabs
         name: p.t("Preferences pages")
+        padding: 18
         options: [{ id: "general", label: p.t("General") }, { id: "appearance", label: p.t("Appearance") },
                   { id: "shortcuts", label: p.t("Shortcuts") }, { id: "shelf", label: p.t("Shelf and Tray") },
                   { id: "search", label: p.t("Search and Index") }]

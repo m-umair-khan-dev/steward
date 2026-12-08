@@ -201,7 +201,10 @@ fn main() {
         .map(|entry| entry.path())
         .filter(|path| path.extension().is_some_and(|e| e == "md"))
         .map(|path| {
-            let stem = path.file_stem().expect("a note has a name").to_string_lossy();
+            let stem = path
+                .file_stem()
+                .expect("a note has a name")
+                .to_string_lossy();
             let version = stem.split('.').map(|n| n.parse().unwrap_or(0)).collect();
             (version, path)
         })

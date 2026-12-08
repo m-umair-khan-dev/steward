@@ -7,6 +7,9 @@ Rectangle {
     property var options: []
     property string current: ""
     property string name: ""
+    /// Space around each label (both sides together); Preferences, with
+    /// seven pages, uses less so they fit in one row.
+    property int padding: 26
     signal picked(string id)
 
     readonly property int index: Math.max(0, options.findIndex(o => o.id === current))
@@ -44,7 +47,7 @@ Rectangle {
             delegate: Item {
                 required property var modelData
                 required property int index
-                width: modelData.icon ? 36 : label.implicitWidth + 26
+                width: modelData.icon ? 36 : label.implicitWidth + root.padding
                 height: 30
                 Accessible.role: Accessible.Button
                 Accessible.name: modelData.a11y || modelData.label || modelData.id

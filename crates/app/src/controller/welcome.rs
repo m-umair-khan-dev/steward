@@ -206,8 +206,16 @@ mod tests {
     fn every_release_is_listed_newest_first() {
         let releases = releases_json();
         let list = releases.as_array().expect("a list");
-        assert_eq!(list[0]["version"], env!("CARGO_PKG_VERSION"), "this version first");
-        assert_eq!(list.last().expect("some")["version"], "1.0.0", "the first release last");
+        assert_eq!(
+            list[0]["version"],
+            env!("CARGO_PKG_VERSION"),
+            "this version first"
+        );
+        assert_eq!(
+            list.last().expect("some")["version"],
+            "1.0.0",
+            "the first release last"
+        );
         let versions: Vec<&str> = list
             .iter()
             .map(|r| r["version"].as_str().unwrap_or(""))
