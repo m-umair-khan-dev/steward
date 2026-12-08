@@ -2198,7 +2198,7 @@ impl Controller {
             .map(|(name, (_, thumbnail, count))| json!({ "name": name, "thumbnail": thumbnail, "count": count }))
             .collect();
         let expanded = sidebar["expanded"].as_bool().unwrap_or(true);
-        json!({
+        let mut state = json!({
             // E11-20: the thumbnail size made for the screen, and the size
             // of each thumbnail the folder shows.
             "thumbnails": {
@@ -2288,10 +2288,13 @@ impl Controller {
             },
             "motion": self.motion,
             "flying": self.flying,
-            "flights": self.flights,
             "dialog": self.dialog,
             "window": { "width": self.window.0, "height": self.window.1, "is_active": self.window.2 },
-        })
+        });
+        // Added after: one more key in the block above passes json!'s
+        // macro recursion limit.
+        state["flights"] = json!(self.flights);
+        state
     }
 }
 
