@@ -18,7 +18,9 @@ Rectangle {
     border.color: primary || destructive ? "transparent" : Theme.line
     border.width: 1
     Behavior on color { ColorAnimation { duration: 120 } }
-    opacity: enabled ? 1 : 0.45
+    // Faded when this button is off, not when a dialog turned off the
+    // window around it.
+    opacity: enabled || (parent && !parent.enabled) ? 1 : 0.45
     Accessible.role: Accessible.Button
     Accessible.name: text
     Accessible.onPressAction: root.clicked()

@@ -4,7 +4,8 @@ import QtQuick.Controls.Basic
 // The grid (DESIGN.md §3.3, §3.5): section headers, rows of glass folders and
 // file cards, and kind folders when grouping by kind. Rows are built only near
 // the screen. Switching to "Kind" flies the visible file cards into their
-// kind folders, which spring in.
+// kind folders, which spring in; opening a folder that is already grouped by
+// kind shows it at once (P11-T34).
 Item {
     id: root
     property var rows: []
@@ -13,6 +14,8 @@ Item {
     property var counts: ({})
     property var metrics: ({ folder: 168, file: 240, gap: 18 })
     property string groupBy: "none"
+    /// The folder shown (its URI): grouping animates only within one folder.
+    property string location: ""
     property string renaming: ""
     property int anchor: -1
     property bool previewShown: false
@@ -31,11 +34,14 @@ Item {
     readonly property int gap: metrics.gap || 18
     property var shown: []
     property string shownGroup: "none"
+    property string shownLocation: ""
     property bool springKinds: false
     property var liveCards: ({})
     property var liveKinds: ({})
     property int inFlight: 0
-    onInFlightChanged: p.flying(inFlight)
+    // Cards in flight and kind folders springing in, for the tests.
+    readonly property int moving: inFlight + (springKinds ? 1 : 0)
+    onMovingChanged: p.flying(moving)
 
     Accessible.role: Accessible.List
     Accessible.name: p.t("Folder contents")
@@ -48,10 +54,15 @@ Item {
 
     onRowsChanged: {
         let ghosts = []
-        if (Theme.motion && groupBy === "kind" && shownGroup !== "kind")
+        // Only the switch to Kind in the folder on screen animates, once its
+        // rows are there (the presenter sends the folder before its rows).
+        const switched = Theme.motion && groupBy === "kind" && shownGroup !== "kind"
+                         && location === shownLocation && rows.length > 0
+        if (switched)
             ghosts = captureGhosts()
-        springKinds = ghosts.length > 0 || (Theme.motion && groupBy === "kind" && shownGroup !== "kind")
+        springKinds = switched
         shownGroup = groupBy
+        shownLocation = location
         shown = rows
         Qt.callLater(reveal, anchor)
         if (ghosts.length)

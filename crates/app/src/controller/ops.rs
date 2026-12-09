@@ -155,6 +155,13 @@ impl Controller {
     }
 
     /// Selects the item once the folder on screen lists it.
+    /// Leaving the folder: what was waiting to be selected or renamed there
+    /// must not happen in the next one.
+    pub(super) fn forget_pending_select(&mut self) {
+        self.ops.pending_select.clear();
+        self.ops.rename_when_shown = None;
+    }
+
     pub fn select_when_shown(&mut self, uri: &str) {
         self.ops.pending_select = vec![uri.to_string()];
         self.apply_pending_select();

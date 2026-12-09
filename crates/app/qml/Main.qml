@@ -59,7 +59,10 @@ Window {
                 header.filterField.forceActiveFocus()
             }
         }
-        onDialogChanged: if (dialog !== "") p.shown(dialog)
+        onDialogChanged: {
+            if (dialog !== "") p.shown(dialog)
+            else Qt.callLater(win.refocusAfterDialog)
+        }
     }
 
     function parse(text, fallback) {
@@ -199,6 +202,16 @@ Window {
         }
     }
 
+    // While a dialog is open the window under it takes no input: the
+    // buttons and chips use TapHandlers, and Qt gives a press to every
+    // pointer handler under it even after an item above took it, so a
+    // click on a dialog's Close also pressed the chip behind (P11-T34).
+    readonly property bool modal: p.dialog !== ""
+    // A closed dialog gives the keyboard back to the folder (the dialog
+    // took it on opening). Reading win.activeFocusItem here crashed Qt 6.4
+    // (Ubuntu 24.04) in compiled QML.
+    function refocusAfterDialog() { content.forceActiveFocus() }
+
     // --- sidebar -------------------------------------------------------------
     readonly property bool expanded: sidebar.expanded !== false
     readonly property int sideWidth: 262
@@ -209,6 +222,7 @@ Window {
         width: win.sideWidth
         height: win.height - 16
         visible: win.expanded
+        enabled: !win.modal
         model: win.sidebar
         onCollapse: p.activate("win.toggle-sidebar", "")
     }
@@ -218,6 +232,7 @@ Window {
         x: 8; y: 8
         height: win.height - 16
         visible: !win.expanded
+        enabled: !win.modal
         model: win.sidebar
         onExpand: p.activate("win.toggle-sidebar", "")
         onHoveredChanged_: hovered => { if (hovered) peek.open = true }
@@ -228,6 +243,7 @@ Window {
         id: peek
         property bool open: false
         visible: !win.expanded && x > -width
+        enabled: !win.modal
         x: open ? 8 : -win.sideWidth - 20
         y: 8
         z: 50
@@ -250,6 +266,7 @@ Window {
     // --- content -------------------------------------------------------------
     Rectangle {
         id: pane
+        enabled: !win.modal
         x: win.expanded ? side.width + 16 : rail.width + 16
         y: 0
         width: win.width - x
@@ -376,6 +393,7 @@ Window {
                     counts: win.counts
                     metrics: win.folder.metrics || ({ folder: 168, file: 240, gap: 18 })
                     groupBy: win.folder.groupBy || "none"
+                    location: win.folder.uri || ""
                     renaming: win.ops.renaming || ""
                     anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
                     previewShown: !!win.preview.visible
