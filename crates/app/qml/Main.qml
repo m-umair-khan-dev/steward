@@ -207,11 +207,10 @@ Window {
     // pointer handler under it even after an item above took it, so a
     // click on a dialog's Close also pressed the chip behind (P11-T34).
     readonly property bool modal: p.dialog !== ""
-    // A closed dialog gives the keyboard back to the folder.
-    function refocusAfterDialog() {
-        const item = win.activeFocusItem
-        if (!item || !item.visible) content.forceActiveFocus()
-    }
+    // A closed dialog gives the keyboard back to the folder (the dialog
+    // took it on opening). Reading win.activeFocusItem here crashed Qt 6.4
+    // (Ubuntu 24.04) in compiled QML.
+    function refocusAfterDialog() { content.forceActiveFocus() }
 
     // --- sidebar -------------------------------------------------------------
     readonly property bool expanded: sidebar.expanded !== false
