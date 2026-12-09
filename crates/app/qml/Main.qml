@@ -376,6 +376,7 @@ Window {
                     counts: win.counts
                     metrics: win.folder.metrics || ({ folder: 168, file: 240, gap: 18 })
                     groupBy: win.folder.groupBy || "none"
+                    location: win.folder.uri || ""
                     renaming: win.ops.renaming || ""
                     anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
                     previewShown: !!win.preview.visible

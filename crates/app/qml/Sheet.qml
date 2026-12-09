@@ -24,14 +24,19 @@ FocusScope {
         color: Theme.scrim(Theme.dark ? 0.55 : 0.32)
         opacity: root.visible ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 150 } }
-        // A TapHandler does not stop a tap from reaching handlers underneath,
-        // so this one also sees taps on the card (a Preferences tab used to
-        // close the dialog): only a tap outside the card closes it.
-        TapHandler {
-            onTapped: eventPoint => {
-                const at = card.mapFromItem(parent, eventPoint.position.x, eventPoint.position.y)
+        // Takes every press the dialog's own controls leave, so nothing
+        // behind the dialog sees it: the buttons use TapHandlers, which do
+        // not stop a tap, and a click on Close also pressed the filter chip
+        // under it (P11-T34). Their taps still fire (passive grabs). Only a
+        // click outside the card closes the dialog.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onClicked: mouse => {
+                const at = card.mapFromItem(parent, mouse.x, mouse.y)
                 if (!card.contains(at)) root.close()
             }
+            onWheel: wheel => wheel.accepted = true
         }
     }
 
@@ -50,7 +55,6 @@ FocusScope {
         layer.samplerName: "tex"
         layer.effect: FxShadow { shadowOpacity: 0.3; shadowBlur: 1.0; shadowVerticalOffset: 10 }
         Keys.onEscapePressed: root.close()
-        TapHandler {} // keeps clicks on the card from reaching the scrim
 
         Accessible.role: Accessible.Dialog
         Accessible.name: root.title

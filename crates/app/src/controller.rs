@@ -177,6 +177,13 @@ pub struct Controller {
     model: FolderModel,
     back: Vec<gio::File>,
     forward: Vec<gio::File>,
+    /// What was selected in each folder when it was left (folder URI ->
+    /// item URIs), so Back and Forward return to it (P11-T34).
+    left: HashMap<String, Vec<String>>,
+    /// Items to select once the folder just opened is listed: the
+    /// selection Back or Forward returns to, or the folder Up came from.
+    /// Items that are gone by then are skipped.
+    restore: Vec<String>,
     pub view: ViewMode,
     pub row_size: RowSize,
     pub sort: SortKey,
@@ -289,6 +296,8 @@ pub fn init(notifier: impl Fn() + 'static) {
         model: FolderModel::new(),
         back: Vec::new(),
         forward: Vec::new(),
+        left: HashMap::new(),
+        restore: Vec::new(),
         view: ViewMode::from_id(&settings.string("default-view")).unwrap_or_default(),
         row_size: RowSize::from_id(&settings.string("row-size")).unwrap_or_default(),
         sort: SortKey::Name,
@@ -512,11 +521,25 @@ impl Controller {
                 self.model.reload();
                 return;
             }
+            let selected: Vec<String> = self
+                .visible
+                .iter()
+                .map(|e| e.data().uri())
+                .filter(|uri| self.selection.contains(uri))
+                .collect();
+            if self.left.len() > 256 {
+                self.left.clear();
+            }
+            self.left.insert(current.uri().to_string(), selected);
             if record {
                 self.back.push(current);
                 self.forward.clear();
             }
         }
+        // Whatever was waiting to be selected or renamed belonged to the
+        // folder being left; Back, Forward and Up set what to restore after.
+        self.restore.clear();
+        self.forget_pending_select();
         self.apply_stored_view(folder);
         self.name_filter.clear();
         self.kind_filter = None;
@@ -555,6 +578,8 @@ impl Controller {
                 self.forward.push(current);
             }
             self.navigate(&previous, false);
+            let selected = self.left.remove(&previous.uri().to_string());
+            self.restore_when_listed(selected.unwrap_or_default());
         }
     }
 
@@ -564,12 +589,18 @@ impl Controller {
                 self.back.push(current);
             }
             self.navigate(&next, false);
+            let selected = self.left.remove(&next.uri().to_string());
+            self.restore_when_listed(selected.unwrap_or_default());
         }
     }
 
     pub fn go_up(&mut self) {
-        if let Some(parent) = self.current().and_then(|f| f.parent()) {
+        if let Some(current) = self.current()
+            && let Some(parent) = current.parent()
+        {
             self.navigate(&parent, true);
+            // Up selects the folder it came from, as other file managers do.
+            self.restore_when_listed(vec![current.uri().to_string()]);
         }
     }
 
@@ -600,11 +631,43 @@ impl Controller {
         if *state == LoadState::Ready {
             self.refresh_suggestions();
             self.recompute();
+            self.apply_restore();
             if let Some(started) = self.load_started.take() {
                 self.last_load_ms = Some(started.elapsed().as_millis() as u64);
             }
         }
         self.mark(dirty::FOLDER | dirty::ROWS | dirty::ITEMS | dirty::PREVIEW);
+    }
+
+    fn restore_when_listed(&mut self, uris: Vec<String>) {
+        self.restore = uris;
+        if self.state == LoadState::Ready {
+            self.apply_restore();
+        }
+    }
+
+    /// Once the folder is listed: select what Back, Forward or Up return
+    /// to, skipping items that are gone; the view scrolls to it.
+    fn apply_restore(&mut self) {
+        let wanted = std::mem::take(&mut self.restore);
+        if wanted.is_empty() {
+            return;
+        }
+        let shown: HashSet<String> = self
+            .visible
+            .iter()
+            .map(|e| e.data().uri())
+            .filter(|uri| wanted.contains(uri))
+            .collect();
+        if shown.is_empty() {
+            return;
+        }
+        self.selection = shown;
+        self.anchor = self
+            .visible
+            .iter()
+            .position(|e| self.selection.contains(&e.data().uri()));
+        self.mark(dirty::SELECTION | dirty::PREVIEW | dirty::FOLDER);
     }
 
     fn refresh_free_space(&self, folder: &gio::File) {

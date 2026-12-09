@@ -150,7 +150,7 @@ def test_E11_26_every_way_of_moving_updates_the_whole_window(app, home):
     def matches(path, label: str | None):
         folder = at(app, path)
         state = app.state()
-        wait_for(lambda: app.state()["path_bar"]["segments"][-1] == (label or path.name),
+        wait_for(lambda: app.state()["path_bar"]["segments"][-1] == path.name,
                  f"the path bar to end at {path.name}")
         assert folder["title"] == (label or path.name), folder["title"]
         key = sidebar_key(app, label) if label else None
