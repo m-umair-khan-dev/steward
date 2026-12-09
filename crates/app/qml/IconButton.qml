@@ -21,7 +21,9 @@ Rectangle {
     border.color: checked || flat ? "transparent" : Theme.line
     border.width: 1
     Behavior on color { ColorAnimation { duration: 120 } }
-    opacity: enabled ? 1 : 0.4
+    // Faded when this button is off, not when a dialog turned off the
+    // window around it.
+    opacity: enabled || (parent && !parent.enabled) ? 1 : 0.4
 
     Accessible.role: Accessible.Button
     Accessible.name: label

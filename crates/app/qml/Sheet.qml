@@ -24,10 +24,8 @@ FocusScope {
         color: Theme.scrim(Theme.dark ? 0.55 : 0.32)
         opacity: root.visible ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 150 } }
-        // Takes every press the dialog's own controls leave, so nothing
-        // behind the dialog sees it: the buttons use TapHandlers, which do
-        // not stop a tap, and a click on Close also pressed the filter chip
-        // under it (P11-T34). Their taps still fire (passive grabs). Only a
+        // Takes the presses and wheel turns the dialog's own controls leave
+        // (the window under it is disabled meanwhile, Main.qml). Only a
         // click outside the card closes the dialog.
         MouseArea {
             anchors.fill: parent

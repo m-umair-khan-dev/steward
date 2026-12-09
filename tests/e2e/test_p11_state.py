@@ -105,7 +105,7 @@ def test_E11_24_back_forward_and_up_return_to_where_you_were(app, home):
     app.open_folder(many / "sub")
     app.action("win.back")
     selected(app, many, ["file-390.txt"])
-    wait_for(lambda: any(c["name"] == "file-390.txt" for c in app.state()["cards"]),
+    wait_for(lambda: any(c["name"] == "file-390.txt" for c in app.folder()["cards"]),
              "file-390.txt on screen")
 
 
@@ -195,6 +195,13 @@ def test_E11_27_pages_and_dialogs_leave_the_folder_as_it_was(app, home):
     app.mouse_click("Close", role="button", within="Preferences")
     wait_for(lambda: app.state()["active_window"]["dialog"] is None, "Preferences to close")
     selected(app, home / "Downloads", ["Statement-0923.pdf"])
+    assert app.folder()["filter_kind"] == "all", "the click on Close reached a chip behind the dialog"
+    # The keyboard is back in the folder: Home moves the selection to the
+    # first item (a folder; folders come first).
+    app.wait_idle()
+    app.press("home")
+    wait_for(lambda: len(app.folder()["selection"]) == 1
+             and app.folder()["selection"] != ["Statement-0923.pdf"], "Home to move the selection")
 
     # Going to a folder from a tool page closes the page.
     app.action("win.tool-open", s("about"))
