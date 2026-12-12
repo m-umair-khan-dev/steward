@@ -10,6 +10,9 @@
 //! bsdtar refuses names with ".." and strips a leading "/", and does not
 //! write through symbolic links it unpacked: an archive cannot write
 //! outside its folder.
+//!
+//! Compress (P11-T36) uses the same tool the other way: [`pack`] writes a
+//! ZIP, tar.xz or 7z archive, chosen by the name's ending.
 
 use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -94,6 +97,56 @@ pub fn count_entries(archive: &Path) -> u64 {
         .unwrap_or(0)
 }
 
+/// The formats Compress offers, by ending: ZIP opens everywhere, tar.xz
+/// keeps Linux permissions and packs smaller, 7z packs smallest.
+pub const PACK_ENDINGS: &[&str] = &[".zip", ".tar.xz", ".7z"];
+
+/// Packs `names` (items in `dir`) into a hidden staging file in `dir`,
+/// whose format follows the ending of `name`. Returns the staging file, to
+/// move into place. `on_entry` gets each name as it is added. Nothing is
+/// left behind on an error.
+pub fn pack(
+    dir: &Path,
+    names: &[String],
+    name: &str,
+    cancel: &gio::Cancellable,
+    on_entry: &mut dyn FnMut(&str),
+) -> io::Result<PathBuf> {
+    let ending = PACK_ENDINGS
+        .iter()
+        .copied()
+        .find(|e| name.to_lowercase().ends_with(e) && name.len() > e.len())
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "the archive name must end in .zip, .tar.xz or .7z",
+            )
+        })?;
+    // bsdtar picks the format from the ending (-a), so the staging name
+    // keeps it.
+    let staging = dir.join(format!(".steward-compress-{}{ending}", std::process::id()));
+    if fsx::exists(&staging) {
+        fsx::remove_tree(&staging)?;
+    }
+    let mut command = Command::new(BSDTAR);
+    command
+        // -v lists each entry on stderr as "a name" while it is added.
+        .args(["-c", "-a", "-v", "-f"])
+        .arg(&staging)
+        .arg("-C")
+        .arg(dir)
+        // Names may start with "-": everything after "--" is a name.
+        .arg("--")
+        .args(names);
+    match run_tool(command, "a ", cancel, on_entry) {
+        Ok(()) => Ok(staging),
+        Err(error) => {
+            let _ = fsx::remove_tree(&staging);
+            Err(error)
+        }
+    }
+}
+
 /// Unpacks `archive` into a staging folder in `dir`. Returns the item to
 /// move into place (the staging folder, or the one folder inside it), the
 /// staging folder, and the name to give it. `on_entry` is called with each
@@ -142,12 +195,25 @@ fn run(
     cancel: &gio::Cancellable,
     on_entry: &mut dyn FnMut(&str),
 ) -> io::Result<()> {
-    let mut child = Command::new(BSDTAR)
+    let mut command = Command::new(BSDTAR);
+    command
         // -v lists each entry on stderr as "x name" while it is written.
         .args(["-x", "-v", "--no-same-owner", "-f"])
         .arg(archive)
         .arg("-C")
-        .arg(into)
+        .arg(into);
+    run_tool(command, "x ", cancel, on_entry)
+}
+
+/// Runs bsdtar, passing each listed entry (stderr lines starting with
+/// `prefix`) to `on_entry`, and stops it when `cancel` fires.
+fn run_tool(
+    mut command: Command,
+    prefix: &'static str,
+    cancel: &gio::Cancellable,
+    on_entry: &mut dyn FnMut(&str),
+) -> io::Result<()> {
+    let mut child = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
@@ -168,7 +234,7 @@ fn run(
         let (problems, finished) = (problems.clone(), finished.clone());
         std::thread::spawn(move || {
             for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-                match line.strip_prefix("x ") {
+                match line.strip_prefix(prefix) {
                     Some(name) => {
                         let _ = lines_tx.send(name.to_string());
                     }
