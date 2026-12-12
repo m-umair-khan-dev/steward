@@ -48,6 +48,8 @@ pub struct Ops {
     rename_when_shown: Option<String>,
     interrupted: Vec<String>,
     last_report: Value,
+    /// What Delete Permanently asked about (P11-T39), deleted on Confirm.
+    to_delete: Vec<PathBuf>,
 }
 
 fn uri_of(path: &Path) -> String {
@@ -81,6 +83,34 @@ fn reason(reason: FailReason) -> String {
         FailReason::ReadOnly => gettext("the disk is read-only"),
         FailReason::Other => gettext("something went wrong"),
     }
+}
+
+/// The Templates folder's files, for New Document (P11-T38): (label, path),
+/// by name. The label leaves out the extension, as Files shows them.
+pub fn templates() -> Vec<(String, PathBuf)> {
+    let Some(dir) =
+        glib::user_special_dir(glib::UserDirectory::Templates).filter(|d| *d != glib::home_dir())
+    else {
+        return Vec::new();
+    };
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return Vec::new();
+    };
+    let mut found: Vec<(String, PathBuf)> = entries
+        .flatten()
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .map(|e| e.path())
+        .filter(|p| !display_name(p).starts_with('.'))
+        .map(|p| {
+            let label = p
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_else(|| display_name(&p));
+            (label, p)
+        })
+        .collect();
+    found.sort_by_key(|(label, _)| label.to_lowercase());
+    found
 }
 
 /// Starts the engine; called once from `controller::init`.
@@ -298,6 +328,127 @@ impl Controller {
             let summary = format!("{} “{}”", gettext("Extract"), display_name(&archive));
             self.submit(Request::Extract { archive }, summary);
         }
+    }
+
+    /// Compress… (P11-T36): asks for the archive's name and format.
+    pub fn compress_ask(&mut self) {
+        let sources = self.selected_paths();
+        if sources.is_empty() || self.in_trash() {
+            return;
+        }
+        let name = match sources.as_slice() {
+            [one] if one.is_dir() => display_name(one),
+            [one] => one
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_else(|| display_name(one)),
+            _ => gettext("Archive"),
+        };
+        self.dialog_data = json!({
+            "name": name,
+            "what": things(&sources),
+            "formats": steward_core::ops::archive::PACK_ENDINGS,
+        });
+        self.show_dialog("compress");
+    }
+
+    /// Packs the selection into `name` (with its ending: ".zip", ".tar.xz"
+    /// or ".7z") beside it.
+    pub fn compress(&mut self, name: &str) {
+        if self.dialog == "compress" {
+            self.close_dialog();
+        }
+        let sources = self.selected_paths();
+        let name = name.trim();
+        if sources.is_empty() || self.in_trash() || name.is_empty() {
+            return;
+        }
+        if name.contains('/') {
+            self.emit(Event::Toast(gettext("A name cannot contain “/”"), false));
+            return;
+        }
+        if !steward_core::ops::archive::available() {
+            self.emit(Event::Toast(
+                gettext("To compress, install libarchive-tools"),
+                false,
+            ));
+            return;
+        }
+        let summary = format!(
+            "{} {} {} “{name}”",
+            gettext("Compress"),
+            things(&sources),
+            gettext("into")
+        );
+        self.submit(
+            Request::Compress {
+                sources,
+                name: name.to_string(),
+            },
+            summary,
+        );
+    }
+
+    /// New Document (P11-T38): an empty file, or a copy of a file from the
+    /// Templates folder (`template` is its path), named for editing at once.
+    pub fn new_file(&mut self, template: &str) {
+        let Some(parent) = self.current_path() else {
+            return;
+        };
+        if self.in_trash() {
+            return;
+        }
+        let template = (!template.is_empty()).then(|| PathBuf::from(template));
+        if let Some(template) = &template
+            && !templates().iter().any(|(_, path)| path == template)
+        {
+            return; // only files from the Templates folder
+        }
+        let name = template
+            .as_deref()
+            .map(display_name)
+            .unwrap_or_else(|| gettext("untitled document"));
+        self.submit(
+            Request::NewFile {
+                parent,
+                name: name.clone(),
+                template,
+            },
+            format!("{} “{name}”", gettext("New document")),
+        );
+    }
+
+    /// Delete Permanently (P11-T39, Shift+Delete): always asks first.
+    pub fn delete_ask(&mut self) {
+        let sources = self.selected_paths();
+        if sources.is_empty() {
+            return;
+        }
+        let shown: Vec<PathBuf> = if self.in_trash() {
+            sources
+                .iter()
+                .map(|p| PathBuf::from(self.trash_name(p)))
+                .collect()
+        } else {
+            sources.clone()
+        };
+        self.dialog_data = json!({ "what": things(&shown) });
+        self.ops.to_delete = sources;
+        self.show_dialog("delete");
+    }
+
+    /// Only works while the confirming dialog is open.
+    pub fn confirm_delete(&mut self) {
+        if self.dialog != "delete" {
+            return;
+        }
+        self.close_dialog();
+        let sources = std::mem::take(&mut self.ops.to_delete);
+        if sources.is_empty() {
+            return;
+        }
+        let summary = format!("{} {}", gettext("Delete"), things(&sources));
+        self.submit(Request::Delete { sources }, summary);
     }
 
     pub fn copy_selection(&mut self, cut: bool) {
@@ -599,7 +750,9 @@ impl Controller {
             .filter(|p| p.parent() == here.as_deref())
             .map(|p| uri_of(p))
             .collect();
-        if report.kind == "new-folder" && report.outcome == Outcome::Forward {
+        if (report.kind == "new-folder" || report.kind == "new-file")
+            && report.outcome == Outcome::Forward
+        {
             self.ops.rename_when_shown = created.first().cloned();
         }
         if !created.is_empty() {
@@ -620,6 +773,9 @@ impl Controller {
         }
         if report.kind == "empty-trash" || self.in_trash() {
             self.reload();
+        }
+        if report.kind == "permissions" {
+            self.properties_changed();
         }
         self.refresh_suggestions();
         self.refresh_git();
@@ -696,6 +852,17 @@ impl Controller {
                             .unwrap_or_default()
                     ),
                     "empty-trash" => gettext("Emptied the Trash"),
+                    "delete" => format!("{} {n}", gettext("Deleted for good:")),
+                    "compress" => format!(
+                        "{} “{}”",
+                        gettext("Compressed into"),
+                        report
+                            .created
+                            .first()
+                            .map(|p| display_name(p))
+                            .unwrap_or_default()
+                    ),
+                    "permissions" => gettext("Permissions changed"),
                     "tidy" => {
                         let mut folders: Vec<_> =
                             report.created.iter().filter_map(|p| p.parent()).collect();

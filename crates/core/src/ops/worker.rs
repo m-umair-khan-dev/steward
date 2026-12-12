@@ -179,6 +179,56 @@ impl Run<'_> {
         }
     }
 
+    /// Compress: packs `sources` (all in one folder) into a staging file,
+    /// then moves it into place under a free name; journaled as Create, so
+    /// Undo sends the archive to the Trash.
+    fn compress(&mut self, sources: &[PathBuf], name: &str) {
+        let Some(dir) = sources.first().and_then(|s| s.parent()) else {
+            return;
+        };
+        if sources.iter().any(|s| s.parent() != Some(dir)) {
+            let error = io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "the items are in different folders",
+            );
+            return self.fail(None, dir, &error);
+        }
+        let names: Vec<String> = sources.iter().map(|s| fsx::file_name(s)).collect();
+        let total = self.total_items.max(1);
+        let per_entry = self.total_bytes / total;
+        let cancel = self.ctx.cancellable().clone();
+        let packed = super::archive::pack(dir, &names, name, &cancel, &mut |entry| {
+            self.items += 1;
+            self.tick(per_entry, entry);
+        });
+        let staging = match packed {
+            Ok(staging) => staging,
+            Err(error) => return self.fail(None, dir, &error),
+        };
+        let place = |run: &mut Self| -> io::Result<PathBuf> {
+            let target = fsx::child(dir, &fsx::free_name(dir, name))?;
+            let step = run.record(Action::Create, None, Some(&target))?;
+            match fsx::rename_noreplace(&staging, &target) {
+                Ok(()) => {
+                    run.done(step, Some(&target), None);
+                    Ok(target)
+                }
+                Err(error) => {
+                    run.fail(Some(step), &target, &error);
+                    Err(error)
+                }
+            }
+        };
+        match place(self) {
+            Ok(target) => self.report.created.push(target),
+            Err(error) if self.report.failed.is_empty() => self.fail(None, dir, &error),
+            Err(_) => {}
+        }
+        if fsx::exists(&staging) {
+            let _ = fsx::remove_tree(&staging);
+        }
+    }
+
     fn transfer(&mut self, sources: &[PathBuf], dest: &Path, moving: bool) {
         for src in sources {
             if self.cancelled() {
@@ -442,6 +492,89 @@ impl Worker {
                 }
             }
             Request::Extract { archive } => run.extract(archive),
+            Request::Compress { sources, name } => run.compress(sources, name),
+            Request::NewFile {
+                parent,
+                name,
+                template,
+            } => {
+                let name = fsx::free_name(parent, name);
+                match fsx::child(parent, &name) {
+                    Ok(target) => {
+                        match run.record(Action::Create, template.as_deref(), Some(&target)) {
+                            Ok(step) => {
+                                let made = match template {
+                                    Some(template) => fsx::copy_tree(
+                                        template,
+                                        &target,
+                                        &gio::Cancellable::new(),
+                                        &mut |_| {},
+                                    )
+                                    .map_err(|failure| {
+                                        if failure.created {
+                                            let _ = fsx::remove_tree(&target);
+                                        }
+                                        failure.error
+                                    }),
+                                    None => fsx::create_file(&target),
+                                };
+                                match made {
+                                    Ok(()) => {
+                                        run.report.created.push(target.clone());
+                                        run.done(step, Some(&target), None);
+                                    }
+                                    Err(error) => run.fail(Some(step), &target, &error),
+                                }
+                            }
+                            Err(error) => run.fail(None, &target, &error),
+                        }
+                    }
+                    Err(error) => run.fail(None, parent, &error),
+                }
+            }
+            Request::SetMode { path, mode } => {
+                let mode = mode & 0o7777;
+                match fsx::mode_of(path) {
+                    Ok(before) if before == mode => {}
+                    Ok(before) => match run.record(Action::Chmod, Some(path), Some(path)) {
+                        Ok(step) => {
+                            let _ = self.store.set_step_modes(step, before, mode);
+                            match fsx::set_mode(path, mode) {
+                                Ok(()) => {
+                                    run.report.created.push(path.clone());
+                                    run.done(step, None, None);
+                                }
+                                Err(error) => run.fail(Some(step), path, &error),
+                            }
+                        }
+                        Err(error) => run.fail(None, path, &error),
+                    },
+                    Err(error) => run.fail(None, path, &error),
+                }
+            }
+            Request::Delete { sources } => {
+                let in_trash = self.trash.files_dir();
+                let mut erased = Vec::new();
+                for src in sources {
+                    if run.cancelled() {
+                        run.report.cancelled = true;
+                        break;
+                    }
+                    // In the Trash: its record goes too, and Undo forgets it.
+                    let result = if src.parent() == Some(in_trash.as_path()) {
+                        self.trash.erase(src).inspect(|_| erased.push(src.clone()))
+                    } else {
+                        fsx::remove_tree(src)
+                    };
+                    match result {
+                        Ok(()) => run.report.done += 1,
+                        Err(error) => run.fail(None, src, &error),
+                    }
+                    run.items += 1;
+                    run.tick(0, &fsx::file_name(src));
+                }
+                let _ = self.store.forget_trashed(&erased);
+            }
             Request::EmptyTrash => {
                 let items: Vec<PathBuf> = self.trash.list().into_iter().map(|i| i.path).collect();
                 let mut erased = Vec::new();
@@ -493,7 +626,7 @@ impl Worker {
                         .store
                         .set_step(step.id, "undone", None, trashed.as_deref(), None);
                     if let Some(src) = &step.src
-                        && step.action != Action::Copy
+                        && !matches!(step.action, Action::Copy | Action::Create)
                     {
                         report.created.push(src.clone());
                     }
@@ -559,7 +692,14 @@ impl Worker {
                 self.trash.restore(&item, &src)?;
                 Ok(None)
             }
-            Action::Restore => Ok(Some(self.trash.trash(&need(&step.dst)?)?)),
+            Action::Restore | Action::Create => Ok(Some(self.trash.trash(&need(&step.dst)?)?)),
+            Action::Chmod => {
+                let (before, _) = step
+                    .modes
+                    .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+                fsx::set_mode(&need(&step.src)?, before)?;
+                Ok(None)
+            }
             Action::Erase => Err(io::Error::other("cannot be undone")),
         }
     }
@@ -634,6 +774,25 @@ impl Worker {
                 Ok(None)
             }
             Action::Erase => Err(io::Error::other("cannot be redone")),
+            Action::Create => {
+                // Undo put it in the Trash: take it back out.
+                let (item, dst) = (need(&step.trash)?, need(&step.dst)?);
+                if fsx::exists(&dst) {
+                    return Err(io::Error::new(
+                        io::ErrorKind::AlreadyExists,
+                        "the name is taken",
+                    ));
+                }
+                self.trash.restore(&item, &dst)?;
+                Ok(None)
+            }
+            Action::Chmod => {
+                let (_, after) = step
+                    .modes
+                    .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+                fsx::set_mode(&need(&step.src)?, after)?;
+                Ok(None)
+            }
             Action::Extract => {
                 let (archive, dst) = (need(&step.src)?, need(&step.dst)?);
                 let dir = dst
