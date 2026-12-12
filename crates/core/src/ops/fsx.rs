@@ -224,6 +224,34 @@ pub fn remove_empty_dir(path: &Path) -> io::Result<()> {
     std::fs::remove_dir(path)
 }
 
+/// Makes a new empty file; fails if anything has the name.
+pub fn create_file(path: &Path) -> io::Result<()> {
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .map(|_| ())
+}
+
+/// The permission bits (rwx for owner, group and others, plus setuid,
+/// setgid and sticky) of `path` itself.
+pub fn mode_of(path: &Path) -> io::Result<u32> {
+    Ok(path.symlink_metadata()?.mode() & 0o7777)
+}
+
+/// Sets the permission bits of `path` (links are not followed: a link has
+/// no permissions of its own, so changing one is refused).
+pub fn set_mode(path: &Path, mode: u32) -> io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    if path.symlink_metadata()?.file_type().is_symlink() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "a link has no permissions of its own",
+        ));
+    }
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode & 0o7777))
+}
+
 pub fn create_dir(path: &Path) -> io::Result<()> {
     std::fs::create_dir(path)
 }
