@@ -121,7 +121,12 @@ impl Controller {
             "octal": format!("{mode:04o}"),
             "folder": is_dir,
             "symlink": symlink,
-            "target": info.symlink_target().map(|t| t.display().to_string()),
+            // GIO sets the target only on links; asking any other file is
+            // a critical warning (fatal under G_DEBUG=fatal-criticals).
+            "target": symlink
+                .then(|| info.symlink_target())
+                .flatten()
+                .map(|t| t.display().to_string()),
             "canChange": mine && !symlink,
             "apps": apps.iter().map(|a| a.display_name().to_string()).collect::<Vec<_>>(),
             "defaultApp": default_index.map(|i| i as i64).unwrap_or(-1),
