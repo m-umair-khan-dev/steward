@@ -27,6 +27,11 @@ def tabs(app):
     return app.state()["tabs"]
 
 
+def listed(app):
+    """The names on the Recent or Starred page."""
+    return app.state()["tools"].get("files", [])
+
+
 def selected(app, folder, *names):
     app.select(*names)
     wait_for(lambda: sorted(app.folder()["selection"]) == sorted(names), f"{names} selected")
@@ -62,9 +67,9 @@ def test_E11_28_tabs_keep_their_folder_and_selection(app, home):
 
 
 def test_E11_28b_open_a_folder_in_a_new_tab(app, home):
-    app.open_folder(home)
+    app.open_folder(home.path)
     wait_for(lambda: "Documents" in app.folder()["items"], "home listed")
-    selected(app, home, "Documents")
+    selected(app, home.path, "Documents")
     app.action("win.open-in-new-tab", s(""))
     wait_for(lambda: len(tabs(app)) == 2, "a second tab")
     wait_for(lambda: app.folder()["path"] == str(home / "Documents"), "the folder in the new tab")
@@ -140,8 +145,8 @@ def test_E11_31_new_document_empty_and_from_a_template(app, home):
 
     app.action("win.new-file", s(templates[0]["path"]))
     letter = folder / "Letter.txt"
-    wait_for(letter.exists, "a copy of the template")
-    assert letter.read_text() == "Dear …"
+    # The copy is made and then filled: wait for what it holds.
+    wait_for(lambda: letter.exists() and letter.read_text() == "Dear …", "a copy of the template")
     app.press("escape")
     app.action("win.undo")
     wait_for(lambda: not letter.exists(), "Undo trashes the new document")
@@ -194,8 +199,9 @@ def test_E11_33_recent_and_starred(app, home):
 
     app.action("win.tool-open", s("recent"))
     wait_for(lambda: app.state()["tools"]["page"] == "recent", "the Recent page")
-    wait_for(lambda: "report.txt" in app.a11y_names(), "the recent file listed")
-    assert "gone.txt" not in app.a11y_names(), "files that are gone are left out"
+    # The page's own rows (the folder view under it has names too).
+    wait_for(lambda: "report.txt" in listed(app), "the recent file listed")
+    assert "gone.txt" not in listed(app), "files that are gone are left out"
 
     app.action("win.files-reveal", s(str(report)))
     wait_for(lambda: app.folder()["path"] == str(report.parent), "Show in folder")
@@ -205,7 +211,8 @@ def test_E11_33_recent_and_starred(app, home):
     wait_for(lambda: app.folder()["selection_starred"], "starred")
     app.action("win.tool-open", s("starred"))
     wait_for(lambda: app.state()["tools"]["page"] == "starred", "the Starred page")
-    wait_for(lambda: "report.txt" in app.a11y_names(), "the starred file listed")
+    wait_for(lambda: listed(app) == ["report.txt"], "the starred file listed")
+    assert "report.txt" in app.a11y_names(), "its row is on screen"
     app.action("win.unstar", s(str(report)))
-    wait_for(lambda: "report.txt" not in app.a11y_names(), "unstarred")
+    wait_for(lambda: listed(app) == [], "unstarred")
     assert report.exists(), "unstarring leaves the file alone"

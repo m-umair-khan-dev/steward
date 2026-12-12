@@ -2374,6 +2374,13 @@ impl Controller {
         state["flights"] = json!(self.flights);
         state["dialog_data"] = self.dialog_data.clone();
         state["tabs"] = self.tabs_json();
+        if self.tools.page == "recent" || self.tools.page == "starred" {
+            let page = self.files_page_json(&self.tools.page);
+            state["tools"]["files"] = page["items"]
+                .as_array()
+                .map(|items| items.iter().map(|i| i["name"].clone()).collect())
+                .unwrap_or_default();
+        }
         state["folder"]["templates"] = folder["templates"].clone();
         state["folder"]["selection_starred"] = folder["selectionStarred"].clone();
         state
