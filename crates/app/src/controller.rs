@@ -40,6 +40,7 @@ mod starred;
 mod style;
 mod tabs;
 mod tidy;
+mod tips;
 mod tools;
 mod welcome;
 mod workspaces;

@@ -706,6 +706,7 @@ Window {
     DeleteDialog { visible: p.dialog === "delete"; info: win.dialogData }
     ReportDialog { visible: p.dialog === "report-bug"; info: win.dialogData }
     TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }
+    TipsDialog { visible: p.dialog === "tips"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-new"; info: win.dialogData; editing: false }
     FolderStyleDialog { visible: p.dialog === "folder-style"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-edit"; info: win.dialogData; editing: true }

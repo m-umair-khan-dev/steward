@@ -1,0 +1,583 @@
+import QtQuick
+
+// The looping scene above a tip (P11-T41): a small Steward window acting
+// the feature out, like a short GIF. One clock, t from 0 to 1, drives every
+// scene, so each is a timeline of what happens when. With animations off
+// (Preferences) or paused, the scene stops on the frame that shows the result.
+Item {
+    id: root
+    property string tip: "tabs"
+    property bool playing: true
+    property real t: 0
+    readonly property bool moving: Theme.motion && root.visible
+    // The frame that says it all, for a still scene.
+    readonly property var stills: ({ "tabs": 0.42, "dual-pane": 0.7, "find": 0.5, "tidy": 0.66,
+                                     "peek": 0.56, "undo": 0.44, "starred": 0.78, "clean": 0.8 })
+
+    // --- timing helpers ------------------------------------------------------
+    function seg(a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))) }
+    function ease(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2 }
+    function e(a, b) { return ease(seg(a, b)) }
+    // In from a to b, out from c to d.
+    function pulse(a, b, c, d) { return e(a, b) * (1 - e(c, d)) }
+    function mix(a, b, k) { return a + (b - a) * k }
+    // A little overshoot, for things that pop in.
+    function pop(a, b) {
+        const x = seg(a, b)
+        const c1 = 1.9, c3 = c1 + 1
+        return x <= 0 ? 0 : 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2)
+    }
+
+    NumberAnimation {
+        id: clock
+        target: root; property: "t"
+        from: 0; to: 1; duration: 7200
+        loops: Animation.Infinite
+        running: root.moving
+        paused: running && !root.playing
+    }
+    function still() { root.t = root.stills[root.tip] || 0.5 }
+    onTipChanged: moving ? clock.restart() : still()
+    onMovingChanged: if (!moving) still()
+    Component.onCompleted: if (!moving) still()
+
+    // --- pieces ----------------------------------------------------------------
+    component Tile: Item {
+        property color tint: "#2c6cd6"
+        property bool folder: false
+        property bool selected: false
+        property real lift: 0
+        width: 40; height: 48
+        Rectangle {
+            anchors.fill: parent; anchors.margins: -4
+            radius: 9
+            color: Theme.alpha(Theme.accent, 0.18)
+            border.color: Theme.alpha(Theme.accent, 0.5)
+            visible: parent.selected
+        }
+        // A folder: back, tab and front.
+        Rectangle { visible: parent.folder; x: 3; y: 6; width: 14; height: 8; radius: 3; color: Qt.darker(parent.tint, 1.15) }
+        Rectangle { visible: parent.folder; x: 3; y: 9; width: 34; height: 26; radius: 5; color: parent.tint }
+        // A file: a page with a folded corner and a band of colour.
+        Rectangle {
+            visible: !parent.folder
+            x: 7; y: 2; width: 26; height: 33; radius: 5
+            color: Theme.dark ? "#f3ede8" : "#ffffff"
+            border.color: Theme.alpha(Theme.ink, 0.12)
+            Rectangle { x: 4; y: 18; width: 18; height: 9; radius: 2; color: parent.parent.tint }
+            Rectangle { x: 4; y: 6; width: 13; height: 2.5; radius: 1; color: Theme.alpha("#000000", 0.18) }
+            Rectangle { x: 4; y: 11; width: 9; height: 2.5; radius: 1; color: Theme.alpha("#000000", 0.12) }
+        }
+        Rectangle { x: 6; y: 40; width: 28; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.16) }
+    }
+
+    // The pointer, drawn: a white arrow with a dark edge. `press` dips it.
+    component Pointer: Canvas {
+        property real press: 0
+        width: 16; height: 22
+        scale: 1 - 0.18 * press
+        transformOrigin: Item.TopLeft
+        onPaint: {
+            const g = getContext("2d")
+            g.reset()
+            g.beginPath()
+            g.moveTo(1.5, 1.5); g.lineTo(1.5, 17); g.lineTo(5.6, 13.4); g.lineTo(8.6, 20)
+            g.lineTo(11.2, 18.8); g.lineTo(8.3, 12.4); g.lineTo(13.8, 12.2); g.closePath()
+            g.fillStyle = "#ffffff"; g.fill()
+            g.lineWidth = 1.3; g.strokeStyle = "#1d1418"; g.stroke()
+        }
+    }
+
+    // Keys being pressed, shown as caps under the window.
+    component KeyHint: Rectangle {
+        property var keys: []
+        property real show: 0
+        width: caps.implicitWidth + 16; height: 34; radius: 11
+        color: Theme.toastBg
+        opacity: show
+        scale: 0.86 + 0.14 * show
+        visible: show > 0.01
+        Row {
+            id: caps
+            anchors.centerIn: parent
+            spacing: 5
+            Repeater {
+                model: parent.parent.keys
+                delegate: Rectangle {
+                    required property string modelData
+                    width: Math.max(24, cap.implicitWidth + 14); height: 22; radius: 6
+                    color: Qt.rgba(1, 1, 1, 0.14); border.color: Qt.rgba(1, 1, 1, 0.22)
+                    Text { id: cap; anchors.centerIn: parent; text: parent.modelData; color: "#ffffff"
+                           font.pixelSize: 12; font.weight: Font.DemiBold }
+                }
+            }
+        }
+    }
+
+    // Grid places inside the content area: five columns, two rows.
+    function gx(i) { return 16 + (i % 5) * 56 }
+    function gy(i) { return 14 + Math.floor(i / 5) * 62 }
+    readonly property var kinds: [Theme.kindBase.documents, Theme.kindBase.images, Theme.kindBase.pdfs,
+                                  Theme.kindBase.archives, Theme.kindBase.audio, Theme.kindBase.code,
+                                  Theme.kindBase.images, Theme.kindBase.documents, Theme.kindBase.videos,
+                                  Theme.kindBase.pdfs]
+
+    // --- the window ------------------------------------------------------------
+    Item {
+        id: stage
+        width: 380; height: 210
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: -10
+        scale: Math.min(root.width / 430, (root.height - 30) / 225)
+
+        Rectangle {
+            id: frame
+            anchors.fill: parent
+            radius: 12
+            color: Theme.pane
+            border.color: Theme.alpha(Theme.ink, 0.12)
+            clip: true
+
+            // Sidebar
+            Rectangle {
+                id: side
+                x: 0; y: 0; width: 78; height: parent.height
+                color: Theme.sidebar
+                Repeater {
+                    model: 6
+                    delegate: Rectangle {
+                        required property int index
+                        x: 10; y: 40 + index * 22; width: 58; height: 16; radius: 5
+                        color: index === 0 ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                        Rectangle { x: 6; y: 5; width: 6; height: 6; radius: 2
+                                    color: index === 0 ? Theme.accent : Theme.alpha(Theme.ink, 0.25) }
+                        Rectangle { x: 16; y: 6; width: 26 + (index * 7) % 13; height: 4; radius: 2
+                                    color: Theme.alpha(Theme.ink, index === 0 ? 0.35 : 0.18) }
+                    }
+                }
+                // The Favourites heading's Starred button (the Starred scene).
+                Rectangle {
+                    id: starButton
+                    x: 52; y: 22; width: 16; height: 14; radius: 4
+                    color: root.tip === "starred" ? Theme.alpha(Theme.accent, 0.22 * root.pulse(0.6, 0.64, 0.9, 0.96)) : "transparent"
+                    Icon { anchors.centerIn: parent; name: "star"; size: 10; color: Theme.faint }
+                }
+                Rectangle { x: 12; y: 25; width: 32; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.2) }
+                // The Trash (the Undo scene).
+                Icon {
+                    id: trashIcon
+                    x: 16; y: 182; name: "trash"; size: 13; color: Theme.faint
+                    scale: 1 + 0.35 * root.pulse(0.38, 0.41, 0.42, 0.47) * (root.tip === "undo" ? 1 : 0)
+                }
+            }
+            // Header bar
+            Rectangle {
+                x: 78; y: 0; width: parent.width - 78; height: 30
+                color: Theme.pane
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
+                Row {
+                    x: 10; anchors.verticalCenter: parent.verticalCenter; spacing: 5
+                    Repeater { model: 2; delegate: Rectangle { width: 12; height: 12; radius: 6; color: Theme.sunken } }
+                    Rectangle { width: 70; height: 12; radius: 6; color: Theme.sunken }
+                }
+                Row {
+                    anchors.right: parent.right; anchors.rightMargin: 10
+                    anchors.verticalCenter: parent.verticalCenter; spacing: 6
+                    Repeater { model: 3; delegate: Rectangle { width: 8; height: 8; radius: 4; color: Theme.alpha(Theme.ink, 0.18) } }
+                }
+            }
+
+            // Content area: every scene draws here.
+            Item {
+                id: content
+                x: 78; y: 30; width: parent.width - 78; height: parent.height - 30
+                clip: true
+
+                // ---- Tabs ----------------------------------------------------
+                Item {
+                    anchors.fill: parent
+                    visible: root.tip === "tabs"
+                    readonly property real bar: root.e(0.14, 0.22) * (1 - root.e(0.86, 0.94))
+                    readonly property real second: root.e(0.18, 0.28) * (1 - root.e(0.86, 0.94))
+                    // 0 = first tab on screen, 1 = second.
+                    readonly property real onSecond: root.e(0.28, 0.34) * (1 - root.e(0.6, 0.66))
+                    Rectangle {
+                        width: parent.width; height: 22 * parent.bar
+                        color: Theme.sidebar; clip: true
+                        Rectangle {
+                            x: 6; y: 3; height: 16; radius: 5
+                            width: parent.parent.second > 0.01 ? 118 : 0
+                            color: parent.parent.onSecond < 0.5 ? Theme.pane : "transparent"
+                            Rectangle { x: 10; y: 6; width: 50; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                        }
+                        Rectangle {
+                            x: 128; y: 3; height: 16; radius: 5
+                            width: 118 * parent.parent.second
+                            opacity: parent.parent.second
+                            color: parent.parent.onSecond >= 0.5 ? Theme.pane : "transparent"
+                            border.color: parent.parent.onSecond >= 0.5 ? Theme.alpha(Theme.accent, 0.5) : "transparent"
+                            clip: true
+                            Rectangle { x: 10; y: 6; width: 64; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                        }
+                    }
+                    // First folder: files.
+                    Item {
+                        y: 22 * parent.bar; width: parent.width; height: parent.height
+                        opacity: 1 - parent.onSecond
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index] }
+                        }
+                    }
+                    // Second folder: folders, sliding in.
+                    Item {
+                        y: 22 * parent.bar; width: parent.width; height: parent.height
+                        opacity: parent.onSecond
+                        x: 20 * (1 - parent.onSecond)
+                        Repeater {
+                            model: 7
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index)
+                                             folder: true; tint: Theme.folderDeep }
+                        }
+                    }
+                }
+
+                // ---- Dual pane ------------------------------------------------
+                Item {
+                    id: dual
+                    anchors.fill: parent
+                    visible: root.tip === "dual-pane"
+                    readonly property real split: root.e(0.12, 0.24) * (1 - root.e(0.84, 0.94))
+                    readonly property real half: width / 2
+                    Item {
+                        width: dual.width - dual.half * dual.split; height: parent.height
+                        clip: true
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index
+                                             x: dual.split > 0.5 ? 16 + (index % 2) * 60 : root.gx(index)
+                                             y: dual.split > 0.5 ? 14 + Math.floor(index / 2) * 58 : root.gy(index)
+                                             Behavior on x { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                                             Behavior on y { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                                             tint: root.kinds[index]
+                                             selected: index === 0 && root.t > 0.33 && root.t < 0.8 }
+                        }
+                    }
+                    Rectangle {
+                        x: dual.width - dual.half * dual.split; width: dual.half; height: parent.height
+                        color: Theme.paneSide
+                        Rectangle { width: 1; height: parent.height; color: Theme.line }
+                        Repeater {
+                            model: 2
+                            delegate: Tile { required property int index; x: 16 + index * 60; y: 14
+                                             folder: true; tint: Theme.folderDeep }
+                        }
+                        Tile { x: 16; y: 72; tint: root.kinds[0]; opacity: root.t > 0.62 ? 1 : 0; selected: root.t > 0.62 && root.t < 0.8 }
+                    }
+                    // The copy on its way across.
+                    Tile {
+                        readonly property real k: root.e(0.46, 0.62)
+                        visible: k > 0 && k < 1
+                        x: root.mix(16, dual.width - dual.half + 16, k)
+                        y: root.mix(14, 72, k) - 40 * Math.sin(Math.PI * k)
+                        tint: root.kinds[0]; opacity: 0.9
+                        scale: 1 + 0.12 * Math.sin(Math.PI * k)
+                    }
+                }
+
+                // ---- Find anything -------------------------------------------
+                Item {
+                    anchors.fill: parent
+                    visible: root.tip === "find"
+                    readonly property real open: root.e(0.1, 0.18) * (1 - root.e(0.72, 0.8))
+                    Repeater {
+                        model: 10
+                        delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index] }
+                    }
+                    Rectangle { anchors.fill: parent; color: Theme.scrim(0.25 * parent.open) }
+                    Rectangle {
+                        id: findPanel
+                        width: 236; height: 128; radius: 10
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        y: 14 - 8 * (1 - parent.open)
+                        opacity: parent.open
+                        scale: 0.94 + 0.06 * parent.open
+                        color: Theme.card; border.color: Theme.line
+                        Rectangle {
+                            x: 10; y: 10; width: parent.width - 20; height: 24; radius: 7
+                            color: Theme.sunken
+                            Icon { x: 7; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 11; color: Theme.faint }
+                            Text {
+                                id: typed
+                                x: 24; anchors.verticalCenter: parent.verticalCenter
+                                // A made-up name being typed, letter by letter.
+                                text: "invoice".substring(0, Math.round(root.seg(0.2, 0.36) * 7))
+                                color: Theme.ink; font.pixelSize: 11
+                            }
+                            Rectangle { x: typed.x + typed.implicitWidth + 1; anchors.verticalCenter: parent.verticalCenter
+                                        width: 1.2; height: 12; color: Theme.accent
+                                        visible: Math.floor(root.t * 40) % 2 === 0 }
+                        }
+                        Repeater {
+                            model: 3
+                            delegate: Rectangle {
+                                required property int index
+                                x: 10; y: 42 + index * 26; width: parent.width - 20; height: 22; radius: 6
+                                opacity: root.e(0.3 + index * 0.04, 0.36 + index * 0.04)
+                                color: index === 0 ? Theme.alpha(Theme.accent, root.t > 0.6 ? 0.32 : 0.16) : "transparent"
+                                Rectangle { x: 6; y: 5; width: 12; height: 12; radius: 3
+                                            color: [Theme.kindBase.pdfs, Theme.kindBase.documents, Theme.kindBase.images][index] }
+                                Rectangle { x: 24; y: 6; width: [86, 70, 98][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.4) }
+                                Rectangle { x: 24; y: 13; width: [54, 64, 40][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.18) }
+                            }
+                        }
+                    }
+                }
+
+                // ---- Tidy ------------------------------------------------------
+                Item {
+                    id: tidy
+                    anchors.fill: parent
+                    visible: root.tip === "tidy"
+                    readonly property real folders: root.pop(0.22, 0.32) * (1 - root.e(0.9, 0.97))
+                    // Where each loose file starts (messy) and which folder it goes to.
+                    readonly property var loose: [[118, 12, -12, 0], [176, 30, 8, 1], [232, 8, 14, 2], [140, 78, 18, 1],
+                                                  [206, 92, -10, 0], [252, 70, -16, 2], [104, 120, 6, 0], [182, 132, 12, 1],
+                                                  [238, 128, -6, 2]]
+                    readonly property var tints: [Theme.kindBase.documents, Theme.kindBase.images, Theme.kindBase.archives]
+                    Repeater {
+                        model: 3
+                        delegate: Tile {
+                            required property int index
+                            x: 14; y: 10 + index * 54
+                            folder: true; tint: tidy.tints[index]
+                            scale: tidy.folders
+                        }
+                    }
+                    Repeater {
+                        model: tidy.loose
+                        delegate: Tile {
+                            required property var modelData
+                            required property int index
+                            readonly property real go: root.e(0.36 + index * 0.025, 0.48 + index * 0.025)
+                                                       * (1 - root.e(0.78 + index * 0.012, 0.88 + index * 0.012))
+                            x: root.mix(modelData[0], 14, go)
+                            y: root.mix(modelData[1], 10 + modelData[3] * 54, go)
+                            rotation: modelData[2] * (1 - go)
+                            scale: 1 - 0.7 * go
+                            opacity: go > 0.97 ? 0 : 1
+                            tint: tidy.tints[modelData[3]]
+                        }
+                    }
+                }
+
+                // ---- Peek ------------------------------------------------------
+                Item {
+                    anchors.fill: parent
+                    visible: root.tip === "peek"
+                    readonly property real big: root.e(0.32, 0.42) * (1 - root.e(0.74, 0.84))
+                    Repeater {
+                        model: 10
+                        delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                         selected: index === 6 && root.t > 0.22 && root.t < 0.92 }
+                    }
+                    Rectangle { anchors.fill: parent; color: Theme.scrim(0.3 * parent.big) }
+                    // The picture, growing out of its file.
+                    Rectangle {
+                        readonly property real k: parent.big
+                        visible: k > 0.01
+                        x: root.mix(root.gx(6) + 7, 41, k); y: root.mix(root.gy(6) + 2, 14, k)
+                        width: root.mix(26, 220, k); height: root.mix(33, 152, k)
+                        radius: root.mix(5, 10, k)
+                        clip: true
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Theme.dark ? "#3c4d7a" : "#9cc3ef" }
+                            GradientStop { position: 1; color: Theme.dark ? "#a2617a" : "#f6c9a4" }
+                        }
+                        Rectangle { x: parent.width * 0.66; y: parent.height * 0.18; width: parent.width * 0.14; height: width; radius: width / 2; color: "#fff2c4" }
+                        Rectangle { x: parent.width * 0.08; y: parent.height * 0.62; width: parent.width * 0.6; height: width; rotation: 45; color: Theme.kindBase.archives }
+                        Rectangle { x: parent.width * 0.46; y: parent.height * 0.7; width: parent.width * 0.6; height: width; rotation: 45; color: Qt.darker(Theme.kindBase.archives, 1.25) }
+                    }
+                    Pointer {
+                        x: root.mix(270, root.gx(6) + 26, root.e(0.04, 0.18)); y: root.mix(160, root.gy(6) + 30, root.e(0.04, 0.18))
+                        press: root.pulse(0.19, 0.21, 0.22, 0.25)
+                        opacity: 1 - root.e(0.3, 0.34)
+                    }
+                }
+
+                // ---- Undo ------------------------------------------------------
+                Item {
+                    anchors.fill: parent
+                    visible: root.tip === "undo"
+                    Repeater {
+                        model: 10
+                        delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                         visible: index !== 2 }
+                    }
+                    Pointer {
+                        x: root.mix(250, root.gx(2) + 28, root.e(0.04, 0.14)); y: root.mix(160, root.gy(2) + 32, root.e(0.04, 0.14))
+                        press: root.pulse(0.15, 0.17, 0.18, 0.21)
+                        opacity: 1 - root.e(0.24, 0.28)
+                    }
+                }
+
+                // ---- Starred and Recent --------------------------------------
+                Item {
+                    id: starred
+                    anchors.fill: parent
+                    visible: root.tip === "starred"
+                    readonly property real list: root.e(0.64, 0.72) * (1 - root.e(0.9, 0.97))
+                    Item {
+                        anchors.fill: parent
+                        opacity: 1 - starred.list
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                             selected: index === 1 && root.t > 0.18 && root.t < 0.5 }
+                        }
+                        Icon {
+                            x: root.gx(1) + 26; y: root.gy(1) - 4; name: "star"; size: 14; color: "#e0a325"
+                            scale: root.pop(0.28, 0.36) * (1 - root.e(0.95, 0.99))
+                        }
+                    }
+                    // The Starred page: a list.
+                    Item {
+                        anchors.fill: parent
+                        opacity: starred.list
+                        x: 16 * (1 - starred.list)
+                        Repeater {
+                            model: 4
+                            delegate: Rectangle {
+                                required property int index
+                                x: 12; y: 12 + index * 30; width: parent.width - 24; height: 26; radius: 7
+                                color: index === 0 ? Theme.alpha(Theme.accent, 0.12) : "transparent"
+                                Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "star"; size: 11; color: "#e0a325" }
+                                Rectangle { x: 26; y: 8; width: 14; height: 11; radius: 3; color: [root.kinds[1], Theme.folderDeep, Theme.kindBase.pdfs, Theme.kindBase.documents][index] }
+                                Rectangle { x: 48; y: 9; width: [92, 70, 110, 80][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.38) }
+                                Rectangle { x: 48; y: 16; width: [50, 60, 44, 66][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.16) }
+                            }
+                        }
+                    }
+                }
+
+                // ---- Free Up Space -------------------------------------------
+                Item {
+                    id: clean
+                    anchors.fill: parent
+                    visible: root.tip === "clean"
+                    readonly property real freed: root.e(0.5, 0.68) * (1 - root.e(0.9, 0.97))
+                    Text { x: 16; y: 12; text: Math.round(root.mix(86, 54, clean.freed)) + "%"; color: Theme.ink
+                           font.pixelSize: 18; font.weight: Font.Bold }
+                    Rectangle {
+                        x: 16; y: 40; width: parent.width - 32; height: 10; radius: 5; color: Theme.track
+                        Rectangle {
+                            width: parent.width * root.mix(0.86, 0.54, clean.freed); height: parent.height; radius: 5
+                            color: clean.freed > 0.5 ? Theme.accent : Theme.warning
+                            Behavior on color { ColorAnimation { duration: 300 } }
+                        }
+                    }
+                    Repeater {
+                        model: 3
+                        delegate: Rectangle {
+                            required property int index
+                            readonly property real out: root.e(0.5 + index * 0.03, 0.6 + index * 0.03) * (1 - root.e(0.9, 0.97))
+                            x: 16 + 30 * out; y: 62 + index * 30; width: parent.width - 32; height: 26; radius: 7
+                            opacity: 1 - out
+                            color: Theme.sunken
+                            Rectangle { x: 8; y: 6; width: 14; height: 14; radius: 4
+                                        color: [Theme.kindBase.installers, Theme.kindBase.archives, Theme.kindBase.videos][index] }
+                            Rectangle { x: 30; y: 8; width: [96, 120, 84][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.38) }
+                            Rectangle { x: 30; y: 15; width: [40, 52, 34][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.16) }
+                            // The tick box, ticked one after the other.
+                            Rectangle {
+                                readonly property bool on: root.t > 0.16 + index * 0.07 && root.t < 0.95
+                                anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
+                                width: 14; height: 14; radius: 4
+                                color: on ? Theme.accentFill : "transparent"
+                                border.color: on ? "transparent" : Theme.alpha(Theme.ink, 0.3)
+                                Icon { anchors.centerIn: parent; name: "check"; size: 10; color: Theme.accentInk; visible: parent.on }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        anchors.right: parent.right; anchors.rightMargin: 16; y: 156
+                        width: 64; height: 18; radius: 6
+                        color: Theme.accentFill
+                        scale: 1 - 0.08 * root.pulse(0.43, 0.45, 0.46, 0.49)
+                        opacity: 1 - clean.freed
+                        Rectangle { anchors.centerIn: parent; width: 34; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.8) }
+                    }
+                    Pointer {
+                        x: root.mix(190, 262, root.e(0.36, 0.43)); y: root.mix(120, 166, root.e(0.36, 0.43))
+                        press: root.pulse(0.43, 0.45, 0.46, 0.49)
+                        opacity: root.e(0.32, 0.36) * (1 - root.e(0.5, 0.54))
+                    }
+                }
+            }
+
+            // The Undo scene's file, on its way to the Trash and back (it
+            // leaves the content area, so it is drawn over the whole window).
+            Tile {
+                // 0 at its place, 1 in the Trash.
+                readonly property real k: root.e(0.26, 0.4) * (1 - root.e(0.56, 0.7))
+                visible: root.tip === "undo"
+                x: root.mix(78 + root.gx(2), 2, k)
+                y: root.mix(30 + root.gy(2), 166, k) - 46 * Math.sin(Math.PI * k)
+                scale: 1 - 0.75 * k
+                opacity: k > 0.95 ? 0 : 1
+                tint: root.kinds[2]
+                selected: root.t > 0.16 && root.t < 0.27 || root.t > 0.7 && root.t < 0.92
+            }
+
+            // Pointers that cross from the content to the sidebar.
+            Pointer {
+                visible: root.tip === "starred"
+                x: root.t < 0.4 ? root.mix(330, 78 + root.gx(1) + 26, root.e(0.04, 0.16)) : root.mix(78 + root.gx(1) + 26, 60, root.e(0.48, 0.6))
+                y: root.t < 0.4 ? root.mix(190, 30 + root.gy(1) + 30, root.e(0.04, 0.16)) : root.mix(30 + root.gy(1) + 30, 30, root.e(0.48, 0.6))
+                press: root.pulse(0.17, 0.19, 0.2, 0.23) + root.pulse(0.6, 0.62, 0.63, 0.66)
+                opacity: 1 - root.e(0.74, 0.8)
+            }
+            Pointer {
+                visible: root.tip === "dual-pane"
+                x: root.mix(300, 78 + 16 + 28, root.e(0.26, 0.32)); y: root.mix(190, 30 + 14 + 32, root.e(0.26, 0.32))
+                press: root.pulse(0.32, 0.34, 0.35, 0.38)
+                opacity: root.e(0.24, 0.27) * (1 - root.e(0.4, 0.44))
+            }
+        }
+    }
+
+    // The keys of the moment, under the window.
+    Item {
+        anchors.horizontalCenter: stage.horizontalCenter
+        y: stage.y + stage.height * (1 + stage.scale) / 2 - 17
+        width: 1; height: 34
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "tabs" && show > 0.01; keys: ["Ctrl", "T"]; show: root.pulse(0.08, 0.12, 0.26, 0.3) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "tabs" && show > 0.01; keys: ["Ctrl", "Tab"]; show: root.pulse(0.54, 0.58, 0.68, 0.72) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "tabs" && show > 0.01; keys: ["Ctrl", "W"]; show: root.pulse(0.8, 0.84, 0.94, 0.98) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "dual-pane" && show > 0.01; keys: ["F3"]; show: root.pulse(0.06, 0.1, 0.2, 0.24) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "dual-pane" && show > 0.01; keys: ["F5"]; show: root.pulse(0.4, 0.44, 0.58, 0.62) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "find" && show > 0.01; keys: ["Ctrl", "K"]; show: root.pulse(0.04, 0.08, 0.16, 0.2) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "find" && show > 0.01; keys: ["Enter"]; show: root.pulse(0.58, 0.62, 0.7, 0.74) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "tidy" && show > 0.01; keys: ["Ctrl", "Shift", "O"]; show: root.pulse(0.08, 0.12, 0.24, 0.28) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "tidy" && show > 0.01; keys: ["Ctrl", "Z"]; show: root.pulse(0.7, 0.74, 0.84, 0.88) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "peek" && show > 0.01; keys: ["Space"]; show: root.pulse(0.26, 0.3, 0.36, 0.4) + root.pulse(0.68, 0.72, 0.78, 0.82) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "undo" && show > 0.01; keys: ["Delete"]; show: root.pulse(0.2, 0.24, 0.32, 0.36) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "undo" && show > 0.01; keys: ["Ctrl", "Z"]; show: root.pulse(0.5, 0.54, 0.66, 0.7) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "starred" && show > 0.01; keys: ["Ctrl", "D"]; show: root.pulse(0.22, 0.26, 0.36, 0.4) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "clean" && show > 0.01; keys: ["Ctrl", "Shift", "K"]; show: root.pulse(0.02, 0.06, 0.12, 0.16) }
+    }
+}

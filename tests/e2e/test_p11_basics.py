@@ -1,7 +1,7 @@
-"""Phase 11: the everyday basics other file managers have (P11-T35 to T40).
+"""Phase 11: the everyday basics other file managers have (P11-T35 to T41).
 
 Tabs, Compress, Properties, New Document, Delete Permanently, and the
-Recent and Starred pages. Every change to files goes through the
+Recent and Starred pages, and Tips. Every change to files goes through the
 operations engine; the checks read the real files.
 """
 
@@ -216,3 +216,73 @@ def test_E11_33_recent_and_starred(app, home):
     app.action("win.unstar", s(str(report)))
     wait_for(lambda: listed(app) == [], "unstarred")
     assert report.exists(), "unstarring leaves the file alone"
+
+
+def tip(app):
+    data = app.state()["dialog_data"]
+    return data.get("current") if dialog(app) == "tips" else None
+
+
+def test_E11_34_tips_walk_through_and_try_it(app, home):
+    app.open_folder(home / "Documents")
+    # From the main menu, on the first tip.
+    app.mouse_click("Main menu", role="button")
+    app.mouse_click("Tips", role="menu item")
+    wait_for(lambda: tip(app) == "tabs", "Tips on the first tip")
+    ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
+    assert ids == ["tabs", "dual-pane", "find", "tidy", "peek", "undo", "starred", "clean"]
+    assert not app.find_node("Previous tip", role="button", within="Tips")["enabled"], "nothing before the first"
+
+    # Next, and the arrow keys, move along.
+    app.mouse_click("Next tip", role="button", within="Tips")
+    wait_for(lambda: tip(app) == "dual-pane", "the second tip")
+    app.press("right")
+    wait_for(lambda: tip(app) == "find", "Right: the third tip")
+    app.press("left")
+    wait_for(lambda: tip(app) == "dual-pane", "Left: back to the second")
+
+    # Each tip has its title, steps and shortcut on screen.
+    app.mouse_click("Peek", role="list item", within="Tips")
+    wait_for(lambda: tip(app) == "peek", "the Peek tip from the list")
+    names = app.a11y_names()
+    assert "Look inside without opening" in names
+    assert "1. Select a file." in names
+    assert "Shortcut: Space" in names
+    # Peek needs a file chosen first, so it has no Try It.
+    assert not app.find_node("Open a New Tab", role="button", within="Tips")
+
+    # Motion is off here (the desktop's reduced-motion setting, as in every
+    # run without STEWARD_MOTION): the scene stands still, so there is
+    # nothing to pause.
+    assert not app.find_node("Pause the animation", role="button", within="Tips")
+
+    # Try It closes Tips and does it.
+    app.mouse_click("Starred and Recent", role="list item", within="Tips")
+    wait_for(lambda: tip(app) == "starred", "the Starred tip")
+    app.mouse_click("Show Starred", role="button", within="Tips")
+    wait_for(lambda: dialog(app) is None, "Tips closed")
+    wait_for(lambda: app.state()["tools"]["page"] == "starred", "the Starred page")
+
+    app.action("win.tool-close")
+    app.action("win.tips", s("tabs"))
+    wait_for(lambda: tip(app) == "tabs", "Tips on the Tabs tip")
+    app.mouse_click("Open a New Tab", role="button", within="Tips")
+    wait_for(lambda: len(tabs(app)) == 2, "a new tab")
+    assert dialog(app) is None
+
+    # An unknown tip opens the first one; Escape closes.
+    app.action("win.tips", s("no-such-tip"))
+    wait_for(lambda: tip(app) == "tabs", "the first tip")
+    app.press("escape")
+    wait_for(lambda: dialog(app) is None, "Escape closes Tips")
+
+
+def test_E11_34b_the_tip_animation_can_be_paused(app_factory):
+    app = app_factory(extra_env={"STEWARD_MOTION": "1"})
+    app.action("win.tips", s("tidy"))
+    wait_for(lambda: tip(app) == "tidy", "the Tidy tip")
+    assert app.find_node("Animation: Tidy a messy folder in one step", within="Tips")
+    app.mouse_click("Pause the animation", role="button", within="Tips")
+    wait_for(lambda: app.find_node("Play the animation", role="button", within="Tips"), "paused")
+    app.mouse_click("Play the animation", role="button", within="Tips")
+    wait_for(lambda: app.find_node("Pause the animation", role="button", within="Tips"), "playing again")

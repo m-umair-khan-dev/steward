@@ -220,6 +220,7 @@ Rectangle {
                     { text: p.t("Dark"), action: "app.color-scheme", param: "dark", checked: root.prefs.colorScheme === "dark" },
                     { separator: true },
                     { text: p.t("Preferences"), action: "app.preferences", param: "" },
+                    { text: p.t("Tips"), action: "win.tips", param: "" },
                     { text: p.t("Keyboard Shortcuts"), action: "win.show-help-overlay", param: "" },
                     { text: p.t("Report a Bug"), action: "app.report-bug", param: "" },
                     { text: p.t("About Steward"), action: "app.about", param: "" },

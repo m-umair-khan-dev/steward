@@ -48,6 +48,8 @@ const QML_FILES: &[&str] = &[
     "qml/SearchOverlay.qml",
     "qml/PeekOverlay.qml",
     "qml/TidyDialog.qml",
+    "qml/TipScene.qml",
+    "qml/TipsDialog.qml",
     "qml/RightPane.qml",
     "qml/PaneHeader.qml",
     "qml/MiniFolder.qml",

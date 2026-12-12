@@ -188,6 +188,7 @@ def _menu_items(app):
 
 @pytest.mark.parametrize("item,kind,title", [("Preferences", "preferences", "Preferences"),
                                              ("Keyboard Shortcuts", "shortcuts", "Keyboard Shortcuts"),
+                                             ("Tips", "tips", "Tips"),
                                              ("About Steward", "about", "About")])
 def test_E10_03_main_menu_opens_dialogs_and_close_closes_them(item, kind, title, app):
     _menu(app, item, opener="Main menu")
