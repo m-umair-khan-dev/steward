@@ -26,6 +26,7 @@ pub mod ops;
 pub mod packages;
 pub mod places;
 pub mod plan;
+pub mod recent;
 pub mod sandbox;
 pub mod servers;
 pub mod shelf;

@@ -111,6 +111,14 @@ const MIGRATIONS: &[&str] = &[
         added_at INTEGER NOT NULL
      );
      CREATE TABLE shelf_meta (key TEXT PRIMARY KEY, value INTEGER);",
+    // 7: permission changes in the journal (P11-T37: the mode before and
+    // after, for Undo and Redo) and starred items (P11-T40).
+    "ALTER TABLE op_step ADD COLUMN mode_before INTEGER;
+     ALTER TABLE op_step ADD COLUMN mode_after INTEGER;
+     CREATE TABLE starred (
+        path TEXT PRIMARY KEY,
+        added_at INTEGER NOT NULL
+     );",
 ];
 
 /// How one folder was last shown. `None` fields fall back to the defaults.

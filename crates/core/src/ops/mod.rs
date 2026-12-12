@@ -72,6 +72,30 @@ pub enum Request {
     Extract {
         archive: PathBuf,
     },
+    /// Packs items from one folder into a new archive beside them
+    /// (Compress, P11-T36). `name` ends in the format: ".zip", ".tar.xz"
+    /// or ".7z". A name already taken gets a free one.
+    Compress {
+        sources: Vec<PathBuf>,
+        name: String,
+    },
+    /// A new file in `parent` (P11-T38): empty, or a copy of `template`
+    /// (a file in the Templates folder). A name already taken gets a free one.
+    NewFile {
+        parent: PathBuf,
+        name: String,
+        template: Option<PathBuf>,
+    },
+    /// New permission bits for one item (P11-T37). Undo puts the old ones back.
+    SetMode {
+        path: PathBuf,
+        mode: u32,
+    },
+    /// Deletes for good, without the Trash (P11-T39). Cannot be undone; the
+    /// window asks first.
+    Delete {
+        sources: Vec<PathBuf>,
+    },
     Undo,
     Redo,
 }
@@ -90,13 +114,20 @@ impl Request {
             Request::EmptyTrash => "empty-trash",
             Request::Apply { .. } => "apply",
             Request::Extract { .. } => "extract",
+            Request::Compress { .. } => "compress",
+            Request::NewFile { .. } => "new-file",
+            Request::SetMode { .. } => "permissions",
+            Request::Delete { .. } => "delete",
             Request::Undo => "undo",
             Request::Redo => "redo",
         }
     }
 
     fn undoable(&self) -> bool {
-        !matches!(self, Request::EmptyTrash | Request::Undo | Request::Redo)
+        !matches!(
+            self,
+            Request::EmptyTrash | Request::Delete { .. } | Request::Undo | Request::Redo
+        )
     }
 
     /// What progress is measured over.
@@ -105,6 +136,8 @@ impl Request {
             Request::Copy { sources, .. }
             | Request::Move { sources, .. }
             | Request::Duplicate { sources }
+            | Request::Compress { sources, .. }
+            | Request::Delete { sources }
             | Request::Trash { sources } => sources.clone(),
             Request::Extract { archive } => vec![archive.clone()],
             Request::Apply { moves, .. } => moves.iter().map(|(from, _)| from.clone()).collect(),

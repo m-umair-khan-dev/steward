@@ -1,0 +1,218 @@
+"""Phase 11: the everyday basics other file managers have (P11-T35 to T40).
+
+Tabs, Compress, Properties, New Document, Delete Permanently, and the
+Recent and Starred pages. Every change to files goes through the
+operations engine; the checks read the real files.
+"""
+
+import stat
+import time
+import zipfile
+from xml.sax.saxutils import quoteattr
+
+from gi.repository import GLib
+
+from harness.wait import wait_for
+
+
+def s(value: str) -> GLib.Variant:
+    return GLib.Variant("s", value)
+
+
+def dialog(app):
+    return (app.state()["active_window"]["dialog"] or {}).get("type")
+
+
+def tabs(app):
+    return app.state()["tabs"]
+
+
+def listed(app):
+    """The names on the Recent or Starred page."""
+    return app.state()["tools"].get("files", [])
+
+
+def selected(app, folder, *names):
+    app.select(*names)
+    wait_for(lambda: sorted(app.folder()["selection"]) == sorted(names), f"{names} selected")
+
+
+def test_E11_28_tabs_keep_their_folder_and_selection(app, home):
+    first = home / "Documents" / "tab-one"
+    first.mkdir()
+    (first / "keep.txt").write_text("x")
+    (first / "other.txt").write_text("y")
+    app.open_folder(first)
+    wait_for(lambda: "keep.txt" in app.folder()["items"], "the files listed")
+    selected(app, first, "keep.txt")
+    assert tabs(app) == [], "one tab: no tab bar"
+
+    app.press("ctrl+t")
+    wait_for(lambda: len(tabs(app)) == 2, "a second tab")
+    assert [t["active"] for t in tabs(app)] == [False, True]
+    assert app.folder()["path"] == str(first), "a new tab opens on this folder"
+    app.open_folder(home / "Downloads")
+    wait_for(lambda: tabs(app)[1]["title"] == "Downloads", "the tab follows its folder")
+    assert "Tabs" in app.a11y_names(), "the tab bar shows"
+
+    app.action("win.tab-select", s("0"))
+    wait_for(lambda: app.folder()["path"] == str(first), "the first tab again")
+    wait_for(lambda: app.folder()["selection"] == ["keep.txt"], "its selection back")
+
+    app.press("ctrl+tab")
+    wait_for(lambda: app.folder()["path"] == str(home / "Downloads"), "Ctrl+Tab to the next tab")
+    app.press("ctrl+w")
+    wait_for(lambda: tabs(app) == [], "one tab left: no tab bar")
+    wait_for(lambda: app.folder()["path"] == str(first), "the tab left is on screen")
+
+
+def test_E11_28b_open_a_folder_in_a_new_tab(app, home):
+    app.open_folder(home.path)
+    wait_for(lambda: "Documents" in app.folder()["items"], "home listed")
+    selected(app, home.path, "Documents")
+    app.action("win.open-in-new-tab", s(""))
+    wait_for(lambda: len(tabs(app)) == 2, "a second tab")
+    wait_for(lambda: app.folder()["path"] == str(home / "Documents"), "the folder in the new tab")
+    app.action("win.tab-close", s("0"))
+    wait_for(lambda: tabs(app) == [], "closing the other tab")
+    assert app.folder()["path"] == str(home / "Documents")
+
+
+def test_E11_29_compress_and_undo(app, home):
+    folder = home / "Documents" / "pack"
+    folder.mkdir()
+    (folder / "a.txt").write_text("one")
+    (folder / "b.txt").write_text("two")
+    app.open_folder(folder)
+    wait_for(lambda: "b.txt" in app.folder()["items"], "the files listed")
+    selected(app, folder, "a.txt", "b.txt")
+    app.action("win.compress-ask")
+    wait_for(lambda: dialog(app) == "compress", "the Compress dialog")
+    assert app.state()["dialog_data"]["formats"] == [".zip", ".tar.xz", ".7z"]
+    app.action("win.compress", s("bundle.zip"))
+    out = folder / "bundle.zip"
+    wait_for(lambda: out.exists() and zipfile.is_zipfile(out), "the archive")
+    assert sorted(zipfile.ZipFile(out).namelist()) == ["a.txt", "b.txt"]
+    assert dialog(app) is None
+    assert not [p for p in folder.iterdir() if "steward-compress" in p.name], "no staging left"
+    wait_for(lambda: "Compressed into “bundle.zip”" in (app.state()["last_toast"] or ""), "the toast")
+    app.action("win.undo")
+    wait_for(lambda: not out.exists(), "Undo to remove the archive")
+    trash = home / ".local" / "share" / "Trash" / "files"
+    assert "bundle.zip" in [p.name for p in trash.iterdir()], "Undo trashes, never deletes"
+    assert (folder / "a.txt").read_text() == "one", "the originals stay"
+
+
+def test_E11_30_properties_change_permissions_with_undo(app, home):
+    folder = home / "Documents"
+    script = folder / "run.sh"
+    script.write_text("#!/bin/sh\necho hi\n")
+    script.chmod(0o644)
+    app.open_folder(folder)
+    wait_for(lambda: "run.sh" in app.folder()["items"], "the script listed")
+    selected(app, folder, "run.sh")
+    app.press("ctrl+i")
+    wait_for(lambda: dialog(app) == "properties", "the Properties dialog")
+    data = app.state()["dialog_data"]
+    assert data["name"] == "run.sh" and data["mode"] == 0o644 and data["canChange"]
+    assert data["owner"], "the owner is shown"
+
+    # "Allow running as a program": what the tick box sends.
+    app.action("win.set-mode", s("755"))
+    wait_for(lambda: stat.S_IMODE(script.stat().st_mode) == 0o755, "the script runnable")
+    wait_for(lambda: app.state()["dialog_data"]["mode"] == 0o755, "the dialog shows it")
+    app.action("win.undo")
+    wait_for(lambda: stat.S_IMODE(script.stat().st_mode) == 0o644, "Undo puts the mode back")
+    app.action("win.redo")
+    wait_for(lambda: stat.S_IMODE(script.stat().st_mode) == 0o755, "Redo makes it runnable again")
+
+
+def test_E11_31_new_document_empty_and_from_a_template(app, home):
+    folder = home / "Documents" / "drafts"
+    folder.mkdir()
+    (home / "Templates" / "Letter.txt").write_text("Dear …")
+    app.open_folder(folder)
+    wait_for(lambda: app.folder()["state"] != "loading", "the folder listed")
+    templates = app.folder()["templates"]
+    assert [t["label"] for t in templates] == ["Letter"]
+
+    app.action("win.new-file", s(""))
+    empty = folder / "untitled document"
+    wait_for(empty.exists, "an empty document")
+    assert empty.read_bytes() == b""
+    wait_for(lambda: app.state()["ops"]["renaming"], "named for editing at once")
+    app.press("escape")
+
+    app.action("win.new-file", s(templates[0]["path"]))
+    letter = folder / "Letter.txt"
+    # The copy is made and then filled: wait for what it holds.
+    wait_for(lambda: letter.exists() and letter.read_text() == "Dear …", "a copy of the template")
+    app.press("escape")
+    app.action("win.undo")
+    wait_for(lambda: not letter.exists(), "Undo trashes the new document")
+    assert (home / "Templates" / "Letter.txt").exists(), "the template stays"
+
+    # Only files from the Templates folder can be copied this way.
+    app.action("win.new-file", s(str(home / ".bashrc")))
+    app.wait_idle()
+    assert not (folder / ".bashrc").exists()
+
+
+def test_E11_32_delete_permanently_asks_and_skips_the_trash(app, home):
+    folder = home / "Documents"
+    doomed = folder / "doomed.txt"
+    doomed.write_text("bye")
+    app.open_folder(folder)
+    wait_for(lambda: "doomed.txt" in app.folder()["items"], "the file listed")
+    selected(app, folder, "doomed.txt")
+    app.press("shift+delete")
+    wait_for(lambda: dialog(app) == "delete", "the question first")
+    assert doomed.exists(), "nothing is deleted before Delete is pressed"
+    app.action("win.delete-confirm")
+    wait_for(lambda: not doomed.exists(), "deleted")
+    trash = home / ".local" / "share" / "Trash" / "files"
+    assert not trash.exists() or "doomed.txt" not in [p.name for p in trash.iterdir()], \
+        "not in the Trash"
+    wait_for(lambda: "Deleted for good" in (app.state()["last_toast"] or ""), "the toast")
+    # The confirmation cannot be sent on its own.
+    (folder / "safe.txt").write_text("stay")
+    wait_for(lambda: "safe.txt" in app.folder()["items"], "the new file listed")
+    selected(app, folder, "safe.txt")
+    app.action("win.delete-confirm")
+    app.wait_idle()
+    assert (folder / "safe.txt").exists()
+
+
+def test_E11_33_recent_and_starred(app, home):
+    report = home / "Documents" / "report.txt"
+    report.write_text("numbers")
+    xbel = home / ".local" / "share" / "recently-used.xbel"
+    xbel.parent.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    xbel.write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<xbel version="1.0">\n'
+        f"  <bookmark href={quoteattr(report.as_uri())} added={quoteattr(stamp)} "
+        f"modified={quoteattr(stamp)} visited={quoteattr(stamp)}/>\n"
+        '  <bookmark href="file:///nowhere/gone.txt" added="2020-01-01T00:00:00Z" '
+        'modified="2020-01-01T00:00:00Z" visited="2020-01-01T00:00:00Z"/>\n'
+        "</xbel>\n")
+
+    app.action("win.tool-open", s("recent"))
+    wait_for(lambda: app.state()["tools"]["page"] == "recent", "the Recent page")
+    # The page's own rows (the folder view under it has names too).
+    wait_for(lambda: "report.txt" in listed(app), "the recent file listed")
+    assert "gone.txt" not in listed(app), "files that are gone are left out"
+
+    app.action("win.files-reveal", s(str(report)))
+    wait_for(lambda: app.folder()["path"] == str(report.parent), "Show in folder")
+    wait_for(lambda: app.folder()["selection"] == ["report.txt"], "with the file selected")
+
+    app.press("ctrl+d")
+    wait_for(lambda: app.folder()["selection_starred"], "starred")
+    app.action("win.tool-open", s("starred"))
+    wait_for(lambda: app.state()["tools"]["page"] == "starred", "the Starred page")
+    wait_for(lambda: listed(app) == ["report.txt"], "the starred file listed")
+    assert "report.txt" in app.a11y_names(), "its row is on screen"
+    app.action("win.unstar", s(str(report)))
+    wait_for(lambda: listed(app) == [], "unstarred")
+    assert report.exists(), "unstarring leaves the file alone"

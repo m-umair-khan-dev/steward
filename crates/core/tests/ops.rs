@@ -1015,3 +1015,187 @@ fn a_chosen_folder_style_survives_a_rename_with_and_without_attributes() {
         "cleared"
     );
 }
+
+// --- Compress, New File, permissions, Delete (P11-T36 to P11-T39) -------------------------
+
+#[test]
+fn compress_makes_one_archive_that_undo_trashes_and_redo_brings_back() {
+    let place = Place::new("compress");
+    let worker = place.worker();
+    let a = place.write("docs/a.txt", "A");
+    let b = place.write("docs/sub/b.txt", "B");
+    let sub = b.parent().unwrap().to_path_buf();
+    let report = run(
+        &worker,
+        Request::Compress {
+            sources: vec![a.clone(), sub],
+            name: "bundle.zip".into(),
+        },
+    );
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    let archive = place.path("docs/bundle.zip");
+    assert_eq!(report.created, vec![archive.clone()]);
+    let listing = std::process::Command::new("bsdtar")
+        .arg("-tf")
+        .arg(&archive)
+        .output()
+        .unwrap();
+    let names = String::from_utf8_lossy(&listing.stdout);
+    assert!(names.lines().any(|l| l == "a.txt"), "{names}");
+    assert!(names.lines().any(|l| l == "sub/b.txt"), "{names}");
+    assert!(a.exists(), "the originals stay");
+    assert!(
+        std::fs::read_dir(place.path("docs"))
+            .unwrap()
+            .flatten()
+            .all(|e| !e.file_name().to_string_lossy().starts_with(".steward")),
+        "no staging file is left"
+    );
+
+    // A second archive with the same name gets a free one.
+    let again = run(
+        &worker,
+        Request::Compress {
+            sources: vec![a.clone()],
+            name: "bundle.zip".into(),
+        },
+    );
+    assert_eq!(again.created, vec![place.path("docs/bundle (2).zip")]);
+
+    run(&worker, Request::Undo);
+    run(&worker, Request::Undo);
+    assert!(!archive.exists(), "Undo sends the archive to the Trash");
+    assert!(place.trash().list().iter().any(|i| i.original == archive));
+    let redo = run(&worker, Request::Redo);
+    assert!(redo.failed.is_empty(), "{:?}", redo.failed);
+    assert!(archive.exists(), "Redo takes it back out of the Trash");
+}
+
+#[test]
+fn compress_refuses_an_unknown_format() {
+    let place = Place::new("compress-format");
+    let worker = place.worker();
+    let a = place.write("a.txt", "A");
+    let report = run(
+        &worker,
+        Request::Compress {
+            sources: vec![a],
+            name: "a.rar".into(),
+        },
+    );
+    assert_eq!(report.done, 0);
+    assert_eq!(report.failed.len(), 1);
+}
+
+#[test]
+fn new_files_are_empty_or_copies_of_a_template_and_undo_trashes_them() {
+    let place = Place::new("new-file");
+    let worker = place.worker();
+    std::fs::create_dir_all(place.path("work")).unwrap();
+    let template = place.write("Templates/Letter.odt", "LETTER");
+    let empty = run(
+        &worker,
+        Request::NewFile {
+            parent: place.path("work"),
+            name: "untitled document".into(),
+            template: None,
+        },
+    );
+    let made = place.path("work/untitled document");
+    assert_eq!(empty.created, vec![made.clone()]);
+    assert_eq!(std::fs::read_to_string(&made).unwrap(), "");
+
+    let from = run(
+        &worker,
+        Request::NewFile {
+            parent: place.path("work"),
+            name: "Letter.odt".into(),
+            template: Some(template.clone()),
+        },
+    );
+    let letter = place.path("work/Letter.odt");
+    assert_eq!(from.created, vec![letter.clone()]);
+    assert_eq!(std::fs::read_to_string(&letter).unwrap(), "LETTER");
+
+    let undo = run(&worker, Request::Undo);
+    assert!(undo.created.is_empty(), "the template is not reported");
+    assert!(!letter.exists());
+    assert!(template.exists(), "the template stays");
+    run(&worker, Request::Undo);
+    assert!(!made.exists());
+}
+
+#[test]
+fn permissions_change_and_undo_and_redo_put_them_back() {
+    use std::os::unix::fs::PermissionsExt;
+    let place = Place::new("chmod");
+    let worker = place.worker();
+    let script = place.write("run.sh", "#!/bin/sh\n");
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o644)).unwrap();
+    let mode = |p: &Path| p.metadata().unwrap().mode() & 0o7777;
+
+    let report = run(
+        &worker,
+        Request::SetMode {
+            path: script.clone(),
+            mode: 0o755,
+        },
+    );
+    assert_eq!(report.done, 1);
+    assert_eq!(mode(&script), 0o755);
+
+    // The same permissions again change nothing and record nothing.
+    let same = run(
+        &worker,
+        Request::SetMode {
+            path: script.clone(),
+            mode: 0o755,
+        },
+    );
+    assert_eq!(same.done, 0);
+
+    run(&worker, Request::Undo);
+    assert_eq!(mode(&script), 0o644);
+    run(&worker, Request::Redo);
+    assert_eq!(mode(&script), 0o755);
+}
+
+#[test]
+fn delete_removes_for_good_and_cannot_be_undone() {
+    let place = Place::new("delete");
+    let worker = place.worker();
+    let a = place.write("a.txt", "A");
+    let dir = place.path("folder");
+    place.write("folder/inside.txt", "I");
+    let gone = run(
+        &worker,
+        Request::Delete {
+            sources: vec![a.clone(), dir.clone()],
+        },
+    );
+    assert_eq!(gone.done, 2);
+    assert_eq!(gone.batch, None, "nothing to undo");
+    assert!(!a.exists() && !dir.exists());
+    assert!(place.trash().list().is_empty(), "nothing went to the Trash");
+
+    // In the Trash: the item and its record go, and Undo forgets the trashing.
+    let b = place.write("b.txt", "B");
+    run(
+        &worker,
+        Request::Trash {
+            sources: vec![b.clone()],
+        },
+    );
+    let item = place.trash().list().into_iter().next().unwrap().path;
+    let erased = run(
+        &worker,
+        Request::Delete {
+            sources: vec![item],
+        },
+    );
+    assert_eq!(erased.done, 1);
+    assert!(place.trash().list().is_empty());
+    let undo = run(&worker, Request::Undo);
+    assert_eq!(undo.done, 0, "the trashed item is gone for good");
+    assert!(!b.exists());
+}

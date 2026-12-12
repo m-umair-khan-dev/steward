@@ -22,6 +22,12 @@ pub enum Action {
     Erase,
     /// An archive (src) unpacked into a new folder (dst).
     Extract,
+    /// A new item (dst) made from nothing or from src: a new file, a file
+    /// from a template, an archive made by Compress (P11-T36, P11-T38).
+    /// Undo puts it in the Trash; Redo takes it back out.
+    Create,
+    /// Permissions of src changed from `modes.0` to `modes.1` (P11-T37).
+    Chmod,
 }
 
 impl Action {
@@ -35,6 +41,8 @@ impl Action {
             Action::Restore => "restore",
             Action::Erase => "erase",
             Action::Extract => "extract",
+            Action::Create => "create",
+            Action::Chmod => "chmod",
         }
     }
 
@@ -48,6 +56,8 @@ impl Action {
             "restore" => Action::Restore,
             "erase" => Action::Erase,
             "extract" => Action::Extract,
+            "create" => Action::Create,
+            "chmod" => Action::Chmod,
             _ => return None,
         })
     }
@@ -63,6 +73,8 @@ pub struct Step {
     pub trash: Option<PathBuf>,
     pub state: String,
     pub error: Option<String>,
+    /// Permissions before and after (Chmod steps only).
+    pub modes: Option<(u32, u32)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -160,6 +172,15 @@ impl Store {
         Ok(self.conn().last_insert_rowid())
     }
 
+    /// The permissions a Chmod step changes, kept for Undo and Redo.
+    pub fn set_step_modes(&self, step: i64, before: u32, after: u32) -> rusqlite::Result<()> {
+        self.conn().execute(
+            "UPDATE op_step SET mode_before = ?2, mode_after = ?3 WHERE id = ?1",
+            params![step, before, after],
+        )?;
+        Ok(())
+    }
+
     /// Updates a step after it ran (or was undone or redone).
     pub fn set_step(
         &self,
@@ -197,7 +218,8 @@ impl Store {
 
     pub fn steps(&self, batch: i64) -> rusqlite::Result<Vec<Step>> {
         let mut stmt = self.conn().prepare(
-            "SELECT id, seq, action, src_uri, dst_uri, trash_uri, state, error
+            "SELECT id, seq, action, src_uri, dst_uri, trash_uri, state, error,
+                    mode_before, mode_after
              FROM op_step WHERE batch_id = ?1 ORDER BY seq",
         )?;
         let rows = stmt.query_map(params![batch], |row| {
@@ -211,6 +233,10 @@ impl Store {
                 trash: path(row.get(5)?),
                 state: row.get(6)?,
                 error: row.get(7)?,
+                modes: match (row.get::<_, Option<u32>>(8)?, row.get::<_, Option<u32>>(9)?) {
+                    (Some(before), Some(after)) => Some((before, after)),
+                    _ => None,
+                },
             })
         })?;
         rows.collect()
