@@ -114,12 +114,26 @@ Rectangle {
                     Repeater { model: root.model.bookmarks || []; delegate: ToolRow {} }
                 }
             }
-            Heading { text: p.t("Favourites") }
-            // Recent and Starred (P11-T40).
-            Column {
-                width: parent.width
-                spacing: 2
-                Repeater { model: root.model.quick || []; delegate: ToolRow {} }
+            // Recent and Starred (P11-T40): buttons on the heading, so the
+            // sidebar is no taller and the tools stay in view.
+            Item {
+                width: parent.width; height: favHeading.implicitHeight
+                Heading { id: favHeading; text: p.t("Favourites") }
+                Row {
+                    anchors.right: parent.right; anchors.rightMargin: 14
+                    y: favHeading.topPadding - 4
+                    spacing: 2
+                    Repeater {
+                        model: root.model.quick || []
+                        delegate: IconButton {
+                            required property var modelData
+                            width: 24; height: 24; iconSize: 13; flat: true
+                            icon: modelData.icon; label: modelData.label; tip: modelData.label
+                            checked: !!modelData.selected
+                            onClicked: p.activate("win.tool-open", modelData.id)
+                        }
+                    }
+                }
             }
             Item {
                 width: parent.width
