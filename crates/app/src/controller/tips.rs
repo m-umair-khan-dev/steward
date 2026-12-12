@@ -3,9 +3,14 @@
 //! its shortcut (drawn and worded in TipsDialog.qml); this side keeps which
 //! tip is on screen and what "Try It" runs, so the tests can read both.
 
+use gio::prelude::*;
 use serde_json::json;
 
 use super::Controller;
+use crate::settings;
+
+/// Tips opens by itself from this many opens of the window on (P11-T42).
+pub const TIPS_FROM: i32 = 3;
 
 /// The tips in the order they are shown: id, the action "Try It" runs and
 /// its parameter ("" when the tip has no Try It, because what it shows
@@ -26,12 +31,41 @@ impl Controller {
     /// Moving between tips calls this again, so the state always says
     /// which tip is on screen.
     pub fn tips(&mut self, id: &str) {
+        // Moving between tips keeps how Tips was opened.
+        let at_start = self.dialog == "tips" && self.dialog_data["atStart"] == true;
+        self.show_tips(id, at_start);
+    }
+
+    /// At start-up (P11-T42): from the third open on, Tips shows by itself,
+    /// a different tip each time, until "Don't show Tips at start-up" is
+    /// ticked. Opened from the menu, Tips has no such box.
+    pub fn tips_at_start(&mut self, opens: i32) {
+        if opens < TIPS_FROM || !settings::get().boolean("tips-at-start") {
+            return;
+        }
+        let at = (opens - TIPS_FROM) as usize % TIPS.len();
+        self.show_tips(TIPS[at].0, true);
+    }
+
+    /// The tick box: "true" shows Tips at start-up, "false" stops it.
+    pub fn set_tips_at_start(&mut self, on: &str) {
+        let _ = settings::get().set_boolean("tips-at-start", on == "true");
+        if self.dialog == "tips" {
+            self.dialog_data["showAtStart"] = json!(on == "true");
+            self.show_dialog("tips");
+        }
+    }
+
+    fn show_tips(&mut self, id: &str, at_start: bool) {
         let at = TIPS.iter().position(|(t, _, _)| *t == id).unwrap_or(0);
         let tips: Vec<_> = TIPS
             .iter()
             .map(|(id, action, param)| json!({ "id": id, "action": action, "param": param }))
             .collect();
-        self.dialog_data = json!({ "tips": tips, "current": TIPS[at].0, "index": at });
+        self.dialog_data = json!({
+            "tips": tips, "current": TIPS[at].0, "index": at, "atStart": at_start,
+            "showAtStart": settings::get().boolean("tips-at-start"),
+        });
         self.show_dialog("tips");
     }
 }

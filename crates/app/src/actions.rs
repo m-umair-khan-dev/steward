@@ -740,6 +740,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.cloud_preferences())
     });
     with_string(&win, "tips", |id| controller::with(|c| c.tips(id)));
+    with_string(&win, "tips-at-start", |on| {
+        controller::with(|c| c.set_tips_at_start(on))
+    });
     simple(&win, "whats-new", || {
         controller::with(|c| c.whats_new_preferences())
     });

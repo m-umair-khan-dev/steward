@@ -131,6 +131,16 @@
       <summary>The last version that ran</summary>
       <description>What's New shows once when the app runs a newer version than this (P6-T02).</description>
     </key>
+    <key name="window-opens" type="i">
+      <default>0</default>
+      <summary>How often Steward was opened</summary>
+      <description>Starts that showed the window (not the hidden start at login). From the third, Tips opens at start-up while tips-at-start is on (P11-T42).</description>
+    </key>
+    <key name="tips-at-start" type="b">
+      <default>true</default>
+      <summary>Show Tips at start-up</summary>
+      <description>From the third time Steward is opened, Tips opens at start-up with a different tip each time, until this is turned off from the Tips window (P11-T42).</description>
+    </key>
     <key name="default-file-manager" type="b">
       <default>false</default>
       <summary>Use Steward as the default file manager</summary>

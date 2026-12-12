@@ -232,6 +232,9 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
     assert ids == ["tabs", "dual-pane", "find", "tidy", "peek", "undo", "starred", "clean"]
     assert not app.find_node("Previous tip", role="button", within="Tips")["enabled"], "nothing before the first"
+    # Opened from the menu: no "Don't show at start-up" box.
+    assert not app.state()["dialog_data"]["atStart"]
+    assert not app.find_node("Don’t show Tips at start-up", within="Tips")
 
     # Next, and the arrow keys, move along.
     app.mouse_click("Next tip", role="button", within="Tips")
@@ -286,3 +289,58 @@ def test_E11_34b_the_tip_animation_can_be_paused(app_factory):
     wait_for(lambda: app.find_node("Play the animation", role="button", within="Tips"), "paused")
     app.mouse_click("Play the animation", role="button", within="Tips")
     wait_for(lambda: app.find_node("Pause the animation", role="button", within="Tips"), "playing again")
+
+
+# Settings in a key file the test can write; the welcome and What's New
+# already seen (last-version far ahead), so only Tips can show at start.
+SEEN = "[io/github/m_umair_khan_dev/steward]\nwelcome-shown=true\nlast-version='999.0.0'\n"
+STARTS = {"STEWARD_NO_WELCOME": "", "GSETTINGS_BACKEND": "keyfile"}
+
+
+def quit_app(app):
+    app.action("app.quit")
+    app.wait_exit(10)
+
+
+def test_E11_35_tips_open_at_start_from_the_third_open_until_turned_off(home, app_factory):
+    keyfile = home / ".config" / "glib-2.0" / "settings" / "keyfile"
+    keyfile.parent.mkdir(parents=True, exist_ok=True)
+    keyfile.write_text(SEEN)
+    for start in (1, 2):
+        app = app_factory(extra_env=STARTS)
+        app.wait_idle()
+        assert dialog(app) is None, f"start {start}: straight to the window"
+        quit_app(app)
+
+    app = app_factory(extra_env=STARTS)
+    wait_for(lambda: tip(app) == "tabs", "Tips by itself on the third open")
+    data = app.state()["dialog_data"]
+    assert data["atStart"] and data["showAtStart"]
+    app.mouse_click("Next tip", role="button", within="Tips")
+    wait_for(lambda: tip(app) == "dual-pane", "the next tip")
+    assert app.state()["dialog_data"]["atStart"], "moving keeps the box"
+    app.mouse_click("Don’t show Tips at start-up", within="Tips")
+    wait_for(lambda: not app.state()["dialog_data"]["showAtStart"], "the box ticked")
+    app.press("escape")
+    wait_for(lambda: dialog(app) is None, "Tips closed")
+    quit_app(app)
+
+    app = app_factory(extra_env=STARTS)
+    app.wait_idle()
+    assert dialog(app) is None, "not again once turned off"
+    # The menu still opens it, without the box.
+    app.action("win.tips", s(""))
+    wait_for(lambda: tip(app) == "tabs", "Tips from the menu")
+    assert not app.state()["dialog_data"]["atStart"]
+
+
+def test_E11_35b_the_welcome_points_to_tips(app_factory):
+    app = app_factory(extra_env={"STEWARD_NO_WELCOME": ""})
+    wait_for(lambda: dialog(app) == "welcome", "the welcome")
+    app.action("win.welcome-step", s("next"))
+    wait_for(lambda: app.state()["welcome"]["step"] == "tour", "the four keys")
+    assert "More tips any time: Main menu › Tips." in app.a11y_names()
+    app.mouse_click("Show Tips", role="button", within="Welcome to Steward")
+    wait_for(lambda: tip(app) == "tabs", "Tips")
+    assert app.state()["welcome"]["shown"], "the welcome counts as seen"
+    assert not app.state()["dialog_data"]["atStart"]

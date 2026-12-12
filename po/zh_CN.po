@@ -190,7 +190,7 @@ msgstr "关于 Steward"
 msgid "About This Computer"
 msgstr "关于这台电脑"
 
-#: crates/app/qml/WelcomeDialog.qml:176 crates/app/qml/WelcomeDialog.qml:179
+#: crates/app/qml/WelcomeDialog.qml:198 crates/app/qml/WelcomeDialog.qml:201
 msgid "Accent"
 msgstr "强调色"
 
@@ -288,7 +288,7 @@ msgstr "所有版本"
 msgid "All suggestions"
 msgstr "全部建议"
 
-#: crates/app/qml/TipsDialog.qml:120
+#: crates/app/qml/TipsDialog.qml:122
 msgid "All tips"
 msgstr "所有提示"
 
@@ -317,7 +317,7 @@ msgstr "始终保留在此设备上"
 msgid "An operation was interrupted:"
 msgstr "有操作被中断："
 
-#: crates/app/qml/TipsDialog.qml:177
+#: crates/app/qml/TipsDialog.qml:204
 msgid "Animation: "
 msgstr "动画："
 
@@ -429,7 +429,7 @@ msgstr "自动安全更新"
 msgid "Available on this device"
 msgstr "在此设备上可用"
 
-#: crates/app/qml/Header.qml:44 crates/app/qml/WelcomeDialog.qml:209
+#: crates/app/qml/Header.qml:44 crates/app/qml/WelcomeDialog.qml:231
 #: crates/app/src/actions.rs:30
 msgid "Back"
 msgstr "后退"
@@ -512,7 +512,7 @@ msgid "Cannot tidy this folder:"
 msgstr "无法整理此文件夹："
 
 #: crates/app/qml/PreferencesDialog.qml:624
-#: crates/app/qml/WelcomeDialog.qml:187 crates/app/qml/WelcomeDialog.qml:190
+#: crates/app/qml/WelcomeDialog.qml:209 crates/app/qml/WelcomeDialog.qml:212
 msgid "Card size"
 msgstr "卡片大小"
 
@@ -540,11 +540,11 @@ msgstr "更改快捷键： "
 msgid "Change the Shelf key"
 msgstr "更改置物架按键"
 
-#: crates/app/qml/TipsDialog.qml:74
+#: crates/app/qml/TipsDialog.qml:76
 msgid "Changed your mind? Undo it"
 msgstr "改变主意了？撤销即可"
 
-#: crates/app/qml/TipsDialog.qml:62
+#: crates/app/qml/TipsDialog.qml:64
 msgid "Check the plan, then choose Tidy."
 msgstr "检查计划，然后选择“整理”。"
 
@@ -572,7 +572,7 @@ msgstr "清空"
 msgid "Clear shortcut for "
 msgstr "清除快捷键： "
 
-#: crates/app/qml/TipsDialog.qml:94
+#: crates/app/qml/TipsDialog.qml:96
 msgid "Clear the ticked items."
 msgstr "清除已勾选的项目。"
 
@@ -739,7 +739,7 @@ msgstr "复制为文本"
 msgid "Copy link "
 msgstr "复制链接 "
 
-#: crates/app/src/controller/welcome.rs:176
+#: crates/app/src/controller/welcome.rs:188
 msgid "Copy or move across with F5 and F6."
 msgstr "用 F5 和 F6 复制或移动到另一侧。"
 
@@ -844,7 +844,7 @@ msgid "Cycles"
 msgstr "循环次数"
 
 #: crates/app/qml/Header.qml:220 crates/app/qml/PreferencesDialog.qml:408
-#: crates/app/qml/WelcomeDialog.qml:169
+#: crates/app/qml/WelcomeDialog.qml:191
 msgid "Dark"
 msgstr "深色"
 
@@ -944,7 +944,11 @@ msgstr "文档"
 msgid "Documents and files"
 msgstr "文档和文件"
 
-#: crates/app/qml/TipsDialog.qml:86
+#: crates/app/qml/TipsDialog.qml:172
+msgid "Don’t show Tips at start-up"
+msgstr "启动时不显示提示"
+
+#: crates/app/qml/TipsDialog.qml:88
 msgid "Double-click an item to open it, or show it in its folder."
 msgstr "双击项目将其打开，或在其文件夹中显示。"
 
@@ -981,7 +985,7 @@ msgstr "驱动器"
 msgid "Drop files here to keep them at hand. Nothing moves."
 msgstr "将文件拖到这里以便随手取用。文件不会被移动。"
 
-#: crates/app/qml/TipsDialog.qml:41
+#: crates/app/qml/TipsDialog.qml:43
 msgid "Dual Pane"
 msgstr "双窗格"
 
@@ -997,7 +1001,7 @@ msgstr "已创建副本"
 msgid "Duplicates"
 msgstr "重复文件"
 
-#: crates/app/qml/TipsDialog.qml:35
+#: crates/app/qml/TipsDialog.qml:37
 msgid "Each tab keeps its own folder, history and selection, so you can work in two places and pick up where you left off."
 msgstr "每个标签页都保留自己的文件夹、历史记录和选择，让你在两个位置工作，并从上次离开的地方继续。"
 
@@ -1163,11 +1167,11 @@ msgstr "筛选此文件夹"
 msgid "Filters"
 msgstr "筛选"
 
-#: crates/app/qml/TipsDialog.qml:49
+#: crates/app/qml/TipsDialog.qml:51
 msgid "Find Anything"
 msgstr "查找任何内容"
 
-#: crates/app/qml/TipsDialog.qml:55
+#: crates/app/qml/TipsDialog.qml:57
 msgid "Find Something"
 msgstr "查找内容"
 
@@ -1176,11 +1180,11 @@ msgstr "查找内容"
 msgid "Find a shortcut"
 msgstr "查找快捷键"
 
-#: crates/app/qml/TipsDialog.qml:50
+#: crates/app/qml/TipsDialog.qml:52
 msgid "Find any file in seconds"
 msgstr "数秒内找到任何文件"
 
-#: crates/app/qml/SearchOverlay.qml:73 crates/app/src/controller/welcome.rs:174
+#: crates/app/qml/SearchOverlay.qml:73 crates/app/src/controller/welcome.rs:186
 msgid "Find anything"
 msgstr "查找任何内容"
 
@@ -1232,7 +1236,7 @@ msgstr "要排除的文件夹"
 msgid "Folders"
 msgstr "文件夹"
 
-#: crates/app/src/controller/welcome.rs:174
+#: crates/app/src/controller/welcome.rs:186
 msgid "Folders and files by name, as you type."
 msgstr "输入时按名称查找文件夹和文件。"
 
@@ -1281,7 +1285,7 @@ msgstr "释放空间"
 msgid "Free Up Space…"
 msgstr "释放空间…"
 
-#: crates/app/src/controller/welcome.rs:177
+#: crates/app/src/controller/welcome.rs:189
 msgid "Free up space"
 msgstr "释放空间"
 
@@ -1515,7 +1519,7 @@ msgstr "都保留"
 msgid "Keep both"
 msgstr "保留两者"
 
-#: crates/app/qml/TipsDialog.qml:34
+#: crates/app/qml/TipsDialog.qml:36
 msgid "Keep several folders open at once"
 msgstr "同时打开多个文件夹"
 
@@ -1529,7 +1533,7 @@ msgstr "保持侧边栏打开"
 msgid "Keep your disk roomy. Nothing goes until you have seen it; everything goes to the Trash, and Undo brings it back."
 msgstr "让磁盘保持宽裕。你看过之前什么都不会删除；所有内容都会进入回收站，撤销即可找回。"
 
-#: crates/app/qml/TipsDialog.qml:82
+#: crates/app/qml/TipsDialog.qml:84
 msgid "Keep your favourite files one click away"
 msgstr "常用文件一键即达"
 
@@ -1571,7 +1575,7 @@ msgid "LEFT WHERE THEY ARE"
 msgstr "保留在原处"
 
 #: crates/app/qml/PreferencesDialog.qml:625
-#: crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/WelcomeDialog.qml:213
 msgid "Large"
 msgstr "大"
 
@@ -1601,7 +1605,7 @@ msgid "Libraries of the SharePoint sites you follow. Follow a site on the web to
 msgstr "你关注的 SharePoint 网站的文档库。在网页上关注网站后即可在此看到。"
 
 #: crates/app/qml/Header.qml:219 crates/app/qml/PreferencesDialog.qml:408
-#: crates/app/qml/WelcomeDialog.qml:169
+#: crates/app/qml/WelcomeDialog.qml:191
 msgid "Light"
 msgstr "浅色"
 
@@ -1680,11 +1684,11 @@ msgstr "重新查找"
 msgid "Look again"
 msgstr "重新查找"
 
-#: crates/app/qml/TipsDialog.qml:66
+#: crates/app/qml/TipsDialog.qml:68
 msgid "Look inside without opening"
 msgstr "无需打开即可查看内容"
 
-#: crates/app/qml/TipsDialog.qml:93
+#: crates/app/qml/TipsDialog.qml:95
 msgid "Look through the suggestions and tick what can go."
 msgstr "查看建议，勾选可以删除的内容。"
 
@@ -1717,7 +1721,7 @@ msgstr "主工具栏"
 msgid "Make Online-only"
 msgstr "设为仅在线"
 
-#: crates/app/qml/WelcomeDialog.qml:159
+#: crates/app/qml/WelcomeDialog.qml:181
 msgid "Make it yours"
 msgstr "个性化"
 
@@ -1762,7 +1766,7 @@ msgid "Maximum capacity"
 msgstr "最大容量"
 
 #: crates/app/qml/PreferencesDialog.qml:625
-#: crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/WelcomeDialog.qml:213
 msgid "Medium"
 msgstr "中"
 
@@ -1802,6 +1806,10 @@ msgstr "月"
 #: crates/app/qml/FileCard.qml:124
 msgid "More for "
 msgstr "更多： "
+
+#: crates/app/qml/WelcomeDialog.qml:157
+msgid "More tips any time: Main menu › Tips."
+msgstr "随时查看更多提示：主菜单 › 提示。"
 
 #: crates/app/src/controller/clean.rs:374
 #: crates/app/src/controller/clean.rs:630
@@ -1844,7 +1852,7 @@ msgstr "移动到另一窗格"
 msgid "Moved"
 msgstr "已移动"
 
-#: crates/app/qml/TipsDialog.qml:75
+#: crates/app/qml/TipsDialog.qml:77
 msgid "Moving, renaming, trashing, compressing and changing permissions can all be undone, one step at a time."
 msgstr "移动、重命名、移到回收站、压缩和更改权限都可以逐步撤销。"
 
@@ -1934,7 +1942,7 @@ msgstr "新功能 · 免费"
 msgid "Newer"
 msgstr "较新的"
 
-#: crates/app/qml/WelcomeDialog.qml:212
+#: crates/app/qml/WelcomeDialog.qml:234
 msgid "Next"
 msgstr "下一步"
 
@@ -1942,7 +1950,7 @@ msgstr "下一步"
 msgid "Next tab"
 msgstr "下一个标签页"
 
-#: crates/app/qml/TipsDialog.qml:308
+#: crates/app/qml/TipsDialog.qml:335
 msgid "Next tip"
 msgstr "下一条提示"
 
@@ -2248,7 +2256,7 @@ msgstr "打开 GitHub"
 msgid "Open Sign-in Page"
 msgstr "打开登录页面"
 
-#: crates/app/qml/TipsDialog.qml:85
+#: crates/app/qml/TipsDialog.qml:87
 msgid "Open Starred or Recent with the buttons beside Favourites in the sidebar."
 msgstr "使用侧边栏“收藏”旁的按钮打开“已加星标”或“最近”。"
 
@@ -2260,11 +2268,11 @@ msgstr "打开方式"
 msgid "Open With…"
 msgstr "打开方式…"
 
-#: crates/app/qml/TipsDialog.qml:39
+#: crates/app/qml/TipsDialog.qml:41
 msgid "Open a New Tab"
 msgstr "打开新标签页"
 
-#: crates/app/qml/TipsDialog.qml:60
+#: crates/app/qml/TipsDialog.qml:62
 msgid "Open a cluttered folder, such as Downloads."
 msgstr "打开一个杂乱的文件夹，例如“下载”。"
 
@@ -2459,7 +2467,7 @@ msgstr "使用电池时暂停"
 msgid "Pause on metered connections"
 msgstr "在按流量计费的连接上暂停"
 
-#: crates/app/qml/TipsDialog.qml:191
+#: crates/app/qml/TipsDialog.qml:218
 msgid "Pause the animation"
 msgstr "暂停动画"
 
@@ -2471,7 +2479,7 @@ msgstr "已暂停"
 msgid "Pause…"
 msgstr "暂停…"
 
-#: crates/app/qml/TipsDialog.qml:65
+#: crates/app/qml/TipsDialog.qml:67
 msgid "Peek"
 msgstr "预览"
 
@@ -2519,7 +2527,7 @@ msgstr "已固定的文件夹"
 msgid "Play"
 msgstr "播放"
 
-#: crates/app/qml/TipsDialog.qml:191
+#: crates/app/qml/TipsDialog.qml:218
 msgid "Play the animation"
 msgstr "播放动画"
 
@@ -2548,51 +2556,51 @@ msgstr "首选项"
 msgid "Preferences pages"
 msgstr "首选项页面"
 
-#: crates/app/qml/TipsDialog.qml:52
+#: crates/app/qml/TipsDialog.qml:54
 msgid "Press Ctrl+K from anywhere in Steward."
 msgstr "在 Steward 的任意位置按 Ctrl+K。"
 
-#: crates/app/qml/TipsDialog.qml:92
+#: crates/app/qml/TipsDialog.qml:94
 msgid "Press Ctrl+Shift+K, or choose Free Up Space in the sidebar."
 msgstr "按 Ctrl+Shift+K，或在侧边栏中选择“释放空间”。"
 
-#: crates/app/qml/TipsDialog.qml:61
+#: crates/app/qml/TipsDialog.qml:63
 msgid "Press Ctrl+Shift+O."
 msgstr "按 Ctrl+Shift+O。"
 
-#: crates/app/qml/TipsDialog.qml:77
+#: crates/app/qml/TipsDialog.qml:79
 msgid "Press Ctrl+Shift+Z to redo it."
 msgstr "按 Ctrl+Shift+Z 重做。"
 
-#: crates/app/qml/TipsDialog.qml:36
+#: crates/app/qml/TipsDialog.qml:38
 msgid "Press Ctrl+T to open this folder in a new tab."
 msgstr "按 Ctrl+T 在新标签页中打开此文件夹。"
 
-#: crates/app/qml/TipsDialog.qml:38
+#: crates/app/qml/TipsDialog.qml:40
 msgid "Press Ctrl+Tab to move between tabs, and Ctrl+W to close one."
 msgstr "按 Ctrl+Tab 在标签页之间切换，按 Ctrl+W 关闭标签页。"
 
-#: crates/app/qml/TipsDialog.qml:76
+#: crates/app/qml/TipsDialog.qml:78
 msgid "Press Ctrl+Z to undo the last change."
 msgstr "按 Ctrl+Z 撤销上一次更改。"
 
-#: crates/app/qml/TipsDialog.qml:54
+#: crates/app/qml/TipsDialog.qml:56
 msgid "Press Enter to open it, or Ctrl+Enter to show it in its folder."
 msgstr "按 Enter 打开，或按 Ctrl+Enter 在其文件夹中显示。"
 
-#: crates/app/qml/TipsDialog.qml:44
+#: crates/app/qml/TipsDialog.qml:46
 msgid "Press F3 to split the window into two panes."
 msgstr "按 F3 将窗口拆分为两个窗格。"
 
-#: crates/app/qml/TipsDialog.qml:70
+#: crates/app/qml/TipsDialog.qml:72
 msgid "Press Space or Escape to close it."
 msgstr "按 Space 或 Escape 关闭。"
 
-#: crates/app/qml/TipsDialog.qml:69
+#: crates/app/qml/TipsDialog.qml:71
 msgid "Press Space to peek at it. Left and Right move to the next file."
 msgstr "按 Space 预览。左右方向键切换到下一个文件。"
 
-#: crates/app/qml/TipsDialog.qml:45
+#: crates/app/qml/TipsDialog.qml:47
 msgid "Press Tab to switch to the other pane."
 msgstr "按 Tab 切换到另一个窗格。"
 
@@ -2622,7 +2630,7 @@ msgstr "预览窗格"
 msgid "Previous tab"
 msgstr "上一个标签页"
 
-#: crates/app/qml/TipsDialog.qml:302
+#: crates/app/qml/TipsDialog.qml:329
 msgid "Previous tip"
 msgstr "上一条提示"
 
@@ -2790,7 +2798,7 @@ msgstr "右侧窗格"
 msgid "Right pane contents"
 msgstr "右侧窗格内容"
 
-#: crates/app/qml/TipsDialog.qml:37
+#: crates/app/qml/TipsDialog.qml:39
 msgid "Right-click a folder and choose Open in New Tab."
 msgstr "右键单击文件夹，然后选择“在新标签页中打开”。"
 
@@ -2868,15 +2876,15 @@ msgstr "安全启动"
 msgid "Security"
 msgstr "安全"
 
-#: crates/app/qml/TipsDialog.qml:67
+#: crates/app/qml/TipsDialog.qml:69
 msgid "See a picture, PDF, video or text file at full size without starting another app."
 msgstr "无需启动其他应用，即可全尺寸查看图片、PDF、视频或文本文件。"
 
-#: crates/app/src/controller/welcome.rs:175
+#: crates/app/src/controller/welcome.rs:187
 msgid "See the plan, then sort. One Undo puts it back."
 msgstr "先看计划，再整理。一次撤销即可还原。"
 
-#: crates/app/qml/TipsDialog.qml:90
+#: crates/app/qml/TipsDialog.qml:92
 msgid "See what is filling your disk"
 msgstr "查看是什么占满了磁盘"
 
@@ -2885,15 +2893,15 @@ msgstr "查看是什么占满了磁盘"
 msgid "Select All"
 msgstr "全选"
 
-#: crates/app/qml/TipsDialog.qml:68
+#: crates/app/qml/TipsDialog.qml:70
 msgid "Select a file."
 msgstr "选择一个文件。"
 
-#: crates/app/qml/TipsDialog.qml:84
+#: crates/app/qml/TipsDialog.qml:86
 msgid "Select an item and press Ctrl+D to star it."
 msgstr "选择一个项目，按 Ctrl+D 加星标。"
 
-#: crates/app/qml/TipsDialog.qml:46
+#: crates/app/qml/TipsDialog.qml:48
 msgid "Select files and press F5 to copy them across, or F6 to move them."
 msgstr "选择文件，按 F5 复制到另一侧，或按 F6 移动。"
 
@@ -2959,7 +2967,7 @@ msgstr "置物架和托盘"
 msgid "Shell"
 msgstr "Shell"
 
-#: crates/app/qml/TipsDialog.qml:277
+#: crates/app/qml/TipsDialog.qml:304
 msgid "Shortcut: "
 msgstr "快捷键："
 
@@ -2987,9 +2995,13 @@ msgstr "显示日志"
 msgid "Show Names"
 msgstr "显示名称"
 
-#: crates/app/qml/TipsDialog.qml:87
+#: crates/app/qml/TipsDialog.qml:89
 msgid "Show Starred"
 msgstr "显示已加星标"
+
+#: crates/app/qml/WelcomeDialog.qml:163
+msgid "Show Tips"
+msgstr "查看提示"
 
 #: crates/app/qml/PreferencesDialog.qml:766
 msgid "Show an icon in the top bar"
@@ -3069,12 +3081,12 @@ msgstr "已退出：请重新登录"
 msgid "Size"
 msgstr "大小"
 
-#: crates/app/qml/ClashDialog.qml:54 crates/app/qml/WelcomeDialog.qml:203
+#: crates/app/qml/ClashDialog.qml:54 crates/app/qml/WelcomeDialog.qml:225
 msgid "Skip"
 msgstr "跳过"
 
 #: crates/app/qml/PreferencesDialog.qml:625
-#: crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/WelcomeDialog.qml:213
 msgid "Small"
 msgstr "小"
 
@@ -3139,11 +3151,11 @@ msgstr "分栏"
 msgid "Split into two panes"
 msgstr "拆分为两个窗格"
 
-#: crates/app/qml/TipsDialog.qml:47
+#: crates/app/qml/TipsDialog.qml:49
 msgid "Split the Window"
 msgstr "拆分窗口"
 
-#: crates/app/qml/TipsDialog.qml:43
+#: crates/app/qml/TipsDialog.qml:45
 msgid "Split the window to compare two folders, or to copy and move files between them without dragging."
 msgstr "拆分窗口来比较两个文件夹，或无需拖动即可在它们之间复制和移动文件。"
 
@@ -3159,7 +3171,7 @@ msgstr "按 Ctrl+D 为文件和文件夹加星标，即可在这里找到它们�
 msgid "Star or unstar"
 msgstr "加星标或取消星标"
 
-#: crates/app/qml/TipsDialog.qml:83
+#: crates/app/qml/TipsDialog.qml:85
 msgid "Star the files and folders you keep coming back to. Recent lists what you opened lately, in any app."
 msgstr "为经常使用的文件和文件夹加星标。“最近”列出你最近在任何应用中打开的内容。"
 
@@ -3168,7 +3180,7 @@ msgstr "为经常使用的文件和文件夹加星标。“最近”列出你最
 msgid "Starred"
 msgstr "已加星标"
 
-#: crates/app/qml/TipsDialog.qml:81
+#: crates/app/qml/TipsDialog.qml:83
 msgid "Starred and Recent"
 msgstr "已加星标和最近"
 
@@ -3180,7 +3192,7 @@ msgstr "开始"
 msgid "Start Indexing"
 msgstr "开始索引"
 
-#: crates/app/qml/WelcomeDialog.qml:212
+#: crates/app/qml/WelcomeDialog.qml:234
 msgid "Start Using Steward"
 msgstr "开始使用 Steward"
 
@@ -3197,7 +3209,7 @@ msgid "Step "
 msgstr "第 "
 
 #: crates/app/qml/AboutDialog.qml:19 crates/app/qml/Main.qml:17
-#: crates/app/qml/Sidebar.qml:41 crates/app/qml/WelcomeDialog.qml:180
+#: crates/app/qml/Sidebar.qml:41 crates/app/qml/WelcomeDialog.qml:202
 msgid "Steward"
 msgstr "Steward"
 
@@ -3205,7 +3217,7 @@ msgstr "Steward"
 msgid "Steward answers other apps now; folders open in it once Steward is installed"
 msgstr "Steward 现在会响应其他应用；安装 Steward 后文件夹将在其中打开"
 
-#: crates/app/qml/TipsDialog.qml:91
+#: crates/app/qml/TipsDialog.qml:93
 msgid "Steward finds caches, old downloads and large files, says what is safe to clear, and removes nothing until you choose."
 msgstr "Steward 会找出缓存、旧下载和大文件，说明哪些可以安全清除，在你选择之前不会删除任何内容。"
 
@@ -3221,7 +3233,7 @@ msgstr "Steward 从不运行这些命令。如有需要，请复制命令并在�
 msgid "Steward runs in"
 msgstr "Steward 运行在"
 
-#: crates/app/qml/TipsDialog.qml:59
+#: crates/app/qml/TipsDialog.qml:61
 msgid "Steward sorts loose files into folders by kind and shows you the plan before anything moves. Nothing is deleted, and Undo puts everything back."
 msgstr "Steward 会按类型将零散文件整理到文件夹中，并在移动前向你展示计划。不会删除任何内容，“撤销”可将一切恢复原样。"
 
@@ -3250,7 +3262,7 @@ msgid "Storage used"
 msgstr "已用存储"
 
 #: crates/app/qml/PreferencesDialog.qml:407
-#: crates/app/qml/WelcomeDialog.qml:165 crates/app/qml/WelcomeDialog.qml:168
+#: crates/app/qml/WelcomeDialog.qml:187 crates/app/qml/WelcomeDialog.qml:190
 msgid "Style"
 msgstr "样式"
 
@@ -3304,7 +3316,7 @@ msgid "Syncing, items left:"
 msgstr "正在同步，剩余项目："
 
 #: crates/app/qml/PreferencesDialog.qml:408
-#: crates/app/qml/WelcomeDialog.qml:169 crates/app/qml/WelcomeDialog.qml:180
+#: crates/app/qml/WelcomeDialog.qml:191 crates/app/qml/WelcomeDialog.qml:202
 #: crates/app/src/controller/about.rs:330
 msgid "System"
 msgstr "系统"
@@ -3321,7 +3333,7 @@ msgstr "系统日志"
 msgid "Tab switches pane · drag to move, Ctrl-drag to copy"
 msgstr "Tab 切换窗格 · 拖动以移动，按住 Ctrl 拖动以复制"
 
-#: crates/app/qml/TabStrip.qml:13 crates/app/qml/TipsDialog.qml:33
+#: crates/app/qml/TabStrip.qml:13 crates/app/qml/TipsDialog.qml:35
 msgid "Tabs"
 msgstr "标签页"
 
@@ -3401,7 +3413,7 @@ msgstr "索引已是最新，并在跟踪更改。"
 msgid "The largest files in your home folder, disk images included. Only you know whether you still need them."
 msgstr "主文件夹中最大的文件，包括磁盘镜像。是否还需要，只有你知道。"
 
-#: crates/app/qml/TipsDialog.qml:78
+#: crates/app/qml/TipsDialog.qml:80
 msgid "The main menu says what Undo will put back."
 msgstr "主菜单会显示“撤销”将恢复什么。"
 
@@ -3486,7 +3498,7 @@ msgstr "勾选要保留在这台电脑上的文件夹。若都不勾选，则全
 msgid "Tidied"
 msgstr "已整理"
 
-#: crates/app/qml/TidyDialog.qml:85 crates/app/qml/TipsDialog.qml:57
+#: crates/app/qml/TidyDialog.qml:85 crates/app/qml/TipsDialog.qml:59
 #: crates/app/src/controller/tidy.rs:120
 msgid "Tidy"
 msgstr "整理"
@@ -3495,15 +3507,15 @@ msgstr "整理"
 msgid "Tidy Downloads…"
 msgstr "整理下载…"
 
-#: crates/app/qml/TipsDialog.qml:63
+#: crates/app/qml/TipsDialog.qml:65
 msgid "Tidy This Folder"
 msgstr "整理此文件夹"
 
-#: crates/app/src/controller/welcome.rs:175
+#: crates/app/src/controller/welcome.rs:187
 msgid "Tidy a folder"
 msgstr "整理文件夹"
 
-#: crates/app/qml/TipsDialog.qml:58
+#: crates/app/qml/TipsDialog.qml:60
 msgid "Tidy a messy folder in one step"
 msgstr "一步整理杂乱的文件夹"
 
@@ -3523,7 +3535,7 @@ msgstr "整理“"
 msgid "Tip"
 msgstr "提示"
 
-#: crates/app/qml/Header.qml:223 crates/app/qml/TipsDialog.qml:15
+#: crates/app/qml/Header.qml:223 crates/app/qml/TipsDialog.qml:17
 msgid "Tips"
 msgstr "提示"
 
@@ -3565,11 +3577,11 @@ msgstr "回收站"
 msgid "Try Again"
 msgstr "重试"
 
-#: crates/app/src/controller/welcome.rs:176
+#: crates/app/src/controller/welcome.rs:188
 msgid "Two folders side by side"
 msgstr "两个文件夹并排"
 
-#: crates/app/qml/TipsDialog.qml:42
+#: crates/app/qml/TipsDialog.qml:44
 msgid "Two folders, side by side"
 msgstr "两个文件夹并排显示"
 
@@ -3581,11 +3593,11 @@ msgstr "输入路径或文件夹名称"
 msgid "Type a workspace’s name in the Activities overview to open it."
 msgstr "在“活动”概览中输入工作区名称即可打开它。"
 
-#: crates/app/qml/TipsDialog.qml:53
+#: crates/app/qml/TipsDialog.qml:55
 msgid "Type part of a name, or a phrase from the file."
 msgstr "输入名称的一部分，或文件中的一句话。"
 
-#: crates/app/qml/TipsDialog.qml:51
+#: crates/app/qml/TipsDialog.qml:53
 msgid "Type part of a name, or words from inside a document. Steward looks through your home folder as you type."
 msgstr "输入名称的一部分或文档中的文字，Steward 会在你输入时搜索主文件夹。"
 
@@ -3594,7 +3606,7 @@ msgid "Ubuntu’s accent colour, from Settings › Appearance"
 msgstr "Ubuntu 的强调色（设置 › 外观）"
 
 #: crates/app/qml/Header.qml:205 crates/app/qml/Main.qml:653
-#: crates/app/qml/ShelfWindow.qml:76 crates/app/qml/TipsDialog.qml:73
+#: crates/app/qml/ShelfWindow.qml:76 crates/app/qml/TipsDialog.qml:75
 msgid "Undo"
 msgstr "撤销"
 
@@ -3753,7 +3765,7 @@ msgstr "周"
 msgid "Welcome to Steward"
 msgstr "欢迎使用 Steward"
 
-#: crates/app/src/controller/welcome.rs:177
+#: crates/app/src/controller/welcome.rs:189
 msgid "What is safe to clear, and why."
 msgstr "哪些可以安全清理，以及原因。"
 
@@ -3867,7 +3879,7 @@ msgstr "你无法打开此文件夹"
 msgid "You are signed in. Syncing continues."
 msgstr "你已登录，同步将继续。"
 
-#: crates/app/qml/WelcomeDialog.qml:162
+#: crates/app/qml/WelcomeDialog.qml:184
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr "你可以随时在首选项 (Ctrl+,) 中更改。"
 

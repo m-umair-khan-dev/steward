@@ -190,7 +190,7 @@ msgstr "Steward について"
 msgid "About This Computer"
 msgstr "このコンピューターについて"
 
-#: crates/app/qml/WelcomeDialog.qml:176 crates/app/qml/WelcomeDialog.qml:179
+#: crates/app/qml/WelcomeDialog.qml:198 crates/app/qml/WelcomeDialog.qml:201
 msgid "Accent"
 msgstr "アクセントカラー"
 
@@ -288,7 +288,7 @@ msgstr "すべてのバージョン"
 msgid "All suggestions"
 msgstr "すべての提案"
 
-#: crates/app/qml/TipsDialog.qml:120
+#: crates/app/qml/TipsDialog.qml:122
 msgid "All tips"
 msgstr "すべてのヒント"
 
@@ -317,7 +317,7 @@ msgstr "常にこのデバイスに保持"
 msgid "An operation was interrupted:"
 msgstr "操作が中断されました:"
 
-#: crates/app/qml/TipsDialog.qml:177
+#: crates/app/qml/TipsDialog.qml:204
 msgid "Animation: "
 msgstr "アニメーション: "
 
@@ -429,7 +429,7 @@ msgstr "自動セキュリティアップデート"
 msgid "Available on this device"
 msgstr "このデバイスで利用可能"
 
-#: crates/app/qml/Header.qml:44 crates/app/qml/WelcomeDialog.qml:209
+#: crates/app/qml/Header.qml:44 crates/app/qml/WelcomeDialog.qml:231
 #: crates/app/src/actions.rs:30
 msgid "Back"
 msgstr "戻る"
@@ -512,7 +512,7 @@ msgid "Cannot tidy this folder:"
 msgstr "このフォルダーは整理できません:"
 
 #: crates/app/qml/PreferencesDialog.qml:624
-#: crates/app/qml/WelcomeDialog.qml:187 crates/app/qml/WelcomeDialog.qml:190
+#: crates/app/qml/WelcomeDialog.qml:209 crates/app/qml/WelcomeDialog.qml:212
 msgid "Card size"
 msgstr "カードの大きさ"
 
@@ -540,11 +540,11 @@ msgstr "ショートカットを変更: "
 msgid "Change the Shelf key"
 msgstr "シェルフのキーを変更"
 
-#: crates/app/qml/TipsDialog.qml:74
+#: crates/app/qml/TipsDialog.qml:76
 msgid "Changed your mind? Undo it"
 msgstr "気が変わったら、元に戻す"
 
-#: crates/app/qml/TipsDialog.qml:62
+#: crates/app/qml/TipsDialog.qml:64
 msgid "Check the plan, then choose Tidy."
 msgstr "計画を確認して「整理」を選びます。"
 
@@ -572,7 +572,7 @@ msgstr "クリア"
 msgid "Clear shortcut for "
 msgstr "ショートカットを削除: "
 
-#: crates/app/qml/TipsDialog.qml:94
+#: crates/app/qml/TipsDialog.qml:96
 msgid "Clear the ticked items."
 msgstr "チェックした項目を削除します。"
 
@@ -739,7 +739,7 @@ msgstr "テキストとしてコピー"
 msgid "Copy link "
 msgstr "リンクをコピー "
 
-#: crates/app/src/controller/welcome.rs:176
+#: crates/app/src/controller/welcome.rs:188
 msgid "Copy or move across with F5 and F6."
 msgstr "F5 と F6 で反対側へコピーまたは移動します。"
 
@@ -844,7 +844,7 @@ msgid "Cycles"
 msgstr "サイクル数"
 
 #: crates/app/qml/Header.qml:220 crates/app/qml/PreferencesDialog.qml:408
-#: crates/app/qml/WelcomeDialog.qml:169
+#: crates/app/qml/WelcomeDialog.qml:191
 msgid "Dark"
 msgstr "ダーク"
 
@@ -944,7 +944,11 @@ msgstr "ドキュメント"
 msgid "Documents and files"
 msgstr "ドキュメントとファイル"
 
-#: crates/app/qml/TipsDialog.qml:86
+#: crates/app/qml/TipsDialog.qml:172
+msgid "Don’t show Tips at start-up"
+msgstr "起動時にヒントを表示しない"
+
+#: crates/app/qml/TipsDialog.qml:88
 msgid "Double-click an item to open it, or show it in its folder."
 msgstr "項目をダブルクリックして開くか、フォルダー内に表示します。"
 
@@ -981,7 +985,7 @@ msgstr "ドライブ"
 msgid "Drop files here to keep them at hand. Nothing moves."
 msgstr "ここにファイルをドロップすると手元に置けます。ファイルは移動しません。"
 
-#: crates/app/qml/TipsDialog.qml:41
+#: crates/app/qml/TipsDialog.qml:43
 msgid "Dual Pane"
 msgstr "2 ペイン"
 
@@ -997,7 +1001,7 @@ msgstr "複製しました:"
 msgid "Duplicates"
 msgstr "重複"
 
-#: crates/app/qml/TipsDialog.qml:35
+#: crates/app/qml/TipsDialog.qml:37
 msgid "Each tab keeps its own folder, history and selection, so you can work in two places and pick up where you left off."
 msgstr "タブごとにフォルダー、履歴、選択が保たれるので、2 か所で作業して中断したところから再開できます。"
 
@@ -1163,11 +1167,11 @@ msgstr "このフォルダーを絞り込む"
 msgid "Filters"
 msgstr "フィルター"
 
-#: crates/app/qml/TipsDialog.qml:49
+#: crates/app/qml/TipsDialog.qml:51
 msgid "Find Anything"
 msgstr "何でも検索"
 
-#: crates/app/qml/TipsDialog.qml:55
+#: crates/app/qml/TipsDialog.qml:57
 msgid "Find Something"
 msgstr "検索してみる"
 
@@ -1176,11 +1180,11 @@ msgstr "検索してみる"
 msgid "Find a shortcut"
 msgstr "ショートカットを検索"
 
-#: crates/app/qml/TipsDialog.qml:50
+#: crates/app/qml/TipsDialog.qml:52
 msgid "Find any file in seconds"
 msgstr "どんなファイルも数秒で見つける"
 
-#: crates/app/qml/SearchOverlay.qml:73 crates/app/src/controller/welcome.rs:174
+#: crates/app/qml/SearchOverlay.qml:73 crates/app/src/controller/welcome.rs:186
 msgid "Find anything"
 msgstr "何でも検索"
 
@@ -1232,7 +1236,7 @@ msgstr "除外するフォルダー"
 msgid "Folders"
 msgstr "フォルダー"
 
-#: crates/app/src/controller/welcome.rs:174
+#: crates/app/src/controller/welcome.rs:186
 msgid "Folders and files by name, as you type."
 msgstr "入力しながら名前でフォルダーとファイルを探します。"
 
@@ -1281,7 +1285,7 @@ msgstr "空き領域を増やす"
 msgid "Free Up Space…"
 msgstr "空き領域を増やす…"
 
-#: crates/app/src/controller/welcome.rs:177
+#: crates/app/src/controller/welcome.rs:189
 msgid "Free up space"
 msgstr "空き領域を増やす"
 
@@ -1515,7 +1519,7 @@ msgstr "両方残す"
 msgid "Keep both"
 msgstr "両方を保持"
 
-#: crates/app/qml/TipsDialog.qml:34
+#: crates/app/qml/TipsDialog.qml:36
 msgid "Keep several folders open at once"
 msgstr "複数のフォルダーを同時に開いておく"
 
@@ -1529,7 +1533,7 @@ msgstr "サイドバーを開いたままにする"
 msgid "Keep your disk roomy. Nothing goes until you have seen it; everything goes to the Trash, and Undo brings it back."
 msgstr "ディスクに余裕を。確認するまで何も消えません。すべてゴミ箱に入り、元に戻すで取り戻せます。"
 
-#: crates/app/qml/TipsDialog.qml:82
+#: crates/app/qml/TipsDialog.qml:84
 msgid "Keep your favourite files one click away"
 msgstr "お気に入りのファイルをワンクリックで"
 
@@ -1571,7 +1575,7 @@ msgid "LEFT WHERE THEY ARE"
 msgstr "そのまま残るもの"
 
 #: crates/app/qml/PreferencesDialog.qml:625
-#: crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/WelcomeDialog.qml:213
 msgid "Large"
 msgstr "大"
 
@@ -1601,7 +1605,7 @@ msgid "Libraries of the SharePoint sites you follow. Follow a site on the web to
 msgstr "フォロー中の SharePoint サイトのライブラリです。ここに表示するには Web でサイトをフォローしてください。"
 
 #: crates/app/qml/Header.qml:219 crates/app/qml/PreferencesDialog.qml:408
-#: crates/app/qml/WelcomeDialog.qml:169
+#: crates/app/qml/WelcomeDialog.qml:191
 msgid "Light"
 msgstr "ライト"
 
@@ -1680,11 +1684,11 @@ msgstr "もう一度調べる"
 msgid "Look again"
 msgstr "もう一度調べる"
 
-#: crates/app/qml/TipsDialog.qml:66
+#: crates/app/qml/TipsDialog.qml:68
 msgid "Look inside without opening"
 msgstr "開かずに中身を見る"
 
-#: crates/app/qml/TipsDialog.qml:93
+#: crates/app/qml/TipsDialog.qml:95
 msgid "Look through the suggestions and tick what can go."
 msgstr "提案を確認して、削除してよいものにチェックします。"
 
@@ -1717,7 +1721,7 @@ msgstr "メインツールバー"
 msgid "Make Online-only"
 msgstr "オンラインのみにする"
 
-#: crates/app/qml/WelcomeDialog.qml:159
+#: crates/app/qml/WelcomeDialog.qml:181
 msgid "Make it yours"
 msgstr "自分好みに"
 
@@ -1762,7 +1766,7 @@ msgid "Maximum capacity"
 msgstr "最大容量"
 
 #: crates/app/qml/PreferencesDialog.qml:625
-#: crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/WelcomeDialog.qml:213
 msgid "Medium"
 msgstr "中"
 
@@ -1802,6 +1806,10 @@ msgstr "月"
 #: crates/app/qml/FileCard.qml:124
 msgid "More for "
 msgstr "その他: "
+
+#: crates/app/qml/WelcomeDialog.qml:157
+msgid "More tips any time: Main menu › Tips."
+msgstr "ほかのヒントはいつでも: メインメニュー › ヒント。"
 
 #: crates/app/src/controller/clean.rs:374
 #: crates/app/src/controller/clean.rs:630
@@ -1844,7 +1852,7 @@ msgstr "もう一方のペインへ移動"
 msgid "Moved"
 msgstr "移動しました:"
 
-#: crates/app/qml/TipsDialog.qml:75
+#: crates/app/qml/TipsDialog.qml:77
 msgid "Moving, renaming, trashing, compressing and changing permissions can all be undone, one step at a time."
 msgstr "移動、名前の変更、ゴミ箱への移動、圧縮、アクセス権の変更は、1 段階ずつ元に戻せます。"
 
@@ -1934,7 +1942,7 @@ msgstr "新機能・無料"
 msgid "Newer"
 msgstr "新しい方"
 
-#: crates/app/qml/WelcomeDialog.qml:212
+#: crates/app/qml/WelcomeDialog.qml:234
 msgid "Next"
 msgstr "次へ"
 
@@ -1942,7 +1950,7 @@ msgstr "次へ"
 msgid "Next tab"
 msgstr "次のタブ"
 
-#: crates/app/qml/TipsDialog.qml:308
+#: crates/app/qml/TipsDialog.qml:335
 msgid "Next tip"
 msgstr "次のヒント"
 
@@ -2248,7 +2256,7 @@ msgstr "GitHub を開く"
 msgid "Open Sign-in Page"
 msgstr "サインインページを開く"
 
-#: crates/app/qml/TipsDialog.qml:85
+#: crates/app/qml/TipsDialog.qml:87
 msgid "Open Starred or Recent with the buttons beside Favourites in the sidebar."
 msgstr "サイドバーの「お気に入り」の横にあるボタンで「スター付き」または「最近使用したファイル」を開きます。"
 
@@ -2260,11 +2268,11 @@ msgstr "アプリで開く"
 msgid "Open With…"
 msgstr "アプリで開く…"
 
-#: crates/app/qml/TipsDialog.qml:39
+#: crates/app/qml/TipsDialog.qml:41
 msgid "Open a New Tab"
 msgstr "新しいタブを開く"
 
-#: crates/app/qml/TipsDialog.qml:60
+#: crates/app/qml/TipsDialog.qml:62
 msgid "Open a cluttered folder, such as Downloads."
 msgstr "「ダウンロード」など、散らかったフォルダーを開きます。"
 
@@ -2459,7 +2467,7 @@ msgstr "バッテリー駆動中は一時停止"
 msgid "Pause on metered connections"
 msgstr "従量制接続では一時停止"
 
-#: crates/app/qml/TipsDialog.qml:191
+#: crates/app/qml/TipsDialog.qml:218
 msgid "Pause the animation"
 msgstr "アニメーションを一時停止"
 
@@ -2471,7 +2479,7 @@ msgstr "一時停止中"
 msgid "Pause…"
 msgstr "一時停止…"
 
-#: crates/app/qml/TipsDialog.qml:65
+#: crates/app/qml/TipsDialog.qml:67
 msgid "Peek"
 msgstr "プレビュー"
 
@@ -2519,7 +2527,7 @@ msgstr "ピン留めしたフォルダ"
 msgid "Play"
 msgstr "再生"
 
-#: crates/app/qml/TipsDialog.qml:191
+#: crates/app/qml/TipsDialog.qml:218
 msgid "Play the animation"
 msgstr "アニメーションを再生"
 
@@ -2548,51 +2556,51 @@ msgstr "設定"
 msgid "Preferences pages"
 msgstr "設定のページ"
 
-#: crates/app/qml/TipsDialog.qml:52
+#: crates/app/qml/TipsDialog.qml:54
 msgid "Press Ctrl+K from anywhere in Steward."
 msgstr "Steward のどこからでも Ctrl+K を押します。"
 
-#: crates/app/qml/TipsDialog.qml:92
+#: crates/app/qml/TipsDialog.qml:94
 msgid "Press Ctrl+Shift+K, or choose Free Up Space in the sidebar."
 msgstr "Ctrl+Shift+K を押すか、サイドバーの「空き領域を増やす」を選びます。"
 
-#: crates/app/qml/TipsDialog.qml:61
+#: crates/app/qml/TipsDialog.qml:63
 msgid "Press Ctrl+Shift+O."
 msgstr "Ctrl+Shift+O を押します。"
 
-#: crates/app/qml/TipsDialog.qml:77
+#: crates/app/qml/TipsDialog.qml:79
 msgid "Press Ctrl+Shift+Z to redo it."
 msgstr "Ctrl+Shift+Z を押すとやり直せます。"
 
-#: crates/app/qml/TipsDialog.qml:36
+#: crates/app/qml/TipsDialog.qml:38
 msgid "Press Ctrl+T to open this folder in a new tab."
 msgstr "Ctrl+T を押すと、このフォルダーを新しいタブで開きます。"
 
-#: crates/app/qml/TipsDialog.qml:38
+#: crates/app/qml/TipsDialog.qml:40
 msgid "Press Ctrl+Tab to move between tabs, and Ctrl+W to close one."
 msgstr "Ctrl+Tab でタブを切り替え、Ctrl+W でタブを閉じます。"
 
-#: crates/app/qml/TipsDialog.qml:76
+#: crates/app/qml/TipsDialog.qml:78
 msgid "Press Ctrl+Z to undo the last change."
 msgstr "Ctrl+Z を押すと、最後の変更を元に戻します。"
 
-#: crates/app/qml/TipsDialog.qml:54
+#: crates/app/qml/TipsDialog.qml:56
 msgid "Press Enter to open it, or Ctrl+Enter to show it in its folder."
 msgstr "Enter で開き、Ctrl+Enter でフォルダー内に表示します。"
 
-#: crates/app/qml/TipsDialog.qml:44
+#: crates/app/qml/TipsDialog.qml:46
 msgid "Press F3 to split the window into two panes."
 msgstr "F3 を押すと、ウィンドウを 2 つのペインに分割します。"
 
-#: crates/app/qml/TipsDialog.qml:70
+#: crates/app/qml/TipsDialog.qml:72
 msgid "Press Space or Escape to close it."
 msgstr "Space または Escape で閉じます。"
 
-#: crates/app/qml/TipsDialog.qml:69
+#: crates/app/qml/TipsDialog.qml:71
 msgid "Press Space to peek at it. Left and Right move to the next file."
 msgstr "Space でプレビューします。左右キーで次のファイルに移ります。"
 
-#: crates/app/qml/TipsDialog.qml:45
+#: crates/app/qml/TipsDialog.qml:47
 msgid "Press Tab to switch to the other pane."
 msgstr "Tab でもう一方のペインに切り替えます。"
 
@@ -2622,7 +2630,7 @@ msgstr "プレビューペイン"
 msgid "Previous tab"
 msgstr "前のタブ"
 
-#: crates/app/qml/TipsDialog.qml:302
+#: crates/app/qml/TipsDialog.qml:329
 msgid "Previous tip"
 msgstr "前のヒント"
 
@@ -2790,7 +2798,7 @@ msgstr "右のペイン"
 msgid "Right pane contents"
 msgstr "右のペインの内容"
 
-#: crates/app/qml/TipsDialog.qml:37
+#: crates/app/qml/TipsDialog.qml:39
 msgid "Right-click a folder and choose Open in New Tab."
 msgstr "フォルダーを右クリックして「新しいタブで開く」を選びます。"
 
@@ -2868,15 +2876,15 @@ msgstr "セキュアブート"
 msgid "Security"
 msgstr "セキュリティ"
 
-#: crates/app/qml/TipsDialog.qml:67
+#: crates/app/qml/TipsDialog.qml:69
 msgid "See a picture, PDF, video or text file at full size without starting another app."
 msgstr "画像、PDF、動画、テキストファイルを、ほかのアプリを起動せずに大きく表示します。"
 
-#: crates/app/src/controller/welcome.rs:175
+#: crates/app/src/controller/welcome.rs:187
 msgid "See the plan, then sort. One Undo puts it back."
 msgstr "計画を見てから整理。元に戻すは 1 回で済みます。"
 
-#: crates/app/qml/TipsDialog.qml:90
+#: crates/app/qml/TipsDialog.qml:92
 msgid "See what is filling your disk"
 msgstr "ディスクを占めているものを確認"
 
@@ -2885,15 +2893,15 @@ msgstr "ディスクを占めているものを確認"
 msgid "Select All"
 msgstr "すべて選択"
 
-#: crates/app/qml/TipsDialog.qml:68
+#: crates/app/qml/TipsDialog.qml:70
 msgid "Select a file."
 msgstr "ファイルを選択します。"
 
-#: crates/app/qml/TipsDialog.qml:84
+#: crates/app/qml/TipsDialog.qml:86
 msgid "Select an item and press Ctrl+D to star it."
 msgstr "項目を選択して Ctrl+D を押すとスターを付けます。"
 
-#: crates/app/qml/TipsDialog.qml:46
+#: crates/app/qml/TipsDialog.qml:48
 msgid "Select files and press F5 to copy them across, or F6 to move them."
 msgstr "ファイルを選択して F5 でもう一方にコピー、F6 で移動します。"
 
@@ -2959,7 +2967,7 @@ msgstr "シェルフとトレイ"
 msgid "Shell"
 msgstr "シェル"
 
-#: crates/app/qml/TipsDialog.qml:277
+#: crates/app/qml/TipsDialog.qml:304
 msgid "Shortcut: "
 msgstr "ショートカット: "
 
@@ -2987,9 +2995,13 @@ msgstr "ログを表示"
 msgid "Show Names"
 msgstr "名前を表示"
 
-#: crates/app/qml/TipsDialog.qml:87
+#: crates/app/qml/TipsDialog.qml:89
 msgid "Show Starred"
 msgstr "スター付きを表示"
+
+#: crates/app/qml/WelcomeDialog.qml:163
+msgid "Show Tips"
+msgstr "ヒントを見る"
 
 #: crates/app/qml/PreferencesDialog.qml:766
 msgid "Show an icon in the top bar"
@@ -3069,12 +3081,12 @@ msgstr "サインアウト済み: 再度サインインしてください"
 msgid "Size"
 msgstr "サイズ"
 
-#: crates/app/qml/ClashDialog.qml:54 crates/app/qml/WelcomeDialog.qml:203
+#: crates/app/qml/ClashDialog.qml:54 crates/app/qml/WelcomeDialog.qml:225
 msgid "Skip"
 msgstr "スキップ"
 
 #: crates/app/qml/PreferencesDialog.qml:625
-#: crates/app/qml/WelcomeDialog.qml:191
+#: crates/app/qml/WelcomeDialog.qml:213
 msgid "Small"
 msgstr "小"
 
@@ -3139,11 +3151,11 @@ msgstr "分割"
 msgid "Split into two panes"
 msgstr "2 つのペインに分割"
 
-#: crates/app/qml/TipsDialog.qml:47
+#: crates/app/qml/TipsDialog.qml:49
 msgid "Split the Window"
 msgstr "ウィンドウを分割"
 
-#: crates/app/qml/TipsDialog.qml:43
+#: crates/app/qml/TipsDialog.qml:45
 msgid "Split the window to compare two folders, or to copy and move files between them without dragging."
 msgstr "ウィンドウを分割して 2 つのフォルダーを比べたり、ドラッグせずにファイルをコピー・移動したりできます。"
 
@@ -3159,7 +3171,7 @@ msgstr "Ctrl+D でファイルやフォルダーにスターを付けると、�
 msgid "Star or unstar"
 msgstr "スターを付ける/外す"
 
-#: crates/app/qml/TipsDialog.qml:83
+#: crates/app/qml/TipsDialog.qml:85
 msgid "Star the files and folders you keep coming back to. Recent lists what you opened lately, in any app."
 msgstr "よく使うファイルやフォルダーにスターを付けましょう。「最近使用したファイル」には、どのアプリで開いたものも表示されます。"
 
@@ -3168,7 +3180,7 @@ msgstr "よく使うファイルやフォルダーにスターを付けましょ
 msgid "Starred"
 msgstr "スター付き"
 
-#: crates/app/qml/TipsDialog.qml:81
+#: crates/app/qml/TipsDialog.qml:83
 msgid "Starred and Recent"
 msgstr "スター付きと最近使用したファイル"
 
@@ -3180,7 +3192,7 @@ msgstr "開始"
 msgid "Start Indexing"
 msgstr "インデックス作成を開始"
 
-#: crates/app/qml/WelcomeDialog.qml:212
+#: crates/app/qml/WelcomeDialog.qml:234
 msgid "Start Using Steward"
 msgstr "Steward を使い始める"
 
@@ -3197,7 +3209,7 @@ msgid "Step "
 msgstr "ステップ "
 
 #: crates/app/qml/AboutDialog.qml:19 crates/app/qml/Main.qml:17
-#: crates/app/qml/Sidebar.qml:41 crates/app/qml/WelcomeDialog.qml:180
+#: crates/app/qml/Sidebar.qml:41 crates/app/qml/WelcomeDialog.qml:202
 msgid "Steward"
 msgstr "Steward"
 
@@ -3205,7 +3217,7 @@ msgstr "Steward"
 msgid "Steward answers other apps now; folders open in it once Steward is installed"
 msgstr "Steward が他のアプリに応答するようになりました。Steward をインストールするとフォルダーが Steward で開きます"
 
-#: crates/app/qml/TipsDialog.qml:91
+#: crates/app/qml/TipsDialog.qml:93
 msgid "Steward finds caches, old downloads and large files, says what is safe to clear, and removes nothing until you choose."
 msgstr "Steward はキャッシュ、古いダウンロード、大きなファイルを見つけ、安全に削除できるものを示します。選ぶまで何も削除しません。"
 
@@ -3221,7 +3233,7 @@ msgstr "Steward はこれらを実行しません。必要ならコマンドを�
 msgid "Steward runs in"
 msgstr "Steward は次の環境で動作しています:"
 
-#: crates/app/qml/TipsDialog.qml:59
+#: crates/app/qml/TipsDialog.qml:61
 msgid "Steward sorts loose files into folders by kind and shows you the plan before anything moves. Nothing is deleted, and Undo puts everything back."
 msgstr "Steward はばらばらのファイルを種類ごとのフォルダーに整理し、移動の前に計画を見せます。何も削除されず、「元に戻す」ですべて戻せます。"
 
@@ -3250,7 +3262,7 @@ msgid "Storage used"
 msgstr "使用済み容量"
 
 #: crates/app/qml/PreferencesDialog.qml:407
-#: crates/app/qml/WelcomeDialog.qml:165 crates/app/qml/WelcomeDialog.qml:168
+#: crates/app/qml/WelcomeDialog.qml:187 crates/app/qml/WelcomeDialog.qml:190
 msgid "Style"
 msgstr "スタイル"
 
@@ -3304,7 +3316,7 @@ msgid "Syncing, items left:"
 msgstr "同期中、残りの項目:"
 
 #: crates/app/qml/PreferencesDialog.qml:408
-#: crates/app/qml/WelcomeDialog.qml:169 crates/app/qml/WelcomeDialog.qml:180
+#: crates/app/qml/WelcomeDialog.qml:191 crates/app/qml/WelcomeDialog.qml:202
 #: crates/app/src/controller/about.rs:330
 msgid "System"
 msgstr "システム"
@@ -3321,7 +3333,7 @@ msgstr "システムジャーナル"
 msgid "Tab switches pane · drag to move, Ctrl-drag to copy"
 msgstr "Tab でペイン切り替え · ドラッグで移動、Ctrl+ドラッグでコピー"
 
-#: crates/app/qml/TabStrip.qml:13 crates/app/qml/TipsDialog.qml:33
+#: crates/app/qml/TabStrip.qml:13 crates/app/qml/TipsDialog.qml:35
 msgid "Tabs"
 msgstr "タブ"
 
@@ -3401,7 +3413,7 @@ msgstr "インデックスは最新で、変更を追跡しています。"
 msgid "The largest files in your home folder, disk images included. Only you know whether you still need them."
 msgstr "ホームフォルダー内の最大のファイル（ディスクイメージを含む）。まだ必要かどうかはあなたにしか分かりません。"
 
-#: crates/app/qml/TipsDialog.qml:78
+#: crates/app/qml/TipsDialog.qml:80
 msgid "The main menu says what Undo will put back."
 msgstr "メインメニューに、「元に戻す」で戻る内容が表示されます。"
 
@@ -3486,7 +3498,7 @@ msgstr "このコンピューターに保持するフォルダーにチェック
 msgid "Tidied"
 msgstr "整理しました:"
 
-#: crates/app/qml/TidyDialog.qml:85 crates/app/qml/TipsDialog.qml:57
+#: crates/app/qml/TidyDialog.qml:85 crates/app/qml/TipsDialog.qml:59
 #: crates/app/src/controller/tidy.rs:120
 msgid "Tidy"
 msgstr "整理"
@@ -3495,15 +3507,15 @@ msgstr "整理"
 msgid "Tidy Downloads…"
 msgstr "ダウンロードを整理…"
 
-#: crates/app/qml/TipsDialog.qml:63
+#: crates/app/qml/TipsDialog.qml:65
 msgid "Tidy This Folder"
 msgstr "このフォルダーを整理"
 
-#: crates/app/src/controller/welcome.rs:175
+#: crates/app/src/controller/welcome.rs:187
 msgid "Tidy a folder"
 msgstr "フォルダーを整理"
 
-#: crates/app/qml/TipsDialog.qml:58
+#: crates/app/qml/TipsDialog.qml:60
 msgid "Tidy a messy folder in one step"
 msgstr "散らかったフォルダーをワンステップで整理"
 
@@ -3523,7 +3535,7 @@ msgstr "整理: “"
 msgid "Tip"
 msgstr "ヒント"
 
-#: crates/app/qml/Header.qml:223 crates/app/qml/TipsDialog.qml:15
+#: crates/app/qml/Header.qml:223 crates/app/qml/TipsDialog.qml:17
 msgid "Tips"
 msgstr "ヒント"
 
@@ -3565,11 +3577,11 @@ msgstr "ゴミ箱"
 msgid "Try Again"
 msgstr "再試行"
 
-#: crates/app/src/controller/welcome.rs:176
+#: crates/app/src/controller/welcome.rs:188
 msgid "Two folders side by side"
 msgstr "2 つのフォルダーを並べて"
 
-#: crates/app/qml/TipsDialog.qml:42
+#: crates/app/qml/TipsDialog.qml:44
 msgid "Two folders, side by side"
 msgstr "2 つのフォルダーを並べて"
 
@@ -3581,11 +3593,11 @@ msgstr "パスまたはフォルダー名を入力"
 msgid "Type a workspace’s name in the Activities overview to open it."
 msgstr "アクティビティ画面でワークスペースの名前を入力すると開けます。"
 
-#: crates/app/qml/TipsDialog.qml:53
+#: crates/app/qml/TipsDialog.qml:55
 msgid "Type part of a name, or a phrase from the file."
 msgstr "名前の一部か、ファイル内の語句を入力します。"
 
-#: crates/app/qml/TipsDialog.qml:51
+#: crates/app/qml/TipsDialog.qml:53
 msgid "Type part of a name, or words from inside a document. Steward looks through your home folder as you type."
 msgstr "名前の一部や文書内の言葉を入力すると、Steward が入力に合わせてホームフォルダーを検索します。"
 
@@ -3594,7 +3606,7 @@ msgid "Ubuntu’s accent colour, from Settings › Appearance"
 msgstr "Ubuntu のアクセントカラー（設定 › 外観）"
 
 #: crates/app/qml/Header.qml:205 crates/app/qml/Main.qml:653
-#: crates/app/qml/ShelfWindow.qml:76 crates/app/qml/TipsDialog.qml:73
+#: crates/app/qml/ShelfWindow.qml:76 crates/app/qml/TipsDialog.qml:75
 msgid "Undo"
 msgstr "元に戻す"
 
@@ -3753,7 +3765,7 @@ msgstr "週"
 msgid "Welcome to Steward"
 msgstr "Steward へようこそ"
 
-#: crates/app/src/controller/welcome.rs:177
+#: crates/app/src/controller/welcome.rs:189
 msgid "What is safe to clear, and why."
 msgstr "安全に消せるものと、その理由。"
 
@@ -3867,7 +3879,7 @@ msgstr "このフォルダーは開けません"
 msgid "You are signed in. Syncing continues."
 msgstr "サインインしました。同期を続けます。"
 
-#: crates/app/qml/WelcomeDialog.qml:162
+#: crates/app/qml/WelcomeDialog.qml:184
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr "これらは設定 (Ctrl+,) でいつでも変更できます。"
 

@@ -149,6 +149,28 @@ Sheet {
                     }
                 }
             }
+            // Where the rest are (P11-T42): Tips, from the main menu.
+            Row {
+                spacing: 8
+                topPadding: 2
+                Icon { anchors.verticalCenter: parent.verticalCenter; name: "tips"; size: 16; color: Theme.accentText }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("More tips any time: Main menu › Tips.")
+                       color: Theme.muted; font.pixelSize: 13
+                       Accessible.role: Accessible.StaticText; Accessible.name: text }
+                Text {
+                    id: tipsLink
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: p.t("Show Tips")
+                    color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold
+                    font.underline: tipsHover.hovered
+                    Accessible.role: Accessible.Button
+                    Accessible.name: text
+                    Accessible.onPressAction: tipsLink.showTips()
+                    function showTips() { p.activate("win.welcome-done", ""); p.activate("win.tips", "") }
+                    HoverHandler { id: tipsHover; cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: tipsLink.showTips() }
+                }
+            }
         }
 
         // --- 3. make it yours ------------------------------------------------------

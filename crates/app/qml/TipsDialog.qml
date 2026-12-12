@@ -5,6 +5,8 @@ import QtQuick.Controls.Basic
 // time. A looping scene acts each one out (TipScene), then a few words, the
 // steps, the keys, and Try It, which closes Tips and does it. The tips on
 // the left go in order; Left and Right, or Previous and Next, move along.
+// From the third open of the window Tips also opens by itself at start-up,
+// with a box to stop that (P11-T42); opened from the menu it has none.
 Sheet {
     id: root
     property var info: ({ tips: [], current: "", index: 0 })
@@ -152,6 +154,31 @@ Sheet {
                     HoverHandler { id: rowHover }
                     TapHandler { onTapped: root.go(row.index) }
                 }
+            }
+        }
+
+        // Only when Tips opened by itself at start-up (P11-T42), not from
+        // the menu: the way to stop it.
+        Row {
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 8
+            width: list.width
+            spacing: 10
+            visible: !!root.info.atStart
+            function flip() { p.activate("win.tips-at-start", root.info.showAtStart ? "false" : "true") }
+            TickBox {
+                id: notAtStart
+                anchors.verticalCenter: parent.verticalCenter
+                checked: !root.info.showAtStart
+                label: p.t("Don’t show Tips at start-up")
+                onToggled: parent.flip()
+            }
+            Text {
+                width: parent.width - notAtStart.width - 10
+                anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.WordWrap
+                text: notAtStart.label
+                color: Theme.muted; font.pixelSize: 13
+                TapHandler { onTapped: parent.parent.flip() }
             }
         }
 
