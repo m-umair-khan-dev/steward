@@ -8,17 +8,20 @@ use super::{Controller, dirty};
 
 #[derive(Default, Debug)]
 pub struct ToolsState {
-    /// "clean", "installed", "about", "agents", "markdown", "bookmarks", or "" when no tool page is open.
+    /// "clean", "installed", "about", "agents", "markdown", "bookmarks",
+    /// "recent", "starred", or "" when no tool page is open.
     pub page: String,
 }
 
-pub const PAGES: [&str; 6] = [
+pub const PAGES: [&str; 8] = [
     "clean",
     "installed",
     "about",
     "agents",
     "markdown",
     "bookmarks",
+    "recent",
+    "starred",
 ];
 
 impl Controller {
@@ -37,6 +40,7 @@ impl Controller {
             "agents" => self.agents_opened(),
             "markdown" => {}
             "bookmarks" => self.bookmarks_opened(),
+            "recent" | "starred" => {}
             _ => self.about_opened(),
         }
     }
@@ -59,6 +63,11 @@ impl Controller {
             "agents": if page == "agents" { self.agents_json() } else { Value::Null },
             "markdown": if page == "markdown" { self.markdown_json() } else { Value::Null },
             "bookmarks": if page == "bookmarks" { self.bookmarks_json() } else { Value::Null },
+            "files": if page == "recent" || page == "starred" {
+                self.files_page_json(page)
+            } else {
+                Value::Null
+            },
             // The Shelf is its own window (P8-T01), published with the pages.
             "shelf": self.shelf_json(),
         })

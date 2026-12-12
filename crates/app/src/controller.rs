@@ -33,9 +33,12 @@ mod openin;
 mod ops;
 mod pane;
 mod peek;
+mod properties;
 mod search;
 mod shelf;
+mod starred;
 mod style;
+mod tabs;
 mod tidy;
 mod tools;
 mod welcome;
@@ -244,6 +247,9 @@ pub struct Controller {
     dialog: String,
     dialog_data: Value,
     open_with_apps: Vec<gio::AppInfo>,
+    /// Tabs (P11-T35) and the Properties dialog (P11-T37).
+    tabs: tabs::Tabs,
+    properties: properties::PropertiesState,
     window: (i32, i32, bool),
     dark: bool,
     dirty: u32,
@@ -355,6 +361,8 @@ pub fn init(notifier: impl Fn() + 'static) {
         dialog: String::new(),
         dialog_data: Value::Null,
         open_with_apps: Vec::new(),
+        tabs: tabs::Tabs::default(),
+        properties: properties::PropertiesState::default(),
         window: (0, 0, false),
         dark: false,
         dirty: dirty::ALL,
@@ -1768,6 +1776,11 @@ impl Controller {
             },
             // Extract Here is offered when every selected item is an archive.
             "selectionArchives": selection_archives,
+            // Star or Unstar in the item menu, and New Document's templates.
+            "selectionStarred": self.selection_starred(),
+            "templates": ops::templates().into_iter().map(|(label, path)| json!({
+                "label": label, "path": path.display().to_string(),
+            })).collect::<Vec<_>>(),
             "metrics": { "folder": self.row_size.folder_width(), "file": self.row_size.file_width(), "gap": GAP },
         })
     }
@@ -2027,6 +2040,7 @@ impl Controller {
                 "path": e.file.path().map(|p| p.display().to_string()).unwrap_or_else(|| e.file.uri().to_string()),
             })).collect::<Vec<_>>(),
             "workspaces": self.workspaces_json(),
+            "quick": self.quick_sidebar_json(),
             "bookmarks": self.bookmarks_sidebar_json(),
             "cloud": self.cloud_sidebar_json(),
             "cloudSupported": self.cloud.supported,
@@ -2172,6 +2186,7 @@ impl Controller {
             "back": !self.back.is_empty() || !self.tools.page.is_empty(),
             "forward": !self.forward.is_empty(),
             "up": self.current().and_then(|f| f.parent()).is_some(),
+            "tabs": self.tabs_json(),
         })
     }
 
@@ -2357,6 +2372,10 @@ impl Controller {
         // Added after: one more key in the block above passes json!'s
         // macro recursion limit.
         state["flights"] = json!(self.flights);
+        state["dialog_data"] = self.dialog_data.clone();
+        state["tabs"] = self.tabs_json();
+        state["folder"]["templates"] = folder["templates"].clone();
+        state["folder"]["selection_starred"] = folder["selectionStarred"].clone();
         state
     }
 }

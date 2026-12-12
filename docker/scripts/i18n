@@ -48,7 +48,7 @@ def messages() -> dict[str, list[str]]:
             add(m.group(1), f"{rel}:{line}")
             add(m.group(2), f"{rel}:{line}")
         if path.name == "actions.rs":
-            for m in re.finditer(r'\("(?:app|win)\.[^"]+",\s*"[^"]*",\s*&\[[^\]]*\],\s*' + STRING + r"\s*,?\s*\)", source):
+            for m in re.finditer(r'\(\s*"(?:app|win)\.[^"]+",\s*"[^"]*",\s*&\[[^\]]*\],\s*' + STRING + r"\s*,?\s*\)", source):
                 add(m.group(1), f"{rel}:{source.count(chr(10), 0, m.start()) + 1}")
     for path in sorted((REPO / "crates/app/qml").glob("*.qml")):
         rel = path.relative_to(REPO).as_posix()

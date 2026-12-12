@@ -115,6 +115,12 @@ Rectangle {
                 }
             }
             Heading { text: p.t("Favourites") }
+            // Recent and Starred (P11-T40).
+            Column {
+                width: parent.width
+                spacing: 2
+                Repeater { model: root.model.quick || []; delegate: ToolRow {} }
+            }
             Item {
                 width: parent.width
                 height: favoritesList.implicitHeight

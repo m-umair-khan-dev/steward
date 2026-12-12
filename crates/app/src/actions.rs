@@ -66,6 +66,28 @@ pub const ACCELS: &[(&str, &str, &[&str], &str)] = &[
     ("win.new-folder", "", &["Ctrl+Shift+N"], "New folder"),
     ("win.rename", "", &["F2"], "Rename"),
     ("win.trash", "", &["Delete"], "Move to the Trash"),
+    (
+        "win.delete-ask",
+        "",
+        &["Shift+Delete"],
+        "Delete permanently",
+    ),
+    (
+        "win.properties",
+        "",
+        &["Ctrl+I", "Alt+Return"],
+        "Properties",
+    ),
+    ("win.star", "", &["Ctrl+D"], "Star or unstar"),
+    ("win.new-tab", "", &["Ctrl+T"], "New tab"),
+    ("win.close-tab", "", &["Ctrl+W"], "Close tab"),
+    ("win.next-tab", "", &["Ctrl+Tab", "Ctrl+PgDown"], "Next tab"),
+    (
+        "win.previous-tab",
+        "",
+        &["Ctrl+Shift+Tab", "Ctrl+PgUp"],
+        "Previous tab",
+    ),
     ("win.copy", "", &["Ctrl+C"], "Copy"),
     ("win.cut", "", &["Ctrl+X"], "Cut"),
     ("win.paste", "", &["Ctrl+V"], "Paste"),
@@ -119,6 +141,7 @@ pub const ACCELS: &[(&str, &str, &[&str], &str)] = &[
 /// one has the focus.
 const TEXT_KEYS: &[&str] = &[
     "win.trash",
+    "win.delete-ask",
     "win.copy",
     "win.cut",
     "win.paste",
@@ -445,6 +468,62 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     });
     simple(&win, "empty-trash-confirm", || {
         controller::with(|c| c.confirm_empty_trash())
+    });
+    // Everyday basics (P11-T35 to P11-T40).
+    simple(&win, "new-tab", || controller::with(|c| c.new_tab(None)));
+    simple(&win, "close-tab", || {
+        controller::with(|c| c.close_tab(None))
+    });
+    simple(&win, "next-tab", || controller::with(|c| c.cycle_tab(1)));
+    simple(&win, "previous-tab", || {
+        controller::with(|c| c.cycle_tab(-1))
+    });
+    with_string(&win, "tab-select", |i| {
+        if let Ok(i) = i.parse() {
+            controller::with(|c| c.select_tab(i));
+        }
+    });
+    with_string(&win, "tab-close", |i| {
+        if let Ok(i) = i.parse() {
+            controller::with(|c| c.close_tab(Some(i)));
+        }
+    });
+    with_string(&win, "open-in-new-tab", |path| {
+        controller::with(|c| c.open_in_new_tab(path))
+    });
+    simple(&win, "compress-ask", || {
+        controller::with(|c| c.compress_ask())
+    });
+    with_string(&win, "compress", |name| {
+        controller::with(|c| c.compress(name))
+    });
+    with_string(&win, "new-file", |template| {
+        controller::with(|c| c.new_file(template))
+    });
+    simple(&win, "properties", || {
+        controller::with(|c| c.properties_ask())
+    });
+    with_string(&win, "set-mode", |octal| {
+        controller::with(|c| c.set_mode(octal))
+    });
+    with_string(&win, "set-default-app", |i| {
+        if let Ok(i) = i.parse() {
+            controller::with(|c| c.set_default_app(i));
+        }
+    });
+    simple(&win, "delete-ask", || controller::with(|c| c.delete_ask()));
+    simple(&win, "delete-confirm", || {
+        controller::with(|c| c.confirm_delete())
+    });
+    simple(&win, "star", || controller::with(|c| c.star_selection()));
+    with_string(&win, "unstar", |path| {
+        controller::with(|c| c.unstar_path(path))
+    });
+    with_string(&win, "files-open", |path| {
+        controller::with(|c| c.files_open(path))
+    });
+    with_string(&win, "files-reveal", |path| {
+        controller::with(|c| c.files_reveal(path))
     });
     with_string(&win, "cancel-job", |id| {
         controller::with(|c| c.cancel_job(id))

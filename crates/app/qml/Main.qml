@@ -284,20 +284,26 @@ Window {
             ops: win.ops
             tool: ({ clean: p.t("Free Up Space"), installed: p.t("Installed"), about: p.t("About This Computer"),
                      agents: p.t("AI Agents"), markdown: (win.tools.markdown || {}).name || "",
-                     bookmarks: p.t("Bookmarks") })[win.tools.page] || ""
+                     bookmarks: p.t("Bookmarks"), recent: p.t("Recent"), starred: p.t("Starred") })[win.tools.page] || ""
+        }
+        TabStrip {
+            id: tabStrip
+            anchors.top: header.bottom
+            width: parent.width
+            tabs: win.nav.tabs || []
         }
         PathBar {
             id: pathBar
             visible: !win.tools.page
             z: 5
-            anchors.top: header.bottom
+            anchors.top: tabStrip.bottom
             width: parent.width
             model: win.pathbar
         }
 
         Item {
             id: body
-            anchors.top: win.tools.page ? header.bottom : pathBar.bottom
+            anchors.top: win.tools.page ? tabStrip.bottom : pathBar.bottom
             anchors.bottom: win.tools.page ? parent.bottom : statusBar.top
             width: parent.width
 
@@ -472,6 +478,13 @@ Window {
                 cloud: win.cloud
             }
 
+            FileListPage {
+                z: 21
+                anchors.fill: parent
+                visible: win.tools.page === "recent" || win.tools.page === "starred"
+                model: win.tools.files || ({ title: "", items: [] })
+            }
+
             AboutPage {
                 z: 21
                 anchors.fill: parent
@@ -583,13 +596,18 @@ Window {
             { text: p.t("Trash"), a11y: p.t("Move to Trash"), icon: "trash", action: "win.trash", param: "" }
         ]
         model: win.ops.trash ? [
-            { text: p.t("Put Back"), icon: "undo", action: "win.restore", param: "" }
+            { text: p.t("Put Back"), icon: "undo", action: "win.restore", param: "" },
+            { text: p.t("Delete Permanently…"), icon: "trash", action: "win.delete-ask", param: "" }
         ] : [
             { text: p.t("Open"), icon: "open", action: "win.open-selected", param: "" },
             { text: p.t("Open With…"), icon: "open-with", action: "win.open-with", param: "", enabled: itemMenu.one },
+            { text: p.t("Open in New Tab"), icon: "plus", action: "win.open-in-new-tab", param: "",
+              visible: itemMenu.one && !!win.folder.selectedFolder },
             { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
+            { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
             { separator: true },
             { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },
+            { text: win.folder.selectionStarred ? p.t("Unstar") : p.t("Star"), icon: "star", action: "win.star", param: "" },
             { text: p.t("Symbol and Colour…"), icon: "palette", action: "win.folder-style-ask", param: "", enabled: itemMenu.one },
             { separator: true },
             { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: win.menuFolderPath(),
@@ -601,7 +619,10 @@ Window {
             { text: p.t("Pin to Shelf"), icon: "pin", action: "win.shelf-pin", param: win.menuFolderPath(),
               visible: win.menuFolderPath() !== "" },
             { text: p.t("Add to Workspace"), icon: "briefcase", visible: itemMenu.workspaces.length > 0,
-              submenu: itemMenu.workspaces.map(w => ({ text: w.name, action: "win.workspace-add", param: String(w.id) })) }
+              submenu: itemMenu.workspaces.map(w => ({ text: w.name, action: "win.workspace-add", param: String(w.id) })) },
+            { separator: true },
+            { text: p.t("Properties"), icon: "info", action: "win.properties", param: "", enabled: itemMenu.one },
+            { text: p.t("Delete Permanently…"), icon: "trash", action: "win.delete-ask", param: "" }
         ].concat(win.cloudMenu())
     }
     MenuPopup {
@@ -633,11 +654,18 @@ Window {
               visible: !!win.ops.undo },
             { text: p.t("Paste"), icon: "paste", action: "win.paste", param: "" },
             { text: p.t("New Folder"), icon: "folder-plus", action: "win.new-folder", param: "" },
+            (win.folder.templates || []).length === 0
+                ? { text: p.t("New Document"), icon: "document", action: "win.new-file", param: "" }
+                : { text: p.t("New Document"), icon: "document", submenu: [
+                      { text: p.t("Empty Document"), action: "win.new-file", param: "" },
+                      { separator: true }
+                  ].concat(win.folder.templates.map(t => ({ text: t.label, action: "win.new-file", param: t.path }))) },
             { separator: true },
             { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: "" },
             { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: "" },
             { separator: true },
             { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" },
+            { text: p.t("Properties"), icon: "info", action: "win.properties", param: "" },
             { text: p.t("Show Hidden Files"), icon: "eye", action: "win.show-hidden", param: "", checked: !!win.prefs.showHidden }
         ]
     }
@@ -672,6 +700,10 @@ Window {
     OpenWithDialog { visible: p.dialog === "open-with"; info: win.dialogData }
     ClashDialog { visible: p.dialog === "clash"; info: win.dialogData }
     EmptyTrashDialog { visible: p.dialog === "empty-trash"; info: win.dialogData }
+    // Everyday basics (P11-T36, T37, T39).
+    CompressDialog { visible: p.dialog === "compress"; info: win.dialogData }
+    PropertiesDialog { visible: p.dialog === "properties"; info: win.dialogData }
+    DeleteDialog { visible: p.dialog === "delete"; info: win.dialogData }
     ReportDialog { visible: p.dialog === "report-bug"; info: win.dialogData }
     TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-new"; info: win.dialogData; editing: false }
