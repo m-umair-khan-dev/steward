@@ -102,7 +102,7 @@ def test_E11_38_command_palette(app, home):
     assert commands[("win.tidy", "")]["keys"] == ["Ctrl+Shift+O"]
     assert commands[("win.tips", "")]["keys"] == []
     assert ("win.tool-open", "starred") in commands
-    assert not commands[("win.paste", "")]["enabled"], "nothing copied: Paste cannot run"
+    assert not commands[("win.forward", "")]["enabled"], "nowhere to go forward to: Forward cannot run"
 
     # Typing narrows the list; Enter runs the first match.
     app.type_text("tidy this")
