@@ -442,6 +442,13 @@ def test_E11_44_turn_off_features(app, home):
     # The real switch in Preferences.
     app.action("app.preferences")
     wait_for(lambda: app.state()["dialog"] == "preferences", "Preferences")
+    # The Features switches are below the fold: scroll down to them.
+    for _ in range(30):
+        if app.find_node("Feature: Free Up Space"):
+            break
+        # The page tabs stay put; the page scrolls below them.
+        x, y, w, h = app.find_node("General", role="button", within="Preferences pages")["extents"]
+        app.scroll_at(x + 200, y + 300, 3)
     wait_for(lambda: app.find_node("Feature: Free Up Space") is not None, "the Features switches")
     app.a11y_click("Feature: Free Up Space")
     wait_for(lambda: "clean" not in sidebar(app)["tools"], "Free Up Space off")
