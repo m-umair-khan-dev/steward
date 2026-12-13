@@ -66,7 +66,9 @@ impl Controller {
 
     /// Writes the tab on screen into the list (made on first use).
     fn keep_tab(&mut self) {
-        let Some(mut tab) = self.this_tab() else { return };
+        let Some(mut tab) = self.this_tab() else {
+            return;
+        };
         if self.tabs.list.is_empty() {
             tab.id = next_id();
             self.tabs.list.push(tab);
