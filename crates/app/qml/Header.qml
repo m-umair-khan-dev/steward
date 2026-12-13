@@ -76,7 +76,8 @@ Rectangle {
         Segmented {
             visible: !root.tool
             name: p.t("View")
-            options: [{ id: "list", icon: "list", a11y: p.t("List") }, { id: "grid", icon: "grid", a11y: p.t("Grid") }]
+            options: [{ id: "list", icon: "list", a11y: p.t("List") }, { id: "columns", icon: "columns", a11y: p.t("Columns") },
+                      { id: "grid", icon: "grid", a11y: p.t("Grid") }]
             current: root.folder.viewMode || "grid"
             onPicked: id => p.activate("win.view-mode", id)
         }

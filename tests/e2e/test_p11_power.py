@@ -319,3 +319,66 @@ def test_E11_41_colour_tags(app, home):
     wait_for(lambda: app.folder()["selection"] == ["roadmap.txt"], "roadmap.txt selected")
     app.action("win.tag-clear")
     wait_for(lambda: folder_tags(app) == {}, "Remove Tags")
+
+
+def columns(app):
+    return app.folder().get("columns") or {}
+
+
+def titles(app):
+    return [c["title"] for c in columns(app).get("before", [])]
+
+
+def test_E11_42_column_view(app, home):
+    """P11-T50: the folders above as columns, this folder to work in, the
+    selected folder's contents after it; Left and Right walk the columns;
+    a click in another column selects there; the view stays on."""
+    proj = home / "Documents" / "proj"
+    make(proj / "src", "a.rs", "b.rs")
+    make(proj / "docs", "guide.md")
+    (proj / "readme.md").write_text("hi")
+    make(home / "Documents" / "other", "x.txt")
+    # A folder of its own shown as a list: the column view still keeps it.
+    app.open_folder(proj / "docs")
+    app.action("win.view-mode", s("list"))
+    wait_for(lambda: app.folder()["view_mode"] == "list", "docs as a list")
+
+    app.open_folder(proj)
+    app.press("ctrl+3")
+    wait_for(lambda: app.folder()["view_mode"] == "columns", "the column view")
+    wait_for(lambda: titles(app) == ["Home", "Documents"], "Home and Documents to the left")
+    docs_column = columns(app)["before"][1]
+    assert [i["name"] for i in docs_column["items"] if i["on"]] == ["proj"], "the way down marked"
+    assert columns(app)["peek"] is None
+
+    app.select("src")
+    wait_for(lambda: (columns(app).get("peek") or {}).get("title") == "src", "src's column")
+    assert [i["name"] for i in columns(app)["peek"]["items"]] == ["a.rs", "b.rs"]
+
+    app.press("right")
+    wait_for(lambda: app.folder()["path"] == str(proj / "src"), "Right goes into src")
+    wait_for(lambda: titles(app) == ["Home", "Documents", "proj"], "proj joins the left")
+    app.press("left")
+    wait_for(lambda: app.folder()["path"] == str(proj), "Left goes back up")
+    wait_for(lambda: app.folder()["selection"] == ["src"], "with src selected")
+
+    # A click in a column to the left: that item, selected in its folder.
+    app.action("win.column-pick", s(str(home / "Documents" / "other")))
+    wait_for(lambda: app.folder()["path"] == str(home / "Documents"), "Documents is the working column")
+    wait_for(lambda: app.folder()["selection"] == ["other"], "other selected")
+    wait_for(lambda: [i["name"] for i in (columns(app).get("peek") or {}).get("items", [])] == ["x.txt"],
+             "its contents after it")
+
+    # The real pointer in the working column.
+    app.mouse_click("proj", role="list item")
+    wait_for(lambda: app.folder()["selection"] == ["proj"], "proj selected by a click")
+    wait_for(lambda: (columns(app).get("peek") or {}).get("title") == "proj", "proj's column")
+
+    app.action("win.column-pick", s(str(proj / "docs" / "guide.md")))
+    wait_for(lambda: app.folder()["path"] == str(proj / "docs"), "down two columns")
+    wait_for(lambda: app.folder()["selection"] == ["guide.md"], "guide.md selected")
+    assert app.folder()["view_mode"] == "columns", "the column view stays on"
+
+    app.press("ctrl+1")
+    wait_for(lambda: app.folder()["view_mode"] == "grid", "back to the grid")
+    assert app.folder()["columns"] is None

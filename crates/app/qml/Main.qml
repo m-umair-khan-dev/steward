@@ -410,7 +410,7 @@ Window {
                     id: chips
                     width: parent.width
                     y: leftHeader.visible ? leftHeader.height : 0
-                    visible: !win.pane.open && !win.ops.trash && (win.folder.page === "grid" || win.folder.page === "list")
+                    visible: !win.pane.open && !win.ops.trash && ["grid", "list", "columns"].indexOf(win.folder.page) >= 0
                     chips: win.folder.chips || []
                     summary: win.folder.summary || ""
                 }
@@ -445,9 +445,21 @@ Window {
                     columns: win.prefs.listColumns || ""
                     onItemMenu: pos => win.itemMenuAt(pos)
                 }
+                ColumnView {
+                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : parent.top))
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    visible: win.folder.page === "columns"
+                    columns: win.folder.columns || ({ before: [], title: "", peek: null })
+                    items: visible ? win.items : []
+                    selection: win.selection
+                    anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
+                    renaming: win.ops.renaming || ""
+                    onItemMenu: pos => win.itemMenuAt(pos)
+                }
                 StatusPage {
                     anchors.fill: parent
-                    visible: !!win.folder.page && win.folder.page !== "grid" && win.folder.page !== "list"
+                    visible: !!win.folder.page && ["grid", "list", "columns"].indexOf(win.folder.page) < 0
                     loading: win.folder.page === "loading"
                     icon: win.folder.statusIcon || "folder"
                     title: win.folder.statusTitle || ""
@@ -675,6 +687,7 @@ Window {
             { text: p.t("View"), icon: "grid", submenu: [
                 { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (win.folder.viewMode || "grid") === "grid" },
                 { text: p.t("List"), action: "win.view-mode", param: "list", checked: win.folder.viewMode === "list" },
+                { text: p.t("Columns"), action: "win.view-mode", param: "columns", checked: win.folder.viewMode === "columns" },
                 { text: p.t("Size Columns to Fit"), action: "win.list-fit", param: "", checked: !!win.prefs.listFit,
                   visible: win.folder.viewMode === "list" },
                 { separator: true },

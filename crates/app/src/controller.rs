@@ -24,6 +24,7 @@ mod archive;
 mod bookmarks;
 mod clean;
 mod cloud;
+mod columns;
 mod downloads;
 mod git;
 mod markdown;
@@ -65,6 +66,8 @@ pub enum ViewMode {
     #[default]
     Grid,
     List,
+    /// Column view (P11-T50).
+    Columns,
 }
 
 impl ViewMode {
@@ -72,12 +75,14 @@ impl ViewMode {
         match self {
             ViewMode::Grid => "grid",
             ViewMode::List => "list",
+            ViewMode::Columns => "columns",
         }
     }
     pub fn from_id(id: &str) -> Option<Self> {
         match id {
             "grid" => Some(ViewMode::Grid),
             "list" => Some(ViewMode::List),
+            "columns" => Some(ViewMode::Columns),
             _ => None,
         }
     }
@@ -236,6 +241,7 @@ pub struct Controller {
     tools: tools::ToolsState,
     archive: archive::ArchiveState,
     tags: tags::TagsState,
+    columns: columns::ColumnsState,
     clean: clean::CleanState,
     installed: installed::InstalledState,
     about: about::AboutState,
@@ -355,6 +361,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         tools: tools::ToolsState::default(),
         archive: archive::ArchiveState::default(),
         tags: tags::TagsState::default(),
+        columns: columns::ColumnsState::default(),
         clean: clean::CleanState::default(),
         installed: installed::InstalledState::default(),
         about: about::AboutState::default(),
@@ -697,6 +704,7 @@ impl Controller {
             .iter()
             .position(|e| self.selection.contains(&e.data().uri()));
         self.mark(dirty::SELECTION | dirty::PREVIEW | dirty::FOLDER);
+        self.column_peek();
     }
 
     fn refresh_free_space(&self, folder: &gio::File) {
@@ -747,12 +755,18 @@ impl Controller {
             .flatten()
             .unwrap_or_default();
         let settings = settings::get();
+        // The column view stays on while you move through it (P11-T50):
+        // a folder's own grid or list is for when it is opened on its own.
+        let keep_columns = self.view == ViewMode::Columns;
         self.view = stored
             .view
             .as_deref()
             .and_then(ViewMode::from_id)
             .or_else(|| ViewMode::from_id(&settings.string("default-view")))
             .unwrap_or_default();
+        if keep_columns {
+            self.view = ViewMode::Columns;
+        }
         self.sort = stored
             .sort
             .as_deref()
@@ -787,6 +801,7 @@ impl Controller {
 
     pub fn set_view(&mut self, view: ViewMode) {
         self.view = view;
+        self.column_peek();
         let _ = settings::get().set_string("default-view", view.id());
         self.store_view();
         self.mark(dirty::FOLDER | dirty::ROWS | dirty::ITEMS);
@@ -1017,6 +1032,9 @@ impl Controller {
 
     /// Arrow-key movement in the grid or list.
     pub fn move_selection(&mut self, key: &str, extend: bool) {
+        if !extend && self.column_key(key) {
+            return;
+        }
         if self.visible.is_empty() {
             return;
         }
@@ -1058,6 +1076,7 @@ impl Controller {
 
     fn on_selection_changed(&mut self) {
         self.preview_children = None;
+        self.column_peek();
         let selected = self.selected();
         if let [entry] = selected.as_slice()
             && entry.is_dir()
@@ -1808,6 +1827,7 @@ impl Controller {
         // After the block: json!'s macro recursion limit.
         folder["tagColours"] = self.tags_json();
         folder["selectionTags"] = json!(self.selection_tags());
+        folder["columns"] = self.columns_json();
         folder
     }
 
@@ -2003,7 +2023,7 @@ impl Controller {
     /// List rows, with a section label when grouping.
     pub fn items_json(&self) -> Value {
         // Only the list view shows these rows: the grid has its own (P6-T14).
-        if self.view != ViewMode::List {
+        if !matches!(self.view, ViewMode::List | ViewMode::Columns) {
             return Value::Array(Vec::new());
         }
         let now = app_data::now();
@@ -2421,6 +2441,7 @@ impl Controller {
         state["folder"]["templates"] = folder["templates"].clone();
         state["folder"]["selection_starred"] = folder["selectionStarred"].clone();
         state["folder"]["selection_tags"] = folder["selectionTags"].clone();
+        state["folder"]["columns"] = folder["columns"].clone();
         // Each tagged item on screen with its colours, as its dots show them.
         state["folder"]["tags"] = self
             .visible

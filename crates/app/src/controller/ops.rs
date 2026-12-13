@@ -912,6 +912,7 @@ impl Controller {
             .iter()
             .position(|e| self.selection.contains(&e.data().uri()));
         self.mark(dirty::SELECTION | dirty::PREVIEW | dirty::FOLDER);
+        self.column_peek();
         if let Some(uri) = self.ops.rename_when_shown.take()
             && self.selection.contains(&uri)
         {

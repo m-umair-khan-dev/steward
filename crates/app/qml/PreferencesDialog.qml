@@ -274,7 +274,8 @@ Sheet {
         width: parent.width
         spacing: 2
         Choice { label: p.t("Default view"); key: "default-view"
-                 options: [{ id: "grid", label: p.t("Grid") }, { id: "list", label: p.t("List") }] }
+                 options: [{ id: "grid", label: p.t("Grid") }, { id: "list", label: p.t("List") },
+                           { id: "columns", label: p.t("Columns") }] }
         Item {
             width: parent.width; height: 48
             Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Show hidden files"); color: Theme.ink; font.pixelSize: 14 }

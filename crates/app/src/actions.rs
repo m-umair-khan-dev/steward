@@ -47,6 +47,7 @@ pub const ACCELS: &[(&str, &str, &[&str], &str)] = &[
     ),
     ("win.view-mode", "grid", &["Ctrl+1"], "Grid"),
     ("win.view-mode", "list", &["Ctrl+2"], "List"),
+    ("win.view-mode", "columns", &["Ctrl+3"], "Columns"),
     ("win.zoom-in", "", &["Ctrl++", "Ctrl+="], "Larger"),
     ("win.zoom-out", "", &["Ctrl+-"], "Smaller"),
     ("win.zoom-reset", "", &["Ctrl+0"], "Normal size"),
@@ -1066,6 +1067,12 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     });
     with_string(&win, "tag-page", |colour| {
         controller::with(|c| c.open_tag_page(colour))
+    });
+    with_string(&win, "column-pick", |path| {
+        controller::with(|c| c.column_pick(path))
+    });
+    with_string(&win, "column-open", |path| {
+        controller::with(|c| c.column_open(path))
     });
     simple(&win, "select-all", || controller::with(|c| c.select_all()));
     with_string(&win, "list-columns", |starts| {

@@ -137,10 +137,23 @@ def menu_from(button: str):
     return setup
 
 
+def column_view(app):
+    """The column view (P11-T50) in Documents, a folder in it selected, so
+    the columns above, the working column and the peek column all show."""
+    in_folder("Documents")(app)
+    app.action("win.view-mode", s("columns"))
+    wait_for(lambda: app.folder()["view_mode"] == "columns", "the column view")
+    folders = [n for n in app.folder()["items"] if "." not in n]
+    if folders:
+        app.select(folders[0])
+        wait_for(lambda: app.folder()["selection"] == [folders[0]], f"{folders[0]} selected")
+
+
 # name: (setup, the dialog whose controls are clicked, or None for the window)
 SCREENS = {
     "home folder": (in_folder(), None),
     "downloads with a file selected": (in_folder("Downloads", select="notes.txt"), None),
+    "column view": (column_view, None),
     "two panes": (toggled("win.dual-pane", "pane.open"), None),
     "search": (toggled("win.search", "search.open"), None),
     "peek": (lambda app: (in_folder("Downloads", select="notes.txt")(app), app.action("win.peek"),
