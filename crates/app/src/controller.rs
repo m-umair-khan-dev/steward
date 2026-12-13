@@ -27,6 +27,7 @@ mod clean;
 mod cloud;
 mod columns;
 mod downloads;
+mod features;
 mod git;
 mod markdown;
 pub use downloads::downloads_folder;
@@ -1622,6 +1623,7 @@ impl Controller {
             .map(|e| e.label.clone());
         sidebar::hide(key);
         self.reload_sidebar();
+        self.features_changed(key);
         if let Some(label) = label {
             self.emit(Event::ToastWithUndo(
                 gettext("{name} hidden. Bring it back in Preferences › General.")
@@ -1635,6 +1637,15 @@ impl Controller {
     pub fn sidebar_show(&mut self, key: &str) {
         sidebar::show(key);
         self.reload_sidebar();
+        self.features_changed(key);
+    }
+
+    /// A feature turned on or off (P11-T53): colour tags also show on the
+    /// files and in the item menu, so the folder is drawn again.
+    fn features_changed(&mut self, key: &str) {
+        if key.is_empty() || key.starts_with("feature:") {
+            self.mark(dirty::FOLDER | dirty::ROWS | dirty::ITEMS);
+        }
     }
 
     pub fn sidebar_move(&mut self, key: &str, delta: i32) {
@@ -1645,6 +1656,7 @@ impl Controller {
     pub fn sidebar_reset(&mut self) {
         sidebar::reset();
         self.reload_sidebar();
+        self.features_changed("");
     }
 
     pub fn sidebar_eject(&mut self, key: &str) {
@@ -1826,7 +1838,11 @@ impl Controller {
         });
         // Colour tags (P11-T49): the dots, and those all selected share.
         // After the block: json!'s macro recursion limit.
-        folder["tagColours"] = self.tags_json();
+        folder["tagColours"] = if self.feature_on("tags") {
+            self.tags_json()
+        } else {
+            json!([])
+        };
         folder["selectionTags"] = json!(self.selection_tags());
         folder["columns"] = self.columns_json();
         // Open as Administrator (P11-T51): here already, or offered.
@@ -2085,6 +2101,18 @@ impl Controller {
             ),
             _ => (String::new(), 0.0),
         };
+        // What Preferences turned off (P11-T53) leaves the sidebar.
+        let tools: Vec<Value> = [
+            json!({ "id": "clean", "label": gettext("Free Up Space"), "icon": "gauge",
+                    "selected": self.tools.page == "clean" }),
+            json!({ "id": "installed", "label": gettext("Installed"), "icon": "package",
+                    "selected": self.tools.page == "installed", "count": self.installed_count() }),
+            json!({ "id": "agents", "label": gettext("AI Agents"), "icon": "agent",
+                    "selected": self.tools.page == "agents" }),
+        ]
+        .into_iter()
+        .filter(|t| self.feature_on(t["id"].as_str().unwrap_or("")))
+        .collect();
         json!({
             "entries": self.sidebar.iter().map(|e| json!({
                 "key": e.key, "label": e.label, "section": e.section, "icon": e.icon, "eject": e.can_eject,
@@ -2094,18 +2122,13 @@ impl Controller {
             "workspaces": self.workspaces_json(),
             "quick": self.quick_sidebar_json(),
             "tags": self.tags_json(),
+            // What Preferences turned off (P11-T53) leaves the sidebar.
+            "features": self.features_map(),
             "bookmarks": self.bookmarks_sidebar_json(),
             "cloud": self.cloud_sidebar_json(),
             "cloudSupported": self.cloud.supported,
             "cloudPage": self.cloud.page,
-            "tools": [
-                { "id": "clean", "label": gettext("Free Up Space"), "icon": "gauge",
-                  "selected": self.tools.page == "clean" },
-                { "id": "installed", "label": gettext("Installed"), "icon": "package",
-                  "selected": self.tools.page == "installed", "count": self.installed_count() },
-                { "id": "agents", "label": gettext("AI Agents"), "icon": "agent",
-                  "selected": self.tools.page == "agents" },
-            ],
+            "tools": tools,
             "page": self.tools.page,
             "hidden": self.hidden,
             "selected": selected,
@@ -2298,6 +2321,7 @@ impl Controller {
         // List columns (P11-T45).
         prefs["listFit"] = json!(s.boolean("list-fit"));
         prefs["listColumns"] = json!(s.string("list-columns").to_string());
+        prefs["features"] = self.features_prefs();
         prefs
     }
 
@@ -2377,6 +2401,8 @@ impl Controller {
             },
             "sidebar": {
                 "entries": sidebar["entries"], "hidden": sidebar["hidden"], "selected": sidebar["selected"],
+                "features": sidebar["features"],
+                "tools": sidebar["tools"].as_array().map(|t| t.iter().map(|x| x["id"].clone()).collect::<Vec<_>>()),
                 "expanded": expanded, "visible": expanded, "rail_visible": !expanded,
                 "rail": self.sidebar.iter().map(|e| e.label.clone()).collect::<Vec<_>>(),
             },

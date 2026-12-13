@@ -94,12 +94,16 @@ impl Controller {
 
     /// The Recent and Starred rows of the sidebar.
     pub fn quick_sidebar_json(&self) -> Value {
-        json!([
-            { "id": "recent", "label": gettext("Recent"), "icon": "history",
-              "selected": self.tools.page == "recent" },
-            { "id": "starred", "label": gettext("Starred"), "icon": "star",
-              "selected": self.tools.page == "starred" },
-        ])
+        let rows = [
+            json!({ "id": "recent", "label": gettext("Recent"), "icon": "history",
+                    "selected": self.tools.page == "recent" }),
+            json!({ "id": "starred", "label": gettext("Starred"), "icon": "star",
+                    "selected": self.tools.page == "starred" }),
+        ];
+        // Either can be turned off in Preferences (P11-T53).
+        rows.into_iter()
+            .filter(|r| self.feature_on(r["id"].as_str().unwrap_or("")))
+            .collect()
     }
 
     /// The Recent or Starred page.

@@ -419,3 +419,55 @@ def test_E11_43_open_as_administrator(app_factory, home):
     app.a11y_click("Leave", role="button", within="Administrator mode")
     wait_for(lambda: app.folder()["path"] == str(folder) and not app.folder()["admin"],
              "back as yourself")
+
+
+def sidebar(app):
+    return app.state()["sidebar"]
+
+
+def test_E11_44_turn_off_features(app, home):
+    """P11-T53: Preferences › General › Features turns sidebar features
+    off and on. Off, a feature leaves the sidebar (colour tags also leave
+    the files and the item menu); Restore Sidebar brings everything back;
+    nothing the feature knew is deleted."""
+    folder = make(home / "Documents" / "features", "plan.txt")
+    app.open_folder(folder)
+    app.select("plan.txt")
+    wait_for(lambda: app.folder()["selection"] == ["plan.txt"], "plan.txt selected")
+    app.action("win.tag", s("green"))
+    wait_for(lambda: folder_tags(app) == {"plan.txt": ["green"]}, "a green dot")
+    assert {"clean", "installed", "agents"} <= set(sidebar(app)["tools"])
+    assert all(sidebar(app)["features"].values()), "every feature starts on"
+
+    # The real switch in Preferences.
+    app.action("app.preferences")
+    wait_for(lambda: app.state()["dialog"] == "preferences", "Preferences")
+    wait_for(lambda: app.find_node("Feature: Free Up Space") is not None, "the Features switches")
+    app.a11y_click("Feature: Free Up Space")
+    wait_for(lambda: "clean" not in sidebar(app)["tools"], "Free Up Space off")
+    assert sidebar(app)["features"]["clean"] is False
+    assert "feature:clean" in sidebar(app)["hidden"]
+    assert app.state()["dialog"] == "preferences", "Preferences stays open"
+    app.press("escape")
+    wait_for(lambda: not app.state()["dialog"], "Preferences closed")
+    assert app.find_node("Free Up Space", within="Sidebar") is None
+
+    # AI Agents and colour tags, through the action the switch uses.
+    app.action("win.sidebar-hide", s("feature:agents"))
+    wait_for(lambda: "agents" not in sidebar(app)["tools"], "AI Agents off")
+    assert app.find_node("AI Agents", within="Sidebar") is None
+    app.action("win.sidebar-hide", s("feature:tags"))
+    wait_for(lambda: folder_tags(app) == {}, "no tag dots on the files")
+    wait_for(lambda: "Colour tags" not in app.a11y_names(), "the sidebar's tags gone")
+    app.mouse_click("plan.txt", role="button", button="right")
+    wait_for(lambda: app.find_node("Open", role="menu item") is not None, "the item menu")
+    assert app.find_node("Tag: Green", role="menu item") is None, "no tag dots in the menu"
+    app.press("escape")
+
+    # One back on, then Restore Sidebar for the rest; the tag was kept.
+    app.action("win.sidebar-show", s("feature:tags"))
+    wait_for(lambda: folder_tags(app) == {"plan.txt": ["green"]}, "the green dot back")
+    app.action("win.sidebar-reset")
+    wait_for(lambda: {"clean", "installed", "agents"} <= set(sidebar(app)["tools"]), "the tools back")
+    assert all(sidebar(app)["features"].values())
+    assert "Installed" in app.a11y_names()

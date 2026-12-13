@@ -390,6 +390,44 @@ Sheet {
                 }
             }
         }
+        // Features (P11-T53): turn off what you do not use; it leaves the
+        // sidebar (and, for colour tags, the menus and the files).
+        Item {
+            width: parent.width; height: featuresTitle.implicitHeight + 22
+            Column {
+                anchors.bottom: parent.bottom; anchors.bottomMargin: 4
+                width: parent.width
+                spacing: 2
+                Text { id: featuresTitle; text: p.t("Features"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold
+                       Accessible.role: Accessible.Heading; Accessible.name: text }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                       text: p.t("Turn off what you don’t use. It leaves the sidebar; nothing is deleted.") }
+            }
+        }
+        Repeater {
+            model: root.prefs.features || []
+            delegate: Item {
+                id: featureItem
+                required property var modelData
+                width: parent ? parent.width : 0; height: 52
+                Icon { x: 2; anchors.verticalCenter: parent.verticalCenter; name: featureItem.modelData.icon; size: 18; color: Theme.accentText }
+                Column {
+                    x: 32
+                    width: parent.width - 32 - 70
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text { text: featureItem.modelData.label; color: Theme.ink; font.pixelSize: 14 }
+                    Text { width: parent.width; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: 12
+                           text: featureItem.modelData.note }
+                }
+                Switch {
+                    anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                    checked: !!featureItem.modelData.shown
+                    Accessible.name: p.t("Feature: ") + featureItem.modelData.label
+                    onCheckedChanged: if (checked !== !!featureItem.modelData.shown)
+                        p.activate(checked ? "win.sidebar-show" : "win.sidebar-hide", featureItem.modelData.key)
+                }
+            }
+        }
         Item {
             width: parent.width; height: 48
             Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - restoreSidebar.width - 12

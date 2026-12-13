@@ -43,6 +43,10 @@ pub fn label(colour: &str) -> String {
 impl Controller {
     /// The tags of an item in the folder on screen.
     pub(super) fn tags_here(&self, name: &str) -> Vec<String> {
+        // Turned off in Preferences (P11-T53): no dots on files.
+        if !self.feature_on("tags") {
+            return Vec::new();
+        }
         let Some(folder) = self.current_path() else {
             return Vec::new();
         };
