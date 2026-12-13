@@ -173,7 +173,7 @@ msgid "A name cannot contain “/”"
 msgstr "名前に「/」は使えません"
 
 #: crates/app/qml/AgentsPage.qml:13 crates/app/qml/Main.qml:286
-#: crates/app/src/controller.rs:2068
+#: crates/app/src/controller.rs:2071
 msgid "AI Agents"
 msgstr "AI エージェント"
 
@@ -256,7 +256,7 @@ msgstr "フォルダーを追加: “"
 msgid "Add a link to Bookmarks"
 msgstr "ブックマークにリンクを追加"
 
-#: crates/app/qml/Main.qml:647
+#: crates/app/qml/Main.qml:656
 msgid "Add to Holding"
 msgstr "保留に追加"
 
@@ -264,7 +264,7 @@ msgstr "保留に追加"
 msgid "Add to My OneDrive"
 msgstr "マイ OneDrive に追加"
 
-#: crates/app/qml/Main.qml:650
+#: crates/app/qml/Main.qml:659
 msgid "Add to Workspace"
 msgstr "ワークスペースに追加"
 
@@ -281,7 +281,7 @@ msgstr "スター付きに追加しました"
 msgid "Added to your OneDrive"
 msgstr "OneDrive に追加しました"
 
-#: crates/app/qml/CloudPage.qml:45 crates/app/src/controller.rs:1744
+#: crates/app/qml/CloudPage.qml:45 crates/app/src/controller.rs:1747
 #: crates/app/src/controller/installed.rs:202
 #: crates/app/src/controller/search.rs:260
 msgid "All"
@@ -317,7 +317,7 @@ msgstr "すでにブックマークにあります"
 msgid "Also move the files on this computer to the Trash"
 msgstr "このコンピューター上のファイルもゴミ箱に移動"
 
-#: crates/app/qml/Main.qml:607
+#: crates/app/qml/Main.qml:614
 msgid "Always Keep on This Device"
 msgstr "常にこのデバイスに保持"
 
@@ -492,7 +492,7 @@ msgstr "ブックマーク"
 msgid "Bright and playful, with a deep blue accent."
 msgstr "明るく遊び心のある配色に、深い青のアクセント。"
 
-#: crates/app/src/controller.rs:1901
+#: crates/app/src/controller.rs:1904
 msgid "By kind"
 msgstr "種類別"
 
@@ -603,7 +603,7 @@ msgstr "クリックしてシェルフを開く"
 msgid "Close"
 msgstr "閉じる"
 
-#: crates/app/qml/TabStrip.qml:190
+#: crates/app/qml/TabStrip.qml:193
 msgid "Close Tab"
 msgstr "タブを閉じる"
 
@@ -611,7 +611,7 @@ msgstr "タブを閉じる"
 msgid "Close tab"
 msgstr "タブを閉じる"
 
-#: crates/app/qml/TabStrip.qml:161
+#: crates/app/qml/TabStrip.qml:164
 msgid "Close tab "
 msgstr "タブを閉じる: "
 
@@ -691,12 +691,12 @@ msgstr "選択項目を圧縮"
 msgid "Compressed into"
 msgstr "圧縮しました:"
 
-#: crates/app/qml/Main.qml:636
+#: crates/app/qml/Main.qml:645
 msgid "Compress…"
 msgstr "圧縮…"
 
 #: crates/app/qml/Rail.qml:61 crates/app/qml/Sidebar.qml:240
-#: crates/app/qml/Sidebar.qml:249 crates/app/src/controller.rs:1638
+#: crates/app/qml/Sidebar.qml:249 crates/app/src/controller.rs:1641
 msgid "Computer"
 msgstr "コンピューター"
 
@@ -738,7 +738,7 @@ msgstr "テキストとしてコピーしました"
 msgid "Copied the command. Paste it into a terminal to run it."
 msgstr "コマンドをコピーしました。端末に貼り付けて実行してください。"
 
-#: crates/app/src/controller.rs:1220
+#: crates/app/src/controller.rs:1223
 msgid "Copied the details"
 msgstr "詳細をコピーしました"
 
@@ -746,7 +746,7 @@ msgstr "詳細をコピーしました"
 msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "削除コマンドをコピーしました。端末に貼り付けて実行してください。"
 
-#: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:621
+#: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:628
 #: crates/app/src/actions.rs:104 crates/app/src/controller/markdown.rs:53
 msgid "Copy"
 msgstr "コピー"
@@ -755,7 +755,7 @@ msgstr "コピー"
 msgid "Copy Details"
 msgstr "詳細をコピー"
 
-#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:599
+#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:606
 msgid "Copy Link"
 msgstr "リンクをコピー"
 
@@ -783,7 +783,7 @@ msgstr "削除するコマンドをコピー: "
 msgid "Copy to the other pane"
 msgstr "もう一方のペインにコピー"
 
-#: crates/app/qml/Main.qml:556
+#: crates/app/qml/Main.qml:563
 msgid "Copy to “"
 msgstr "コピー先: “"
 
@@ -808,6 +808,10 @@ msgstr "実行できませんでした:"
 #: crates/app/src/controller/markdown.rs:224
 msgid "Could not open it"
 msgstr "開けませんでした"
+
+#: crates/app/src/controller/archive.rs:114
+msgid "Could not open it from the archive"
+msgstr "アーカイブから開けませんでした"
 
 #: crates/app/src/controller/ops.rs:809
 msgid "Could not put back"
@@ -841,7 +845,7 @@ msgstr "停止できませんでした"
 msgid "Could not sync; see the cloud menu"
 msgstr "同期できませんでした。クラウドメニューを確認してください"
 
-#: crates/app/src/controller.rs:1669
+#: crates/app/src/controller.rs:1672
 msgid "Couldn't Open This Folder"
 msgstr "このフォルダーを開けませんでした"
 
@@ -853,8 +857,8 @@ msgstr "作成"
 msgid "Create Archive"
 msgstr "アーカイブを作成"
 
-#: crates/app/qml/Header.qml:93 crates/app/qml/Main.qml:677
-#: crates/app/qml/PropertiesDialog.qml:60 crates/app/src/controller.rs:2095
+#: crates/app/qml/Header.qml:93 crates/app/qml/Main.qml:686
+#: crates/app/qml/PropertiesDialog.qml:60 crates/app/src/controller.rs:2098
 msgid "Created"
 msgstr "作成日時"
 
@@ -862,7 +866,7 @@ msgstr "作成日時"
 msgid "Ctrl+L to type a path"
 msgstr "Ctrl+L でパスを入力"
 
-#: crates/app/qml/Main.qml:620 crates/app/src/actions.rs:105
+#: crates/app/qml/Main.qml:627 crates/app/src/actions.rs:105
 #: crates/app/src/controller/ops.rs:466
 msgid "Cut"
 msgstr "切り取り"
@@ -906,7 +910,7 @@ msgstr "コレクションを削除"
 msgid "Delete Permanently?"
 msgstr "完全に削除しますか?"
 
-#: crates/app/qml/Main.qml:629 crates/app/qml/Main.qml:654
+#: crates/app/qml/Main.qml:636 crates/app/qml/Main.qml:663
 msgid "Delete Permanently…"
 msgstr "完全に削除…"
 
@@ -918,7 +922,7 @@ msgstr "完全に削除"
 msgid "Deleted for good:"
 msgstr "完全に削除しました:"
 
-#: crates/app/qml/Header.qml:96 crates/app/qml/Main.qml:680
+#: crates/app/qml/Header.qml:96 crates/app/qml/Main.qml:689
 msgid "Descending"
 msgstr "降順"
 
@@ -1017,7 +1021,7 @@ msgstr "ここにファイルをドロップすると手元に置けます。フ
 msgid "Dual Pane"
 msgstr "2 ペイン"
 
-#: crates/app/qml/Main.qml:638 crates/app/src/controller/ops.rs:303
+#: crates/app/qml/Main.qml:647 crates/app/src/controller/ops.rs:303
 msgid "Duplicate"
 msgstr "複製"
 
@@ -1070,11 +1074,11 @@ msgstr "メールアドレス"
 msgid "Emptied the Trash"
 msgstr "ゴミ箱を空にしました"
 
-#: crates/app/src/controller.rs:1718
+#: crates/app/src/controller.rs:1721
 msgid "Empty"
 msgstr "空"
 
-#: crates/app/qml/Main.qml:691
+#: crates/app/qml/Main.qml:700
 msgid "Empty Document"
 msgstr "空のドキュメント"
 
@@ -1082,7 +1086,7 @@ msgstr "空のドキュメント"
 msgid "Empty Trash"
 msgstr "ゴミ箱を空にする"
 
-#: crates/app/qml/CleanPage.qml:272 crates/app/qml/Main.qml:660
+#: crates/app/qml/CleanPage.qml:272 crates/app/qml/Main.qml:669
 #: crates/app/qml/TrashBar.qml:25
 msgid "Empty Trash…"
 msgstr "ゴミ箱を空にする…"
@@ -1127,7 +1131,11 @@ msgstr "有効期限"
 msgid "Extract"
 msgstr "展開"
 
-#: crates/app/qml/Main.qml:635
+#: crates/app/qml/ArchivePage.qml:33
+msgid "Extract All"
+msgstr "すべて展開"
+
+#: crates/app/qml/Main.qml:644
 msgid "Extract Here"
 msgstr "ここに展開"
 
@@ -1161,7 +1169,7 @@ msgstr "ファイル操作は利用できません"
 msgid "File system"
 msgstr "ファイルシステム"
 
-#: crates/app/src/controller.rs:1968
+#: crates/app/src/controller.rs:1971
 msgid "Files"
 msgstr "ファイル"
 
@@ -1244,12 +1252,12 @@ msgstr "設定を完了"
 msgid "Firewall"
 msgstr "ファイアウォール"
 
-#: crates/app/src/controller.rs:1830 crates/app/src/controller.rs:2011
-#: crates/app/src/controller.rs:2086 crates/app/src/controller/properties.rs:80
+#: crates/app/src/controller.rs:1833 crates/app/src/controller.rs:2014
+#: crates/app/src/controller.rs:2089 crates/app/src/controller/properties.rs:80
 msgid "Folder"
 msgstr "フォルダー"
 
-#: crates/app/src/controller.rs:1691
+#: crates/app/src/controller.rs:1694
 msgid "Folder Is Empty"
 msgstr "フォルダーは空です"
 
@@ -1266,7 +1274,7 @@ msgstr "このコンピューター上のフォルダー"
 msgid "Folder to leave out"
 msgstr "除外するフォルダー"
 
-#: crates/app/src/controller.rs:1883 crates/app/src/controller.rs:1960
+#: crates/app/src/controller.rs:1886 crates/app/src/controller.rs:1963
 #: crates/app/src/controller/search.rs:281
 #: crates/app/src/controller/workspaces.rs:385
 msgid "Folders"
@@ -1329,7 +1337,7 @@ msgstr "空き領域を増やす"
 msgid "Free up space for files not opened in"
 msgstr "次の期間開いていないファイルの容量を解放"
 
-#: crates/app/src/controller.rs:1827
+#: crates/app/src/controller.rs:1830
 msgid "From"
 msgstr "提供元"
 
@@ -1382,7 +1390,7 @@ msgid "Green"
 msgstr "緑"
 
 #: crates/app/qml/BookmarksPage.qml:44 crates/app/qml/BookmarksPage.qml:56
-#: crates/app/qml/Header.qml:79 crates/app/qml/Main.qml:664
+#: crates/app/qml/Header.qml:79 crates/app/qml/Main.qml:673
 msgid "Grid"
 msgstr "グリッド"
 
@@ -1423,8 +1431,8 @@ msgstr "高い"
 msgid "Holding"
 msgstr "保留"
 
-#: crates/app/qml/PreferencesDialog.qml:828 crates/app/src/controller.rs:1637
-#: crates/app/src/controller/shelf.rs:315 crates/app/src/controller/tabs.rs:310
+#: crates/app/qml/PreferencesDialog.qml:828 crates/app/src/controller.rs:1640
+#: crates/app/src/controller/shelf.rs:315 crates/app/src/controller/tabs.rs:312
 msgid "Home"
 msgstr "ホーム"
 
@@ -1514,8 +1522,16 @@ msgstr "インデックス作成は一時停止中です。"
 msgid "Info"
 msgstr "情報"
 
+#: crates/app/qml/ArchivePage.qml:97
+msgid "Inside "
+msgstr "中身: "
+
+#: crates/app/qml/ArchivePage.qml:44
+msgid "Inside the archive"
+msgstr "アーカイブの中"
+
 #: crates/app/qml/InstalledPage.qml:13 crates/app/qml/Main.qml:285
-#: crates/app/src/controller.rs:2066
+#: crates/app/src/controller.rs:2069
 msgid "Installed"
 msgstr "インストール済み"
 
@@ -1539,7 +1555,7 @@ msgstr "選択を反転"
 msgid "Invert the selection"
 msgstr "選択を反転する"
 
-#: crates/app/src/controller.rs:1661
+#: crates/app/src/controller.rs:1664
 msgid "It was moved or deleted, or its drive is no longer connected."
 msgstr "移動または削除されたか、ドライブが接続されていません。"
 
@@ -1614,7 +1630,7 @@ msgid "Keyboard shortcuts"
 msgstr "キーボードショートカット"
 
 #: crates/app/qml/FolderList.qml:83 crates/app/qml/Header.qml:72
-#: crates/app/qml/Header.qml:94 crates/app/qml/Main.qml:678
+#: crates/app/qml/Header.qml:94 crates/app/qml/Main.qml:687
 msgid "Kind"
 msgstr "種類"
 
@@ -1627,7 +1643,7 @@ msgstr "そのまま残るもの"
 msgid "Large"
 msgstr "大"
 
-#: crates/app/qml/Header.qml:98 crates/app/qml/Main.qml:669
+#: crates/app/qml/Header.qml:98 crates/app/qml/Main.qml:678
 #: crates/app/src/actions.rs:50
 msgid "Larger"
 msgstr "大きく"
@@ -1688,7 +1704,7 @@ msgid "Links in Activities search"
 msgstr "アクティビティ検索にリンクを表示"
 
 #: crates/app/qml/BookmarksPage.qml:44 crates/app/qml/BookmarksPage.qml:56
-#: crates/app/qml/Header.qml:79 crates/app/qml/Main.qml:665
+#: crates/app/qml/Header.qml:79 crates/app/qml/Main.qml:674
 msgid "List"
 msgstr "リスト"
 
@@ -1728,6 +1744,10 @@ msgstr "200 MB を超えるログ。新しいものは残ります"
 msgid "Look Again"
 msgstr "もう一度調べる"
 
+#: crates/app/qml/Main.qml:642
+msgid "Look Inside"
+msgstr "中を見る"
+
 #: crates/app/qml/InstalledPage.qml:47
 msgid "Look again"
 msgstr "もう一度調べる"
@@ -1743,6 +1763,10 @@ msgstr "提案を確認して、削除してよいものにチェックします
 #: crates/app/qml/PreviewPane.qml:92
 msgid "Looking for things to clear…"
 msgstr "空けられるものを探しています…"
+
+#: crates/app/src/controller/archive.rs:156
+msgid "Looking inside…"
+msgstr "中身を読み込み中…"
 
 #: crates/app/qml/AboutPage.qml:78 crates/app/qml/CleanPage.qml:106
 #: crates/app/qml/InstalledPage.qml:37 crates/app/src/controller/clean.rs:598
@@ -1777,7 +1801,7 @@ msgstr "自分好みに"
 msgid "Manage Access"
 msgstr "アクセスの管理"
 
-#: crates/app/qml/CloudShareDialog.qml:65 crates/app/qml/Main.qml:600
+#: crates/app/qml/CloudShareDialog.qml:65 crates/app/qml/Main.qml:607
 msgid "Manage Access…"
 msgstr "アクセスの管理…"
 
@@ -1843,7 +1867,7 @@ msgid "Minimize"
 msgstr "最小化"
 
 #: crates/app/qml/FolderList.qml:83 crates/app/qml/Header.qml:92
-#: crates/app/qml/Main.qml:676 crates/app/qml/PropertiesDialog.qml:58
+#: crates/app/qml/Main.qml:685 crates/app/qml/PropertiesDialog.qml:58
 msgid "Modified"
 msgstr "更新日時"
 
@@ -1866,7 +1890,7 @@ msgstr "ほかのヒントはいつでも: メインメニュー › ヒント�
 msgid "Move"
 msgstr "移動"
 
-#: crates/app/qml/Main.qml:558
+#: crates/app/qml/Main.qml:565
 msgid "Move   F6"
 msgstr "移動   F6"
 
@@ -1874,7 +1898,7 @@ msgstr "移動   F6"
 msgid "Move Down"
 msgstr "下へ移動"
 
-#: crates/app/qml/TabStrip.qml:188
+#: crates/app/qml/TabStrip.qml:191
 msgid "Move Tab to New Window"
 msgstr "タブを新しいウィンドウに移動"
 
@@ -1886,7 +1910,7 @@ msgstr "上へ移動"
 msgid "Move ticked items to the Trash"
 msgstr "チェックした項目をゴミ箱へ移動"
 
-#: crates/app/qml/CleanPage.qml:406 crates/app/qml/Main.qml:625
+#: crates/app/qml/CleanPage.qml:406 crates/app/qml/Main.qml:632
 #: crates/app/qml/PreviewPane.qml:116
 msgid "Move to Trash"
 msgstr "ゴミ箱へ移動"
@@ -1913,7 +1937,7 @@ msgid "My organisation"
 msgstr "自分の組織"
 
 #: crates/app/qml/FolderList.qml:83 crates/app/qml/Header.qml:90
-#: crates/app/qml/InstalledPage.qml:146 crates/app/qml/Main.qml:674
+#: crates/app/qml/InstalledPage.qml:146 crates/app/qml/Main.qml:683
 msgid "Name"
 msgstr "名前"
 
@@ -1950,11 +1974,11 @@ msgstr "しない"
 msgid "New Collection"
 msgstr "新しいコレクション"
 
-#: crates/app/qml/Main.qml:689 crates/app/qml/Main.qml:690
+#: crates/app/qml/Main.qml:698 crates/app/qml/Main.qml:699
 msgid "New Document"
 msgstr "新しいドキュメント"
 
-#: crates/app/qml/Header.qml:210 crates/app/qml/Main.qml:687
+#: crates/app/qml/Header.qml:210 crates/app/qml/Main.qml:696
 msgid "New Folder"
 msgstr "新しいフォルダー"
 
@@ -1978,7 +2002,7 @@ msgstr "新しいフォルダー"
 msgid "New name"
 msgstr "新しい名前"
 
-#: crates/app/qml/TabStrip.qml:172 crates/app/src/actions.rs:95
+#: crates/app/qml/TabStrip.qml:175 crates/app/src/actions.rs:95
 msgid "New tab"
 msgstr "新しいタブ"
 
@@ -2014,15 +2038,15 @@ msgstr "夜空のブルーにやわらかなバイオレットとモーブ。"
 msgid "No"
 msgstr "いいえ"
 
-#: crates/app/src/controller.rs:1675
+#: crates/app/src/controller.rs:1678
 msgid "No Matches"
 msgstr "一致なし"
 
-#: crates/app/src/controller.rs:1110
+#: crates/app/src/controller.rs:1113
 msgid "No app could open"
 msgstr "開けるアプリがありません:"
 
-#: crates/app/src/controller.rs:1212
+#: crates/app/src/controller.rs:1215
 msgid "No browser could be opened. The link is copied: paste it into one."
 msgstr "ブラウザーを開けませんでした。リンクをコピーしたので、ブラウザーに貼り付けてください。"
 
@@ -2038,7 +2062,7 @@ msgstr "一致するコマンドはありません。"
 msgid "No editor found. Choose one in Preferences › General."
 msgstr "エディターが見つかりません。設定 › 一般 で選んでください。"
 
-#: crates/app/src/controller.rs:1340 crates/app/src/controller/downloads.rs:132
+#: crates/app/src/controller.rs:1343 crates/app/src/controller/downloads.rs:132
 msgid "No folder called"
 msgstr "次の名前のフォルダーはありません:"
 
@@ -2046,11 +2070,11 @@ msgstr "次の名前のフォルダーはありません:"
 msgid "No folders here"
 msgstr "フォルダーがありません"
 
-#: crates/app/src/controller.rs:1139
+#: crates/app/src/controller.rs:1142
 msgid "No installed app can open this kind of file"
 msgstr "この種類のファイルを開けるアプリがインストールされていません"
 
-#: crates/app/src/controller.rs:1684
+#: crates/app/src/controller.rs:1687
 msgid "No items in this folder are"
 msgstr "このフォルダーに該当する項目はありません:"
 
@@ -2062,7 +2086,7 @@ msgstr "ライブラリが見つかりません。"
 msgid "No links here yet. Paste a link with Ctrl+V, drop one onto this page, or choose Add Link."
 msgstr "まだリンクはありません。Ctrl+V で貼り付けるか、このページにドロップするか、「リンクを追加」を選んでください。"
 
-#: crates/app/src/controller.rs:1676
+#: crates/app/src/controller.rs:1679
 msgid "No names in this folder contain what you typed."
 msgstr "入力した文字を含む名前はこのフォルダーにありません。"
 
@@ -2084,7 +2108,7 @@ msgstr "なし"
 msgid "Normal"
 msgstr "正常"
 
-#: crates/app/qml/Header.qml:100 crates/app/qml/Main.qml:671
+#: crates/app/qml/Header.qml:100 crates/app/qml/Main.qml:680
 msgid "Normal Size"
 msgstr "標準の大きさ"
 
@@ -2160,7 +2184,7 @@ msgstr "その名前のものはありません。"
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr "何も削除されず、元に戻すですべて戻ります。"
 
-#: crates/app/src/controller.rs:1692
+#: crates/app/src/controller.rs:1695
 msgid "Nothing is in this folder yet."
 msgstr "このフォルダーにはまだ何もありません。"
 
@@ -2172,7 +2196,7 @@ msgstr "ここには何も保存せず、Steward で OneDrive を閲覧します
 msgid "Nothing is running."
 msgstr "実行中の操作はありません。"
 
-#: crates/app/src/controller.rs:1681
+#: crates/app/src/controller.rs:1684
 msgid "Nothing of This Kind"
 msgstr "この種類はありません"
 
@@ -2247,7 +2271,7 @@ msgid "On localhost"
 msgstr "localhost 上"
 
 #: crates/app/qml/CloudFlyout.qml:44 crates/app/qml/CloudPage.qml:16
-#: crates/app/qml/CloudPage.qml:28 crates/app/qml/Main.qml:610
+#: crates/app/qml/CloudPage.qml:28 crates/app/qml/Main.qml:617
 msgid "OneDrive"
 msgstr "OneDrive"
 
@@ -2295,7 +2319,7 @@ msgstr "これを変更できるのは所有者だけです。"
 msgid "Only you can open it."
 msgstr "開けるのはあなただけです。"
 
-#: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:631
+#: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:638
 #: crates/app/qml/PeekOverlay.qml:71 crates/app/qml/Sidebar.qml:406
 msgid "Open"
 msgstr "開く"
@@ -2324,7 +2348,7 @@ msgstr "サイドバーの「お気に入り」の横にあるボタンで「ス
 msgid "Open With"
 msgstr "アプリで開く"
 
-#: crates/app/qml/Main.qml:632
+#: crates/app/qml/Main.qml:639
 msgid "Open With…"
 msgstr "アプリで開く…"
 
@@ -2340,15 +2364,15 @@ msgstr "「ダウンロード」など、散らかったフォルダーを開き
 msgid "Open at login"
 msgstr "ログイン時に起動"
 
-#: crates/app/qml/Main.qml:644 crates/app/qml/Main.qml:696
+#: crates/app/qml/Main.qml:653 crates/app/qml/Main.qml:705
 msgid "Open in Editor"
 msgstr "エディターで開く"
 
-#: crates/app/qml/Main.qml:633
+#: crates/app/qml/Main.qml:640
 msgid "Open in New Tab"
 msgstr "新しいタブで開く"
 
-#: crates/app/qml/Main.qml:642 crates/app/qml/Main.qml:695
+#: crates/app/qml/Main.qml:651 crates/app/qml/Main.qml:704
 msgid "Open in Terminal"
 msgstr "端末で開く"
 
@@ -2360,7 +2384,7 @@ msgstr "新しいウィンドウで開く"
 msgid "Open in the browser: port "
 msgstr "ブラウザーで開く: ポート "
 
-#: crates/app/src/controller.rs:1666
+#: crates/app/src/controller.rs:1669
 msgid "Open it from the folder that contains it."
 msgstr "それを含むフォルダーから開いてください。"
 
@@ -2497,7 +2521,7 @@ msgstr "ペイン"
 msgid "Password (optional; not every account allows it)"
 msgstr "パスワード（任意。使えないアカウントもあります）"
 
-#: crates/app/qml/Header.qml:211 crates/app/qml/Main.qml:686
+#: crates/app/qml/Header.qml:211 crates/app/qml/Main.qml:695
 #: crates/app/src/actions.rs:106
 msgid "Paste"
 msgstr "貼り付け"
@@ -2583,7 +2607,7 @@ msgstr "権限"
 msgid "Permissions changed"
 msgstr "権限を変更しました"
 
-#: crates/app/qml/TabStrip.qml:187
+#: crates/app/qml/TabStrip.qml:190
 msgid "Pin Tab"
 msgstr "タブを固定"
 
@@ -2595,7 +2619,7 @@ msgstr "フォルダのメニューからピン留めすると、ここに表示
 msgid "Pin or unpin the tab"
 msgstr "タブを固定または固定解除"
 
-#: crates/app/qml/Main.qml:648
+#: crates/app/qml/Main.qml:657
 msgid "Pin to Shelf"
 msgstr "シェルフにピン留め"
 
@@ -2726,12 +2750,12 @@ msgstr "プロセッサー"
 msgid "Projects"
 msgstr "プロジェクト"
 
-#: crates/app/qml/Main.qml:653 crates/app/qml/Main.qml:700
+#: crates/app/qml/Main.qml:662 crates/app/qml/Main.qml:709
 #: crates/app/qml/PropertiesDialog.qml:9 crates/app/src/actions.rs:88
 msgid "Properties"
 msgstr "プロパティ"
 
-#: crates/app/qml/Main.qml:628 crates/app/qml/TrashBar.qml:24
+#: crates/app/qml/Main.qml:635 crates/app/qml/TrashBar.qml:24
 msgid "Put Back"
 msgstr "元に戻す（復元）"
 
@@ -2797,7 +2821,7 @@ msgstr "やり直しました:"
 msgid "Region"
 msgstr "地域"
 
-#: crates/app/qml/Main.qml:682 crates/app/src/actions.rs:34
+#: crates/app/qml/Main.qml:691 crates/app/src/actions.rs:34
 msgid "Reload"
 msgstr "再読み込み"
 
@@ -2813,7 +2837,7 @@ msgstr "ワークスペースから外す"
 msgid "Removed from Starred"
 msgstr "スター付きから外しました"
 
-#: crates/app/qml/Main.qml:622 crates/app/src/actions.rs:80
+#: crates/app/qml/Main.qml:629 crates/app/src/actions.rs:80
 #: crates/app/src/controller/ops.rs:271
 msgid "Rename"
 msgstr "名前を変更"
@@ -2822,7 +2846,7 @@ msgstr "名前を変更"
 msgid "Renamed to"
 msgstr "新しい名前:"
 
-#: crates/app/qml/Main.qml:622
+#: crates/app/qml/Main.qml:629
 msgid "Rename…"
 msgstr "名前を変更…"
 
@@ -2989,8 +3013,8 @@ msgstr "ディスクを占めているものを確認"
 msgid "Select"
 msgstr "選択"
 
-#: crates/app/qml/Header.qml:212 crates/app/qml/Main.qml:661
-#: crates/app/qml/Main.qml:698
+#: crates/app/qml/Header.qml:212 crates/app/qml/Main.qml:670
+#: crates/app/qml/Main.qml:707
 msgid "Select All"
 msgstr "すべて選択"
 
@@ -2998,7 +3022,7 @@ msgstr "すべて選択"
 msgid "Select Matching"
 msgstr "一致する項目を選択"
 
-#: crates/app/qml/Header.qml:213 crates/app/qml/Main.qml:699
+#: crates/app/qml/Header.qml:213 crates/app/qml/Main.qml:708
 msgid "Select Matching…"
 msgstr "一致する項目を選択…"
 
@@ -3038,7 +3062,7 @@ msgstr "OneDrive を設定"
 msgid "Settings"
 msgstr "設定"
 
-#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:623
+#: crates/app/qml/CloudShareDialog.qml:67 crates/app/qml/Main.qml:630
 msgid "Share"
 msgstr "共有"
 
@@ -3063,7 +3087,7 @@ msgstr "共有しました"
 msgid "Shared with me"
 msgstr "共有アイテム"
 
-#: crates/app/qml/Main.qml:598 crates/app/qml/Main.qml:623
+#: crates/app/qml/Main.qml:605 crates/app/qml/Main.qml:630
 msgid "Share…"
 msgstr "共有…"
 
@@ -3096,7 +3120,7 @@ msgstr "表示"
 msgid "Show "
 msgstr "表示: "
 
-#: crates/app/qml/Header.qml:216 crates/app/qml/Main.qml:701
+#: crates/app/qml/Header.qml:216 crates/app/qml/Main.qml:710
 msgid "Show Hidden Files"
 msgstr "隠しファイルを表示"
 
@@ -3190,11 +3214,11 @@ msgid "Signed out: sign in again"
 msgstr "サインアウト済み: 再度サインインしてください"
 
 #: crates/app/qml/FolderList.qml:83 crates/app/qml/Header.qml:91
-#: crates/app/qml/InstalledPage.qml:149 crates/app/qml/Main.qml:675
+#: crates/app/qml/InstalledPage.qml:149 crates/app/qml/Main.qml:684
 msgid "Size"
 msgstr "サイズ"
 
-#: crates/app/qml/Main.qml:666
+#: crates/app/qml/Main.qml:675
 msgid "Size Columns to Fit"
 msgstr "列幅を内容に合わせる"
 
@@ -3211,7 +3235,7 @@ msgstr "スキップ"
 msgid "Small"
 msgstr "小"
 
-#: crates/app/qml/Header.qml:99 crates/app/qml/Main.qml:670
+#: crates/app/qml/Header.qml:99 crates/app/qml/Main.qml:679
 #: crates/app/src/actions.rs:51
 msgid "Smaller"
 msgstr "小さく"
@@ -3236,7 +3260,7 @@ msgstr "一部の項目は元の場所にあるかもしれません。"
 msgid "Someone"
 msgstr "誰か"
 
-#: crates/app/qml/Main.qml:673
+#: crates/app/qml/Main.qml:682
 msgid "Sort By"
 msgstr "並べ替え"
 
@@ -3280,7 +3304,7 @@ msgstr "ウィンドウを分割"
 msgid "Split the window to compare two folders, or to copy and move files between them without dragging."
 msgstr "ウィンドウを分割して 2 つのフォルダーを比べたり、ドラッグせずにファイルをコピー・移動したりできます。"
 
-#: crates/app/qml/Main.qml:639
+#: crates/app/qml/Main.qml:648
 msgid "Star"
 msgstr "スターを付ける"
 
@@ -3338,7 +3362,7 @@ msgstr "ステップ "
 msgid "Steward"
 msgstr "Steward"
 
-#: crates/app/src/controller.rs:859
+#: crates/app/src/controller.rs:862
 msgid "Steward answers other apps now; folders open in it once Steward is installed"
 msgstr "Steward が他のアプリに応答するようになりました。Steward をインストールするとフォルダーが Steward で開きます"
 
@@ -3354,7 +3378,7 @@ msgstr "Steward は問題の記録をログに残します。「ログを表示�
 msgid "Steward never runs these. Copy a command and run it in a terminal if you want to."
 msgstr "Steward はこれらを実行しません。必要ならコマンドをコピーして端末で実行してください。"
 
-#: crates/app/src/controller.rs:1382
+#: crates/app/src/controller.rs:1385
 msgid "Steward runs in"
 msgstr "Steward は次の環境で動作しています:"
 
@@ -3419,7 +3443,7 @@ msgstr "シンボル: "
 msgid "Symbol and Colour"
 msgstr "シンボルと色"
 
-#: crates/app/qml/Main.qml:640
+#: crates/app/qml/Main.qml:649
 msgid "Symbol and Colour…"
 msgstr "シンボルと色…"
 
@@ -3454,7 +3478,7 @@ msgstr "システムとその他"
 msgid "System journal"
 msgstr "システムジャーナル"
 
-#: crates/app/qml/Main.qml:563
+#: crates/app/qml/Main.qml:570
 msgid "Tab switches pane · drag to move, Ctrl-drag to copy"
 msgstr "Tab でペイン切り替え · ドラッグで移動、Ctrl+ドラッグでコピー"
 
@@ -3510,7 +3534,7 @@ msgstr "シェルフには 9 個までです。先に 1 つ外してください
 msgid "The Snap is no longer installed"
 msgstr "その Snap はもうインストールされていません"
 
-#: crates/app/src/controller.rs:1383
+#: crates/app/src/controller.rs:1386
 msgid "The Steward package from Ubuntu’s apt repository can show this."
 msgstr "Ubuntu の apt リポジトリにある Steward パッケージなら表示できます。"
 
@@ -3546,7 +3570,7 @@ msgstr "メインメニューに、「元に戻す」で戻る内容が表示さ
 msgid "The next C and C++ builds are slower"
 msgstr "次回の C と C++ のビルドが遅くなります"
 
-#: crates/app/src/controller.rs:1206
+#: crates/app/src/controller.rs:1209
 msgid "The report form is open in your browser"
 msgstr "報告フォームをブラウザーで開きました"
 
@@ -3587,13 +3611,17 @@ msgstr "権限"
 msgid "They move into OneDrive; a link keeps them where apps expect them."
 msgstr "OneDrive に移動し、リンクによって従来の場所からも使えます。"
 
-#: crates/app/src/controller.rs:1660
+#: crates/app/src/controller.rs:1663
 msgid "This Folder Is Gone"
 msgstr "このフォルダーはありません"
 
-#: crates/app/src/controller.rs:1665
+#: crates/app/src/controller.rs:1668
 msgid "This Is Not a Folder"
 msgstr "これはフォルダーではありません"
+
+#: crates/app/src/controller/archive.rs:69
+msgid "This archive cannot be read"
+msgstr "このアーカイブは読み込めません"
 
 #: crates/app/qml/CloudPrefs.qml:60
 msgid "This build has no app registration of its own: sign in with yours (Add Account)."
@@ -3603,9 +3631,13 @@ msgstr "このビルドには独自のアプリ登録がありません。ご自
 msgid "This computer"
 msgstr "このコンピューター"
 
-#: crates/app/src/controller.rs:844
+#: crates/app/src/controller.rs:847
 msgid "This desktop has no custom shortcuts; open the Shelf with “steward shelf”"
 msgstr "このデスクトップにはカスタムショートカットがありません。「steward shelf」でシェルフを開いてください"
+
+#: crates/app/src/controller/archive.rs:160
+msgid "This folder is empty."
+msgstr "このフォルダは空です。"
 
 #: crates/app/qml/CleanPage.qml:356
 msgid "Tick "
@@ -3681,6 +3713,10 @@ msgstr "圧縮するには libarchive-tools をインストールしてくださ
 msgid "To extract archives, install libarchive-tools"
 msgstr "アーカイブを展開するには libarchive-tools をインストールしてください"
 
+#: crates/app/src/controller/archive.rs:46
+msgid "To look inside archives, install libarchive-tools"
+msgstr "アーカイブの中を見るには libarchive-tools をインストールしてください"
+
 #: crates/app/qml/AgentsPage.qml:48
 msgid "Today"
 msgstr "今日"
@@ -3698,8 +3734,8 @@ msgstr "ツール"
 msgid "Tools"
 msgstr "ツール"
 
-#: crates/app/qml/Main.qml:625 crates/app/qml/TrashBar.qml:10
-#: crates/app/src/controller.rs:1634 crates/app/src/controller.rs:2179
+#: crates/app/qml/Main.qml:632 crates/app/qml/TrashBar.qml:10
+#: crates/app/src/controller.rs:1637 crates/app/src/controller.rs:2182
 msgid "Trash"
 msgstr "ゴミ箱"
 
@@ -3739,12 +3775,12 @@ msgstr "名前の一部や文書内の言葉を入力すると、Steward が入�
 msgid "Ubuntu’s accent colour, from Settings › Appearance"
 msgstr "Ubuntu のアクセントカラー（設定 › 外観）"
 
-#: crates/app/qml/Header.qml:205 crates/app/qml/Main.qml:684
+#: crates/app/qml/Header.qml:205 crates/app/qml/Main.qml:693
 #: crates/app/qml/ShelfWindow.qml:76 crates/app/qml/TipsDialog.qml:75
 msgid "Undo"
 msgstr "元に戻す"
 
-#: crates/app/qml/Header.qml:205 crates/app/qml/Main.qml:684
+#: crates/app/qml/Header.qml:205 crates/app/qml/Main.qml:693
 msgid "Undo "
 msgstr "元に戻す: "
 
@@ -3764,11 +3800,11 @@ msgstr "不明"
 msgid "Unlimited"
 msgstr "無制限"
 
-#: crates/app/qml/TabStrip.qml:187
+#: crates/app/qml/TabStrip.qml:190
 msgid "Unpin Tab"
 msgstr "タブの固定を解除"
 
-#: crates/app/src/controller/tabs.rs:143
+#: crates/app/src/controller/tabs.rs:145
 msgid "Unpin the tab to close it"
 msgstr "閉じるには、タブの固定を解除してください"
 
@@ -3776,7 +3812,7 @@ msgstr "閉じるには、タブの固定を解除してください"
 msgid "Unsaved changes"
 msgstr "未保存の変更"
 
-#: crates/app/qml/Main.qml:639
+#: crates/app/qml/Main.qml:648
 msgid "Unstar"
 msgstr "スターを外す"
 
@@ -3850,7 +3886,7 @@ msgstr "バージョン "
 msgid "Version History"
 msgstr "バージョン履歴"
 
-#: crates/app/qml/Main.qml:602
+#: crates/app/qml/Main.qml:609
 msgid "Version History…"
 msgstr "バージョン履歴…"
 
@@ -3863,11 +3899,11 @@ msgid "Videos"
 msgstr "動画"
 
 #: crates/app/qml/BookmarksPage.qml:55 crates/app/qml/CloudShareDialog.qml:38
-#: crates/app/qml/Header.qml:78 crates/app/qml/Main.qml:663
+#: crates/app/qml/Header.qml:78 crates/app/qml/Main.qml:672
 msgid "View"
 msgstr "表示"
 
-#: crates/app/qml/CloudPage.qml:109 crates/app/qml/Main.qml:601
+#: crates/app/qml/CloudPage.qml:109 crates/app/qml/Main.qml:608
 msgid "View Online"
 msgstr "オンラインで表示"
 
@@ -3935,7 +3971,7 @@ msgstr "オフにすると、サイドバーはアイコンの列になり、指
 msgid "When you save a bookmark, Steward contacts that link’s site for its title and picture. It is the only request Steward makes."
 msgstr "ブックマークを保存すると、Steward はタイトルと画像を得るためにそのリンクのサイトに接続します。Steward が行う通信はこれだけです。"
 
-#: crates/app/qml/PropertiesDialog.qml:56 crates/app/src/controller.rs:2097
+#: crates/app/qml/PropertiesDialog.qml:56 crates/app/src/controller.rs:2100
 #: crates/app/src/controller/peek.rs:224
 msgid "Where"
 msgstr "場所"
@@ -4013,7 +4049,7 @@ msgstr "昨日 %H:%M"
 msgid "You (owner)"
 msgstr "あなた (所有者)"
 
-#: crates/app/src/controller.rs:1655
+#: crates/app/src/controller.rs:1658
 msgid "You Can't Open This Folder"
 msgstr "このフォルダーは開けません"
 
@@ -4029,7 +4065,7 @@ msgstr "これらは設定 (Ctrl+,) でいつでも変更できます。"
 msgid "You could free about"
 msgstr "空けられる容量の目安:"
 
-#: crates/app/src/controller.rs:1656
+#: crates/app/src/controller.rs:1659
 msgid "You don't have permission to see what's inside."
 msgstr "中身を見る権限がありません。"
 
@@ -4062,7 +4098,7 @@ msgstr "すでに"
 msgid "and "
 msgstr "ほか "
 
-#: crates/app/src/controller.rs:1739
+#: crates/app/src/controller.rs:1742
 msgid "available"
 msgstr "利用可能"
 
@@ -4128,7 +4164,7 @@ msgstr "推定"
 msgid "for"
 msgstr "対象:"
 
-#: crates/app/src/controller.rs:2046
+#: crates/app/src/controller.rs:2049
 msgid "free"
 msgstr "空き"
 
@@ -4304,7 +4340,7 @@ msgstr "件"
 msgid "results"
 msgstr "件"
 
-#: crates/app/src/controller.rs:1736 crates/app/src/controller/pane.rs:336
+#: crates/app/src/controller.rs:1739 crates/app/src/controller/pane.rs:336
 msgid "selected"
 msgstr "選択中"
 
@@ -4418,19 +4454,19 @@ msgstr "使用中"
 msgid "used of"
 msgstr "使用 /"
 
-#: crates/app/src/controller.rs:1377
+#: crates/app/src/controller.rs:1380
 msgid "which keeps it from asking the system’s own tools."
 msgstr "そのためシステムのツールを使えません。"
 
-#: crates/app/src/controller.rs:1368
+#: crates/app/src/controller.rs:1371
 msgid "which keeps it from reading the system’s list of installed software."
 msgstr "そのためインストール済みソフトウェアの一覧を読めません。"
 
-#: crates/app/src/controller.rs:1374
+#: crates/app/src/controller.rs:1377
 msgid "which keeps it from seeing which apps are installed."
 msgstr "そのためインストール済みのアプリを確認できません。"
 
-#: crates/app/src/controller.rs:1371
+#: crates/app/src/controller.rs:1374
 msgid "which keeps it from seeing which packages are installed."
 msgstr "そのためインストール済みのパッケージを確認できません。"
 
@@ -4458,7 +4494,7 @@ msgstr "重複しています"
 msgid "your command"
 msgstr "独自のコマンド"
 
-#: crates/app/src/controller.rs:1601
+#: crates/app/src/controller.rs:1604
 msgid "{name} hidden. Bring it back in Preferences › General."
 msgstr "{name} を非表示にしました。設定 › 一般 で元に戻せます。"
 

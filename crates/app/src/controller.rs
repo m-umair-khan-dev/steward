@@ -20,6 +20,7 @@ use steward_core::{FileEntry, FolderModel, Kind, LoadState};
 
 mod about;
 mod agents;
+mod archive;
 mod bookmarks;
 mod clean;
 mod cloud;
@@ -232,6 +233,7 @@ pub struct Controller {
     workspace: workspaces::WorkspaceState,
     style: style::StyleState,
     tools: tools::ToolsState,
+    archive: archive::ArchiveState,
     clean: clean::CleanState,
     installed: installed::InstalledState,
     about: about::AboutState,
@@ -349,6 +351,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         workspace: workspaces::WorkspaceState::default(),
         style: style::StyleState::default(),
         tools: tools::ToolsState::default(),
+        archive: archive::ArchiveState::default(),
         clean: clean::CleanState::default(),
         installed: installed::InstalledState::default(),
         about: about::AboutState::default(),
@@ -2400,6 +2403,9 @@ impl Controller {
                 .as_array()
                 .map(|items| items.iter().map(|i| i["name"].clone()).collect())
                 .unwrap_or_default();
+        }
+        if self.tools.page == "archive" {
+            state["tools"]["archive"] = self.archive_json();
         }
         state["folder"]["templates"] = folder["templates"].clone();
         state["folder"]["selection_starred"] = folder["selectionStarred"].clone();

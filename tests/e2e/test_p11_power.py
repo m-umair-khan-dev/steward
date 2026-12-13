@@ -5,6 +5,8 @@ palette, pinned tabs and moving a tab to its own window, browsing inside
 archives, colour tags, the column view, and administrator access.
 """
 
+import zipfile
+
 from gi.repository import GLib
 
 from harness.wait import wait_for
@@ -208,3 +210,59 @@ def test_E11_39b_move_a_tab_to_a_new_window(app, home):
     finally:
         for pid in windows(target):
             os.kill(pid, signal.SIGTERM)
+
+
+def archive_page(app):
+    return app.state()["tools"].get("archive") or {}
+
+
+def test_E11_40_look_inside_an_archive(app_factory, home):
+    """P11-T48: an archive opens like a folder; a file inside opens as a
+    copy in the cache with its usual app; Extract All unpacks it beside."""
+    calls = home / "handler-calls.txt"
+    apps = home / ".local" / "share" / "applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    (apps / "steward-test-handler.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=Test Handler\nNoDisplay=true\n"
+        "MimeType=text/plain;\n"
+        f"Exec=/bin/sh -c 'printf \"%%s\\\\n\" \"$@\" >> {calls}' sh %U\n")
+    (home / ".config" / "mimeapps.list").write_text(
+        "[Default Applications]\ntext/plain=steward-test-handler.desktop\n")
+    folder = home / "Documents" / "inside"
+    folder.mkdir()
+    with zipfile.ZipFile(folder / "kit.zip", "w") as archive:
+        # No folder entries, as many ZIPs: "docs" is only implied.
+        archive.writestr("docs/a note.txt", "inside")
+        archive.writestr("readme.txt", "top")
+    app = app_factory()
+    app.open_folder(folder)
+    wait_for(lambda: "kit.zip" in app.folder()["items"], "the archive listed")
+    app.select("kit.zip")
+    wait_for(lambda: app.folder()["selection"] == ["kit.zip"], "the archive selected")
+    # The real right-click menu.
+    app.mouse_click("kit.zip", role="button", button="right")
+    app.mouse_click("Look Inside", role="menu item")
+    wait_for(lambda: app.state()["tools"]["page"] == "archive", "the archive page")
+    wait_for(lambda: [i["name"] for i in archive_page(app).get("items", [])] == ["docs", "readme.txt"],
+             "its top level, folders first")
+    assert [c["name"] for c in archive_page(app)["crumbs"]] == ["kit.zip"]
+
+    app.action("win.archive-open-entry", s("docs"))
+    wait_for(lambda: archive_page(app)["inner"] == "docs", "into the folder")
+    assert [c["name"] for c in archive_page(app)["crumbs"]] == ["kit.zip", "docs"]
+    assert [i["name"] for i in archive_page(app)["items"]] == ["a note.txt"]
+    assert "Inside the archive" in app.a11y_names()
+
+    app.action("win.archive-open-entry", s("docs/a note.txt"))
+    wait_for(lambda: calls.exists() and "a note.txt" in calls.read_text(), "the file opened")
+    opened = calls.read_text()
+    assert "/steward/archives/" in opened, "a copy in the cache, not the archive's folder"
+    assert sorted(p.name for p in folder.iterdir()) == ["kit.zip"], "nothing unpacked beside it"
+
+    app.action("win.archive-go", s(""))
+    wait_for(lambda: archive_page(app)["inner"] == "", "back to the top")
+    app.action("win.archive-extract-all")
+    wait_for(lambda: (folder / "kit" / "docs" / "a note.txt").exists(), "Extract All")
+    assert (folder / "kit" / "readme.txt").read_text() == "top"
+    app.action("win.back")
+    wait_for(lambda: app.state()["tools"]["page"] == "", "Back to the folder")

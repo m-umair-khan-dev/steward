@@ -514,6 +514,13 @@ Window {
                 model: win.tools.files || ({ title: "", items: [] })
             }
 
+            ArchivePage {
+                z: 21
+                anchors.fill: parent
+                visible: win.tools.page === "archive"
+                model: win.tools.archive || ({ name: "", crumbs: [], items: [] })
+            }
+
             AboutPage {
                 z: 21
                 anchors.fill: parent
@@ -632,6 +639,8 @@ Window {
             { text: p.t("Open With…"), icon: "open-with", action: "win.open-with", param: "", enabled: itemMenu.one },
             { text: p.t("Open in New Tab"), icon: "plus", action: "win.open-in-new-tab", param: "",
               visible: itemMenu.one && !!win.folder.selectedFolder },
+            { text: p.t("Look Inside"), icon: "eye", action: "win.archive-open", param: "",
+              visible: itemMenu.one && !!win.folder.selectionArchives },
             { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
             { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
             { separator: true },

@@ -1041,6 +1041,18 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "extract-here", || {
         controller::with(|c| c.extract_here())
     });
+    with_string(&win, "archive-open", |path| {
+        controller::with(|c| c.archive_open(path))
+    });
+    with_string(&win, "archive-go", |inner| {
+        controller::with(|c| c.archive_go(inner))
+    });
+    with_string(&win, "archive-open-entry", |inner| {
+        controller::with(|c| c.archive_open_entry(inner))
+    });
+    simple(&win, "archive-extract-all", || {
+        controller::with(|c| c.archive_extract_all())
+    });
     simple(&win, "select-all", || controller::with(|c| c.select_all()));
     with_string(&win, "list-columns", |starts| {
         let _ = settings::get().set_string("list-columns", starts);
