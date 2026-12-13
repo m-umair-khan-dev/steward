@@ -205,10 +205,10 @@ impl Controller {
         };
         let active_id = self.tabs.list[self.tabs.active].id;
         let mut tab = tab.clone();
-        if index == self.tabs.active {
-            if let Some(now) = self.current() {
-                tab.folder = now;
-            }
+        if index == self.tabs.active
+            && let Some(now) = self.current()
+        {
+            tab.folder = now;
         }
         tab.pinned = !tab.pinned;
         self.tabs.list.remove(index);

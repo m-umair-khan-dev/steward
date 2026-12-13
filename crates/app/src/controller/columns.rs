@@ -20,11 +20,13 @@ const LIMIT: usize = 2000;
 
 /// One item of a side column: its name and whether it is a folder.
 type Level = Vec<(String, bool)>;
+/// The side columns read for one folder on screen.
+type Listed = (Option<PathBuf>, HashMap<PathBuf, Level>);
 
 #[derive(Default, Debug)]
 pub struct ColumnsState {
     /// The side columns read for the folder on screen, by folder.
-    listed: RefCell<(Option<PathBuf>, HashMap<PathBuf, Level>)>,
+    listed: RefCell<Listed>,
     /// What the one selected folder holds.
     peek: Option<(PathBuf, Level)>,
 }

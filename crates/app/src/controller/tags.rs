@@ -13,12 +13,16 @@ use steward_core::tags::{self, COLOURS};
 use super::{Controller, Event, dirty};
 use crate::app_data;
 
+/// A folder's tags read once: the folder, the change it was read at, and
+/// the colours by name.
+type Read = (PathBuf, u64, HashMap<String, Vec<String>>);
+
 #[derive(Default, Debug)]
 pub struct TagsState {
     /// The colour of the tagged page.
     pub page: String,
     /// The tags of the folder on screen, by name, read once per change.
-    here: RefCell<Option<(PathBuf, u64, HashMap<String, Vec<String>>)>>,
+    here: RefCell<Option<Read>>,
     /// Bumped on each change, so `here` is read again.
     version: u64,
 }
