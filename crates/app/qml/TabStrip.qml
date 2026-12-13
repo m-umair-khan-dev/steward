@@ -27,8 +27,11 @@ Rectangle {
 
     // Brings the model in line with `tabs`: removes what went, moves what
     // moved, adds what is new, and updates titles in place.
+    // `tabs.length`, not `shown`: this runs as `tabs` changes, before the
+    // `shown` binding has caught up, and the first change (one tab to two)
+    // would otherwise add nothing.
     function sync() {
-        if (!shown)
+        if (tabs.length < 2)
             return
         const first = tabModel.count === 0
         const ids = tabs.map(t => t.id)
