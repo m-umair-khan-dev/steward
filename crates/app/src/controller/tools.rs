@@ -9,11 +9,11 @@ use super::{Controller, dirty};
 #[derive(Default, Debug)]
 pub struct ToolsState {
     /// "clean", "installed", "about", "agents", "markdown", "bookmarks",
-    /// "recent", "starred", "archive", or "" when no tool page is open.
+    /// "recent", "starred", "archive", "tagged", or "" when no tool page is open.
     pub page: String,
 }
 
-pub const PAGES: [&str; 9] = [
+pub const PAGES: [&str; 10] = [
     "clean",
     "installed",
     "about",
@@ -23,6 +23,7 @@ pub const PAGES: [&str; 9] = [
     "recent",
     "starred",
     "archive",
+    "tagged",
 ];
 
 impl Controller {
@@ -41,7 +42,7 @@ impl Controller {
             "agents" => self.agents_opened(),
             "markdown" => {}
             "bookmarks" => self.bookmarks_opened(),
-            "recent" | "starred" | "archive" => {}
+            "recent" | "starred" | "archive" | "tagged" => {}
             _ => self.about_opened(),
         }
     }
@@ -64,7 +65,7 @@ impl Controller {
             "agents": if page == "agents" { self.agents_json() } else { Value::Null },
             "markdown": if page == "markdown" { self.markdown_json() } else { Value::Null },
             "bookmarks": if page == "bookmarks" { self.bookmarks_json() } else { Value::Null },
-            "files": if page == "recent" || page == "starred" {
+            "files": if matches!(page, "recent" | "starred" | "tagged") {
                 self.files_page_json(page)
             } else {
                 Value::Null

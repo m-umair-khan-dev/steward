@@ -202,9 +202,18 @@ Item {
                 }
             }
             CloudBadge { x: root.kindX - 34; anchors.verticalCenter: parent.verticalCenter; state: line.modelData.cloud || "" }
-            Text { x: 42; width: root.kindX - 54 - (line.modelData.cloud ? 22 : 0); anchors.verticalCenter: parent.verticalCenter; text: line.modelData.name
+            Text { id: nameText
+                   x: 42; width: root.kindX - 54 - (line.modelData.cloud ? 22 : 0) - (rowTags.visible ? rowTags.width + 8 : 0)
+                   anchors.verticalCenter: parent.verticalCenter; text: line.modelData.name
                    elide: Text.ElideMiddle; font.pixelSize: 13; color: Theme.ink
                    visible: root.renaming !== line.modelData.uri }
+            TagDots {
+                id: rowTags
+                x: nameText.x + Math.min(nameText.implicitWidth, nameText.width) + 8
+                anchors.verticalCenter: parent.verticalCenter
+                tags: line.modelData.tags || []
+                ring: line.color.a > 0.05 ? Theme.solid(line.color) : Theme.pane
+            }
             Loader {
                 active: root.renaming === line.modelData.uri
                 x: 38; width: root.kindX - 46; height: 28

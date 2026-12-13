@@ -35,6 +35,7 @@ pub mod sort;
 pub mod store;
 pub mod suggest;
 pub mod sysinfo;
+pub mod tags;
 pub mod tools;
 pub mod workspace;
 

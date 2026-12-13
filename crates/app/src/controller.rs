@@ -41,6 +41,7 @@ mod shelf;
 mod starred;
 mod style;
 mod tabs;
+mod tags;
 mod tidy;
 mod tips;
 mod tools;
@@ -234,6 +235,7 @@ pub struct Controller {
     style: style::StyleState,
     tools: tools::ToolsState,
     archive: archive::ArchiveState,
+    tags: tags::TagsState,
     clean: clean::CleanState,
     installed: installed::InstalledState,
     about: about::AboutState,
@@ -352,6 +354,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         style: style::StyleState::default(),
         tools: tools::ToolsState::default(),
         archive: archive::ArchiveState::default(),
+        tags: tags::TagsState::default(),
         clean: clean::CleanState::default(),
         installed: installed::InstalledState::default(),
         about: about::AboutState::default(),
@@ -1766,7 +1769,7 @@ impl Controller {
                             .is_some_and(|p| steward_core::ops::archive::is_archive(&p))
                 })
         };
-        json!({
+        let mut folder = json!({
             "title": self.folder_title(),
             "path": self.current().and_then(|f| f.path()).map(|p| p.display().to_string()),
             "uri": self.current().map(|f| f.uri().to_string()),
@@ -1800,7 +1803,12 @@ impl Controller {
                 "label": label, "path": path.display().to_string(),
             })).collect::<Vec<_>>(),
             "metrics": { "folder": self.row_size.folder_width(), "file": self.row_size.file_width(), "gap": GAP },
-        })
+        });
+        // Colour tags (P11-T49): the dots, and those all selected share.
+        // After the block: json!'s macro recursion limit.
+        folder["tagColours"] = self.tags_json();
+        folder["selectionTags"] = json!(self.selection_tags());
+        folder
     }
 
     fn columns(&self, card_width: i32) -> usize {
@@ -1848,6 +1856,7 @@ impl Controller {
             "meta": meta,
             "symbol": look.0,
             "color": look.1,
+            "tags": self.tags_here(&data.name),
         })
     }
 
@@ -2017,6 +2026,7 @@ impl Controller {
                         "created": format::date(data.created),
                         "section": section,
                         "cloud": self.cloud_state(data.file.path().as_deref()),
+                        "tags": self.tags_here(&data.name),
                     })
                 })
                 .collect(),
@@ -2059,6 +2069,7 @@ impl Controller {
             })).collect::<Vec<_>>(),
             "workspaces": self.workspaces_json(),
             "quick": self.quick_sidebar_json(),
+            "tags": self.tags_json(),
             "bookmarks": self.bookmarks_sidebar_json(),
             "cloud": self.cloud_sidebar_json(),
             "cloudSupported": self.cloud.supported,
@@ -2397,7 +2408,7 @@ impl Controller {
         state["flights"] = json!(self.flights);
         state["dialog_data"] = self.dialog_data.clone();
         state["tabs"] = self.tabs_json();
-        if self.tools.page == "recent" || self.tools.page == "starred" {
+        if matches!(self.tools.page.as_str(), "recent" | "starred" | "tagged") {
             let page = self.files_page_json(&self.tools.page);
             state["tools"]["files"] = page["items"]
                 .as_array()
@@ -2409,6 +2420,17 @@ impl Controller {
         }
         state["folder"]["templates"] = folder["templates"].clone();
         state["folder"]["selection_starred"] = folder["selectionStarred"].clone();
+        state["folder"]["selection_tags"] = folder["selectionTags"].clone();
+        // Each tagged item on screen with its colours, as its dots show them.
+        state["folder"]["tags"] = self
+            .visible
+            .iter()
+            .map(|e| (e.name().to_string(), self.tags_here(e.name())))
+            .filter(|(_, tags)| !tags.is_empty())
+            .map(|(name, tags)| (name, json!(tags)))
+            .collect::<serde_json::Map<_, _>>()
+            .into();
+        state["tags"] = self.tags_json();
         state
     }
 }

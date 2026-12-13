@@ -510,7 +510,7 @@ Window {
             FileListPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "recent" || win.tools.page === "starred"
+                visible: ["recent", "starred", "tagged"].indexOf(win.tools.page) >= 0
                 model: win.tools.files || ({ title: "", items: [] })
             }
 
@@ -646,6 +646,9 @@ Window {
             { separator: true },
             { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },
             { text: win.folder.selectionStarred ? p.t("Unstar") : p.t("Star"), icon: "star", action: "win.star", param: "" },
+            { tags: win.folder.tagColours || [], chosen: win.folder.selectionTags || [] },
+            { text: p.t("Remove Tags"), icon: "close", action: "win.tag-clear", param: "",
+              visible: (win.folder.selectionTags || []).length > 0 },
             { text: p.t("Symbol and Colour…"), icon: "palette", action: "win.folder-style-ask", param: "", enabled: itemMenu.one },
             { separator: true },
             { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: win.menuFolderPath(),

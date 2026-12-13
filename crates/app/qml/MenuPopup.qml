@@ -7,6 +7,7 @@ import QtQuick.Controls.Basic
 //   { text, action, param, icon, checked, enabled, visible, keys }
 //   { separator: true }
 //   { text, icon, enabled, submenu: [entries] }   (opens beside the menu)
+//   { tags: [{ id, a11y }], chosen: [ids] }        (a row of colour dots, P11-T49)
 // quick: a row of large buttons above the list, for the commonest commands:
 //   { text, a11y, icon, action, param, enabled, visible }
 //
@@ -25,7 +26,7 @@ Menu {
 
     readonly property var entries: tidy((model || []).filter(e => e && e.visible !== false))
     readonly property var buttons: (quick || []).filter(e => e && e.visible !== false)
-    readonly property bool hasLead: entries.some(e => !e.separator && (!!e.icon || e.checked !== undefined))
+    readonly property bool hasLead: entries.some(e => !e.separator && !e.tags && (!!e.icon || e.checked !== undefined))
     readonly property bool hasSub: entries.some(e => !!e.submenu)
 
     // Shortcuts by action and parameter, from the same table as the keys.
@@ -33,7 +34,7 @@ Menu {
         try { return JSON.parse(p.accels) } catch (error) { return [] }
     }
     function keysFor(entry) {
-        if (!entry || entry.separator || entry.submenu) return ""
+        if (!entry || entry.separator || entry.submenu || entry.tags) return ""
         if (entry.keys !== undefined) return entry.keys
         const found = shortcuts.find(a => a.action === entry.action && (a.param || "") === (entry.param || ""))
         return found && found.keys.length ? found.keys[0] : ""
@@ -220,6 +221,58 @@ Menu {
         }
     }
 
+    // Colour tags (P11-T49): a dot per colour; a ticked dot is on every
+    // selected item, and clicking it takes the colour off.
+    Component {
+        id: tagComponent
+        Item {
+            id: tagRow
+            property var modelData: ({})
+            width: root.availableWidth
+            height: 36
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                x: 6
+                spacing: 4
+                Repeater {
+                    model: tagRow.modelData.tags || []
+                    delegate: MenuItem {
+                        id: dot
+                        required property var modelData
+                        readonly property bool chosen: (tagRow.modelData.chosen || []).indexOf(modelData.id) >= 0
+                        width: 24; height: 24
+                        text: modelData.a11y
+                        Accessible.name: modelData.a11y
+                        Accessible.checkable: true
+                        Accessible.checked: chosen
+                        ToolTip.visible: hovered
+                        ToolTip.delay: 500
+                        ToolTip.text: modelData.label
+                        arrow: null
+                        indicator: null
+                        onClicked: {
+                            root.dismiss()
+                            p.activate("win.tag", modelData.id)
+                        }
+                        contentItem: Item {}
+                        background: Rectangle {
+                            radius: 12
+                            color: Theme.tag(dot.modelData.id)
+                            border.width: dot.hovered ? 3 : 0
+                            border.color: Theme.alpha(Theme.ink, 0.25)
+                            Icon {
+                                visible: dot.chosen
+                                anchors.centerIn: parent
+                                name: "check"; size: 13
+                                color: Theme.fillInk(1)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // The list, rebuilt when the entries change. Submenus are menus of this
     // same kind, made at run time (a QML type cannot contain itself).
     property Item quickBar: null
@@ -251,6 +304,9 @@ Menu {
                 holder.made = sub
                 holder.isMenu = true
                 root.insertMenu(index + root.offset, sub)
+            } else if (e.tags) {
+                holder.made = tagComponent.createObject(null, { modelData: e })
+                root.insertItem(index + root.offset, holder.made)
             } else {
                 holder.made = itemComponent.createObject(null, { modelData: e })
                 root.insertItem(index + root.offset, holder.made)

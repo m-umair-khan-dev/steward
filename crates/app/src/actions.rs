@@ -1058,6 +1058,15 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "archive-extract-all", || {
         controller::with(|c| c.archive_extract_all())
     });
+    with_string(&win, "tag", |colour| {
+        controller::with(|c| c.tag_selection(colour))
+    });
+    simple(&win, "tag-clear", || {
+        controller::with(|c| c.untag_selection())
+    });
+    with_string(&win, "tag-page", |colour| {
+        controller::with(|c| c.open_tag_page(colour))
+    });
     simple(&win, "select-all", || controller::with(|c| c.select_all()));
     with_string(&win, "list-columns", |starts| {
         let _ = settings::get().set_string("list-columns", starts);

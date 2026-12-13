@@ -266,3 +266,56 @@ def test_E11_40_look_inside_an_archive(app_factory, home):
     assert (folder / "kit" / "readme.txt").read_text() == "top"
     app.action("win.back")
     wait_for(lambda: app.state()["tools"]["page"] == "", "Back to the folder")
+
+
+def folder_tags(app):
+    return app.folder().get("tags") or {}
+
+
+def test_E11_41_colour_tags(app, home):
+    """P11-T49: colour dots in the item menu tag and untag; the dots show
+    on the item; the sidebar's dot opens everything with that colour; a
+    rename keeps the tags; nothing is written to the files."""
+    folder = make(home / "Documents" / "tags", "plan.txt", "photo.jpg")
+    before = (folder / "plan.txt").stat().st_mtime_ns
+    app.open_folder(folder)
+    wait_for(lambda: len(app.folder()["items"]) == 2, "the files listed")
+    app.select("plan.txt")
+    wait_for(lambda: app.folder()["selection"] == ["plan.txt"], "plan.txt selected")
+
+    # The real right-click menu: the blue dot.
+    app.mouse_click("plan.txt", role="button", button="right")
+    app.mouse_click("Tag: Blue", role="menu item")
+    wait_for(lambda: folder_tags(app) == {"plan.txt": ["blue"]}, "a blue dot on plan.txt")
+    app.action("win.tag", s("red"))
+    wait_for(lambda: folder_tags(app).get("plan.txt") == ["red", "blue"], "red too, in colour order")
+    assert app.folder()["selection_tags"] == ["red", "blue"]
+    assert (folder / "plan.txt").stat().st_mtime_ns == before, "tags do not touch the file"
+
+    # A dot already on the item takes the colour off.
+    app.action("win.tag", s("red"))
+    wait_for(lambda: folder_tags(app).get("plan.txt") == ["blue"], "red taken off")
+
+    # The sidebar: every colour, with how many items carry it.
+    counts = {t["id"]: t["count"] for t in app.state()["tags"]}
+    assert counts["blue"] == 1 and counts["red"] == 0
+    assert "Tag: Blue" in app.a11y_names()
+    app.a11y_click("Tag: Blue", role="button", within="Colour tags")
+    wait_for(lambda: app.state()["tools"]["page"] == "tagged", "the Blue page")
+    wait_for(lambda: app.state()["tools"].get("files") == ["plan.txt"], "plan.txt on it")
+    app.action("win.back")
+    wait_for(lambda: app.state()["tools"]["page"] == "", "back to the folder")
+
+    # A rename keeps the tag.
+    app.select("plan.txt")
+    app.press("f2")
+    wait_for(lambda: app.state()["ops"]["renaming"], "the rename editor")
+    app.type_text("roadmap")
+    app.press("return")
+    wait_for(lambda: (folder / "roadmap.txt").exists(), "renamed")
+    wait_for(lambda: folder_tags(app) == {"roadmap.txt": ["blue"]}, "the tag kept")
+
+    app.select("roadmap.txt")
+    wait_for(lambda: app.folder()["selection"] == ["roadmap.txt"], "roadmap.txt selected")
+    app.action("win.tag-clear")
+    wait_for(lambda: folder_tags(app) == {}, "Remove Tags")

@@ -109,6 +109,11 @@ impl Controller {
                 .into_iter()
                 .map(|r| (r.path, r.when))
                 .collect()
+        } else if page == "tagged" {
+            self.tagged_paths()
+                .into_iter()
+                .filter(|(p, _)| p.exists())
+                .collect()
         } else {
             self.starred_paths()
                 .into_iter()
@@ -144,6 +149,11 @@ impl Controller {
             (
                 gettext("Recent"),
                 gettext("Files you open in any app show up here."),
+            )
+        } else if page == "tagged" {
+            (
+                self.tag_page_title(),
+                gettext("Tag files and folders from their right-click menu to find them here."),
             )
         } else {
             (

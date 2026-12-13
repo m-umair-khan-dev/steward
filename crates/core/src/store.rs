@@ -119,6 +119,16 @@ const MIGRATIONS: &[&str] = &[
         path TEXT PRIMARY KEY,
         added_at INTEGER NOT NULL
      );",
+    // 8: colour tags (P11-T49), several to an item; `parent` finds a
+    // folder's tags in one query.
+    "CREATE TABLE tag (
+        path TEXT NOT NULL,
+        parent TEXT NOT NULL,
+        colour TEXT NOT NULL,
+        added_at INTEGER NOT NULL,
+        PRIMARY KEY (path, colour)
+     );
+     CREATE INDEX tag_parent ON tag (parent);",
 ];
 
 /// How one folder was last shown. `None` fields fall back to the defaults.
