@@ -423,8 +423,12 @@ Sheet {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     checked: !!featureItem.modelData.shown
                     Accessible.name: p.t("Feature: ") + featureItem.modelData.label
-                    onCheckedChanged: if (checked !== !!featureItem.modelData.shown)
+                    // The switches are built again from the new settings, so
+                    // the keyboard goes back to the card (Escape still closes).
+                    onCheckedChanged: if (checked !== !!featureItem.modelData.shown) {
                         p.activate(checked ? "win.sidebar-show" : "win.sidebar-hide", featureItem.modelData.key)
+                        Qt.callLater(root.refocus)
+                    }
                 }
             }
         }
