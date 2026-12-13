@@ -64,6 +64,7 @@ pub const ACCELS: &[(&str, &str, &[&str], &str)] = &[
         "Show the preview pane",
     ),
     ("win.new-folder", "", &["Ctrl+Shift+N"], "New folder"),
+    ("win.palette", "", &["Ctrl+P"], "Find a command"),
     (
         "win.select-matching-ask",
         "",
@@ -301,6 +302,60 @@ pub fn accels_json() -> Value {
             })
             .collect(),
     )
+}
+
+/// Commands without a default shortcut, for the command palette (P11-T46):
+/// the same shape as ACCELS, so the translation extractor finds them.
+const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
+    ("win.tips", "", &[], "Tips"),
+    ("app.preferences", "", &[], "Preferences"),
+    ("win.whats-new", "", &[], "What’s New"),
+    ("app.about", "", &[], "About Steward"),
+    ("app.report-bug", "", &[], "Report a Bug"),
+    ("win.new-file", "", &[], "New document"),
+    ("win.compress-ask", "", &[], "Compress the selection"),
+    ("win.open-in-new-tab", "", &[], "Open the folder in a new tab"),
+    ("win.list-fit", "", &[], "Size columns to fit"),
+    ("win.tidy-downloads", "", &[], "Tidy the Downloads folder"),
+    ("win.empty-trash", "", &[], "Empty the Trash"),
+    ("win.workspace-new", "", &[], "New workspace"),
+    ("win.tool-open", "recent", &[], "Recent files"),
+    ("win.tool-open", "starred", &[], "Starred files"),
+    ("win.tool-open", "installed", &[], "Installed apps"),
+    ("win.tool-open", "about", &[], "About this computer"),
+    ("win.tool-open", "bookmarks", &[], "Bookmarks"),
+    ("win.tool-open", "agents", &[], "AI agents"),
+];
+
+/// The command palette's list (P11-T46): every shortcut entry with its
+/// keys in effect, then the commands without one; whether each can run now.
+pub fn palette_json() -> Value {
+    let (app, win) = groups();
+    let enabled = |action: &str| {
+        let Some((scope, name)) = action.split_once('.') else {
+            return false;
+        };
+        let group = if scope == "app" { &app } else { &win };
+        group.lookup_action(name).is_some_and(|a| a.is_enabled())
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    let shortcuts = effective()
+        .into_iter()
+        .map(|a| (a.action, a.param, a.keys, a.description));
+    let others = COMMANDS
+        .iter()
+        .map(|(action, param, _, title)| (*action, *param, Vec::new(), *title));
+    for (action, param, keys, title) in shortcuts.chain(others) {
+        if !seen.insert(accel_id(action, param)) {
+            continue;
+        }
+        out.push(json!({
+            "action": action, "param": param, "keys": keys,
+            "title": gettextrs::gettext(title), "enabled": enabled(action),
+        }));
+    }
+    Value::Array(out)
 }
 
 /// Activates `scope.name` (e.g. "win.back") with an optional string parameter.
@@ -752,6 +807,7 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.cloud_preferences())
     });
     with_string(&win, "tips", |id| controller::with(|c| c.tips(id)));
+    simple(&win, "palette", || controller::with(|c| c.palette()));
     with_string(&win, "tips-at-start", |on| {
         controller::with(|c| c.set_tips_at_start(on))
     });

@@ -740,6 +740,7 @@ Window {
     TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }
     TipsDialog { visible: p.dialog === "tips"; info: win.dialogData }
     SelectMatchingDialog { visible: p.dialog === "select-matching"; info: win.dialogData }
+    CommandPalette { visible: p.dialog === "palette"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-new"; info: win.dialogData; editing: false }
     FolderStyleDialog { visible: p.dialog === "folder-style"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-edit"; info: win.dialogData; editing: true }

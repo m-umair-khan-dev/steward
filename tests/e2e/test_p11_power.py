@@ -89,3 +89,42 @@ def test_E11_37_list_columns_fit_and_drag(app, home):
     app.open_folder(home / "Documents")
     app.open_folder(folder)
     wait_for(lambda: abs(header_x(app, "Kind") - dropped) < 3, "the width kept")
+
+
+def test_E11_38_command_palette(app, home):
+    app.open_folder(home / "Downloads")
+    app.press("ctrl+p")
+    wait_for(lambda: dialog(app) == "palette", "the palette")
+    commands = {(c["action"], c["param"]): c for c in app.state()["dialog_data"]["commands"]}
+    # Shortcut entries come with their keys; commands without one are there too.
+    assert commands[("win.tidy", "")]["keys"] == ["Ctrl+Shift+O"]
+    assert commands[("win.tips", "")]["keys"] == []
+    assert ("win.tool-open", "starred") in commands
+    assert not commands[("win.paste", "")]["enabled"], "nothing copied: Paste cannot run"
+
+    # Typing narrows the list; Enter runs the first match.
+    app.type_text("tidy this")
+    wait_for(lambda: app.find_node("Tidy this folder", role="list item", within="Commands"), "the match")
+    app.press("return")
+    wait_for(lambda: dialog(app) == "tidy", "Tidy, run from the palette")
+    app.action("win.tidy-cancel")
+    wait_for(lambda: dialog(app) is None, "Tidy closed")
+
+    # A command without a shortcut, picked with the arrow keys.
+    app.press("ctrl+p")
+    wait_for(lambda: dialog(app) == "palette", "the palette again")
+    titles = [c["title"] for c in app.state()["dialog_data"]["commands"] if "files" in c["title"].lower()]
+    app.type_text("files")
+    wait_for(lambda: app.find_node("Starred files", role="list item", within="Commands"), "the matches")
+    for _ in range(titles.index("Starred files")):
+        app.press("down")
+    app.press("return")
+    wait_for(lambda: app.state()["tools"]["page"] == "starred", "the Starred page")
+
+    # Nothing matches: it says so.
+    app.press("ctrl+p")
+    wait_for(lambda: dialog(app) == "palette", "the palette once more")
+    app.type_text("zzzz")
+    wait_for(lambda: "No command matches." in app.a11y_names(), "no match")
+    app.press("escape")
+    wait_for(lambda: dialog(app) is None, "closed")

@@ -56,6 +56,13 @@ impl Controller {
         }
     }
 
+    /// Ctrl+P, the command palette (P11-T46): every command by name, with
+    /// its keys; QML filters as you type and runs the one chosen.
+    pub fn palette(&mut self) {
+        self.dialog_data = json!({ "commands": crate::actions::palette_json() });
+        self.show_dialog("palette");
+    }
+
     fn show_tips(&mut self, id: &str, at_start: bool) {
         let at = TIPS.iter().position(|(t, _, _)| *t == id).unwrap_or(0);
         let tips: Vec<_> = TIPS

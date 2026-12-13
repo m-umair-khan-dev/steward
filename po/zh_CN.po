@@ -177,6 +177,10 @@ msgstr "名称不能包含“/”"
 msgid "AI Agents"
 msgstr "AI 智能体"
 
+#: crates/app/src/actions.rs:327
+msgid "AI agents"
+msgstr "AI 智能体"
+
 #: crates/app/qml/AboutDialog.qml:7
 msgid "About"
 msgstr "关于"
@@ -185,7 +189,7 @@ msgstr "关于"
 msgid "About "
 msgstr "关于 "
 
-#: crates/app/qml/Header.qml:228
+#: crates/app/qml/Header.qml:229 crates/app/src/actions.rs:313
 msgid "About Steward"
 msgstr "关于 Steward"
 
@@ -193,6 +197,10 @@ msgstr "关于 Steward"
 #: crates/app/qml/Sidebar.qml:241
 msgid "About This Computer"
 msgstr "关于这台电脑"
+
+#: crates/app/src/actions.rs:325
+msgid "About this computer"
+msgstr "关于本机"
 
 #: crates/app/qml/WelcomeDialog.qml:198 crates/app/qml/WelcomeDialog.qml:201
 msgid "Accent"
@@ -244,7 +252,7 @@ msgstr "添加一个 OneDrive 账户"
 msgid "Add a folder to “"
 msgstr "添加文件夹到“"
 
-#: crates/app/src/actions.rs:135
+#: crates/app/src/actions.rs:136
 msgid "Add a link to Bookmarks"
 msgstr "将链接添加到书签"
 
@@ -595,7 +603,7 @@ msgstr "点击打开置物架"
 msgid "Close"
 msgstr "关闭"
 
-#: crates/app/src/actions.rs:95
+#: crates/app/src/actions.rs:96
 msgid "Close tab"
 msgstr "关闭标签页"
 
@@ -659,9 +667,21 @@ msgstr "颜色 "
 msgid "Colour of the Year 2027"
 msgstr "2027 年度色彩"
 
+#: crates/app/qml/CommandPalette.qml:45
+msgid "Command"
+msgstr "命令"
+
+#: crates/app/qml/CommandPalette.qml:11 crates/app/qml/CommandPalette.qml:68
+msgid "Commands"
+msgstr "命令"
+
 #: crates/app/qml/CompressDialog.qml:10 crates/app/src/controller/ops.rs:379
 msgid "Compress"
 msgstr "压缩"
+
+#: crates/app/src/actions.rs:316
+msgid "Compress the selection"
+msgstr "压缩所选项目"
 
 #: crates/app/src/controller/ops.rs:858
 msgid "Compressed into"
@@ -723,7 +743,7 @@ msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "已复制卸载命令。粘贴到终端中即可运行。"
 
 #: crates/app/qml/CleanPage.qml:252 crates/app/qml/Main.qml:621
-#: crates/app/src/actions.rs:103 crates/app/src/controller/markdown.rs:53
+#: crates/app/src/actions.rs:104 crates/app/src/controller/markdown.rs:53
 msgid "Copy"
 msgstr "复制"
 
@@ -755,7 +775,7 @@ msgstr "复制命令： "
 msgid "Copy the command that removes "
 msgstr "复制卸载命令： "
 
-#: crates/app/src/actions.rs:118
+#: crates/app/src/actions.rs:119
 msgid "Copy to the other pane"
 msgstr "复制到另一窗格"
 
@@ -838,7 +858,7 @@ msgstr "创建时间"
 msgid "Ctrl+L to type a path"
 msgstr "按 Ctrl+L 输入路径"
 
-#: crates/app/qml/Main.qml:620 crates/app/src/actions.rs:104
+#: crates/app/qml/Main.qml:620 crates/app/src/actions.rs:105
 #: crates/app/src/controller/ops.rs:466
 msgid "Cut"
 msgstr "剪切"
@@ -886,7 +906,7 @@ msgstr "永久删除？"
 msgid "Delete Permanently…"
 msgstr "永久删除…"
 
-#: crates/app/src/actions.rs:81
+#: crates/app/src/actions.rs:82
 msgid "Delete permanently"
 msgstr "永久删除"
 
@@ -1063,7 +1083,7 @@ msgstr "清空回收站"
 msgid "Empty Trash…"
 msgstr "清空回收站…"
 
-#: crates/app/src/controller/ops.rs:680
+#: crates/app/src/actions.rs:320 crates/app/src/controller/ops.rs:680
 msgid "Empty the Trash"
 msgstr "清空回收站"
 
@@ -1179,6 +1199,14 @@ msgstr "查找任何内容"
 msgid "Find Something"
 msgstr "查找内容"
 
+#: crates/app/qml/Header.qml:225
+msgid "Find a Command…"
+msgstr "查找命令…"
+
+#: crates/app/src/actions.rs:67
+msgid "Find a command"
+msgstr "查找命令"
+
 #: crates/app/qml/PreferencesDialog.qml:650
 #: crates/app/qml/PreferencesDialog.qml:651
 msgid "Find a shortcut"
@@ -1192,7 +1220,7 @@ msgstr "数秒内找到任何文件"
 msgid "Find anything"
 msgstr "查找任何内容"
 
-#: crates/app/src/actions.rs:108
+#: crates/app/src/actions.rs:109
 msgid "Find anything: folders and files"
 msgstr "查找任何内容：文件夹和文件"
 
@@ -1487,6 +1515,10 @@ msgstr "信息"
 msgid "Installed"
 msgstr "已安装"
 
+#: crates/app/src/actions.rs:324
+msgid "Installed apps"
+msgstr "已安装的应用"
+
 #: crates/app/src/controller/clean.rs:78
 msgid "Installer packages for apps that are already installed. Ticked only when they are in Downloads or on the Desktop, more than a week old, and not newer than what is installed."
 msgstr "已安装应用的安装包。仅当位于“下载”或桌面、超过一周且不比已安装版本新时才会勾选。"
@@ -1499,7 +1531,7 @@ msgstr "安装包"
 msgid "Invert Selection"
 msgstr "反向选择"
 
-#: crates/app/src/actions.rs:73
+#: crates/app/src/actions.rs:74
 msgid "Invert the selection"
 msgstr "反向选择"
 
@@ -1569,7 +1601,7 @@ msgstr "内核"
 msgid "Key"
 msgstr "按键"
 
-#: crates/app/qml/Header.qml:226 crates/app/qml/ShortcutsDialog.qml:8
+#: crates/app/qml/Header.qml:227 crates/app/qml/ShortcutsDialog.qml:8
 msgid "Keyboard Shortcuts"
 msgstr "键盘快捷键"
 
@@ -1769,7 +1801,7 @@ msgstr "瀑布流"
 msgid "Math"
 msgstr "公式"
 
-#: crates/app/qml/Header.qml:238
+#: crates/app/qml/Header.qml:239
 msgid "Maximize"
 msgstr "最大化"
 
@@ -1802,7 +1834,7 @@ msgstr "留言"
 msgid "Messy folder"
 msgstr "杂乱的文件夹"
 
-#: crates/app/qml/Header.qml:236
+#: crates/app/qml/Header.qml:237
 msgid "Minimize"
 msgstr "最小化"
 
@@ -1851,11 +1883,11 @@ msgstr "将已勾选的项目移到回收站"
 msgid "Move to Trash"
 msgstr "移到回收站"
 
-#: crates/app/src/actions.rs:80
+#: crates/app/src/actions.rs:81
 msgid "Move to the Trash"
 msgstr "移到回收站"
 
-#: crates/app/src/actions.rs:119
+#: crates/app/src/actions.rs:120
 msgid "Move to the other pane"
 msgstr "移动到另一窗格"
 
@@ -1926,7 +1958,7 @@ msgstr "新建工作区"
 msgid "New collection"
 msgstr "新建合集"
 
-#: crates/app/src/controller/ops.rs:417
+#: crates/app/src/actions.rs:315 crates/app/src/controller/ops.rs:417
 msgid "New document"
 msgstr "新建文档"
 
@@ -1938,11 +1970,11 @@ msgstr "新建文件夹"
 msgid "New name"
 msgstr "新名称"
 
-#: crates/app/qml/TabStrip.qml:148 crates/app/src/actions.rs:94
+#: crates/app/qml/TabStrip.qml:148 crates/app/src/actions.rs:95
 msgid "New tab"
 msgstr "新建标签页"
 
-#: crates/app/qml/Sidebar.qml:78
+#: crates/app/qml/Sidebar.qml:78 crates/app/src/actions.rs:321
 msgid "New workspace"
 msgstr "新建工作区"
 
@@ -1958,7 +1990,7 @@ msgstr "较新的"
 msgid "Next"
 msgstr "下一步"
 
-#: crates/app/src/actions.rs:96
+#: crates/app/src/actions.rs:97
 msgid "Next tab"
 msgstr "下一个标签页"
 
@@ -1989,6 +2021,10 @@ msgstr "无法打开浏览器。链接已复制，请粘贴到浏览器中。"
 #: crates/app/qml/CloudAccountDialog.qml:38
 msgid "No browser window? Open the sign-in page yourself."
 msgstr "没有浏览器窗口？请自己打开登录页面。"
+
+#: crates/app/qml/CommandPalette.qml:111
+msgid "No command matches."
+msgstr "没有匹配的命令。"
 
 #: crates/app/src/controller/openin.rs:126
 msgid "No editor found. Choose one in Preferences › General."
@@ -2321,51 +2357,55 @@ msgstr "请从包含它的文件夹中打开。"
 msgid "Open the Shelf with a key"
 msgstr "用按键打开置物架"
 
+#: crates/app/src/actions.rs:317
+msgid "Open the folder in a new tab"
+msgstr "在新标签页中打开文件夹"
+
 #: crates/app/src/actions.rs:42
 msgid "Open the selected item"
 msgstr "打开所选项目"
 
-#: crates/app/src/actions.rs:128
+#: crates/app/src/actions.rs:129
 msgid "Open this folder in the editor"
 msgstr "在编辑器中打开此文件夹"
 
-#: crates/app/src/actions.rs:122
+#: crates/app/src/actions.rs:123
 msgid "Open this folder in the terminal"
 msgstr "在终端中打开此文件夹"
 
-#: crates/app/src/actions.rs:141
+#: crates/app/src/actions.rs:142
 msgid "Open workspace 1"
 msgstr "打开工作区 1"
 
-#: crates/app/src/actions.rs:142
+#: crates/app/src/actions.rs:143
 msgid "Open workspace 2"
 msgstr "打开工作区 2"
 
-#: crates/app/src/actions.rs:143
+#: crates/app/src/actions.rs:144
 msgid "Open workspace 3"
 msgstr "打开工作区 3"
 
-#: crates/app/src/actions.rs:144
+#: crates/app/src/actions.rs:145
 msgid "Open workspace 4"
 msgstr "打开工作区 4"
 
-#: crates/app/src/actions.rs:145
+#: crates/app/src/actions.rs:146
 msgid "Open workspace 5"
 msgstr "打开工作区 5"
 
-#: crates/app/src/actions.rs:146
+#: crates/app/src/actions.rs:147
 msgid "Open workspace 6"
 msgstr "打开工作区 6"
 
-#: crates/app/src/actions.rs:147
+#: crates/app/src/actions.rs:148
 msgid "Open workspace 7"
 msgstr "打开工作区 7"
 
-#: crates/app/src/actions.rs:148
+#: crates/app/src/actions.rs:149
 msgid "Open workspace 8"
 msgstr "打开工作区 8"
 
-#: crates/app/src/actions.rs:149
+#: crates/app/src/actions.rs:150
 msgid "Open workspace 9"
 msgstr "打开工作区 9"
 
@@ -2446,7 +2486,7 @@ msgid "Password (optional; not every account allows it)"
 msgstr "密码（可选；并非所有账户都支持）"
 
 #: crates/app/qml/Header.qml:211 crates/app/qml/Main.qml:686
-#: crates/app/src/actions.rs:105
+#: crates/app/src/actions.rs:106
 msgid "Paste"
 msgstr "粘贴"
 
@@ -2507,7 +2547,7 @@ msgstr "预览"
 msgid "Peek at "
 msgstr "预览： "
 
-#: crates/app/src/actions.rs:114
+#: crates/app/src/actions.rs:115
 msgid "Peek at a file"
 msgstr "预览文件"
 
@@ -2568,7 +2608,7 @@ msgid "Power adapter"
 msgstr "电源适配器"
 
 #: crates/app/qml/Header.qml:224 crates/app/qml/PreferencesDialog.qml:50
-#: crates/app/src/actions.rs:23
+#: crates/app/src/actions.rs:23 crates/app/src/actions.rs:311
 msgid "Preferences"
 msgstr "首选项"
 
@@ -2646,7 +2686,7 @@ msgstr "预览"
 msgid "Preview pane"
 msgstr "预览窗格"
 
-#: crates/app/src/actions.rs:97
+#: crates/app/src/actions.rs:98
 msgid "Previous tab"
 msgstr "上一个标签页"
 
@@ -2667,7 +2707,7 @@ msgid "Projects"
 msgstr "项目"
 
 #: crates/app/qml/Main.qml:653 crates/app/qml/Main.qml:700
-#: crates/app/qml/PropertiesDialog.qml:9 crates/app/src/actions.rs:87
+#: crates/app/qml/PropertiesDialog.qml:9 crates/app/src/actions.rs:88
 msgid "Properties"
 msgstr "属性"
 
@@ -2683,7 +2723,7 @@ msgstr "已放回"
 msgid "Quick access"
 msgstr "快速访问"
 
-#: crates/app/qml/Header.qml:230 crates/app/src/actions.rs:22
+#: crates/app/qml/Header.qml:231 crates/app/src/actions.rs:22
 msgid "Quit"
 msgstr "退出"
 
@@ -2716,7 +2756,11 @@ msgstr "最近"
 msgid "Recent activity"
 msgstr "最近活动"
 
-#: crates/app/qml/Header.qml:207 crates/app/src/actions.rs:107
+#: crates/app/src/actions.rs:322
+msgid "Recent files"
+msgstr "最近的文件"
+
+#: crates/app/qml/Header.qml:207 crates/app/src/actions.rs:108
 #: crates/app/src/controller/ops.rs:608
 msgid "Redo"
 msgstr "重做"
@@ -2749,7 +2793,7 @@ msgstr "从工作区移除"
 msgid "Removed from Starred"
 msgstr "已取消星标"
 
-#: crates/app/qml/Main.qml:622 crates/app/src/actions.rs:79
+#: crates/app/qml/Main.qml:622 crates/app/src/actions.rs:80
 #: crates/app/src/controller/ops.rs:271
 msgid "Rename"
 msgstr "重命名"
@@ -2770,7 +2814,8 @@ msgstr "替换"
 msgid "Replace puts the existing item in the Trash, so Undo can bring it back."
 msgstr "替换会把现有项目移到回收站，因此可以撤销找回。"
 
-#: crates/app/qml/Header.qml:227 crates/app/qml/ReportDialog.qml:9
+#: crates/app/qml/Header.qml:228 crates/app/qml/ReportDialog.qml:9
+#: crates/app/src/actions.rs:314
 msgid "Report a Bug"
 msgstr "报告问题"
 
@@ -2864,7 +2909,7 @@ msgstr "保存列表…"
 msgid "Save the List"
 msgstr "保存列表"
 
-#: crates/app/src/actions.rs:134
+#: crates/app/src/actions.rs:135
 msgid "Save the Markdown file"
 msgstr "保存 Markdown 文件"
 
@@ -2949,7 +2994,7 @@ msgstr "选择一个项目，按 Ctrl+D 加星标。"
 msgid "Select files and press F5 to copy them across, or F6 to move them."
 msgstr "选择文件，按 F5 复制到另一侧，或按 F6 移动。"
 
-#: crates/app/src/actions.rs:67
+#: crates/app/src/actions.rs:68
 msgid "Select items matching a pattern"
 msgstr "选择与模式匹配的项目"
 
@@ -3133,6 +3178,10 @@ msgstr "大小"
 msgid "Size Columns to Fit"
 msgstr "列宽适应内容"
 
+#: crates/app/src/actions.rs:318
+msgid "Size columns to fit"
+msgstr "列宽适应内容"
+
 #: crates/app/qml/ClashDialog.qml:54 crates/app/qml/WelcomeDialog.qml:225
 msgid "Skip"
 msgstr "跳过"
@@ -3199,7 +3248,7 @@ msgstr "香料集市般的温暖，配深海蓝点缀。"
 msgid "Split"
 msgstr "分栏"
 
-#: crates/app/src/actions.rs:116
+#: crates/app/src/actions.rs:117
 msgid "Split into two panes"
 msgstr "拆分为两个窗格"
 
@@ -3219,7 +3268,7 @@ msgstr "加星标"
 msgid "Star files and folders with Ctrl+D to find them here."
 msgstr "按 Ctrl+D 为文件和文件夹加星标，即可在这里找到它们。"
 
-#: crates/app/src/actions.rs:93
+#: crates/app/src/actions.rs:94
 msgid "Star or unstar"
 msgstr "加星标或取消星标"
 
@@ -3235,6 +3284,10 @@ msgstr "已加星标"
 #: crates/app/qml/TipsDialog.qml:83
 msgid "Starred and Recent"
 msgstr "已加星标和最近"
+
+#: crates/app/src/actions.rs:323
+msgid "Starred files"
+msgstr "已加星标的文件"
 
 #: crates/app/qml/CloudAccountDialog.qml:169
 msgid "Start"
@@ -3330,11 +3383,11 @@ msgstr "Surf & Turf"
 msgid "Swap"
 msgstr "交换空间"
 
-#: crates/app/src/actions.rs:120
+#: crates/app/src/actions.rs:121
 msgid "Swap the two panes"
 msgstr "交换两个窗格"
 
-#: crates/app/src/actions.rs:117
+#: crates/app/src/actions.rs:118
 msgid "Switch pane"
 msgstr "切换窗格"
 
@@ -3485,7 +3538,7 @@ msgstr "相同内容存在于多个位置。总会保留一份，优先保留已
 msgid "The search index is not running."
 msgstr "搜索索引未运行。"
 
-#: crates/app/src/actions.rs:265
+#: crates/app/src/actions.rs:266
 msgid "The shortcut"
 msgstr "快捷键"
 
@@ -3575,7 +3628,11 @@ msgstr "一步整理杂乱的文件夹"
 msgid "Tidy is off in OneDrive folders, where its moves would sync everywhere. Grouped by kind instead."
 msgstr "整理在 OneDrive 文件夹中已关闭，因为它的移动会同步到所有地方。已改为按类型分组。"
 
-#: crates/app/src/actions.rs:115
+#: crates/app/src/actions.rs:319
+msgid "Tidy the Downloads folder"
+msgstr "整理“下载”文件夹"
+
+#: crates/app/src/actions.rs:116
 msgid "Tidy this folder"
 msgstr "整理此文件夹"
 
@@ -3587,7 +3644,8 @@ msgstr "整理“"
 msgid "Tip"
 msgstr "提示"
 
-#: crates/app/qml/Header.qml:225 crates/app/qml/TipsDialog.qml:17
+#: crates/app/qml/Header.qml:226 crates/app/qml/TipsDialog.qml:17
+#: crates/app/src/actions.rs:310
 msgid "Tips"
 msgstr "提示"
 
@@ -3636,6 +3694,10 @@ msgstr "两个文件夹并排"
 #: crates/app/qml/TipsDialog.qml:44
 msgid "Two folders, side by side"
 msgstr "两个文件夹并排显示"
+
+#: crates/app/qml/CommandPalette.qml:44
+msgid "Type a command, e.g. tidy, new tab, hidden"
+msgstr "输入命令，例如 整理、新标签页、隐藏"
 
 #: crates/app/src/actions.rs:35
 msgid "Type a path or a folder name"
@@ -3825,7 +3887,7 @@ msgstr "哪些可以安全清理，以及原因。"
 msgid "What it is for"
 msgstr "用途"
 
-#: crates/app/qml/PreferencesDialog.qml:185
+#: crates/app/qml/PreferencesDialog.qml:185 crates/app/src/actions.rs:312
 msgid "What’s New"
 msgstr "新功能"
 
@@ -4078,7 +4140,7 @@ msgstr "安装包"
 msgid "into"
 msgstr "到"
 
-#: crates/app/src/actions.rs:266
+#: crates/app/src/actions.rs:267
 msgid "is already used by"
 msgstr "已被以下操作使用："
 
