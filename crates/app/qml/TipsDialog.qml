@@ -37,7 +37,8 @@ Sheet {
             body: p.t("Each tab keeps its own folder, history and selection, so you can work in two places and pick up where you left off."),
             steps: [p.t("Press Ctrl+T to open this folder in a new tab."),
                     p.t("Right-click a folder and choose Open in New Tab."),
-                    p.t("Press Ctrl+Tab to move between tabs, and Ctrl+W to close one.")],
+                    p.t("Press Ctrl+Tab to move between tabs, and Ctrl+W to close one."),
+                    p.t("Right-click a tab to pin it, or to move it to a window of its own.")],
             keys: ["Ctrl+T", "Ctrl+Tab", "Ctrl+W"], tryLabel: p.t("Open a New Tab") }
         case "dual-pane": return {
             icon: "sidebar", eyebrow: p.t("Dual Pane"),
@@ -95,6 +96,46 @@ Sheet {
                     p.t("Look through the suggestions and tick what can go."),
                     p.t("Clear the ticked items.")],
             keys: ["Ctrl+Shift+K"], tryLabel: p.t("Free Up Space") }
+        case "palette": return {
+            icon: "search", eyebrow: p.t("Command Palette"),
+            title: p.t("Every command, a few keys away"),
+            body: p.t("No need to remember where a command lives. Type a few letters of what you want to do and Steward finds it, with its shortcut."),
+            steps: [p.t("Press Ctrl+P."),
+                    p.t("Type a few letters, such as “split” or “hidden”."),
+                    p.t("Press Enter to run the command, or Up and Down to pick another.")],
+            keys: ["Ctrl+P"], tryLabel: p.t("Find a Command") }
+        case "columns": return {
+            icon: "columns", eyebrow: p.t("Column View"),
+            title: p.t("See where you are, column by column"),
+            body: p.t("Each folder opens in a column beside the one it is in, so you can walk deep into folders and still see the way back."),
+            steps: [p.t("Press Ctrl+3, or choose the middle view button."),
+                    p.t("Select a folder to see what is in it in the next column."),
+                    p.t("Press Right to go into it, and Left to come back.")],
+            keys: ["Ctrl+3", "Ctrl+1"], tryLabel: p.t("Show Columns") }
+        case "select": return {
+            icon: "select-all", eyebrow: p.t("Select Matching"),
+            title: p.t("Select every file like this one"),
+            body: p.t("Pick out all the photos, every PDF or each report from a crowded folder by typing a pattern, then flip the selection to get the rest."),
+            steps: [p.t("Press Ctrl+Shift+S."),
+                    p.t("Type a pattern, such as *.jpg, or part of a name."),
+                    p.t("Press Ctrl+Shift+I to select everything else instead.")],
+            keys: ["Ctrl+Shift+S", "Ctrl+Shift+I"], tryLabel: p.t("Select Matching") }
+        case "archives": return {
+            icon: "box", eyebrow: p.t("Look Inside"),
+            title: p.t("Open an archive like a folder"),
+            body: p.t("See what is in a ZIP, 7z, RAR or tar file without unpacking it. Open just the file you need, or extract everything."),
+            steps: [p.t("Right-click an archive and choose Look Inside."),
+                    p.t("Double-click folders to go in, and a file to open a copy of it."),
+                    p.t("Choose Extract All to unpack the whole archive beside it.")],
+            keys: [], tryLabel: "" }
+        case "tags": return {
+            icon: "palette", eyebrow: p.t("Colour Tags"),
+            title: p.t("Mark files with a colour"),
+            body: p.t("Tag anything with one or more colours, then find it again from the sidebar, wherever it lives. Tags stay when you rename."),
+            steps: [p.t("Right-click files or folders and click a colour."),
+                    p.t("Click the colour again to take it off."),
+                    p.t("Click a colour under Tags in the sidebar to see everything with it.")],
+            keys: [], tryLabel: "" }
         }
         return { icon: "tips", eyebrow: "", title: "", body: "", steps: [], keys: [], tryLabel: "" }
     }
@@ -128,7 +169,7 @@ Sheet {
                     required property int index
                     readonly property bool current: index === root.index
                     readonly property var words: root.textOf(modelData.id)
-                    width: list.width; height: 40; radius: 10
+                    width: list.width; height: 36; radius: 10
                     color: current ? Theme.alpha(Theme.accent, 0.14) : (rowHover.hovered ? Theme.hover : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Accessible.role: Accessible.ListItem

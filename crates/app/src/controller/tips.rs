@@ -24,6 +24,12 @@ pub const TIPS: &[(&str, &str, &str)] = &[
     ("undo", "", ""),
     ("starred", "win.tool-open", "starred"),
     ("clean", "win.tool-open", "clean"),
+    // The power features (P11-T52).
+    ("palette", "win.palette", ""),
+    ("columns", "win.view-mode", "columns"),
+    ("select", "win.select-matching-ask", ""),
+    ("archives", "", ""),
+    ("tags", "", ""),
 ];
 
 impl Controller {
