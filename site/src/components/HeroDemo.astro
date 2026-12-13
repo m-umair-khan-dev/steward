@@ -1,62 +1,123 @@
 ---
-// The hero (P6-T10): Steward tidying a messy Downloads folder, on a loop.
-// The pointer clicks Tidy, the plan slides in, the files fly into kind
-// folders, then Undo puts every one back. Drawn in HTML and CSS (our own
-// artwork, no screenshots), sized in container units so it scales.
+// The hero (P6-T10): Steward's window, drawn as an illustration on its real
+// layout (a 1280x800 stage scaled to fit), tidying Downloads on a loop:
+// Ctrl+Shift+O, the Tidy plan, Tidy, the files fly into kind folders, then
+// Undo from the toast puts every one back. Our own drawing, no screenshots.
+import Glyph from "./Glyph.astro";
+import Folder from "./Folder.astro";
+import FileCard from "./FileCard.astro";
+import KeyHint from "./KeyHint.astro";
+import { u } from "../lib/url";
+
+const grad = (a: string, b: string) => `linear-gradient(135deg, ${a}, ${b})`;
 const files = [
-  { name: "beach.jpg", kind: "images", folder: 0 },
-  { name: "invoice.pdf", kind: "docs", folder: 1 },
-  { name: "photos.zip", kind: "archives", folder: 2 },
-  { name: "setup.deb", kind: "installers", folder: 3 },
-  { name: "notes.txt", kind: "docs", folder: 1 },
-  { name: "sunset.png", kind: "images", folder: 0 },
-  { name: "backup.tar", kind: "archives", folder: 2 },
-  { name: "tool.AppImage", kind: "installers", folder: 3 },
-  { name: "cat.webp", kind: "images", folder: 0 },
+  { name: "beach.jpg", meta: "JPEG image · 2.4 MB", badge: "JPG", tile: grad("#a9c6e4", "#3f6f9f"), photo: true, folder: 2 },
+  { name: "invoice.pdf", meta: "PDF document · 88 kB", badge: "PDF", tile: grad("#f0a37f", "#c25b34"), symbol: "doc", folder: 1 },
+  { name: "photos.zip", meta: "ZIP archive · 31 MB", badge: "ZIP", tile: grad("#9fd0b2", "#2e8b57"), symbol: "zip", folder: 0 },
+  { name: "setup.deb", meta: "Debian package · 9 MB", badge: "DEB", tile: grad("#c3c1c8", "#7d7a86"), symbol: "installer", folder: 3 },
+  { name: "notes.txt", meta: "Plain text · 2 kB", badge: "TXT", tile: grad("#a8c5fb", "#3f73dc"), symbol: "doc", folder: 1 },
+  { name: "sunset.png", meta: "PNG image · 3.1 MB", badge: "PNG", tile: grad("#f6c27a", "#8e3b6e"), photo: true, folder: 2 },
+  { name: "backup.tar", meta: "Tar archive · 4 MB", badge: "TAR", tile: grad("#9fd0b2", "#2e8b57"), symbol: "zip", folder: 0 },
+  { name: "tool.AppImage", meta: "AppImage · 3 MB", badge: "APP", tile: grad("#c3c1c8", "#7d7a86"), symbol: "installer", folder: 3 },
+  { name: "cat.webp", meta: "WebP image · 1.7 MB", badge: "WEBP", tile: grad("#e6cfb4", "#9b7552"), photo: true, folder: 2 },
 ];
 const folders = [
-  { name: "Images", kind: "images", count: 3 },
-  { name: "Documents", kind: "docs", count: 2 },
-  { name: "Archives", kind: "archives", count: 2 },
-  { name: "Installers", kind: "installers", count: 2 },
+  { name: "Archives", count: 2, size: "35 MB", symbol: "package" },
+  { name: "Documents", count: 2, size: "90 kB", symbol: "doc" },
+  { name: "Images", count: 3, size: "7.2 MB", symbol: "picture" },
+  { name: "Installers", count: 2, size: "12 MB", symbol: "installer" },
 ];
-// Positions in container units (cqw): five cards a row.
-const col = (i: number) => 23 + (i % 5) * 15;
-const row = (i: number) => 16 + Math.floor(i / 5) * 19;
-const places = ["Home", "Desktop", "Documents", "Downloads", "Music", "Pictures"];
-const tags = ["red", "orange", "yellow", "green", "blue", "purple", "grey"];
+// Where things sit on the 1280x800 stage, as in the app at this size.
+const fileX = (i: number) => 300 + (i % 5) * 194;
+const fileY = (i: number) => 204 + Math.floor(i / 5) * 166;
+const folderX = (i: number) => 308 + i * 186;
+const sidebar = [
+  { head: "Workspaces", y: 102, plus: true },
+  { head: "Bookmarks", y: 142, plus: true },
+  { row: "All Bookmarks", icon: "bookmark", y: 178, count: "0" },
+  { row: "Favourites", icon: "star", y: 218, count: "0" },
+  { head: "Favourites", y: 263 },
+  { row: "Home", icon: "home", y: 299 },
+  { row: "Desktop", icon: "desktop", y: 339 },
+  { row: "Documents", icon: "doc", y: 379 },
+  { row: "Downloads", icon: "download", y: 419, on: true },
+  { row: "Music", icon: "music", y: 459 },
+  { row: "Pictures", icon: "picture", y: 499 },
+  { row: "Videos", icon: "video", y: 539 },
+  { row: "Trash", icon: "trash", y: 579 },
+  { head: "Tools", y: 624 },
+  { row: "Free Up Space", icon: "gauge", y: 660 },
+  { row: "Installed", icon: "package", y: 700 },
+];
+const chipsBefore = [["All", "9", ""], ["Images", "3", "#e07b1a"], ["PDFs", "1", "#b4562d"], ["Documents", "1", "#2f6fdb"], ["Archives", "2", "#2e8b57"], ["Installers", "2", "#6b6b73"]];
+const chipsAfter = [["All", "4", ""], ["Folders", "4", "#77216f"]];
+const plan = [
+  ["Archives", "#2e8b57", ["photos.zip", "backup.tar"]],
+  ["Documents", "#2f6fdb", ["invoice.pdf", "notes.txt"]],
+  ["Images", "#e07b1a", ["beach.jpg", "sunset.png", "cat.webp"]],
+  ["Installers", "#6b6b73", ["setup.deb", "tool.AppImage"]],
+] as const;
 ---
 <figure class="hero-demo demo reveal" style="--delay: .15s">
-  <div class="win" role="img" aria-label="Animation: Steward tidies a messy Downloads folder into Images, Documents, Archives and Installers, then Undo puts every file back">
-    <div class="bar">
-      <span class="nav-dots"><i></i><i></i></span>
-      <b>Downloads</b>
-      <span class="wbtns"><i></i><i></i><i></i></span>
-    </div>
-    <div class="side">
-      <span class="brand-mini"><img src={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}icon.svg`} alt="" />Steward</span>
-      {places.map((p) => <span class:list={["row", { on: p === "Downloads" }]}><i></i>{p}</span>)}
-      <span class="head">Tags</span>
-      <span class="tags">{tags.map((t) => <i style={`background: var(--tag-${t})`}></i>)}</span>
-    </div>
-    <div class="tidy-btn">Tidy</div>
-    {folders.map((f, i) => (
-      <div class={`folder k-${f.kind}`} style={`--x:${col(i)}cqw;--y:${row(i)}cqw`}>
-        <span class="tab"></span><span class="body"><em>{f.count}</em></span><small>{f.name}</small>
+  <div class="win" role="img" aria-label="Animation: Steward tidies a messy Downloads folder. Ctrl+Shift+O shows the plan, Tidy moves the nine files into Archives, Documents, Images and Installers, and Undo puts every file back">
+    <div class="stage hero-stage">
+      <!-- sidebar -->
+      <div class="h-side">
+        <span class="h-brand"><img src={u("icon.svg")} alt="" />Steward</span>
+        <Glyph name="sidebar" class="h-collapse" size={18} />
+        {sidebar.map((r) => r.head ? (
+          <span class="h-head" style={`top:${r.y - 21}px`}>{r.head}{r.plus && <Glyph name="plus" size={15} />}</span>
+        ) : (
+          <span class:list={["h-row", { on: r.on }]} style={`top:${r.y - 27}px`}><Glyph name={r.icon!} size={18} />{r.row}{r.count && <em>{r.count}</em>}</span>
+        ))}
+        <span class="h-computer"><Glyph name="laptop" size={28} stroke={1.6} /><b>Computer</b><i><i></i></i><small>5.9 GB free</small></span>
       </div>
-    ))}
-    {files.map((f, i) => (
-      <div class={`file k-${f.kind}`} style={`--x0:${col(i)}cqw;--y0:${row(i)}cqw;--x1:${col(f.folder) + 2}cqw;--y1:${row(f.folder) + 2}cqw;--i:${i}`}>
-        <span class="paper"><i></i></span><small>{f.name}</small>
+      <!-- header -->
+      <span class="h-pill h-nav"><Glyph name="back" size={18} /><Glyph name="forward" size={18} class="dim" /></span>
+      <b class="h-title">Downloads</b>
+      <span class="h-pill h-seg"><b>None</b><span>Kind</span><span>Date</span></span>
+      <span class="h-pill h-views"><Glyph name="list" size={17} /><b><Glyph name="grid" size={16} /></b></span>
+      <span class="h-round" style="left:872px"><Glyph name="sort" size={17} /></span>
+      <span class="h-round" style="left:914px"><Glyph name="panel" size={17} /></span>
+      <span class="h-pill h-filter"><Glyph name="search" size={15} />Filter this folder</span>
+      <span class="h-round" style="left:1114px"><Glyph name="more" size={18} stroke={3} /></span>
+      <span class="h-wbtn" style="left:1169px"><Glyph name="minimize" size={13} /></span>
+      <span class="h-wbtn" style="left:1205px"><Glyph name="maximize" size={11} /></span>
+      <span class="h-wbtn" style="left:1241px"><Glyph name="close" size={13} /></span>
+      <span class="h-path">Computer <i>›</i> home <i>›</i> sam <i>›</i> <b>Downloads</b></span>
+      <span class="h-pathhint">Ctrl+L to type a path</span>
+      <i class="h-rule"></i>
+      <!-- chips and counts: before and after Tidy -->
+      <span class="h-chips a">{chipsBefore.map(([n, c, dot], i) => <span class:list={["h-chip", { on: i === 0 }]}>{dot && <i style={`background:${dot}`}></i>}{n}<em>{c}</em></span>)}</span>
+      <span class="h-chips b">{chipsAfter.map(([n, c, dot], i) => <span class:list={["h-chip", { on: i === 0 }]}>{dot && <i style={`background:${dot}`}></i>}{n}<em>{c}</em></span>)}</span>
+      <span class="h-summary a">9 files · 48 MB</span>
+      <span class="h-summary b">4 folders · 48 MB</span>
+      <b class="h-sec a">Files <em>9</em></b>
+      <b class="h-sec b">Folders <em>4</em></b>
+      {folders.map((f, i) => (
+        <Folder {...f} class="h-folder" style={`left:${folderX(i)}px; top:204px`} />
+      ))}
+      {files.map((f, i) => (
+        <FileCard {...f} class="h-file" style={`left:${fileX(i)}px; top:${fileY(i)}px; --dx:${folderX(f.folder) + 76 - fileX(i) - 90}px; --dy:${204 + 61 - fileY(i) - 75}px; --i:${i}`} />
+      ))}
+      <i class="h-statusrule"></i>
+      <span class="h-status a">9 items · 5.9 GB available</span>
+      <span class="h-status b">4 items · 5.9 GB available</span>
+      <!-- Ctrl+Shift+O, the plan, the toast -->
+      <KeyHint keys={["Ctrl", "Shift", "O"]} class="h-keys" />
+      <i class="h-dim"></i>
+      <div class="h-dialog">
+        <b class="h-dtitle">Tidy “Downloads”</b>
+        <span class="h-round h-dclose"><Glyph name="close" size={13} /></span>
+        <p>9 files will move into 4 folders. Nothing is deleted, and Undo puts everything back.</p>
+        <small class="h-caps">Will move</small>
+        {plan.map(([name, colour, list]) => (
+          <div class="h-group"><b><i style={`background:${colour}`}></i>{name}<em>{list.length}</em><span>new folder</span></b>{list.map((n) => <span>{n}</span>)}</div>
+        ))}
+        <span class="h-buttons"><span class="h-btn">Cancel</span><span class="h-btn primary">Tidy</span></span>
       </div>
-    ))}
-    <div class="plan">
-      <b>Tidy “Downloads”</b>
-      <span>9 files into 4 folders</span>
-      {folders.map((f) => <span class={`line k-${f.kind}`}><i></i>{f.name}<em>{f.count}</em></span>)}
-      <span class="go">Tidy</span>
+      <div class="h-toast">Tidied 9 files into 4 folders<b>Undo</b></div>
+      <svg class="h-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 9-6.5 1.6L9.4 19z" fill="#fff" stroke="#26191f" stroke-width="1.6" stroke-linejoin="round" /></svg>
     </div>
-    <div class="toast">Tidied 9 files into 4 folders <b>Undo</b></div>
-    <svg class="cursor" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L9.4 19z" fill="#fff" stroke="#26191f" stroke-width="1.6" stroke-linejoin="round" /></svg>
   </div>
 </figure>

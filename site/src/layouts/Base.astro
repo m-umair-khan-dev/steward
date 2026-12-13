@@ -59,6 +59,23 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
     <main id="main" class={wide ? "wide" : "narrow"} data-pagefind-body>
       <slot />
     </main>
+    <script is:inline>
+      // Each mockup is drawn on a canvas the size of a real Steward window
+      // (.stage: 1280x800 for the hero, 640x360 for a card) and scaled to
+      // its box here, before the first paint and again on every resize.
+      (function () {
+        var fit = function (box) {
+          var stage = box.querySelector(":scope > .stage");
+          if (stage) box.style.setProperty("--k", String(box.clientWidth / stage.offsetWidth));
+        };
+        var boxes = document.querySelectorAll(".win, .mini");
+        boxes.forEach(fit);
+        if ("ResizeObserver" in window) {
+          var watch = new ResizeObserver(function (entries) { entries.forEach(function (e) { fit(e.target); }); });
+          boxes.forEach(function (box) { watch.observe(box); });
+        }
+      })();
+    </script>
     <footer>
       <p>Steward is free software under the GPL 3.0 or later. It keeps no accounts, sends nothing, and tracks no one.</p>
       <p><a href={u("privacy/")}>Privacy</a> · <a href={u("contribute/")}>Contribute</a> · <a href={u("changelog/")}>What’s new</a> · <a href={REPO}>Source code</a></p>

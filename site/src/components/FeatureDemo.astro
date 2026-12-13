@@ -1,122 +1,240 @@
 ---
-// One looping picture per feature (P6-T10), drawn in HTML and CSS and sized
-// in container units. Each plays only while on screen (motion.js) and rests
-// when motion is off. The label tells a screen reader what the loop shows.
+// One looping picture per feature (P6-T10), drawn on Steward's own layout:
+// a 640x360 stage, scaled to its card by the script in Base.astro. Each
+// plays only while on screen (motion.js) and rests on a telling frame when
+// motion is off. The label tells a screen reader what the loop shows.
+import Glyph from "./Glyph.astro";
+import Folder from "./Folder.astro";
+import FileCard from "./FileCard.astro";
+import KeyHint from "./KeyHint.astro";
+import MiniHead from "./MiniHead.astro";
+import { u } from "../lib/url";
 interface Props { kind: string; label: string }
 const { kind, label } = Astro.props;
-const tags = ["red", "orange", "yellow", "green", "blue", "purple", "grey"];
+
+const grad = (a: string, b: string) => `linear-gradient(135deg, ${a}, ${b})`;
+const t = {
+  sea: grad("#a9c6e4", "#3f6f9f"), dusk: grad("#f6c27a", "#8e3b6e"), sand: grad("#e6cfb4", "#9b7552"),
+  leaf: grad("#b9e0a5", "#3f8a4a"), rose: grad("#f4b6c2", "#b0456a"), sky: grad("#c9d8f7", "#5b6fc2"),
+  pdf: grad("#f0a37f", "#c25b34"), txt: grad("#a8c5fb", "#3f73dc"), zip: grad("#9fd0b2", "#2e8b57"),
+  deb: grad("#c3c1c8", "#7d7a86"), music: grad("#e3b5f0", "#8a4bb0"),
+};
+const tags = ["#e5484d", "#f08c2e", "#e9c13a", "#46a758", "#3b82f6", "#a35ad8", "#8e8c99"];
+const photos = [
+  { name: "beach.jpg", meta: "JPEG image · 2.4 MB", badge: "JPG", tile: t.sea },
+  { name: "sunset.png", meta: "PNG image · 3.1 MB", badge: "PNG", tile: t.dusk },
+  { name: "cat.webp", meta: "WebP image · 1.7 MB", badge: "WEBP", tile: t.sand },
+  { name: "garden.jpg", meta: "JPEG image · 2.9 MB", badge: "JPG", tile: t.leaf },
+  { name: "flowers.jpg", meta: "JPEG image · 2.2 MB", badge: "JPG", tile: t.rose },
+  { name: "hills.png", meta: "PNG image · 3.4 MB", badge: "PNG", tile: t.sky },
+];
+const downloads = [
+  { name: "report.pdf", meta: "PDF document · 88 kB", badge: "PDF", tile: t.pdf, symbol: "doc" },
+  { name: "photos.zip", meta: "ZIP archive · 31 MB", badge: "ZIP", tile: t.zip, symbol: "zip" },
+  { name: "old-app.deb", meta: "Debian package · 9 MB", badge: "DEB", tile: t.deb, symbol: "installer" },
+  { name: "notes.txt", meta: "Plain text · 2 kB", badge: "TXT", tile: t.txt, symbol: "doc" },
+];
+const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc"], ["Downloads", 9, "48 MB", "download"], ["Pictures", 120, "2.1 GB", "picture"]] as const;
 ---
 <div class={`demo mini d-${kind}`} role="img" aria-label={label}>
-  {kind === "tabs" && (
-    <>
-      <div class="tabbar">
-        <span class="t t1"><i class="pin"></i><b>Home</b></span>
-        <span class="t t2"><b>Projects</b></span>
-        <span class="t t3"><b>Photos</b></span>
-        <span class="plus">+</span>
-      </div>
-      <div class="sheet">{[0, 1, 2, 3, 4, 5].map((i) => <i style={`--i:${i}`}></i>)}</div>
-      <div class="torn"><span class="t"><b>Photos</b></span><div class="sheet small">{[0, 1, 2].map(() => <i></i>)}</div></div>
-      <kbd class="hint h1">Ctrl+T</kbd><kbd class="hint h2">Pin Tab</kbd>
-    </>
-  )}
-  {kind === "columns" && (
-    <>
-      {[0, 1, 2].map((c) => (
-        <div class={`col c${c}`}>{[0, 1, 2, 3, 4].map((r) => <span class:list={["r", { sel: r === c + 1 }]}><i></i></span>)}</div>
-      ))}
-      <div class="col peek"><span class="pv"></span><span class="ln"></span><span class="ln short"></span></div>
-      <kbd class="hint">→</kbd>
-    </>
-  )}
-  {kind === "tags" && (
-    <>
-      <div class="cards">
-        {[0, 1, 2, 3].map((i) => (
-          <span class="fc"><i class="pic"></i><span class="dots">
-            {i === 0 && <b class="dt a1" style="background: var(--tag-red)"></b>}
-            {i === 1 && <b class="dt a2" style="background: var(--tag-blue)"></b>}
-            {i === 2 && <><b class="dt a3" style="background: var(--tag-red)"></b><b class="dt a4" style="background: var(--tag-green)"></b></>}
-            {i === 3 && <b class="dt a5" style="background: var(--tag-purple)"></b>}
-          </span></span>
+  <div class="stage">
+    {kind === "tabs" && (
+      <>
+        <MiniHead title="Home" />
+        <div class="tb-bar">
+          <span class="tb t-home"><span class="tb-pin"><Glyph name="pin" size={14} /></span><span class="tb-name">Home</span><Glyph name="close" size={12} class="tb-x" /></span>
+          <span class="tb t-proj"><span class="tb-name">Projects</span><Glyph name="close" size={12} class="tb-x" /></span>
+          <span class="tb t-photo"><span class="tb-name">Photos</span><Glyph name="close" size={12} class="tb-x" /></span>
+          <span class="tb-plus"><Glyph name="plus" size={14} /></span>
+        </div>
+        {home.map(([n, c, s, g], i) => (
+          <Folder name={n} count={c} size={s} symbol={g} class="m-fold" style={`left:${34 + i * 148}px; top:118px`} />
         ))}
-      </div>
-      <div class="palette-row">{tags.map((t) => <i class={`p-${t}`} style={`background: var(--tag-${t})`}></i>)}</div>
-    </>
-  )}
-  {kind === "palette" && (
-    <>
-      <div class="dlg">
-        <span class="field"><i class="lens"></i><span class="typed">tid</span><i class="caret"></i></span>
-        <span class="opt keep"><b>Tidy this folder</b><kbd>Ctrl+Shift+O</kbd></span>
-        <span class="opt"><b>New tab</b><kbd>Ctrl+T</kbd></span>
-        <span class="opt"><b>Show hidden files</b><kbd>Ctrl+H</kbd></span>
-        <span class="opt"><b>Column view</b><kbd>Ctrl+3</kbd></span>
-      </div>
-      <kbd class="hint">Ctrl+P</kbd>
-    </>
-  )}
-  {kind === "find" && (
-    <>
-      <div class="dlg">
-        <span class="field"><i class="lens"></i><span class="typed">inv</span><i class="caret"></i></span>
-        <span class="res r1"><i class="k-docs"></i><b>invoice-march.pdf</b><em>Documents</em></span>
-        <span class="res r2"><i class="k-folder"></i><b>Invoices</b><em>Home</em></span>
-        <span class="res r3"><i class="k-images"></i><b>invitation.png</b><em>Pictures</em></span>
-      </div>
-      <kbd class="hint">Ctrl+K</kbd>
-    </>
-  )}
-  {kind === "archive" && (
-    <>
-      <div class="box"><span class="lid"></span><span class="crate"><i></i></span><small>photos.zip</small></div>
-      <div class="list">{["beach.jpg", "sunset.png", "trip.mp4", "map.pdf"].map((n, i) => <span style={`--i:${i}`}><i></i>{n}</span>)}</div>
-    </>
-  )}
-  {kind === "clean" && (
-    <>
-      <div class="ring"><span><b>GB</b></span></div>
-      <div class="items">
-        {["Old caches", "Duplicate photos", "Installers you ran"].map((n, i) => <span style={`--i:${i}`}><i class="box"></i>{n}</span>)}
-      </div>
-      <span class="gain">+4.2 GB free</span>
-    </>
-  )}
-  {kind === "panes" && (
-    <>
-      <div class="pane left">{[0, 1, 2, 3].map((i) => <span class={`f f${i}`}></span>)}</div>
-      <div class="pane right">{[0, 1].map(() => <span class="f"></span>)}<span class="f land l1"></span><span class="f land l2"></span></div>
-      <span class="fly y1"></span><span class="fly y2"></span>
-      <kbd class="hint h1">F5 copy</kbd><kbd class="hint h2">F6 move</kbd>
-    </>
-  )}
-  {kind === "shelf" && (
-    <>
-      <div class="grid">{[0, 1, 2, 3, 4, 5].map((i) => <span class={`f f${i}`}></span>)}</div>
-      <div class="shelf"><b>Shelf</b><span class="held"></span><span class="held h2"></span></div>
-      <span class="fly"></span>
-      <kbd class="hint">Your key</kbd>
-    </>
-  )}
-  {kind === "undo" && (
-    <>
-      <div class="grid">{[0, 1, 2].map((i) => <span class={`f f${i}`}></span>)}</div>
-      <span class="bin"><i></i></span>
-      <span class="toast">Moved to the Trash <b>Undo</b></span>
-      <kbd class="hint">Ctrl+Z</kbd>
-    </>
-  )}
-  {kind === "switches" && (
-    <>
-      <div class="mini-side">{["Workspaces", "Bookmarks", "Colour tags", "Cloud", "AI Agents"].map((n, i) => <span class={`s s${i}`}><i></i>{n}</span>)}</div>
-      <div class="prefs">{["Workspaces", "Bookmarks", "Colour tags", "Cloud", "AI Agents"].map((n, i) => <span class={`p p${i}`}>{n}<i class="sw"></i></span>)}</div>
-    </>
-  )}
-  {kind === "peek" && (
-    <>
-      <div class="grid">{[0, 1, 2, 3, 4, 5].map((i) => <span class={`f f${i}`}></span>)}</div>
-      <div class="big"><span class="img"></span><b>sunset.png</b></div>
-      <kbd class="hint">Space</kbd>
-    </>
-  )}
+        <div class="m-menu tb-menu1"><span class="hl">Pin Tab</span><span>Move Tab to New Window</span><span>Close Tab</span></div>
+        <div class="m-menu tb-menu2"><span>Pin Tab</span><span class="hl">Move Tab to New Window</span><span>Close Tab</span></div>
+        <div class="tb-window">
+          <div class="tb-wbar"><b>Photos</b><i></i><i></i><i></i></div>
+          <div class="tb-wgrid">{[t.sea, t.dusk, t.sand, t.leaf].map((g) => <i style={`background:${g}`}></i>)}</div>
+        </div>
+        <KeyHint keys={["Ctrl", "T"]} class="m-keys tb-keys" />
+      </>
+    )}
+    {kind === "columns" && (
+      <>
+        <MiniHead title="Letters" view="columns" />
+        <div class="cv-col c0">{["Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><i class="cv-f"></i>{n}<Glyph name="forward" size={12} class="cv-chev" /></span>)}</div>
+        <div class="cv-col c1">{["Invoices", "Letters", "Notes", "Work"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><i class="cv-f"></i>{n}<Glyph name="forward" size={12} class="cv-chev" /></span>)}</div>
+        <div class="cv-col c2">{["bank.pdf", "landlord.pdf", "tax-2026.pdf"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><i class="cv-d"></i>{n}</span>)}</div>
+        <div class="cv-col c3"><span class="cv-doc"><Glyph name="doc" size={30} /></span><b>landlord.pdf</b><small>PDF document · 84 kB</small><small>Modified 3 May</small></div>
+        <KeyHint keys={["→"]} class="m-keys cv-keys" />
+      </>
+    )}
+    {kind === "tags" && (
+      <>
+        <div class="m-side tg-side">
+          <small class="m-cap">Tags</small>
+          {[["Red", tags[0]], ["Green", tags[3]], ["Blue", tags[4]], ["Purple", tags[5]]].map(([n, c], i) => (
+            <span class={`m-srow tg-row r${i}`}><i class="tg-dot" style={`background:${c}`}></i>{n}</span>
+          ))}
+        </div>
+        <b class="m-bigtitle">Pictures</b>
+        {photos.map((p, i) => (
+          <FileCard {...p} photo class="m-card tg-card" style={`left:${196 + (i % 3) * 146}px; top:${62 + Math.floor(i / 3) * 146}px`} />
+        ))}
+        <span class="tg-dots d0" style="left:300px; top:70px"><i style={`background:${tags[0]}`}></i></span>
+        <span class="tg-dots d1" style="left:446px; top:70px"><i style={`background:${tags[4]}`}></i></span>
+        <span class="tg-dots d2" style="left:574px; top:70px"><i style={`background:${tags[0]}`}></i><i class="late" style={`background:${tags[3]}`}></i></span>
+        <span class="tg-dots d3" style="left:300px; top:216px"><i style={`background:${tags[5]}`}></i></span>
+        <div class="tg-picker">{tags.map((c) => <i style={`background:${c}`}></i>)}</div>
+      </>
+    )}
+    {kind === "palette" && (
+      <>
+        <MiniHead title="Downloads" />
+        {downloads.map((f, i) => <FileCard {...f} class="m-card" style={`left:${22 + i * 152}px; top:80px`} />)}
+        <i class="m-dim pl-dim"></i>
+        <div class="pl-dlg">
+          <span class="m-field"><Glyph name="search" size={16} /><span class="pl-typed">tid</span><i class="m-caret"></i></span>
+          <span class="pl-opt keep hl">Tidy this folder<span class="m-kbds"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span></span>
+          <span class="pl-opt">New Tab<span class="m-kbds"><kbd>Ctrl</kbd><kbd>T</kbd></span></span>
+          <span class="pl-opt">Show Hidden Files<span class="m-kbds"><kbd>Ctrl</kbd><kbd>H</kbd></span></span>
+          <span class="pl-opt">Column View<span class="m-kbds"><kbd>Ctrl</kbd><kbd>3</kbd></span></span>
+          <span class="pl-opt">Select Matching<span class="m-kbds"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>S</kbd></span></span>
+        </div>
+        <KeyHint keys={["Ctrl", "P"]} class="m-keys pl-keys" />
+        <KeyHint keys={["Enter"]} class="m-keys pl-enter" />
+      </>
+    )}
+    {kind === "find" && (
+      <>
+        <MiniHead title="Home" />
+        {home.map(([n, c, s, g], i) => (
+          <Folder name={n} count={c} size={s} symbol={g} class="m-fold" style={`left:${34 + i * 148}px; top:84px`} />
+        ))}
+        <i class="m-dim fd-dim"></i>
+        <div class="fd-box">
+          <span class="m-field"><Glyph name="search" size={16} /><span class="fd-typed">inv</span><i class="m-caret"></i></span>
+          <small class="m-cap">Names</small>
+          <span class="fd-res r1 hl"><span class="m-ic" style={`background:${t.pdf}`}><Glyph name="doc" size={13} /></span><b>invoice-march.pdf</b><em>Documents</em></span>
+          <span class="fd-res r2"><span class="m-ic fold"><Glyph name="folder" size={13} /></span><b>Invoices</b><em>Home</em></span>
+          <span class="fd-res r3"><span class="m-ic" style={`background:${t.dusk}`}><Glyph name="picture" size={13} /></span><b>invitation.png</b><em>Pictures</em></span>
+          <small class="m-cap c2">Inside documents</small>
+          <span class="fd-res r4"><span class="m-ic" style={`background:${t.txt}`}><Glyph name="doc" size={13} /></span><b>letter.txt</b><em>“…the <mark>inv</mark>oice is attached”</em></span>
+        </div>
+        <KeyHint keys={["Ctrl", "K"]} class="m-keys fd-keys" />
+      </>
+    )}
+    {kind === "archive" && (
+      <>
+        <MiniHead title="Downloads" />
+        {[downloads[1], downloads[0], downloads[3]].map((f, i) => <FileCard {...f} class={`m-card ar-card a${i}`} style={`left:${36 + i * 196}px; top:78px`} />)}
+        <div class="m-menu ar-menu"><span>Open</span><span class="hl">Look Inside</span><span>Extract Here</span><span>Copy</span></div>
+        <div class="ar-page">
+          <span class="m-nav"><Glyph name="back" size={15} /><Glyph name="forward" size={15} class="dim" /></span>
+          <b class="m-title ar-title"><Glyph name="zip" size={18} />photos.zip</b>
+          <span class="m-button ar-extract">Extract All</span>
+          <span class="ar-path">Downloads › <b>photos.zip</b></span>
+          <span class="ar-th"><span>Name</span><span>Size</span></span>
+          {([["beach.jpg", "2.4 MB", t.sea, "picture"], ["sunset.png", "3.1 MB", t.dusk, "picture"], ["trip", "4 items", "", "folder"], ["map.pdf", "220 kB", t.pdf, "doc"]] as const).map(([n, s, g, ic], i) => (
+            <span class="ar-row" style={`--i:${i}`}><span class:list={["m-ic", { fold: !g }]} style={g ? `background:${g}` : ""}><Glyph name={ic} size={13} /></span><b>{n}</b><em>{s}</em></span>
+          ))}
+        </div>
+      </>
+    )}
+    {kind === "clean" && (
+      <>
+        <MiniHead title="Free Up Space" />
+        <div class="cl-ring">
+          <span class="cl-dial"><span><b class="cl-a">1.8 GB</b><b class="cl-b">6.0 GB</b><small>free of 64 GB</small></span></span>
+          <span class="cl-pill">You could free about 4.2 GB</span>
+        </div>
+        {[["Thumbnail cache", "Rebuilt when needed", "1.1 GB", "Safe to clear", "#2e8b57", "picture"],
+          ["Installers you ran", "Already installed", "2.3 GB", "Safe to clear", "#c25b34", "installer"],
+          ["Duplicate photos", "Copies of 12 pictures", "0.8 GB", "Your call", "#3f73dc", "copy"]].map(([n, sub, sz, badge, c, g], i) => (
+          <div class={`cl-item i${i}`} style={`top:${70 + i * 80}px`}>
+            <span class="cl-box"><Glyph name="check" size={14} stroke={3} /></span>
+            <span class="cl-ic" style={`background:${c}`}><Glyph name={g} size={16} /></span>
+            <span class="cl-text"><b>{n}</b><small>{sub}</small></span>
+            <span class="cl-size"><b>{sz}</b><em class:list={[{ call: i === 2 }]}>{badge}</em></span>
+          </div>
+        ))}
+        <span class="m-button cl-go">Move to Trash</span>
+      </>
+    )}
+    {kind === "panes" && (
+      <>
+        <div class="pn-pane left">
+          <span class="pn-head"><span>alex › <b>Downloads</b></span><em>5 items</em></span>
+          {["report.pdf", "beach.jpg", "notes.txt", "song.mp3", "setup.deb"].map((n, i) => (
+            <span class={`pn-row l${i}`}><span class="m-ic" style={`background:${[t.pdf, t.sea, t.txt, t.music, t.deb][i]}`}><Glyph name={["doc", "picture", "doc", "music", "installer"][i]} size={12} /></span>{n}</span>
+          ))}
+        </div>
+        <div class="pn-pane right">
+          <span class="pn-head"><span>Documents › <b>Invoices</b></span><em>Name · Size</em></span>
+          {["march.pdf", "april.pdf"].map((n) => <span class="pn-row"><span class="m-ic" style={`background:${t.pdf}`}><Glyph name="doc" size={12} /></span>{n}</span>)}
+          <span class="pn-row new n1"><span class="m-ic" style={`background:${t.sea}`}><Glyph name="picture" size={12} /></span>beach.jpg</span>
+          <span class="pn-row new n2"><span class="m-ic" style={`background:${t.txt}`}><Glyph name="doc" size={12} /></span>notes.txt</span>
+        </div>
+        <span class="pn-ghost g1"><span class="m-ic" style={`background:${t.sea}`}><Glyph name="picture" size={12} /></span>beach.jpg</span>
+        <span class="pn-ghost g2"><span class="m-ic" style={`background:${t.txt}`}><Glyph name="doc" size={12} /></span>notes.txt</span>
+        <div class="pn-bar"><span class="m-button pn-copy">Copy to “Invoices” <kbd>F5</kbd></span><span class="m-button plain pn-move">Move <kbd>F6</kbd></span></div>
+      </>
+    )}
+    {kind === "shelf" && (
+      <>
+        <MiniHead title="Pictures" />
+        {photos.map((p, i) => <FileCard {...p} photo class={`m-card sh-card c${i}`} style={`left:${18 + (i % 3) * 142}px; top:${66 + Math.floor(i / 3) * 144}px`} />)}
+        <div class="sh-panel">
+          <span class="sh-top"><b>Shelf</b><Glyph name="close" size={13} /></span>
+          <small class="m-cap">Pinned</small>
+          <span class="m-srow"><i class="cv-f"></i>Projects</span>
+          <span class="m-srow"><i class="cv-f"></i>Invoices</span>
+          <small class="m-cap">Holding</small>
+          <span class="m-srow sh-held h1"><i class="sh-thumb" style={`background:${t.dusk}`}></i>sunset.png</span>
+          <span class="m-srow sh-held h2"><i class="sh-thumb" style={`background:${t.leaf}`}></i>garden.jpg</span>
+        </div>
+        <span class="sh-ghost g1" style={`background:${t.dusk}`}></span>
+        <span class="sh-ghost g2" style={`background:${t.leaf}`}></span>
+      </>
+    )}
+    {kind === "undo" && (
+      <>
+        <MiniHead title="Downloads" />
+        {downloads.map((f, i) => <FileCard {...f} class={`m-card un-card c${i}`} style={`left:${22 + i * 152}px; top:80px`} />)}
+        <div class="m-toast un-toast">Moved 1 item to the Trash<b>Undo</b></div>
+        <KeyHint keys={["Delete"]} class="m-keys un-del" />
+        <KeyHint keys={["Ctrl", "Z"]} class="m-keys un-keys" />
+      </>
+    )}
+    {kind === "peek" && (
+      <>
+        <MiniHead title="Pictures" />
+        {photos.map((p, i) => <FileCard {...p} photo class={`m-card pk-card c${i}`} style={`left:${96 + (i % 3) * 152}px; top:${66 + Math.floor(i / 3) * 144}px`} />)}
+        <i class="m-dim pk-dim"></i>
+        <div class="pk-win">
+          <span class="pk-head"><span class="pk-name"><b>sunset.png</b><small>PNG image · 3.1 MB · 3000 × 2000</small></span><span class="m-button plain">Open With…</span><span class="m-round"><Glyph name="close" size={13} /></span></span>
+          <span class="pk-img"></span>
+        </div>
+        <KeyHint keys={["Space"]} class="m-keys pk-keys" />
+      </>
+    )}
+    {kind === "switches" && (
+      <>
+        <div class="m-side sw-side">
+          <span class="sw-brand"><img src={u("icon.svg")} alt="" />Steward</span>
+          {[["Home", "home"], ["Workspaces", "grid"], ["Bookmarks", "bookmark"], ["Colour tags", "tag"], ["Cloud", "cloud"], ["Free Up Space", "gauge"]].map(([n, g], i) => (
+            <span class={`m-srow sw-row r${i}`}><Glyph name={g} size={15} />{n}</span>
+          ))}
+        </div>
+        <div class="sw-prefs">
+          <b class="sw-title">Preferences</b>
+          <span class="sw-tabs"><b>General</b><span>Appearance</span><span>Shelf and Tray</span></span>
+          <small class="m-cap">Features</small>
+          <div class="sw-list">
+            {["Workspaces", "Bookmarks", "Colour tags", "Cloud"].map((n, i) => <span class={`sw-item s${i}`}>{n}<i class="sw"></i></span>)}
+          </div>
+        </div>
+      </>
+    )}
+  </div>
 </div>

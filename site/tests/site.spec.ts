@@ -42,7 +42,7 @@ test("the pause button stops every animation and is remembered", async ({ page }
   await expect(html).toHaveAttribute("data-motion", "off");
   const play = page.getByRole("button", { name: "Play the animations" });
   await expect(play).toHaveAttribute("aria-pressed", "true");
-  const states = await page.locator(".win .file, .ambient .glyph").evaluateAll((els) =>
+  const states = await page.locator(".win .h-file, .bento .demo .fcard, .ambient .glyph").evaluateAll((els) =>
     els.map((e) => getComputedStyle(e).animationPlayState));
   expect(new Set(states)).toEqual(new Set(["paused"]));
   await page.reload();
@@ -121,14 +121,18 @@ for (const screen of screens) {
     expect(hero!.x).toBeGreaterThanOrEqual(0);
     expect(hero!.x + hero!.width).toBeLessThanOrEqual(screen.width);
     expect(hero!.height).toBeGreaterThan(screen.name === "phone" ? 200 : 450);
-    // Its words scale with the window, not with the screen (they once took
-    // the page's width and grew huge on wide screens).
-    const sizes = await page.locator(".win .row, .win .tidy-btn").evaluateAll((els) =>
-      els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
-    for (const size of sizes) expect(Math.abs(size - hero!.width * 0.0135)).toBeLessThan(1);
-    const card = await page.locator(".d-palette").boundingBox();
-    const option = await page.locator(".d-palette .opt b").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-    expect(Math.abs(option - card!.width * 0.031)).toBeLessThan(1);
+    // Each mockup is drawn on a fixed canvas scaled to fill its box exactly
+    // (its words once took the page's width and grew huge on wide screens).
+    const fits = await page.locator(".win, .mini").evaluateAll((boxes) => boxes.map((box) => {
+      const outer = box.getBoundingClientRect();
+      const stage = box.querySelector(":scope > .stage")!.getBoundingClientRect();
+      return { width: Math.abs(stage.width - outer.width), height: Math.abs(stage.height - outer.height) };
+    }));
+    expect(fits.length).toBe(13);
+    for (const fit of fits) {
+      expect(fit.width).toBeLessThan(3);
+      expect(fit.height).toBeLessThan(3);
+    }
     await page.screenshot({ path: `test-results/shots/${screen.name}.png`, fullPage: true });
   });
 }
