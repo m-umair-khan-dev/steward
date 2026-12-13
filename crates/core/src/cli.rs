@@ -133,8 +133,7 @@ pub fn absolute(arg: &str) -> String {
 
 /// True when a Steward is running in this session (on the session bus).
 pub fn is_running() -> bool {
-    gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)
-        .is_ok_and(|bus| running(&bus))
+    gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).is_ok_and(|bus| running(&bus))
 }
 
 /// True when a Steward is running in this session.

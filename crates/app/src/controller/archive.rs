@@ -172,7 +172,10 @@ impl Controller {
 }
 
 fn parent_of(inner: &str) -> &str {
-    inner.rsplit_once('/').map(|(parent, _)| parent).unwrap_or("")
+    inner
+        .rsplit_once('/')
+        .map(|(parent, _)| parent)
+        .unwrap_or("")
 }
 
 /// A folder in Steward's cache for files opened from `archive`, one per

@@ -336,9 +336,8 @@ pub fn parse_listing(text: &str) -> Vec<Listed> {
         .filter(|l| !l.trim().is_empty())
         .map(|line| {
             let fields: Vec<&str> = line.split_whitespace().collect();
-            let long = fields.len() >= 9
-                && fields[0].len() == 10
-                && fields[4].parse::<u64>().is_ok();
+            let long =
+                fields.len() >= 9 && fields[0].len() == 10 && fields[4].parse::<u64>().is_ok();
             if !long {
                 let raw = line.trim();
                 return Listed {

@@ -1210,10 +1210,7 @@ fn an_archive_is_listed_walked_and_one_file_unpacked() {
     place.write("src/docs/a note.txt", "inside");
     let zip = place.path("t.zip");
     let tgz = place.path("t.tgz");
-    for (archive, args) in [
-        (&zip, vec!["--format", "zip", "-cf"]),
-        (&tgz, vec!["-czf"]),
-    ] {
+    for (archive, args) in [(&zip, vec!["--format", "zip", "-cf"]), (&tgz, vec!["-czf"])] {
         let made = std::process::Command::new("bsdtar")
             .args(&args)
             .arg(archive)
@@ -1235,7 +1232,10 @@ fn an_archive_is_listed_walked_and_one_file_unpacked() {
         assert_eq!(docs[0].path, "docs/a note.txt");
         assert_eq!(docs[0].size, 6);
 
-        let raw = entries.iter().find(|e| e.path == "docs/a note.txt").unwrap();
+        let raw = entries
+            .iter()
+            .find(|e| e.path == "docs/a note.txt")
+            .unwrap();
         let into = place.root.join("cache").join(archive.file_name().unwrap());
         archive::unpack_entries(archive, std::slice::from_ref(&raw.raw), &into).unwrap();
         assert_eq!(

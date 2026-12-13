@@ -142,7 +142,10 @@ impl Controller {
             return;
         }
         if self.tabs.list[index].pinned {
-            self.emit(super::Event::Toast(gettext("Unpin the tab to close it"), false));
+            self.emit(super::Event::Toast(
+                gettext("Unpin the tab to close it"),
+                false,
+            ));
             return;
         }
         if index == self.tabs.active {

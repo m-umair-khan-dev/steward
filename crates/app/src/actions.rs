@@ -316,7 +316,12 @@ const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
     ("app.report-bug", "", &[], "Report a Bug"),
     ("win.new-file", "", &[], "New document"),
     ("win.compress-ask", "", &[], "Compress the selection"),
-    ("win.open-in-new-tab", "", &[], "Open the folder in a new tab"),
+    (
+        "win.open-in-new-tab",
+        "",
+        &[],
+        "Open the folder in a new tab",
+    ),
     ("win.list-fit", "", &[], "Size columns to fit"),
     ("win.tidy-downloads", "", &[], "Tidy the Downloads folder"),
     ("win.empty-trash", "", &[], "Empty the Trash"),
