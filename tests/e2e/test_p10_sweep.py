@@ -159,6 +159,8 @@ SCREENS = {
     "about dialog": (with_dialog("app.about", "about"), "About"),
     "keyboard shortcuts dialog": (with_dialog("win.show-help-overlay", "shortcuts"), "Keyboard Shortcuts"),
     "tips dialog": (with_dialog("win.tips", "tips", param=s("")), "Tips"),
+    "select matching dialog": (with_dialog("win.select-matching-ask", "select-matching",
+                                           before=in_folder("Downloads")), "Select Matching"),
     "tidy dialog": (with_dialog("win.tidy", "tidy", before=in_folder("Downloads")), "Tidy “Downloads”"),
     "open with dialog": (with_dialog("win.open-with", "open-with",
                                      before=in_folder("Downloads", select="notes.txt")),

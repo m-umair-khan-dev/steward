@@ -692,6 +692,7 @@ Window {
             { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: "" },
             { separator: true },
             { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" },
+            { text: p.t("Select Matching…"), icon: "select-all", action: "win.select-matching-ask", param: "" },
             { text: p.t("Properties"), icon: "info", action: "win.properties", param: "" },
             { text: p.t("Show Hidden Files"), icon: "eye", action: "win.show-hidden", param: "", checked: !!win.prefs.showHidden }
         ]
@@ -734,6 +735,7 @@ Window {
     ReportDialog { visible: p.dialog === "report-bug"; info: win.dialogData }
     TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }
     TipsDialog { visible: p.dialog === "tips"; info: win.dialogData }
+    SelectMatchingDialog { visible: p.dialog === "select-matching"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-new"; info: win.dialogData; editing: false }
     FolderStyleDialog { visible: p.dialog === "folder-style"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-edit"; info: win.dialogData; editing: true }

@@ -35,6 +35,7 @@ mod pane;
 mod peek;
 mod properties;
 mod search;
+mod select;
 mod shelf;
 mod starred;
 mod style;
@@ -199,6 +200,8 @@ pub struct Controller {
     visible: Vec<FileEntry>,
     selection: HashSet<String>,
     anchor: Option<usize>,
+    /// The last "Select Matching…" pattern, offered again (P11-T44).
+    last_pattern: String,
     width: f64,
     rows: Vec<Vec<usize>>,
     sidebar: Vec<SidebarEntry>,
@@ -316,6 +319,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         visible: Vec::new(),
         selection: HashSet::new(),
         anchor: None,
+        last_pattern: String::new(),
         width: 900.0,
         rows: Vec::new(),
         sidebar: Vec::new(),

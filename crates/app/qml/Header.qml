@@ -210,6 +210,8 @@ Rectangle {
                     { text: p.t("New Folder"), action: "win.new-folder", param: "", enabled: !root.ops.trash },
                     { text: p.t("Paste"), action: "win.paste", param: "", enabled: !root.ops.trash },
                     { text: p.t("Select All"), action: "win.select-all", param: "" },
+                    { text: p.t("Select Matching…"), action: "win.select-matching-ask", param: "" },
+                    { text: p.t("Invert Selection"), action: "win.invert-selection", param: "" },
                     { separator: true },
                     { text: p.t("Show Hidden Files"), action: "win.show-hidden", param: "", checked: !!root.prefs.showHidden },
                     { text: p.t("Expand Sidebar"), action: "win.toggle-sidebar", param: "", checked: !!root.prefs.sidebar },

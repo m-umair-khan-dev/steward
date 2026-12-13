@@ -50,6 +50,7 @@ const QML_FILES: &[&str] = &[
     "qml/TidyDialog.qml",
     "qml/TipScene.qml",
     "qml/TipsDialog.qml",
+    "qml/SelectMatchingDialog.qml",
     "qml/RightPane.qml",
     "qml/PaneHeader.qml",
     "qml/MiniFolder.qml",

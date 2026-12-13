@@ -64,6 +64,18 @@ pub const ACCELS: &[(&str, &str, &[&str], &str)] = &[
         "Show the preview pane",
     ),
     ("win.new-folder", "", &["Ctrl+Shift+N"], "New folder"),
+    (
+        "win.select-matching-ask",
+        "",
+        &["Ctrl+Shift+S"],
+        "Select items matching a pattern",
+    ),
+    (
+        "win.invert-selection",
+        "",
+        &["Ctrl+Shift+I"],
+        "Invert the selection",
+    ),
     ("win.rename", "", &["F2"], "Rename"),
     ("win.trash", "", &["Delete"], "Move to the Trash"),
     (
@@ -963,6 +975,15 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.extract_here())
     });
     simple(&win, "select-all", || controller::with(|c| c.select_all()));
+    simple(&win, "select-matching-ask", || {
+        controller::with(|c| c.select_matching_ask())
+    });
+    with_string(&win, "select-matching", |typed| {
+        controller::with(|c| c.select_matching(typed))
+    });
+    simple(&win, "invert-selection", || {
+        controller::with(|c| c.invert_selection())
+    });
     simple(&win, "show-help-overlay", || {
         controller::with(|c| c.show_dialog("shortcuts"))
     });
