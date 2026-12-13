@@ -128,3 +128,83 @@ def test_E11_38_command_palette(app, home):
     wait_for(lambda: "No command matches." in app.a11y_names(), "no match")
     app.press("escape")
     wait_for(lambda: dialog(app) is None, "closed")
+
+
+def tabs(app):
+    return app.state()["tabs"]
+
+
+def quit_app(app):
+    app.action("app.quit")
+    app.wait_exit(10)
+
+
+def test_E11_39_pinned_tabs_stay_and_come_back(app_factory, home):
+    app = app_factory()
+    app.open_folder(home / "Documents")
+    app.press("ctrl+t")
+    wait_for(lambda: len(tabs(app)) == 2, "a second tab")
+    app.open_folder(home / "Downloads")
+
+    # Pin the first tab: it stays first, and Ctrl+W, a middle click or the
+    # menu cannot close it.
+    app.action("win.tab-pin", s("1"))
+    wait_for(lambda: tabs(app)[0]["pinned"] and tabs(app)[0]["title"] == "Downloads", "Downloads pinned, first")
+    assert tabs(app)[0]["active"], "the tab on screen stays on screen"
+    app.press("ctrl+w")
+    wait_for(lambda: "Unpin the tab to close it" in app.a11y_names(), "the reason")
+    assert len(tabs(app)) == 2
+    app.action("win.tab-close", s("0"))
+    app.wait_idle()
+    assert len(tabs(app)) == 2
+
+    # The pinned tab comes back at the next start, before the folder Steward
+    # opens on.
+    quit_app(app)
+    again = app_factory()
+    wait_for(lambda: len(tabs(again)) == 2, "two tabs after a restart")
+    assert tabs(again)[0]["pinned"] and tabs(again)[0]["path"] == str(home / "Downloads")
+    assert tabs(again)[1]["active"] and not tabs(again)[1]["pinned"]
+
+    # Unpinned, it closes as any tab does, and is not kept.
+    again.action("win.tab-pin", s("0"))
+    wait_for(lambda: not tabs(again)[0]["pinned"], "unpinned")
+    again.action("win.tab-close", s("0"))
+    wait_for(lambda: tabs(again) == [], "closed")
+    quit_app(again)
+    third = app_factory()
+    third.wait_idle()
+    assert tabs(third) == []
+
+
+def windows(path):
+    """Second Steward windows open on `path` (their command lines)."""
+    from pathlib import Path
+    found = []
+    for proc in Path("/proc").iterdir():
+        try:
+            argv = (proc / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        if b"--separate-window" in argv and any(str(path).encode() in a for a in argv):
+            found.append(int(proc.name))
+    return found
+
+
+def test_E11_39b_move_a_tab_to_a_new_window(app, home):
+    import os
+    import signal
+    target = home / "Documents"
+    app.open_folder(home / "Downloads")
+    app.press("ctrl+t")
+    wait_for(lambda: len(tabs(app)) == 2, "a second tab")
+    app.open_folder(target)
+    try:
+        app.action("win.tab-new-window", s("1"))
+        wait_for(lambda: tabs(app) == [], "the tab gone from this window")
+        assert app.folder()["path"] == str(home / "Downloads")
+        pids = wait_for(lambda: windows(target), "a second Steward on Documents", timeout=10)
+        assert len(pids) == 1
+    finally:
+        for pid in windows(target):
+            os.kill(pid, signal.SIGTERM)

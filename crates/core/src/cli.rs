@@ -131,6 +131,12 @@ pub fn absolute(arg: &str) -> String {
         .unwrap_or_else(|| file.uri().to_string())
 }
 
+/// True when a Steward is running in this session (on the session bus).
+pub fn is_running() -> bool {
+    gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)
+        .is_ok_and(|bus| running(&bus))
+}
+
 /// True when a Steward is running in this session.
 pub fn running(bus: &gio::DBusConnection) -> bool {
     bus.call_sync(

@@ -428,15 +428,21 @@ pub fn init(notifier: impl Fn() + 'static) {
         index::start(c);
         c.reload_sidebar();
         c.bookmarks_load();
-        c.cloud_init();
-        // The Shelf's key matches the setting (P8-T02).
-        crate::desktop::apply_shelf_shortcut();
-        crate::desktop::apply_open_at_login();
-        crate::tray::show(settings::get().boolean("tray-icon"));
+        // A second window (P11-T47) leaves OneDrive sync, the Shelf's key,
+        // the login entry, the tray, answering other apps and the welcome
+        // to the first one, and opens on the folder it was asked for.
+        let secondary = crate::launch::secondary();
+        if !secondary {
+            c.cloud_init();
+            // The Shelf's key matches the setting (P8-T02).
+            crate::desktop::apply_shelf_shortcut();
+            crate::desktop::apply_open_at_login();
+            crate::tray::show(settings::get().boolean("tray-icon"));
+        }
         c.refresh_home_space();
         // Dual pane comes back with both its folders (E4-10).
         let s = settings::get();
-        let dual = s.boolean("dual-pane");
+        let dual = s.boolean("dual-pane") && !secondary;
         let left = std::path::PathBuf::from(s.string("pane-left").as_str());
         let right = std::path::PathBuf::from(s.string("pane-right").as_str());
         let start = if dual && left.is_dir() {
@@ -448,6 +454,10 @@ pub fn init(notifier: impl Fn() + 'static) {
         if dual {
             c.set_dual_pane(true, right.is_dir().then_some(right));
         }
+        if secondary {
+            return;
+        }
+        c.restore_pinned();
         c.first_run_check();
         if settings::get().boolean("default-file-manager") {
             crate::file_manager::serve(true);
@@ -1393,7 +1403,7 @@ impl Controller {
     /// The window's close button: with the tray icon on, Steward keeps running
     /// in the background for the Shelf and tray (P8-T03); otherwise it quits.
     pub fn close_window(&mut self) {
-        if settings::get().boolean("tray-icon") {
+        if settings::get().boolean("tray-icon") && !crate::launch::secondary() {
             self.emit(Event::Focus("hide"));
         } else {
             self.quit();

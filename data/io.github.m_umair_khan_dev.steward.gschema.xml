@@ -66,6 +66,11 @@
       <default>false</default>
       <summary>Show hidden files</summary>
     </key>
+    <key name="pinned-tabs" type="as">
+      <default>[]</default>
+      <summary>Pinned tabs</summary>
+      <description>The folders of the pinned tabs (URIs), opened again at start-up before the folder Steward starts on (P11-T47).</description>
+    </key>
     <key name="list-fit" type="b">
       <default>false</default>
       <summary>Size list columns to fit</summary>

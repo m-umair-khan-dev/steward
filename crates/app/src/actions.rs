@@ -308,6 +308,8 @@ pub fn accels_json() -> Value {
 /// the same shape as ACCELS, so the translation extractor finds them.
 const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
     ("win.tips", "", &[], "Tips"),
+    ("win.tab-pin", "", &[], "Pin or unpin the tab"),
+    ("win.tab-new-window", "", &[], "Open in a new window"),
     ("app.preferences", "", &[], "Preferences"),
     ("win.whats-new", "", &[], "What’s New"),
     ("app.about", "", &[], "About Steward"),
@@ -549,6 +551,15 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         if let Ok(i) = i.parse() {
             controller::with(|c| c.select_tab(i));
         }
+    });
+    // Pinned tabs and a tab in its own window (P11-T47); "" is the tab on screen.
+    with_string(&win, "tab-pin", |i| {
+        let index = i.parse().ok();
+        controller::with(|c| c.pin_tab(index));
+    });
+    with_string(&win, "tab-new-window", |i| {
+        let index = i.parse().ok();
+        controller::with(|c| c.tab_to_window(index));
     });
     with_string(&win, "tab-close", |i| {
         if let Ok(i) = i.parse() {

@@ -28,7 +28,12 @@ pub fn run() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if cli::forward(&requests, "steward") {
+    // A second window (P11-T47): asked for by "Move Tab to New Window"
+    // (--separate-window), or New Window while Steward already runs.
+    let separate = args.iter().any(|a| a == "--separate-window")
+        || (args.iter().any(|a| a == "--new-window") && cli::is_running());
+    crate::launch::set_secondary(separate);
+    if !separate && cli::forward(&requests, "steward") {
         return ExitCode::SUCCESS;
     }
     crate::launch::set_startup(requests);
