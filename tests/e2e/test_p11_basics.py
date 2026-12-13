@@ -320,6 +320,8 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
 
     # The power features have tips too (P11-T52): the last one in the list,
     # and Try It on the column view.
+    app.action("win.tips", s(""))
+    wait_for(lambda: dialog(app) == "tips", "Tips again")
     app.mouse_click("Colour Tags", role="list item", within="Tips")
     wait_for(lambda: tip(app) == "tags", "the Colour Tags tip")
     assert "Mark files with a colour" in app.a11y_names()
