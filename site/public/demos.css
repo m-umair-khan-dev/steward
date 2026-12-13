@@ -9,7 +9,10 @@
 .hero-demo { margin: 3.2rem auto 0; max-width: 1040px; }
 @media (max-width: 560px) { .hero-demo { margin-top: 2.2rem; } }
 .win { position: relative; container-type: inline-size; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden;
-  background: var(--pane); border: 1px solid var(--line); box-shadow: var(--shadow), 0 0 0 1px var(--line); font-size: 1.35cqw; text-align: left; }
+  background: var(--pane); border: 1px solid var(--line); box-shadow: var(--shadow), 0 0 0 1px var(--line); text-align: left; }
+/* Text is sized on the window's children: a container's own cqw would be
+   measured against the page, not against itself. */
+.win > * { font-size: 1.35cqw; }
 .win .bar { position: absolute; left: 19cqw; right: 0; top: 0; height: 6cqw; display: flex; align-items: center; gap: 2cqw; padding: 0 2cqw;
   border-bottom: 1px solid var(--line); }
 .win .bar b { font-size: 1.9cqw; flex: 1; }
@@ -86,7 +89,8 @@
 
 /* ============================ the feature cards ============================ */
 .mini { position: relative; container-type: inline-size; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
-  background: var(--sunken); border: 1px solid var(--line); font-size: 3.1cqw; line-height: 1.2; }
+  background: var(--sunken); border: 1px solid var(--line); line-height: 1.2; }
+.mini > * { font-size: 3.1cqw; }
 .mini .hint { position: absolute; right: 3cqw; bottom: 3cqw; font-size: 2.9cqw; opacity: 0; background: var(--pane); z-index: 5; }
 .mini .f { display: block; border-radius: 1.8cqw; background: var(--card); border: 1px solid var(--line); position: relative; overflow: hidden; }
 .mini .f::before { content: ""; position: absolute; inset: 14% 14% 40%; border-radius: 1cqw; background: var(--fk, var(--docs)); opacity: 0.8; }

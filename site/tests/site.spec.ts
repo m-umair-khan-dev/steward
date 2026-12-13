@@ -121,6 +121,14 @@ for (const screen of screens) {
     expect(hero!.x).toBeGreaterThanOrEqual(0);
     expect(hero!.x + hero!.width).toBeLessThanOrEqual(screen.width);
     expect(hero!.height).toBeGreaterThan(screen.name === "phone" ? 200 : 450);
+    // Its words scale with the window, not with the screen (they once took
+    // the page's width and grew huge on wide screens).
+    const sizes = await page.locator(".win .row, .win .tidy-btn").evaluateAll((els) =>
+      els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
+    for (const size of sizes) expect(Math.abs(size - hero!.width * 0.0135)).toBeLessThan(1);
+    const card = await page.locator(".d-palette").boundingBox();
+    const option = await page.locator(".d-palette .opt b").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    expect(Math.abs(option - card!.width * 0.031)).toBeLessThan(1);
     await page.screenshot({ path: `test-results/shots/${screen.name}.png`, fullPage: true });
   });
 }
