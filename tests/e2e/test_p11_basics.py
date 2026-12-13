@@ -274,7 +274,8 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.mouse_click("Tips", role="menu item")
     wait_for(lambda: tip(app) == "tabs", "Tips on the first tip")
     ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
-    assert ids == ["tabs", "dual-pane", "find", "tidy", "peek", "undo", "starred", "clean"]
+    assert ids == ["tabs", "dual-pane", "find", "shelf", "tidy", "peek", "undo", "starred", "clean",
+                   "palette", "columns", "select", "archives", "tags"]
     assert not app.find_node("Previous tip", role="button", within="Tips")["enabled"], "nothing before the first"
     # Opened from the menu: no "Don't show at start-up" box.
     assert not app.state()["dialog_data"]["atStart"]
@@ -316,6 +317,22 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.mouse_click("Open a New Tab", role="button", within="Tips")
     wait_for(lambda: len(tabs(app)) == 2, "a new tab")
     assert dialog(app) is None
+
+    # The power features have tips too (P11-T52): the last one in the list,
+    # and Try It on the column view.
+    app.action("win.tips", s(""))
+    wait_for(lambda: dialog(app) == "tips", "Tips again")
+    app.mouse_click("Colour Tags", role="list item", within="Tips")
+    wait_for(lambda: tip(app) == "tags", "the Colour Tags tip")
+    assert "Mark files with a colour" in app.a11y_names()
+    assert not app.find_node("Next tip", role="button", within="Tips")["enabled"], "nothing after the last"
+    app.action("win.tips", s("columns"))
+    wait_for(lambda: tip(app) == "columns", "the Column View tip")
+    app.mouse_click("Show Columns", role="button", within="Tips")
+    wait_for(lambda: app.folder()["view_mode"] == "columns", "the column view")
+    assert dialog(app) is None
+    app.action("win.view-mode", s("grid"))
+    wait_for(lambda: app.folder()["view_mode"] == "grid", "back to the grid")
 
     # An unknown tip opens the first one; Escape closes.
     app.action("win.tips", s("no-such-tip"))

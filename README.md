@@ -44,6 +44,19 @@ Your files stay where they are. Nothing is uploaded and nothing is tracked.
   documents, PDFs and code
 - Folder sizes and item counts on every folder, worked out in the background
 - Peek at a file with `Space`, without opening it
+- **Command palette** (`Ctrl+P`): every command by name, with its shortcut
+- **Look Inside** a zip or tar archive as if it were a folder, and open or
+  extract just what you need
+
+**Browse your way**
+- **Tabs**: `Ctrl+T` opens one, `Ctrl+Tab` moves between them. Pin a tab to
+  keep it, or move it to a window of its own
+- Cards, a list whose columns fit their contents, or a **column view**
+  (`Ctrl+3`) that shows each folder of the path side by side
+- **Colour tags** on files and folders, with a dot in the sidebar that
+  gathers everything of one colour. Tags never change the file
+- **Recent** and **Starred** files a click away
+- **Select Matching** (`*.pdf`, `report*`) and **Invert Selection**
 
 **Keep things in order**
 - **Tidy** sorts a messy folder (Downloads, Desktop) into neat kind folders,
@@ -51,6 +64,8 @@ Your files stay where they are. Nothing is uploaded and nothing is tracked.
 - **Workspaces** gather a project's folders and files from anywhere on one page
 - **Dual pane**: two folders side by side, with copy and move across
 - **Shelf**: a place to hold files while you work, a key press away
+- Compress, Properties, New Document from your templates, and Delete
+  Permanently when you really mean it
 
 **Free up space, safely**
 - **Free Up Space** finds caches, old installers, duplicates and leftovers of
@@ -64,12 +79,19 @@ Your files stay where they are. Nothing is uploaded and nothing is tracked.
 - Markdown preview with an outline, and Bookmarks for links
 - A command line (`open`, `add-link`, `free-up-space`, …) and every shortcut
   can be changed
+- **Open as Administrator** for system folders and files, after your password
 
 **At home on Ubuntu**
 - Follows Ubuntu's light or dark style and its accent colour, or uses its own
 - Results in Activities search, a tray icon, and start at login if you want
 - Works with Files (Nautilus): drag and drop and copy and paste both ways
 - In English, German, Spanish, French, Japanese and Simplified Chinese
+
+**Yours to shape**
+- **Tips**: a short animated lesson for each feature, with a button to try it
+- Turn off what you don't use (Workspaces, Bookmarks, Colour tags, Cloud,
+  Free Up Space, Installed, AI Agents and more) and it leaves the sidebar.
+  Nothing is deleted
 
 ## Highlights
 
@@ -100,13 +122,26 @@ In your style, light or dark (this one follows GitHub's theme):
 
 Steward supports **Ubuntu 24.04 LTS, 26.04 LTS and 26.10**.
 
+Download the `.deb` for your Ubuntu release from the
+[latest release](https://github.com/m-umair-khan-dev/steward/releases/latest),
+then install it with apt, which also fetches what it needs:
+
+```sh
+sudo apt install ./steward_*_amd64.deb
+```
+
+Check the download against `SHA256SUMS` on the same page if you like
+(`sha256sum -c SHA256SUMS --ignore-missing`).
+
 | Channel | Status |
 |---|---|
-| **apt repository** (signed `.deb`, recommended) | Coming with 1.0 |
-| **Flatpak** | Coming to Flathub after 1.0. Some features need the host and say so inside the sandbox |
+| **`.deb`** for 24.04, 26.04 and 26.10 | On the [Releases page](https://github.com/m-umair-khan-dev/steward/releases) |
+| **Snap** (Ubuntu App Center) | In store review |
+| **apt repository** (signed, with updates) | Planned |
+| **Flatpak** | Planned for Flathub. Some features need the host and say so inside the sandbox |
 
-Until then you can [build it from source](#build-from-source) and run it
-against a safe, generated test home folder.
+Or [build it from source](#build-from-source) and run it against a safe,
+generated test home folder.
 
 ## Build from source
 

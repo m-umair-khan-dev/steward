@@ -1199,3 +1199,50 @@ fn delete_removes_for_good_and_cannot_be_undone() {
     assert_eq!(undo.done, 0, "the trashed item is gone for good");
     assert!(!b.exists());
 }
+
+// --- Look Inside (P11-T48) ---------------------------------------------------------------
+
+#[test]
+fn an_archive_is_listed_walked_and_one_file_unpacked() {
+    use steward_core::ops::archive;
+    let place = Place::new("look-inside");
+    place.write("src/top.md", "top");
+    place.write("src/docs/a note.txt", "inside");
+    let zip = place.path("t.zip");
+    let tgz = place.path("t.tgz");
+    for (archive, args) in [(&zip, vec!["--format", "zip", "-cf"]), (&tgz, vec!["-czf"])] {
+        let made = std::process::Command::new("bsdtar")
+            .args(&args)
+            .arg(archive)
+            .arg("-C")
+            .arg(place.path("src"))
+            .args(["./top.md", "./docs"])
+            .status()
+            .unwrap();
+        assert!(made.success());
+    }
+    for archive in [&zip, &tgz] {
+        let entries = archive::list(archive).unwrap();
+        let top = archive::children(&entries, "");
+        assert_eq!(top.len(), 2, "{archive:?}");
+        assert!(top[0].dir && top[0].name == "docs", "{top:?}");
+        assert!(!top[1].dir && top[1].name == "top.md", "{top:?}");
+        let docs = archive::children(&entries, "docs");
+        assert_eq!(docs.len(), 1);
+        assert_eq!(docs[0].path, "docs/a note.txt");
+        assert_eq!(docs[0].size, 6);
+
+        let raw = entries
+            .iter()
+            .find(|e| e.path == "docs/a note.txt")
+            .unwrap();
+        let into = place.root.join("cache").join(archive.file_name().unwrap());
+        archive::unpack_entries(archive, std::slice::from_ref(&raw.raw), &into).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(into.join("docs/a note.txt")).unwrap(),
+            "inside"
+        );
+        assert!(!into.join("top.md").exists(), "only the file asked for");
+    }
+    assert!(archive::list(&place.write("not.zip", "nope")).is_err());
+}

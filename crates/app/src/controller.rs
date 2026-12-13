@@ -19,11 +19,15 @@ use steward_core::sort::{self, GroupBy, SortKey};
 use steward_core::{FileEntry, FolderModel, Kind, LoadState};
 
 mod about;
+mod admin;
 mod agents;
+mod archive;
 mod bookmarks;
 mod clean;
 mod cloud;
+mod columns;
 mod downloads;
+mod features;
 mod git;
 mod markdown;
 pub use downloads::downloads_folder;
@@ -35,10 +39,12 @@ mod pane;
 mod peek;
 mod properties;
 mod search;
+mod select;
 mod shelf;
 mod starred;
 mod style;
 mod tabs;
+mod tags;
 mod tidy;
 mod tips;
 mod tools;
@@ -62,6 +68,8 @@ pub enum ViewMode {
     #[default]
     Grid,
     List,
+    /// Column view (P11-T50).
+    Columns,
 }
 
 impl ViewMode {
@@ -69,12 +77,14 @@ impl ViewMode {
         match self {
             ViewMode::Grid => "grid",
             ViewMode::List => "list",
+            ViewMode::Columns => "columns",
         }
     }
     pub fn from_id(id: &str) -> Option<Self> {
         match id {
             "grid" => Some(ViewMode::Grid),
             "list" => Some(ViewMode::List),
+            "columns" => Some(ViewMode::Columns),
             _ => None,
         }
     }
@@ -199,6 +209,8 @@ pub struct Controller {
     visible: Vec<FileEntry>,
     selection: HashSet<String>,
     anchor: Option<usize>,
+    /// The last "Select Matching…" pattern, offered again (P11-T44).
+    last_pattern: String,
     width: f64,
     rows: Vec<Vec<usize>>,
     sidebar: Vec<SidebarEntry>,
@@ -229,6 +241,9 @@ pub struct Controller {
     workspace: workspaces::WorkspaceState,
     style: style::StyleState,
     tools: tools::ToolsState,
+    archive: archive::ArchiveState,
+    tags: tags::TagsState,
+    columns: columns::ColumnsState,
     clean: clean::CleanState,
     installed: installed::InstalledState,
     about: about::AboutState,
@@ -316,6 +331,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         visible: Vec::new(),
         selection: HashSet::new(),
         anchor: None,
+        last_pattern: String::new(),
         width: 900.0,
         rows: Vec::new(),
         sidebar: Vec::new(),
@@ -345,6 +361,9 @@ pub fn init(notifier: impl Fn() + 'static) {
         workspace: workspaces::WorkspaceState::default(),
         style: style::StyleState::default(),
         tools: tools::ToolsState::default(),
+        archive: archive::ArchiveState::default(),
+        tags: tags::TagsState::default(),
+        columns: columns::ColumnsState::default(),
         clean: clean::CleanState::default(),
         installed: installed::InstalledState::default(),
         about: about::AboutState::default(),
@@ -424,15 +443,21 @@ pub fn init(notifier: impl Fn() + 'static) {
         index::start(c);
         c.reload_sidebar();
         c.bookmarks_load();
-        c.cloud_init();
-        // The Shelf's key matches the setting (P8-T02).
-        crate::desktop::apply_shelf_shortcut();
-        crate::desktop::apply_open_at_login();
-        crate::tray::show(settings::get().boolean("tray-icon"));
+        // A second window (P11-T47) leaves OneDrive sync, the Shelf's key,
+        // the login entry, the tray, answering other apps and the welcome
+        // to the first one, and opens on the folder it was asked for.
+        let secondary = crate::launch::secondary();
+        if !secondary {
+            c.cloud_init();
+            // The Shelf's key matches the setting (P8-T02).
+            crate::desktop::apply_shelf_shortcut();
+            crate::desktop::apply_open_at_login();
+            crate::tray::show(settings::get().boolean("tray-icon"));
+        }
         c.refresh_home_space();
         // Dual pane comes back with both its folders (E4-10).
         let s = settings::get();
-        let dual = s.boolean("dual-pane");
+        let dual = s.boolean("dual-pane") && !secondary;
         let left = std::path::PathBuf::from(s.string("pane-left").as_str());
         let right = std::path::PathBuf::from(s.string("pane-right").as_str());
         let start = if dual && left.is_dir() {
@@ -444,6 +469,10 @@ pub fn init(notifier: impl Fn() + 'static) {
         if dual {
             c.set_dual_pane(true, right.is_dir().then_some(right));
         }
+        if secondary {
+            return;
+        }
+        c.restore_pinned();
         c.first_run_check();
         if settings::get().boolean("default-file-manager") {
             crate::file_manager::serve(true);
@@ -677,6 +706,7 @@ impl Controller {
             .iter()
             .position(|e| self.selection.contains(&e.data().uri()));
         self.mark(dirty::SELECTION | dirty::PREVIEW | dirty::FOLDER);
+        self.column_peek();
     }
 
     fn refresh_free_space(&self, folder: &gio::File) {
@@ -727,12 +757,18 @@ impl Controller {
             .flatten()
             .unwrap_or_default();
         let settings = settings::get();
+        // The column view stays on while you move through it (P11-T50):
+        // a folder's own grid or list is for when it is opened on its own.
+        let keep_columns = self.view == ViewMode::Columns;
         self.view = stored
             .view
             .as_deref()
             .and_then(ViewMode::from_id)
             .or_else(|| ViewMode::from_id(&settings.string("default-view")))
             .unwrap_or_default();
+        if keep_columns {
+            self.view = ViewMode::Columns;
+        }
         self.sort = stored
             .sort
             .as_deref()
@@ -767,6 +803,7 @@ impl Controller {
 
     pub fn set_view(&mut self, view: ViewMode) {
         self.view = view;
+        self.column_peek();
         let _ = settings::get().set_string("default-view", view.id());
         self.store_view();
         self.mark(dirty::FOLDER | dirty::ROWS | dirty::ITEMS);
@@ -997,6 +1034,9 @@ impl Controller {
 
     /// Arrow-key movement in the grid or list.
     pub fn move_selection(&mut self, key: &str, extend: bool) {
+        if !extend && self.column_key(key) {
+            return;
+        }
         if self.visible.is_empty() {
             return;
         }
@@ -1038,6 +1078,7 @@ impl Controller {
 
     fn on_selection_changed(&mut self) {
         self.preview_children = None;
+        self.column_peek();
         let selected = self.selected();
         if let [entry] = selected.as_slice()
             && entry.is_dir()
@@ -1389,7 +1430,7 @@ impl Controller {
     /// The window's close button: with the tray icon on, Steward keeps running
     /// in the background for the Shelf and tray (P8-T03); otherwise it quits.
     pub fn close_window(&mut self) {
-        if settings::get().boolean("tray-icon") {
+        if settings::get().boolean("tray-icon") && !crate::launch::secondary() {
             self.emit(Event::Focus("hide"));
         } else {
             self.quit();
@@ -1582,6 +1623,7 @@ impl Controller {
             .map(|e| e.label.clone());
         sidebar::hide(key);
         self.reload_sidebar();
+        self.features_changed(key);
         if let Some(label) = label {
             self.emit(Event::ToastWithUndo(
                 gettext("{name} hidden. Bring it back in Preferences › General.")
@@ -1595,6 +1637,15 @@ impl Controller {
     pub fn sidebar_show(&mut self, key: &str) {
         sidebar::show(key);
         self.reload_sidebar();
+        self.features_changed(key);
+    }
+
+    /// A feature turned on or off (P11-T53): colour tags also show on the
+    /// files and in the item menu, so the folder is drawn again.
+    fn features_changed(&mut self, key: &str) {
+        if key.is_empty() || key.starts_with("feature:") {
+            self.mark(dirty::FOLDER | dirty::ROWS | dirty::ITEMS);
+        }
     }
 
     pub fn sidebar_move(&mut self, key: &str, delta: i32) {
@@ -1605,6 +1656,7 @@ impl Controller {
     pub fn sidebar_reset(&mut self) {
         sidebar::reset();
         self.reload_sidebar();
+        self.features_changed("");
     }
 
     pub fn sidebar_eject(&mut self, key: &str) {
@@ -1749,7 +1801,7 @@ impl Controller {
                             .is_some_and(|p| steward_core::ops::archive::is_archive(&p))
                 })
         };
-        json!({
+        let mut folder = json!({
             "title": self.folder_title(),
             "path": self.current().and_then(|f| f.path()).map(|p| p.display().to_string()),
             "uri": self.current().map(|f| f.uri().to_string()),
@@ -1783,7 +1835,20 @@ impl Controller {
                 "label": label, "path": path.display().to_string(),
             })).collect::<Vec<_>>(),
             "metrics": { "folder": self.row_size.folder_width(), "file": self.row_size.file_width(), "gap": GAP },
-        })
+        });
+        // Colour tags (P11-T49): the dots, and those all selected share.
+        // After the block: json!'s macro recursion limit.
+        folder["tagColours"] = if self.feature_on("tags") {
+            self.tags_json()
+        } else {
+            json!([])
+        };
+        folder["selectionTags"] = json!(self.selection_tags());
+        folder["columns"] = self.columns_json();
+        // Open as Administrator (P11-T51): here already, or offered.
+        folder["admin"] = json!(self.admin_here());
+        folder["canAdmin"] = json!(self.sandbox.is_none() && !self.admin_here());
+        folder
     }
 
     fn columns(&self, card_width: i32) -> usize {
@@ -1831,6 +1896,7 @@ impl Controller {
             "meta": meta,
             "symbol": look.0,
             "color": look.1,
+            "tags": self.tags_here(&data.name),
         })
     }
 
@@ -1977,7 +2043,7 @@ impl Controller {
     /// List rows, with a section label when grouping.
     pub fn items_json(&self) -> Value {
         // Only the list view shows these rows: the grid has its own (P6-T14).
-        if self.view != ViewMode::List {
+        if !matches!(self.view, ViewMode::List | ViewMode::Columns) {
             return Value::Array(Vec::new());
         }
         let now = app_data::now();
@@ -2000,6 +2066,7 @@ impl Controller {
                         "created": format::date(data.created),
                         "section": section,
                         "cloud": self.cloud_state(data.file.path().as_deref()),
+                        "tags": self.tags_here(&data.name),
                     })
                 })
                 .collect(),
@@ -2034,6 +2101,18 @@ impl Controller {
             ),
             _ => (String::new(), 0.0),
         };
+        // What Preferences turned off (P11-T53) leaves the sidebar.
+        let tools: Vec<Value> = [
+            json!({ "id": "clean", "label": gettext("Free Up Space"), "icon": "gauge",
+                    "selected": self.tools.page == "clean" }),
+            json!({ "id": "installed", "label": gettext("Installed"), "icon": "package",
+                    "selected": self.tools.page == "installed", "count": self.installed_count() }),
+            json!({ "id": "agents", "label": gettext("AI Agents"), "icon": "agent",
+                    "selected": self.tools.page == "agents" }),
+        ]
+        .into_iter()
+        .filter(|t| self.feature_on(t["id"].as_str().unwrap_or("")))
+        .collect();
         json!({
             "entries": self.sidebar.iter().map(|e| json!({
                 "key": e.key, "label": e.label, "section": e.section, "icon": e.icon, "eject": e.can_eject,
@@ -2042,18 +2121,14 @@ impl Controller {
             })).collect::<Vec<_>>(),
             "workspaces": self.workspaces_json(),
             "quick": self.quick_sidebar_json(),
+            "tags": self.tags_json(),
+            // What Preferences turned off (P11-T53) leaves the sidebar.
+            "features": self.features_map(),
             "bookmarks": self.bookmarks_sidebar_json(),
             "cloud": self.cloud_sidebar_json(),
             "cloudSupported": self.cloud.supported,
             "cloudPage": self.cloud.page,
-            "tools": [
-                { "id": "clean", "label": gettext("Free Up Space"), "icon": "gauge",
-                  "selected": self.tools.page == "clean" },
-                { "id": "installed", "label": gettext("Installed"), "icon": "package",
-                  "selected": self.tools.page == "installed", "count": self.installed_count() },
-                { "id": "agents", "label": gettext("AI Agents"), "icon": "agent",
-                  "selected": self.tools.page == "agents" },
-            ],
+            "tools": tools,
             "page": self.tools.page,
             "hidden": self.hidden,
             "selected": selected,
@@ -2195,7 +2270,7 @@ impl Controller {
         #[cfg(feature = "e2e")]
         PREFS_BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let s = settings::get();
-        json!({
+        let mut prefs = json!({
             "colorScheme": s.string("color-scheme").to_string(),
             "accent": s.string("accent").to_string(),
             "featured": s.string("featured-colour").to_string(),
@@ -2241,7 +2316,13 @@ impl Controller {
             }),
             // Test hook: force the Qt 6.4 fallbacks on any Qt.
             "legacyFx": std::env::var("STEWARD_LEGACY_FX").is_ok_and(|v| v == "1"),
-        })
+        });
+        // Outside the json! block, which is at the macro's recursion limit.
+        // List columns (P11-T45).
+        prefs["listFit"] = json!(s.boolean("list-fit"));
+        prefs["listColumns"] = json!(s.string("list-columns").to_string());
+        prefs["features"] = self.features_prefs();
+        prefs
     }
 
     // --- test state (e2e builds) --------------------------------------------------------------
@@ -2320,6 +2401,8 @@ impl Controller {
             },
             "sidebar": {
                 "entries": sidebar["entries"], "hidden": sidebar["hidden"], "selected": sidebar["selected"],
+                "features": sidebar["features"],
+                "tools": sidebar["tools"].as_array().map(|t| t.iter().map(|x| x["id"].clone()).collect::<Vec<_>>()),
                 "expanded": expanded, "visible": expanded, "rail_visible": !expanded,
                 "rail": self.sidebar.iter().map(|e| e.label.clone()).collect::<Vec<_>>(),
             },
@@ -2375,15 +2458,31 @@ impl Controller {
         state["flights"] = json!(self.flights);
         state["dialog_data"] = self.dialog_data.clone();
         state["tabs"] = self.tabs_json();
-        if self.tools.page == "recent" || self.tools.page == "starred" {
+        if matches!(self.tools.page.as_str(), "recent" | "starred" | "tagged") {
             let page = self.files_page_json(&self.tools.page);
             state["tools"]["files"] = page["items"]
                 .as_array()
                 .map(|items| items.iter().map(|i| i["name"].clone()).collect())
                 .unwrap_or_default();
         }
+        if self.tools.page == "archive" {
+            state["tools"]["archive"] = self.archive_json();
+        }
         state["folder"]["templates"] = folder["templates"].clone();
         state["folder"]["selection_starred"] = folder["selectionStarred"].clone();
+        state["folder"]["selection_tags"] = folder["selectionTags"].clone();
+        state["folder"]["columns"] = folder["columns"].clone();
+        state["folder"]["admin"] = folder["admin"].clone();
+        // Each tagged item on screen with its colours, as its dots show them.
+        state["folder"]["tags"] = self
+            .visible
+            .iter()
+            .map(|e| (e.name().to_string(), self.tags_here(e.name())))
+            .filter(|(_, tags)| !tags.is_empty())
+            .map(|(name, tags)| (name, json!(tags)))
+            .collect::<serde_json::Map<_, _>>()
+            .into();
+        state["tags"] = self.tags_json();
         state
     }
 }

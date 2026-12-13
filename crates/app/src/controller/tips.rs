@@ -19,11 +19,18 @@ pub const TIPS: &[(&str, &str, &str)] = &[
     ("tabs", "win.new-tab", ""),
     ("dual-pane", "win.dual-pane", ""),
     ("find", "win.search", ""),
+    ("shelf", "app.shelf", ""),
     ("tidy", "win.tidy", ""),
     ("peek", "", ""),
     ("undo", "", ""),
     ("starred", "win.tool-open", "starred"),
     ("clean", "win.tool-open", "clean"),
+    // The power features (P11-T52).
+    ("palette", "win.palette", ""),
+    ("columns", "win.view-mode", "columns"),
+    ("select", "win.select-matching-ask", ""),
+    ("archives", "", ""),
+    ("tags", "", ""),
 ];
 
 impl Controller {
@@ -54,6 +61,13 @@ impl Controller {
             self.dialog_data["showAtStart"] = json!(on == "true");
             self.show_dialog("tips");
         }
+    }
+
+    /// Ctrl+P, the command palette (P11-T46): every command by name, with
+    /// its keys; QML filters as you type and runs the one chosen.
+    pub fn palette(&mut self) {
+        self.dialog_data = json!({ "commands": crate::actions::palette_json() });
+        self.show_dialog("palette");
     }
 
     fn show_tips(&mut self, id: &str, at_start: bool) {

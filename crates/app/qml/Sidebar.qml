@@ -15,6 +15,8 @@ Rectangle {
     color: Theme.sidebar
     border.color: Theme.line
 
+    // Features turned off in Preferences (P11-T53) leave the sidebar.
+    function featureOn(id) { return (model.features || {})[id] !== false }
     readonly property var favorites: (model.entries || []).filter(e => e.section === "favorites")
     readonly property var locations: (model.entries || []).filter(e => e.section === "locations")
 
@@ -70,6 +72,7 @@ Rectangle {
 
             // Workspaces (P4-T08), with "+" to make one.
             Item {
+                visible: root.featureOn("workspaces")
                 width: parent.width; height: wsHeading.implicitHeight
                 Heading { id: wsHeading; text: p.t("Workspaces") }
                 IconButton {
@@ -80,6 +83,7 @@ Rectangle {
                 }
             }
             Item {
+                visible: root.featureOn("workspaces")
                 width: parent.width
                 height: wsList.implicitHeight
                 Accessible.role: Accessible.List
@@ -93,6 +97,7 @@ Rectangle {
             }
             // Bookmarks (P7-T08): all, favourites, then collections; "+" makes one.
             Item {
+                visible: root.featureOn("bookmarks")
                 width: parent.width; height: bmHeading.implicitHeight
                 Heading { id: bmHeading; text: p.t("Bookmarks") }
                 IconButton {
@@ -103,6 +108,7 @@ Rectangle {
                 }
             }
             Item {
+                visible: root.featureOn("bookmarks")
                 width: parent.width
                 height: bmList.implicitHeight
                 Accessible.role: Accessible.List
@@ -147,10 +153,58 @@ Rectangle {
                     Repeater { model: root.favorites; delegate: Row_ {} }
                 }
             }
+            // Colour tags (P11-T49): a dot per colour opens everything
+            // tagged with it; a colour in use is filled, one not used yet
+            // is a ring.
+            Item {
+                visible: root.featureOn("tags")
+                width: parent.width; height: tagsHeading.implicitHeight
+                Heading { id: tagsHeading; text: p.t("Tags") }
+            }
+            Row {
+                visible: root.featureOn("tags")
+                x: 22
+                height: 30
+                spacing: 6
+                Accessible.role: Accessible.List
+                Accessible.name: p.t("Colour tags")
+                Repeater {
+                    model: root.model.tags || []
+                    delegate: Rectangle {
+                        id: tagDot
+                        required property var modelData
+                        readonly property color tint: Theme.tag(modelData.id)
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 22; height: 22; radius: 11
+                        color: modelData.count > 0 ? tint : "transparent"
+                        border.width: modelData.selected ? 0 : 2
+                        border.color: tint
+                        scale: tagHover.hovered ? 1.12 : 1
+                        Behavior on scale { enabled: Theme.motion; NumberAnimation { duration: 120 } }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: modelData.a11y
+                        Accessible.onPressAction: p.activate("win.tag-page", modelData.id)
+                        // The page on screen: a ring around the dot.
+                        Rectangle {
+                            visible: tagDot.modelData.selected
+                            anchors.centerIn: parent
+                            width: parent.width + 6; height: width; radius: width / 2
+                            color: "transparent"
+                            border.width: 2
+                            border.color: tagDot.tint
+                        }
+                        HoverHandler { id: tagHover }
+                        TapHandler { onTapped: p.activate("win.tag-page", tagDot.modelData.id) }
+                        ToolTip.visible: tagHover.hovered
+                        ToolTip.delay: 500
+                        ToolTip.text: tagDot.modelData.label + (tagDot.modelData.count ? " · " + tagDot.modelData.count : "")
+                    }
+                }
+            }
             // Cloud (ADR 0017): one row per OneDrive account or library; "+"
             // adds one (nothing contacts Microsoft before that).
             Item {
-                visible: root.model.cloudSupported !== false
+                visible: root.model.cloudSupported !== false && root.featureOn("cloud")
                 width: parent.width; height: visible ? cloudHeading.implicitHeight : 0
                 Heading { id: cloudHeading; text: p.t("Cloud") }
                 IconButton {
@@ -161,7 +215,7 @@ Rectangle {
                 }
             }
             Item {
-                visible: root.model.cloudSupported !== false
+                visible: root.model.cloudSupported !== false && root.featureOn("cloud")
                 width: parent.width
                 height: visible ? cloudList.implicitHeight : 0
                 Accessible.role: Accessible.List
@@ -179,8 +233,9 @@ Rectangle {
                 }
             }
             // Tools (Phase 5): Free Up Space and Installed.
-            Heading { text: p.t("Tools") }
+            Heading { text: p.t("Tools"); visible: (root.model.tools || []).length > 0 }
             Item {
+                visible: (root.model.tools || []).length > 0
                 width: parent.width
                 height: toolsList.implicitHeight
                 Accessible.role: Accessible.List

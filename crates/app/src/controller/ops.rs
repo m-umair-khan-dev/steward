@@ -50,6 +50,8 @@ pub struct Ops {
     last_report: Value,
     /// What Delete Permanently asked about (P11-T39), deleted on Confirm.
     to_delete: Vec<PathBuf>,
+    /// Renames on their way, by job: the old path, so tags follow (P11-T49).
+    renames: Vec<(JobId, PathBuf)>,
 }
 
 fn uri_of(path: &Path) -> String {
@@ -210,7 +212,7 @@ impl Controller {
             .collect()
     }
 
-    fn current_path(&self) -> Option<PathBuf> {
+    pub(super) fn current_path(&self) -> Option<PathBuf> {
         self.current().and_then(|f| f.path())
     }
 
@@ -272,13 +274,13 @@ impl Controller {
             display_name(&source),
             gettext("to")
         );
-        self.submit(
-            Request::Rename {
-                source,
-                name: name.to_string(),
-            },
-            summary,
-        );
+        let request = Request::Rename {
+            source: source.clone(),
+            name: name.to_string(),
+        };
+        if let Some(job) = self.submit_job(request, summary) {
+            self.ops.renames.push((job, source));
+        }
     }
 
     pub fn trash_selected(&mut self) {
@@ -726,6 +728,12 @@ impl Controller {
     }
 
     fn finished(&mut self, job: JobId, report: Report) {
+        if let Some(at) = self.ops.renames.iter().position(|(j, _)| *j == job) {
+            let (_, old) = self.ops.renames.remove(at);
+            if report.outcome == Outcome::Forward && report.created.len() == 1 {
+                self.tags_follow(&old, &report.created[0]);
+            }
+        }
         let mut touched: Vec<PathBuf> = steward_core::ops::touched_folders(&report)
             .into_iter()
             .collect();
@@ -904,6 +912,7 @@ impl Controller {
             .iter()
             .position(|e| self.selection.contains(&e.data().uri()));
         self.mark(dirty::SELECTION | dirty::PREVIEW | dirty::FOLDER);
+        self.column_peek();
         if let Some(uri) = self.ops.rename_when_shown.take()
             && self.selection.contains(&uri)
         {

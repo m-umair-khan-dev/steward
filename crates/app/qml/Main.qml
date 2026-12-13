@@ -209,8 +209,9 @@ Window {
     readonly property bool modal: p.dialog !== ""
     // A closed dialog gives the keyboard back to the folder (the dialog
     // took it on opening). Reading win.activeFocusItem here crashed Qt 6.4
-    // (Ubuntu 24.04) in compiled QML.
-    function refocusAfterDialog() { content.forceActiveFocus() }
+    // (Ubuntu 24.04) in compiled QML. A dialog opened again before this
+    // ran (Ctrl+P straight after the palette closed) keeps the keyboard.
+    function refocusAfterDialog() { if (p.dialog === "") content.forceActiveFocus() }
 
     // --- sidebar -------------------------------------------------------------
     readonly property bool expanded: sidebar.expanded !== false
@@ -399,6 +400,13 @@ Window {
                     active: !win.pane.rightActive
                     onCrumb: path => p.activate("win.go-to", path)
                 }
+                AdminBar {
+                    id: adminBar
+                    width: parent.width
+                    y: leftHeader.visible ? leftHeader.height : 0
+                    visible: !!win.folder.admin
+                    folderUri: win.folder.uri || ""
+                }
                 TrashBar {
                     id: trashBar
                     width: parent.width
@@ -409,14 +417,14 @@ Window {
                 ChipRow {
                     id: chips
                     width: parent.width
-                    y: leftHeader.visible ? leftHeader.height : 0
-                    visible: !win.pane.open && !win.ops.trash && (win.folder.page === "grid" || win.folder.page === "list")
+                    y: (leftHeader.visible ? leftHeader.height : 0) + (adminBar.visible ? adminBar.height : 0)
+                    visible: !win.pane.open && !win.ops.trash && ["grid", "list", "columns"].indexOf(win.folder.page) >= 0
                     chips: win.folder.chips || []
                     summary: win.folder.summary || ""
                 }
 
                 FolderGrid {
-                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : parent.top))
+                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : (adminBar.visible ? adminBar.bottom : parent.top)))
                     anchors.bottom: parent.bottom
                     width: parent.width
                     visible: win.folder.page === "grid"
@@ -433,10 +441,24 @@ Window {
                     onItemMenu: pos => win.itemMenuAt(pos)
                 }
                 FolderList {
-                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : parent.top))
+                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : (adminBar.visible ? adminBar.bottom : parent.top)))
                     anchors.bottom: parent.bottom
                     width: parent.width
                     visible: win.folder.page === "list"
+                    items: visible ? win.items : []
+                    selection: win.selection
+                    anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
+                    renaming: win.ops.renaming || ""
+                    fit: !!win.prefs.listFit
+                    columns: win.prefs.listColumns || ""
+                    onItemMenu: pos => win.itemMenuAt(pos)
+                }
+                ColumnView {
+                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : (adminBar.visible ? adminBar.bottom : parent.top)))
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    visible: win.folder.page === "columns"
+                    columns: win.folder.columns || ({ before: [], title: "", peek: null })
                     items: visible ? win.items : []
                     selection: win.selection
                     anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
@@ -445,7 +467,7 @@ Window {
                 }
                 StatusPage {
                     anchors.fill: parent
-                    visible: !!win.folder.page && win.folder.page !== "grid" && win.folder.page !== "list"
+                    visible: !!win.folder.page && ["grid", "list", "columns"].indexOf(win.folder.page) < 0
                     loading: win.folder.page === "loading"
                     icon: win.folder.statusIcon || "folder"
                     title: win.folder.statusTitle || ""
@@ -508,8 +530,15 @@ Window {
             FileListPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "recent" || win.tools.page === "starred"
+                visible: ["recent", "starred", "tagged"].indexOf(win.tools.page) >= 0
                 model: win.tools.files || ({ title: "", items: [] })
+            }
+
+            ArchivePage {
+                z: 21
+                anchors.fill: parent
+                visible: win.tools.page === "archive"
+                model: win.tools.archive || ({ name: "", crumbs: [], items: [] })
             }
 
             AboutPage {
@@ -630,11 +659,19 @@ Window {
             { text: p.t("Open With…"), icon: "open-with", action: "win.open-with", param: "", enabled: itemMenu.one },
             { text: p.t("Open in New Tab"), icon: "plus", action: "win.open-in-new-tab", param: "",
               visible: itemMenu.one && !!win.folder.selectedFolder },
+            { text: p.t("Open as Administrator"), icon: "shield", action: "win.admin-open", param: "",
+              visible: itemMenu.one && !!win.folder.canAdmin },
+            { text: p.t("Look Inside"), icon: "eye", action: "win.archive-open", param: "",
+              visible: itemMenu.one && !!win.folder.selectionArchives },
             { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
             { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
             { separator: true },
             { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },
             { text: win.folder.selectionStarred ? p.t("Unstar") : p.t("Star"), icon: "star", action: "win.star", param: "" },
+            { tags: win.folder.tagColours || [], chosen: win.folder.selectionTags || [],
+              visible: (win.folder.tagColours || []).length > 0 },
+            { text: p.t("Remove Tags"), icon: "close", action: "win.tag-clear", param: "",
+              visible: (win.folder.tagColours || []).length > 0 && (win.folder.selectionTags || []).length > 0 },
             { text: p.t("Symbol and Colour…"), icon: "palette", action: "win.folder-style-ask", param: "", enabled: itemMenu.one },
             { separator: true },
             { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: win.menuFolderPath(),
@@ -661,6 +698,9 @@ Window {
             { text: p.t("View"), icon: "grid", submenu: [
                 { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (win.folder.viewMode || "grid") === "grid" },
                 { text: p.t("List"), action: "win.view-mode", param: "list", checked: win.folder.viewMode === "list" },
+                { text: p.t("Columns"), action: "win.view-mode", param: "columns", checked: win.folder.viewMode === "columns" },
+                { text: p.t("Size Columns to Fit"), action: "win.list-fit", param: "", checked: !!win.prefs.listFit,
+                  visible: win.folder.viewMode === "list" },
                 { separator: true },
                 { text: p.t("Larger"), action: "win.zoom-in", param: "" },
                 { text: p.t("Smaller"), action: "win.zoom-out", param: "" },
@@ -690,8 +730,11 @@ Window {
             { separator: true },
             { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: "" },
             { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: "" },
+            { text: p.t("Open as Administrator"), icon: "shield", action: "win.admin-open", param: win.folder.path || "",
+              visible: !!win.folder.canAdmin },
             { separator: true },
             { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" },
+            { text: p.t("Select Matching…"), icon: "select-all", action: "win.select-matching-ask", param: "" },
             { text: p.t("Properties"), icon: "info", action: "win.properties", param: "" },
             { text: p.t("Show Hidden Files"), icon: "eye", action: "win.show-hidden", param: "", checked: !!win.prefs.showHidden }
         ]
@@ -734,6 +777,8 @@ Window {
     ReportDialog { visible: p.dialog === "report-bug"; info: win.dialogData }
     TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }
     TipsDialog { visible: p.dialog === "tips"; info: win.dialogData }
+    SelectMatchingDialog { visible: p.dialog === "select-matching"; info: win.dialogData }
+    CommandPalette { visible: p.dialog === "palette"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-new"; info: win.dialogData; editing: false }
     FolderStyleDialog { visible: p.dialog === "folder-style"; info: win.dialogData }
     WorkspaceDialog { visible: p.dialog === "workspace-edit"; info: win.dialogData; editing: true }

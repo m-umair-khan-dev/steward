@@ -314,6 +314,22 @@ class App:
         x, y, w, h = node["extents"]
         self.click_at(x + w / 2, y + h / 2, button)
 
+    def reveal_in_sidebar(self, name: str, role: str | None = None, within: str | None = None,
+                          steps: int = 40) -> None:
+        """Turns the mouse wheel over the sidebar until a row is clear of the
+        Computer row pinned at its foot, as a person scrolls to what they
+        want before clicking it."""
+        for _ in range(steps):
+            node = self.find_node(name, role, within)
+            foot = self.find_node("Computer", "button")
+            if node and node.get("extents") and foot and foot.get("extents"):
+                _, y, _, h = node["extents"]
+                if y + h <= foot["extents"][1]:
+                    return
+            x, y, w, h = self.find_node("Sidebar", role="list")["extents"]
+            self.scroll_at(x + w / 2, y + h / 2, 2)
+        raise AssertionError(f"{name!r} never came clear of the foot of the sidebar")
+
     def type_text(self, text: str) -> None:
         """Types text with real key presses (US layout characters only)."""
         from .keys import combo_for

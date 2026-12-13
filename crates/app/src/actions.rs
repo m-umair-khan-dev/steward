@@ -47,6 +47,7 @@ pub const ACCELS: &[(&str, &str, &[&str], &str)] = &[
     ),
     ("win.view-mode", "grid", &["Ctrl+1"], "Grid"),
     ("win.view-mode", "list", &["Ctrl+2"], "List"),
+    ("win.view-mode", "columns", &["Ctrl+3"], "Columns"),
     ("win.zoom-in", "", &["Ctrl++", "Ctrl+="], "Larger"),
     ("win.zoom-out", "", &["Ctrl+-"], "Smaller"),
     ("win.zoom-reset", "", &["Ctrl+0"], "Normal size"),
@@ -64,6 +65,19 @@ pub const ACCELS: &[(&str, &str, &[&str], &str)] = &[
         "Show the preview pane",
     ),
     ("win.new-folder", "", &["Ctrl+Shift+N"], "New folder"),
+    ("win.palette", "", &["Ctrl+P"], "Find a command"),
+    (
+        "win.select-matching-ask",
+        "",
+        &["Ctrl+Shift+S"],
+        "Select items matching a pattern",
+    ),
+    (
+        "win.invert-selection",
+        "",
+        &["Ctrl+Shift+I"],
+        "Invert the selection",
+    ),
     ("win.rename", "", &["F2"], "Rename"),
     ("win.trash", "", &["Delete"], "Move to the Trash"),
     (
@@ -291,6 +305,68 @@ pub fn accels_json() -> Value {
     )
 }
 
+/// Commands without a default shortcut, for the command palette (P11-T46):
+/// the same shape as ACCELS, so the translation extractor finds them.
+const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
+    ("win.tips", "", &[], "Tips"),
+    ("win.tab-pin", "", &[], "Pin or unpin the tab"),
+    ("win.tab-new-window", "", &[], "Open in a new window"),
+    ("win.admin-open", "", &[], "Open as administrator"),
+    ("app.preferences", "", &[], "Preferences"),
+    ("win.whats-new", "", &[], "What’s New"),
+    ("app.about", "", &[], "About Steward"),
+    ("app.report-bug", "", &[], "Report a Bug"),
+    ("win.new-file", "", &[], "New document"),
+    ("win.compress-ask", "", &[], "Compress the selection"),
+    (
+        "win.open-in-new-tab",
+        "",
+        &[],
+        "Open the folder in a new tab",
+    ),
+    ("win.list-fit", "", &[], "Size columns to fit"),
+    ("win.tidy-downloads", "", &[], "Tidy the Downloads folder"),
+    ("win.empty-trash", "", &[], "Empty the Trash"),
+    ("win.workspace-new", "", &[], "New workspace"),
+    ("win.tool-open", "recent", &[], "Recent files"),
+    ("win.tool-open", "starred", &[], "Starred files"),
+    ("win.tool-open", "installed", &[], "Installed apps"),
+    ("win.tool-open", "about", &[], "About this computer"),
+    ("win.tool-open", "bookmarks", &[], "Bookmarks"),
+    ("win.tool-open", "agents", &[], "AI agents"),
+];
+
+/// The command palette's list (P11-T46): every shortcut entry with its
+/// keys in effect, then the commands without one; whether each can run now.
+pub fn palette_json() -> Value {
+    let (app, win) = groups();
+    let enabled = |action: &str| {
+        let Some((scope, name)) = action.split_once('.') else {
+            return false;
+        };
+        let group = if scope == "app" { &app } else { &win };
+        group.lookup_action(name).is_some_and(|a| a.is_enabled())
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    let shortcuts = effective()
+        .into_iter()
+        .map(|a| (a.action, a.param, a.keys, a.description));
+    let others = COMMANDS
+        .iter()
+        .map(|(action, param, _, title)| (*action, *param, Vec::new(), *title));
+    for (action, param, keys, title) in shortcuts.chain(others) {
+        if !seen.insert(accel_id(action, param)) {
+            continue;
+        }
+        out.push(json!({
+            "action": action, "param": param, "keys": keys,
+            "title": gettextrs::gettext(title), "enabled": enabled(action),
+        }));
+    }
+    Value::Array(out)
+}
+
 /// Activates `scope.name` (e.g. "win.back") with an optional string parameter.
 pub fn activate(detailed: &str, param: &str) {
     let (app, win) = groups();
@@ -482,6 +558,15 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         if let Ok(i) = i.parse() {
             controller::with(|c| c.select_tab(i));
         }
+    });
+    // Pinned tabs and a tab in its own window (P11-T47); "" is the tab on screen.
+    with_string(&win, "tab-pin", |i| {
+        let index = i.parse().ok();
+        controller::with(|c| c.pin_tab(index));
+    });
+    with_string(&win, "tab-new-window", |i| {
+        let index = i.parse().ok();
+        controller::with(|c| c.tab_to_window(index));
     });
     with_string(&win, "tab-close", |i| {
         if let Ok(i) = i.parse() {
@@ -740,6 +825,7 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.cloud_preferences())
     });
     with_string(&win, "tips", |id| controller::with(|c| c.tips(id)));
+    simple(&win, "palette", || controller::with(|c| c.palette()));
     with_string(&win, "tips-at-start", |on| {
         controller::with(|c| c.set_tips_at_start(on))
     });
@@ -962,7 +1048,50 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "extract-here", || {
         controller::with(|c| c.extract_here())
     });
+    with_string(&win, "archive-open", |path| {
+        controller::with(|c| c.archive_open(path))
+    });
+    with_string(&win, "archive-go", |inner| {
+        controller::with(|c| c.archive_go(inner))
+    });
+    with_string(&win, "archive-open-entry", |inner| {
+        controller::with(|c| c.archive_open_entry(inner))
+    });
+    simple(&win, "archive-extract-all", || {
+        controller::with(|c| c.archive_extract_all())
+    });
+    with_string(&win, "tag", |colour| {
+        controller::with(|c| c.tag_selection(colour))
+    });
+    simple(&win, "tag-clear", || {
+        controller::with(|c| c.untag_selection())
+    });
+    with_string(&win, "tag-page", |colour| {
+        controller::with(|c| c.open_tag_page(colour))
+    });
+    with_string(&win, "column-pick", |path| {
+        controller::with(|c| c.column_pick(path))
+    });
+    with_string(&win, "column-open", |path| {
+        controller::with(|c| c.column_open(path))
+    });
+    with_string(&win, "admin-open", |path| {
+        controller::with(|c| c.admin_open(path))
+    });
     simple(&win, "select-all", || controller::with(|c| c.select_all()));
+    with_string(&win, "list-columns", |starts| {
+        let _ = settings::get().set_string("list-columns", starts);
+        let _ = settings::get().set_boolean("list-fit", false);
+    });
+    simple(&win, "select-matching-ask", || {
+        controller::with(|c| c.select_matching_ask())
+    });
+    with_string(&win, "select-matching", |typed| {
+        controller::with(|c| c.select_matching(typed))
+    });
+    simple(&win, "invert-selection", || {
+        controller::with(|c| c.invert_selection())
+    });
     simple(&win, "show-help-overlay", || {
         controller::with(|c| c.show_dialog("shortcuts"))
     });
@@ -1028,5 +1157,7 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         },
     );
     win.add_action(&s.create_action("show-hidden"));
+    // List columns (P11-T45): fit to names, or the dividers where dragged.
+    win.add_action(&s.create_action("list-fit"));
     (app, win)
 }

@@ -24,6 +24,7 @@ pub mod natural;
 pub mod openin;
 pub mod ops;
 pub mod packages;
+pub mod pattern;
 pub mod places;
 pub mod plan;
 pub mod recent;
@@ -34,6 +35,7 @@ pub mod sort;
 pub mod store;
 pub mod suggest;
 pub mod sysinfo;
+pub mod tags;
 pub mod tools;
 pub mod workspace;
 

@@ -217,6 +217,14 @@ Item {
                         p.card(name, false, "", -1)
                         p.seen(modelData.uri, false)
                     }
+                    // Colour tags (P11-T49), top left of the card.
+                    TagDots {
+                        z: 5
+                        x: 12; y: 12
+                        size: 11
+                        tags: slot.modelData.tags || []
+                        ring: Theme.card
+                    }
                     // OneDrive state (ADR 0017), top right of the card.
                     CloudBadge {
                         z: 5

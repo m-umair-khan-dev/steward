@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // Tabs (P11-T35): shown from two tabs on. Click a tab to switch, its ×
 // (or a middle click) to close it, + for a new tab on this folder.
@@ -8,6 +9,10 @@ import QtQuick
 // the highlight glides to the chosen tab. Tabs are kept in a ListModel by
 // their id, so only what changed moves; with reduced motion all of it is
 // instant.
+//
+// Pinned tabs (P11-T47) come first as small folder chips without a close
+// button. A right click on a tab: Pin or Unpin, Move Tab to New Window,
+// Close Tab.
 Rectangle {
     id: root
     property var tabs: []
@@ -41,7 +46,7 @@ Rectangle {
         }
         for (let i = 0; i < tabs.length; i++) {
             const t = tabs[i]
-            const row = { tid: t.id, title: t.title, active: !!t.active,
+            const row = { tid: t.id, title: t.title, active: !!t.active, pinned: !!t.pinned,
                           // The tab that opened the bar is already there; the
                           // new one (and any later one) grows in.
                           grow: !first || !!t.active }
@@ -56,6 +61,7 @@ Rectangle {
                     tabModel.move(at, i, 1)
                 tabModel.setProperty(i, "title", t.title)
                 tabModel.setProperty(i, "active", !!t.active)
+                tabModel.setProperty(i, "pinned", !!t.pinned)
             }
         }
     }
@@ -72,7 +78,9 @@ Rectangle {
         spacing: 4
         model: tabModel
         currentIndex: root.activeIndex
-        readonly property real each: Math.min(220, (root.width - 32 - addButton.width - 8) / Math.max(1, root.tabs.length) - 4)
+        readonly property int pinnedCount: root.tabs.filter(t => t.pinned).length
+        readonly property real each: Math.min(220, (root.width - 32 - addButton.width - 8 - pinnedCount * 48)
+                                                   / Math.max(1, root.tabs.length - pinnedCount) - 4)
 
         // The highlight glides from tab to tab.
         highlightFollowsCurrentItem: true
@@ -99,9 +107,11 @@ Rectangle {
             required property string title
             required property bool active
             required property bool grow
+            required property bool pinned
             // 0 to 1 as a new tab opens into its place.
             property real open: grow && Theme.motion ? 0 : 1
-            width: strip.each * open
+            width: (pinned ? 44 : strip.each) * open
+            Behavior on width { enabled: Theme.motion && tab.open === 1; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
             height: 32
             radius: 9
             clip: true
@@ -117,7 +127,19 @@ Rectangle {
             Accessible.name: title
             Accessible.selected: active
             Accessible.onPressAction: p.activate("win.tab-select", String(index))
+            // A pinned tab: its folder, with the name on hover.
+            Icon {
+                visible: tab.pinned
+                anchors.centerIn: parent
+                name: "folder"; size: 16
+                color: tab.active ? Theme.accentText : Theme.muted
+                opacity: tab.open
+            }
+            ToolTip.visible: tab.pinned && tabHover.hovered
+            ToolTip.text: tab.title
+            ToolTip.delay: 400
             Text {
+                visible: !tab.pinned
                 x: 12
                 width: parent.width - 12 - closeButton.width - 6
                 anchors.verticalCenter: parent.verticalCenter
@@ -131,8 +153,10 @@ Rectangle {
             HoverHandler { id: tabHover }
             TapHandler { onTapped: p.activate("win.tab-select", String(tab.index)) }
             TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: p.activate("win.tab-close", String(tab.index)) }
+            TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.menuFor(tab.index, tab.pinned) }
             IconButton {
                 id: closeButton
+                visible: !tab.pinned
                 anchors.right: parent.right; anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
                 width: 24; height: 24; iconSize: 12; flat: true; icon: "close"
@@ -152,4 +176,21 @@ Rectangle {
         onClicked: p.activate("win.new-tab", "")
     }
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
+
+    function menuFor(index, pinned) {
+        tabMenu.at = index
+        tabMenu.pinned = pinned
+        tabMenu.popup()
+    }
+    MenuPopup {
+        id: tabMenu
+        property int at: 0
+        property bool pinned: false
+        model: [
+            { text: tabMenu.pinned ? p.t("Unpin Tab") : p.t("Pin Tab"), icon: "pin", action: "win.tab-pin", param: String(tabMenu.at) },
+            { text: p.t("Move Tab to New Window"), icon: "open", action: "win.tab-new-window", param: String(tabMenu.at) },
+            { separator: true },
+            { text: p.t("Close Tab"), icon: "close", action: "win.tab-close", param: String(tabMenu.at), enabled: !tabMenu.pinned }
+        ]
+    }
 }

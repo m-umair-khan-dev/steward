@@ -12,7 +12,9 @@ Item {
     readonly property bool moving: Theme.motion && root.visible
     // The frame that says it all, for a still scene.
     readonly property var stills: ({ "tabs": 0.42, "dual-pane": 0.7, "find": 0.5, "tidy": 0.66,
-                                     "peek": 0.56, "undo": 0.44, "starred": 0.78, "clean": 0.8 })
+                                     "peek": 0.56, "undo": 0.44, "starred": 0.78, "clean": 0.8,
+                                     "palette": 0.42, "columns": 0.7, "select": 0.56, "archives": 0.66,
+                                     "tags": 0.8, "shelf": 0.7 })
 
     // --- timing helpers ------------------------------------------------------
     function seg(a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))) }
@@ -194,323 +196,704 @@ Item {
                 clip: true
 
                 // ---- Tabs ----------------------------------------------------
-                Item {
+                Loader {
                     anchors.fill: parent
-                    visible: root.tip === "tabs"
-                    readonly property real bar: root.e(0.14, 0.22) * (1 - root.e(0.86, 0.94))
-                    readonly property real second: root.e(0.18, 0.28) * (1 - root.e(0.86, 0.94))
-                    // 0 = first tab on screen, 1 = second.
-                    readonly property real onSecond: root.e(0.28, 0.34) * (1 - root.e(0.6, 0.66))
-                    Rectangle {
-                        width: parent.width; height: 22 * parent.bar
-                        color: Theme.sidebar; clip: true
+                    active: root.tip === "tabs"
+                    sourceComponent: Item {
+                        anchors.fill: parent
+                        readonly property real bar: root.e(0.14, 0.22) * (1 - root.e(0.86, 0.94))
+                        readonly property real second: root.e(0.18, 0.28) * (1 - root.e(0.86, 0.94))
+                        // 0 = first tab on screen, 1 = second.
+                        readonly property real onSecond: root.e(0.28, 0.34) * (1 - root.e(0.6, 0.66))
                         Rectangle {
-                            x: 6; y: 3; height: 16; radius: 5
-                            width: parent.parent.second > 0.01 ? 118 : 0
-                            color: parent.parent.onSecond < 0.5 ? Theme.pane : "transparent"
-                            Rectangle { x: 10; y: 6; width: 50; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                            width: parent.width; height: 22 * parent.bar
+                            color: Theme.sidebar; clip: true
+                            Rectangle {
+                                x: 6; y: 3; height: 16; radius: 5
+                                width: parent.parent.second > 0.01 ? 118 : 0
+                                color: parent.parent.onSecond < 0.5 ? Theme.pane : "transparent"
+                                Rectangle { x: 10; y: 6; width: 50; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                            }
+                            Rectangle {
+                                x: 128; y: 3; height: 16; radius: 5
+                                width: 118 * parent.parent.second
+                                opacity: parent.parent.second
+                                color: parent.parent.onSecond >= 0.5 ? Theme.pane : "transparent"
+                                border.color: parent.parent.onSecond >= 0.5 ? Theme.alpha(Theme.accent, 0.5) : "transparent"
+                                clip: true
+                                Rectangle { x: 10; y: 6; width: 64; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                            }
                         }
-                        Rectangle {
-                            x: 128; y: 3; height: 16; radius: 5
-                            width: 118 * parent.parent.second
-                            opacity: parent.parent.second
-                            color: parent.parent.onSecond >= 0.5 ? Theme.pane : "transparent"
-                            border.color: parent.parent.onSecond >= 0.5 ? Theme.alpha(Theme.accent, 0.5) : "transparent"
-                            clip: true
-                            Rectangle { x: 10; y: 6; width: 64; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                        // First folder: files.
+                        Item {
+                            y: 22 * parent.bar; width: parent.width; height: parent.height
+                            opacity: 1 - parent.onSecond
+                            Repeater {
+                                model: 10
+                                delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index] }
+                            }
                         }
-                    }
-                    // First folder: files.
-                    Item {
-                        y: 22 * parent.bar; width: parent.width; height: parent.height
-                        opacity: 1 - parent.onSecond
-                        Repeater {
-                            model: 10
-                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index] }
-                        }
-                    }
-                    // Second folder: folders, sliding in.
-                    Item {
-                        y: 22 * parent.bar; width: parent.width; height: parent.height
-                        opacity: parent.onSecond
-                        x: 20 * (1 - parent.onSecond)
-                        Repeater {
-                            model: 7
-                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index)
-                                             folder: true; tint: Theme.folderDeep }
+                        // Second folder: folders, sliding in.
+                        Item {
+                            y: 22 * parent.bar; width: parent.width; height: parent.height
+                            opacity: parent.onSecond
+                            x: 20 * (1 - parent.onSecond)
+                            Repeater {
+                                model: 7
+                                delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index)
+                                                 folder: true; tint: Theme.folderDeep }
+                            }
                         }
                     }
                 }
 
                 // ---- Dual pane ------------------------------------------------
-                Item {
-                    id: dual
+                Loader {
                     anchors.fill: parent
-                    visible: root.tip === "dual-pane"
-                    readonly property real split: root.e(0.12, 0.24) * (1 - root.e(0.84, 0.94))
-                    readonly property real half: width / 2
-                    Item {
-                        width: dual.width - dual.half * dual.split; height: parent.height
-                        clip: true
-                        Repeater {
-                            model: 10
-                            delegate: Tile { required property int index
-                                             x: dual.split > 0.5 ? 16 + (index % 2) * 60 : root.gx(index)
-                                             y: dual.split > 0.5 ? 14 + Math.floor(index / 2) * 58 : root.gy(index)
-                                             Behavior on x { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                                             Behavior on y { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                                             tint: root.kinds[index]
-                                             selected: index === 0 && root.t > 0.33 && root.t < 0.8 }
+                    active: root.tip === "dual-pane"
+                    sourceComponent: Item {
+                        id: dual
+                        anchors.fill: parent
+                        readonly property real split: root.e(0.12, 0.24) * (1 - root.e(0.84, 0.94))
+                        readonly property real half: width / 2
+                        Item {
+                            width: dual.width - dual.half * dual.split; height: parent.height
+                            clip: true
+                            Repeater {
+                                model: 10
+                                delegate: Tile { required property int index
+                                                 x: dual.split > 0.5 ? 16 + (index % 2) * 60 : root.gx(index)
+                                                 y: dual.split > 0.5 ? 14 + Math.floor(index / 2) * 58 : root.gy(index)
+                                                 Behavior on x { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                                                 Behavior on y { enabled: Theme.motion; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                                                 tint: root.kinds[index]
+                                                 selected: index === 0 && root.t > 0.33 && root.t < 0.8 }
+                            }
                         }
-                    }
-                    Rectangle {
-                        x: dual.width - dual.half * dual.split; width: dual.half; height: parent.height
-                        color: Theme.paneSide
-                        Rectangle { width: 1; height: parent.height; color: Theme.line }
-                        Repeater {
-                            model: 2
-                            delegate: Tile { required property int index; x: 16 + index * 60; y: 14
-                                             folder: true; tint: Theme.folderDeep }
+                        Rectangle {
+                            x: dual.width - dual.half * dual.split; width: dual.half; height: parent.height
+                            color: Theme.paneSide
+                            Rectangle { width: 1; height: parent.height; color: Theme.line }
+                            Repeater {
+                                model: 2
+                                delegate: Tile { required property int index; x: 16 + index * 60; y: 14
+                                                 folder: true; tint: Theme.folderDeep }
+                            }
+                            Tile { x: 16; y: 72; tint: root.kinds[0]; opacity: root.t > 0.62 ? 1 : 0; selected: root.t > 0.62 && root.t < 0.8 }
                         }
-                        Tile { x: 16; y: 72; tint: root.kinds[0]; opacity: root.t > 0.62 ? 1 : 0; selected: root.t > 0.62 && root.t < 0.8 }
-                    }
-                    // The copy on its way across.
-                    Tile {
-                        readonly property real k: root.e(0.46, 0.62)
-                        visible: k > 0 && k < 1
-                        x: root.mix(16, dual.width - dual.half + 16, k)
-                        y: root.mix(14, 72, k) - 40 * Math.sin(Math.PI * k)
-                        tint: root.kinds[0]; opacity: 0.9
-                        scale: 1 + 0.12 * Math.sin(Math.PI * k)
+                        // The copy on its way across.
+                        Tile {
+                            readonly property real k: root.e(0.46, 0.62)
+                            visible: k > 0 && k < 1
+                            x: root.mix(16, dual.width - dual.half + 16, k)
+                            y: root.mix(14, 72, k) - 40 * Math.sin(Math.PI * k)
+                            tint: root.kinds[0]; opacity: 0.9
+                            scale: 1 + 0.12 * Math.sin(Math.PI * k)
+                        }
                     }
                 }
 
                 // ---- Find anything -------------------------------------------
-                Item {
+                Loader {
                     anchors.fill: parent
-                    visible: root.tip === "find"
-                    readonly property real open: root.e(0.1, 0.18) * (1 - root.e(0.72, 0.8))
-                    Repeater {
-                        model: 10
-                        delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index] }
-                    }
-                    Rectangle { anchors.fill: parent; color: Theme.scrim(0.25 * parent.open) }
-                    Rectangle {
-                        id: findPanel
-                        width: 236; height: 128; radius: 10
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        y: 14 - 8 * (1 - parent.open)
-                        opacity: parent.open
-                        scale: 0.94 + 0.06 * parent.open
-                        color: Theme.card; border.color: Theme.line
-                        Rectangle {
-                            x: 10; y: 10; width: parent.width - 20; height: 24; radius: 7
-                            color: Theme.sunken
-                            Icon { x: 7; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 11; color: Theme.faint }
-                            Text {
-                                id: typed
-                                x: 24; anchors.verticalCenter: parent.verticalCenter
-                                // A made-up name being typed, letter by letter.
-                                text: "invoice".substring(0, Math.round(root.seg(0.2, 0.36) * 7))
-                                color: Theme.ink; font.pixelSize: 11
-                            }
-                            Rectangle { x: typed.x + typed.implicitWidth + 1; anchors.verticalCenter: parent.verticalCenter
-                                        width: 1.2; height: 12; color: Theme.accent
-                                        visible: Math.floor(root.t * 40) % 2 === 0 }
-                        }
+                    active: root.tip === "find"
+                    sourceComponent: Item {
+                        anchors.fill: parent
+                        readonly property real open: root.e(0.1, 0.18) * (1 - root.e(0.72, 0.8))
                         Repeater {
-                            model: 3
-                            delegate: Rectangle {
-                                required property int index
-                                x: 10; y: 42 + index * 26; width: parent.width - 20; height: 22; radius: 6
-                                opacity: root.e(0.3 + index * 0.04, 0.36 + index * 0.04)
-                                color: index === 0 ? Theme.alpha(Theme.accent, root.t > 0.6 ? 0.32 : 0.16) : "transparent"
-                                Rectangle { x: 6; y: 5; width: 12; height: 12; radius: 3
-                                            color: [Theme.kindBase.pdfs, Theme.kindBase.documents, Theme.kindBase.images][index] }
-                                Rectangle { x: 24; y: 6; width: [86, 70, 98][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.4) }
-                                Rectangle { x: 24; y: 13; width: [54, 64, 40][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.18) }
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index] }
+                        }
+                        Rectangle { anchors.fill: parent; color: Theme.scrim(0.25 * parent.open) }
+                        Rectangle {
+                            id: findPanel
+                            width: 236; height: 128; radius: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 14 - 8 * (1 - parent.open)
+                            opacity: parent.open
+                            scale: 0.94 + 0.06 * parent.open
+                            color: Theme.card; border.color: Theme.line
+                            Rectangle {
+                                x: 10; y: 10; width: parent.width - 20; height: 24; radius: 7
+                                color: Theme.sunken
+                                Icon { x: 7; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 11; color: Theme.faint }
+                                Text {
+                                    id: typed
+                                    x: 24; anchors.verticalCenter: parent.verticalCenter
+                                    // A made-up name being typed, letter by letter.
+                                    text: "invoice".substring(0, Math.round(root.seg(0.2, 0.36) * 7))
+                                    color: Theme.ink; font.pixelSize: 11
+                                }
+                                Rectangle { x: typed.x + typed.implicitWidth + 1; anchors.verticalCenter: parent.verticalCenter
+                                            width: 1.2; height: 12; color: Theme.accent
+                                            visible: Math.floor(root.t * 40) % 2 === 0 }
+                            }
+                            Repeater {
+                                model: 3
+                                delegate: Rectangle {
+                                    required property int index
+                                    x: 10; y: 42 + index * 26; width: parent.width - 20; height: 22; radius: 6
+                                    opacity: root.e(0.3 + index * 0.04, 0.36 + index * 0.04)
+                                    color: index === 0 ? Theme.alpha(Theme.accent, root.t > 0.6 ? 0.32 : 0.16) : "transparent"
+                                    Rectangle { x: 6; y: 5; width: 12; height: 12; radius: 3
+                                                color: [Theme.kindBase.pdfs, Theme.kindBase.documents, Theme.kindBase.images][index] }
+                                    Rectangle { x: 24; y: 6; width: [86, 70, 98][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.4) }
+                                    Rectangle { x: 24; y: 13; width: [54, 64, 40][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.18) }
+                                }
                             }
                         }
                     }
                 }
 
                 // ---- Tidy ------------------------------------------------------
-                Item {
-                    id: tidy
+                Loader {
                     anchors.fill: parent
-                    visible: root.tip === "tidy"
-                    readonly property real folders: root.pop(0.22, 0.32) * (1 - root.e(0.9, 0.97))
-                    // Where each loose file starts (messy) and which folder it goes to.
-                    readonly property var loose: [[118, 12, -12, 0], [176, 30, 8, 1], [232, 8, 14, 2], [140, 78, 18, 1],
-                                                  [206, 92, -10, 0], [252, 70, -16, 2], [104, 120, 6, 0], [182, 132, 12, 1],
-                                                  [238, 128, -6, 2]]
-                    readonly property var tints: [Theme.kindBase.documents, Theme.kindBase.images, Theme.kindBase.archives]
-                    Repeater {
-                        model: 3
-                        delegate: Tile {
-                            required property int index
-                            x: 14; y: 10 + index * 54
-                            folder: true; tint: tidy.tints[index]
-                            scale: tidy.folders
+                    active: root.tip === "tidy"
+                    sourceComponent: Item {
+                        id: tidy
+                        anchors.fill: parent
+                        readonly property real folders: root.pop(0.22, 0.32) * (1 - root.e(0.9, 0.97))
+                        // Where each loose file starts (messy) and which folder it goes to.
+                        readonly property var loose: [[118, 12, -12, 0], [176, 30, 8, 1], [232, 8, 14, 2], [140, 78, 18, 1],
+                                                      [206, 92, -10, 0], [252, 70, -16, 2], [104, 120, 6, 0], [182, 132, 12, 1],
+                                                      [238, 128, -6, 2]]
+                        readonly property var tints: [Theme.kindBase.documents, Theme.kindBase.images, Theme.kindBase.archives]
+                        Repeater {
+                            model: 3
+                            delegate: Tile {
+                                required property int index
+                                x: 14; y: 10 + index * 54
+                                folder: true; tint: tidy.tints[index]
+                                scale: tidy.folders
+                            }
                         }
-                    }
-                    Repeater {
-                        model: tidy.loose
-                        delegate: Tile {
-                            required property var modelData
-                            required property int index
-                            readonly property real go: root.e(0.36 + index * 0.025, 0.48 + index * 0.025)
-                                                       * (1 - root.e(0.78 + index * 0.012, 0.88 + index * 0.012))
-                            x: root.mix(modelData[0], 14, go)
-                            y: root.mix(modelData[1], 10 + modelData[3] * 54, go)
-                            rotation: modelData[2] * (1 - go)
-                            scale: 1 - 0.7 * go
-                            opacity: go > 0.97 ? 0 : 1
-                            tint: tidy.tints[modelData[3]]
+                        Repeater {
+                            model: tidy.loose
+                            delegate: Tile {
+                                required property var modelData
+                                required property int index
+                                readonly property real go: root.e(0.36 + index * 0.025, 0.48 + index * 0.025)
+                                                           * (1 - root.e(0.78 + index * 0.012, 0.88 + index * 0.012))
+                                x: root.mix(modelData[0], 14, go)
+                                y: root.mix(modelData[1], 10 + modelData[3] * 54, go)
+                                rotation: modelData[2] * (1 - go)
+                                scale: 1 - 0.7 * go
+                                opacity: go > 0.97 ? 0 : 1
+                                tint: tidy.tints[modelData[3]]
+                            }
                         }
                     }
                 }
 
                 // ---- Peek ------------------------------------------------------
-                Item {
+                Loader {
                     anchors.fill: parent
-                    visible: root.tip === "peek"
-                    readonly property real big: root.e(0.32, 0.42) * (1 - root.e(0.74, 0.84))
-                    Repeater {
-                        model: 10
-                        delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
-                                         selected: index === 6 && root.t > 0.22 && root.t < 0.92 }
-                    }
-                    Rectangle { anchors.fill: parent; color: Theme.scrim(0.3 * parent.big) }
-                    // The picture, growing out of its file.
-                    Rectangle {
-                        readonly property real k: parent.big
-                        visible: k > 0.01
-                        x: root.mix(root.gx(6) + 7, 41, k); y: root.mix(root.gy(6) + 2, 14, k)
-                        width: root.mix(26, 220, k); height: root.mix(33, 152, k)
-                        radius: root.mix(5, 10, k)
-                        clip: true
-                        gradient: Gradient {
-                            GradientStop { position: 0; color: Theme.tipSky[0] }
-                            GradientStop { position: 1; color: Theme.tipSky[1] }
+                    active: root.tip === "peek"
+                    sourceComponent: Item {
+                        anchors.fill: parent
+                        readonly property real big: root.e(0.32, 0.42) * (1 - root.e(0.74, 0.84))
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                             selected: index === 6 && root.t > 0.22 && root.t < 0.92 }
                         }
-                        Rectangle { x: parent.width * 0.66; y: parent.height * 0.18; width: parent.width * 0.14; height: width; radius: width / 2; color: Theme.tipSun }
-                        Rectangle { x: parent.width * 0.08; y: parent.height * 0.62; width: parent.width * 0.6; height: width; rotation: 45; color: Theme.kindBase.archives }
-                        Rectangle { x: parent.width * 0.46; y: parent.height * 0.7; width: parent.width * 0.6; height: width; rotation: 45; color: Qt.darker(Theme.kindBase.archives, 1.25) }
-                    }
-                    Pointer {
-                        x: root.mix(270, root.gx(6) + 26, root.e(0.04, 0.18)); y: root.mix(160, root.gy(6) + 30, root.e(0.04, 0.18))
-                        press: root.pulse(0.19, 0.21, 0.22, 0.25)
-                        opacity: 1 - root.e(0.3, 0.34)
+                        Rectangle { anchors.fill: parent; color: Theme.scrim(0.3 * parent.big) }
+                        // The picture, growing out of its file.
+                        Rectangle {
+                            readonly property real k: parent.big
+                            visible: k > 0.01
+                            x: root.mix(root.gx(6) + 7, 41, k); y: root.mix(root.gy(6) + 2, 14, k)
+                            width: root.mix(26, 220, k); height: root.mix(33, 152, k)
+                            radius: root.mix(5, 10, k)
+                            clip: true
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: Theme.tipSky[0] }
+                                GradientStop { position: 1; color: Theme.tipSky[1] }
+                            }
+                            Rectangle { x: parent.width * 0.66; y: parent.height * 0.18; width: parent.width * 0.14; height: width; radius: width / 2; color: Theme.tipSun }
+                            Rectangle { x: parent.width * 0.08; y: parent.height * 0.62; width: parent.width * 0.6; height: width; rotation: 45; color: Theme.kindBase.archives }
+                            Rectangle { x: parent.width * 0.46; y: parent.height * 0.7; width: parent.width * 0.6; height: width; rotation: 45; color: Qt.darker(Theme.kindBase.archives, 1.25) }
+                        }
+                        Pointer {
+                            x: root.mix(270, root.gx(6) + 26, root.e(0.04, 0.18)); y: root.mix(160, root.gy(6) + 30, root.e(0.04, 0.18))
+                            press: root.pulse(0.19, 0.21, 0.22, 0.25)
+                            opacity: 1 - root.e(0.3, 0.34)
+                        }
                     }
                 }
 
                 // ---- Undo ------------------------------------------------------
-                Item {
+                Loader {
                     anchors.fill: parent
-                    visible: root.tip === "undo"
-                    Repeater {
-                        model: 10
-                        delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
-                                         visible: index !== 2 }
-                    }
-                    Pointer {
-                        x: root.mix(250, root.gx(2) + 28, root.e(0.04, 0.14)); y: root.mix(160, root.gy(2) + 32, root.e(0.04, 0.14))
-                        press: root.pulse(0.15, 0.17, 0.18, 0.21)
-                        opacity: 1 - root.e(0.24, 0.28)
+                    active: root.tip === "undo"
+                    sourceComponent: Item {
+                        anchors.fill: parent
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                             visible: index !== 2 }
+                        }
+                        Pointer {
+                            x: root.mix(250, root.gx(2) + 28, root.e(0.04, 0.14)); y: root.mix(160, root.gy(2) + 32, root.e(0.04, 0.14))
+                            press: root.pulse(0.15, 0.17, 0.18, 0.21)
+                            opacity: 1 - root.e(0.24, 0.28)
+                        }
                     }
                 }
 
                 // ---- Starred and Recent --------------------------------------
-                Item {
-                    id: starred
+                Loader {
                     anchors.fill: parent
-                    visible: root.tip === "starred"
-                    readonly property real list: root.e(0.64, 0.72) * (1 - root.e(0.9, 0.97))
-                    Item {
+                    active: root.tip === "starred"
+                    sourceComponent: Item {
+                        id: starred
                         anchors.fill: parent
-                        opacity: 1 - starred.list
-                        Repeater {
-                            model: 10
-                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
-                                             selected: index === 1 && root.t > 0.18 && root.t < 0.5 }
+                        readonly property real list: root.e(0.64, 0.72) * (1 - root.e(0.9, 0.97))
+                        Item {
+                            anchors.fill: parent
+                            opacity: 1 - starred.list
+                            Repeater {
+                                model: 10
+                                delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                                 selected: index === 1 && root.t > 0.18 && root.t < 0.5 }
+                            }
+                            Icon {
+                                x: root.gx(1) + 26; y: root.gy(1) - 4; name: "star"; size: 14; color: Theme.star
+                                scale: root.pop(0.28, 0.36) * (1 - root.e(0.95, 0.99))
+                            }
                         }
-                        Icon {
-                            x: root.gx(1) + 26; y: root.gy(1) - 4; name: "star"; size: 14; color: Theme.star
-                            scale: root.pop(0.28, 0.36) * (1 - root.e(0.95, 0.99))
-                        }
-                    }
-                    // The Starred page: a list.
-                    Item {
-                        anchors.fill: parent
-                        opacity: starred.list
-                        x: 16 * (1 - starred.list)
-                        Repeater {
-                            model: 4
-                            delegate: Rectangle {
-                                required property int index
-                                x: 12; y: 12 + index * 30; width: parent.width - 24; height: 26; radius: 7
-                                color: index === 0 ? Theme.alpha(Theme.accent, 0.12) : "transparent"
-                                Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "star"; size: 11; color: Theme.star }
-                                Rectangle { x: 26; y: 8; width: 14; height: 11; radius: 3; color: [root.kinds[1], Theme.folderDeep, Theme.kindBase.pdfs, Theme.kindBase.documents][index] }
-                                Rectangle { x: 48; y: 9; width: [92, 70, 110, 80][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.38) }
-                                Rectangle { x: 48; y: 16; width: [50, 60, 44, 66][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.16) }
+                        // The Starred page: a list.
+                        Item {
+                            anchors.fill: parent
+                            opacity: starred.list
+                            x: 16 * (1 - starred.list)
+                            Repeater {
+                                model: 4
+                                delegate: Rectangle {
+                                    required property int index
+                                    x: 12; y: 12 + index * 30; width: parent.width - 24; height: 26; radius: 7
+                                    color: index === 0 ? Theme.alpha(Theme.accent, 0.12) : "transparent"
+                                    Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "star"; size: 11; color: Theme.star }
+                                    Rectangle { x: 26; y: 8; width: 14; height: 11; radius: 3; color: [root.kinds[1], Theme.folderDeep, Theme.kindBase.pdfs, Theme.kindBase.documents][index] }
+                                    Rectangle { x: 48; y: 9; width: [92, 70, 110, 80][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.38) }
+                                    Rectangle { x: 48; y: 16; width: [50, 60, 44, 66][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.16) }
+                                }
                             }
                         }
                     }
                 }
 
                 // ---- Free Up Space -------------------------------------------
-                Item {
-                    id: clean
+                Loader {
                     anchors.fill: parent
-                    visible: root.tip === "clean"
-                    readonly property real freed: root.e(0.5, 0.68) * (1 - root.e(0.9, 0.97))
-                    Text { x: 16; y: 12; text: Math.round(root.mix(86, 54, clean.freed)) + "%"; color: Theme.ink
-                           font.pixelSize: 18; font.weight: Font.Bold }
-                    Rectangle {
-                        x: 16; y: 40; width: parent.width - 32; height: 10; radius: 5; color: Theme.track
+                    active: root.tip === "clean"
+                    sourceComponent: Item {
+                        id: clean
+                        anchors.fill: parent
+                        readonly property real freed: root.e(0.5, 0.68) * (1 - root.e(0.9, 0.97))
+                        Text { x: 16; y: 12; text: Math.round(root.mix(86, 54, clean.freed)) + "%"; color: Theme.ink
+                               font.pixelSize: 18; font.weight: Font.Bold }
                         Rectangle {
-                            width: parent.width * root.mix(0.86, 0.54, clean.freed); height: parent.height; radius: 5
-                            color: clean.freed > 0.5 ? Theme.accent : Theme.warning
-                            Behavior on color { ColorAnimation { duration: 300 } }
+                            x: 16; y: 40; width: parent.width - 32; height: 10; radius: 5; color: Theme.track
+                            Rectangle {
+                                width: parent.width * root.mix(0.86, 0.54, clean.freed); height: parent.height; radius: 5
+                                color: clean.freed > 0.5 ? Theme.accent : Theme.warning
+                                Behavior on color { ColorAnimation { duration: 300 } }
+                            }
+                        }
+                        Repeater {
+                            model: 3
+                            delegate: Rectangle {
+                                required property int index
+                                readonly property real out: root.e(0.5 + index * 0.03, 0.6 + index * 0.03) * (1 - root.e(0.9, 0.97))
+                                x: 16 + 30 * out; y: 62 + index * 30; width: parent.width - 32; height: 26; radius: 7
+                                opacity: 1 - out
+                                color: Theme.sunken
+                                Rectangle { x: 8; y: 6; width: 14; height: 14; radius: 4
+                                            color: [Theme.kindBase.installers, Theme.kindBase.archives, Theme.kindBase.videos][index] }
+                                Rectangle { x: 30; y: 8; width: [96, 120, 84][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.38) }
+                                Rectangle { x: 30; y: 15; width: [40, 52, 34][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.16) }
+                                // The tick box, ticked one after the other.
+                                Rectangle {
+                                    readonly property bool on: root.t > 0.16 + index * 0.07 && root.t < 0.95
+                                    anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
+                                    width: 14; height: 14; radius: 4
+                                    color: on ? Theme.accentFill : "transparent"
+                                    border.color: on ? "transparent" : Theme.alpha(Theme.ink, 0.3)
+                                    Icon { anchors.centerIn: parent; name: "check"; size: 10; color: Theme.accentInk; visible: parent.on }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            anchors.right: parent.right; anchors.rightMargin: 16; y: 156
+                            width: 64; height: 18; radius: 6
+                            color: Theme.accentFill
+                            scale: 1 - 0.08 * root.pulse(0.43, 0.45, 0.46, 0.49)
+                            opacity: 1 - clean.freed
+                            Rectangle { anchors.centerIn: parent; width: 34; height: 4; radius: 2; color: Theme.fillInk(0.8) }
+                        }
+                        Pointer {
+                            x: root.mix(190, 262, root.e(0.36, 0.43)); y: root.mix(120, 166, root.e(0.36, 0.43))
+                            press: root.pulse(0.43, 0.45, 0.46, 0.49)
+                            opacity: root.e(0.32, 0.36) * (1 - root.e(0.5, 0.54))
                         }
                     }
-                    Repeater {
-                        model: 3
-                        delegate: Rectangle {
-                            required property int index
-                            readonly property real out: root.e(0.5 + index * 0.03, 0.6 + index * 0.03) * (1 - root.e(0.9, 0.97))
-                            x: 16 + 30 * out; y: 62 + index * 30; width: parent.width - 32; height: 26; radius: 7
-                            opacity: 1 - out
-                            color: Theme.sunken
-                            Rectangle { x: 8; y: 6; width: 14; height: 14; radius: 4
-                                        color: [Theme.kindBase.installers, Theme.kindBase.archives, Theme.kindBase.videos][index] }
-                            Rectangle { x: 30; y: 8; width: [96, 120, 84][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.38) }
-                            Rectangle { x: 30; y: 15; width: [40, 52, 34][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.16) }
-                            // The tick box, ticked one after the other.
+                }
+
+                // ---- Shelf ---------------------------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "shelf"
+                    sourceComponent: Item {
+                        id: shelfScene
+                        anchors.fill: parent
+                        readonly property real up: root.e(0.1, 0.2) * (1 - root.e(0.88, 0.95))
+                        // The file dropped on pinned folder 2, and the one held.
+                        readonly property real drop: root.e(0.3, 0.46)
+                        readonly property real hold: root.e(0.54, 0.68)
+                        readonly property real shelfX: parent.width - 116 * shelfScene.up
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                             visible: !(index === 4 && shelfScene.drop > 0) && !(index === 9 && shelfScene.hold > 0)
+                                             selected: (index === 4 && root.t > 0.22) || (index === 9 && root.t > 0.48) }
+                        }
+                        // The Shelf: numbered pinned folders, then Holding.
+                        Rectangle {
+                            x: shelfScene.shelfX; y: 6; width: 108; height: parent.height - 12; radius: 10
+                            color: Theme.card; border.color: Theme.line
+                            Repeater {
+                                model: 3
+                                delegate: Rectangle {
+                                    required property int index
+                                    readonly property bool target: index === 1 && root.t > 0.4 && root.t < 0.5
+                                    x: 6; y: 8 + index * 26; width: 96; height: 22; radius: 6
+                                    color: target ? Theme.alpha(Theme.accent, 0.28) : Theme.sunken
+                                    Text { x: 6; anchors.verticalCenter: parent.verticalCenter; text: index + 1
+                                           color: Theme.accentText; font.pixelSize: 10; font.weight: Font.Bold }
+                                    Rectangle { x: 18; y: 6; width: 12; height: 10; radius: 2; color: Theme.folderDeep }
+                                    Rectangle { x: 36; y: 9; width: [40, 32, 46][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                                }
+                            }
+                            Rectangle { x: 10; y: 92; width: 40; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.3) }
                             Rectangle {
-                                readonly property bool on: root.t > 0.16 + index * 0.07 && root.t < 0.95
-                                anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
-                                width: 14; height: 14; radius: 4
-                                color: on ? Theme.accentFill : "transparent"
-                                border.color: on ? "transparent" : Theme.alpha(Theme.ink, 0.3)
-                                Icon { anchors.centerIn: parent; name: "check"; size: 10; color: Theme.accentInk; visible: parent.on }
+                                x: 6; y: 102; width: 96; height: 60; radius: 7
+                                color: "transparent"
+                                border.color: Theme.alpha(Theme.accent, root.t > 0.6 && root.t < 0.7 ? 0.7 : 0.3)
+                                Tile { x: 28; y: 8; scale: 0.8; tint: root.kinds[9]; opacity: shelfScene.hold > 0.97 ? 1 : 0 }
+                            }
+                        }
+                        // The two files on their way.
+                        Tile {
+                            visible: shelfScene.drop > 0 && shelfScene.drop < 1
+                            x: root.mix(root.gx(4), shelfScene.shelfX + 20, shelfScene.drop)
+                            y: root.mix(root.gy(4), 8 + 26, shelfScene.drop) - 30 * Math.sin(Math.PI * shelfScene.drop)
+                            scale: 1 - 0.5 * shelfScene.drop
+                            tint: root.kinds[4]
+                        }
+                        Tile {
+                            visible: shelfScene.hold > 0 && shelfScene.hold < 0.98
+                            x: root.mix(root.gx(9), shelfScene.shelfX + 34, shelfScene.hold)
+                            y: root.mix(root.gy(9), 110, shelfScene.hold) - 24 * Math.sin(Math.PI * shelfScene.hold)
+                            scale: 1 - 0.2 * shelfScene.hold
+                            tint: root.kinds[9]
+                        }
+                        Pointer {
+                            x: root.t < 0.5 ? root.mix(root.gx(4) + 26, shelfScene.shelfX + 40, shelfScene.drop)
+                                            : root.mix(root.gx(9) + 26, shelfScene.shelfX + 50, shelfScene.hold)
+                            y: root.t < 0.5 ? root.mix(root.gy(4) + 30, 8 + 26 + 14, shelfScene.drop)
+                                            : root.mix(root.gy(9) + 30, 124, shelfScene.hold)
+                            press: root.t > 0.26 && root.t < 0.46 || root.t > 0.52 && root.t < 0.68 ? 1 : 0
+                            opacity: root.e(0.2, 0.24) * (1 - root.e(0.72, 0.78))
+                        }
+                    }
+                }
+
+                // ---- Command palette -----------------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "palette"
+                    sourceComponent: Item {
+                        id: paletteScene
+                        anchors.fill: parent
+                        readonly property real open: root.e(0.1, 0.18) * (1 - root.e(0.62, 0.7))
+                        // After Enter: the command runs (the window splits).
+                        readonly property real split: root.e(0.66, 0.76) * (1 - root.e(0.9, 0.97))
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                             opacity: index % 5 < 3 || paletteScene.split < 0.5 ? 1 : 0 }
+                        }
+                        Rectangle {
+                            x: parent.width - parent.width / 2 * paletteScene.split; width: parent.width / 2; height: parent.height
+                            visible: paletteScene.split > 0.01
+                            color: Theme.paneSide
+                            Rectangle { width: 1; height: parent.height; color: Theme.line }
+                            Repeater {
+                                model: 2
+                                delegate: Tile { required property int index; x: 16 + index * 60; y: 14; folder: true; tint: Theme.folderDeep }
+                            }
+                        }
+                        Rectangle { anchors.fill: parent; color: Theme.scrim(0.25 * paletteScene.open) }
+                        Rectangle {
+                            width: 236; height: 120; radius: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 14 - 8 * (1 - paletteScene.open)
+                            opacity: paletteScene.open
+                            scale: 0.94 + 0.06 * paletteScene.open
+                            color: Theme.card; border.color: Theme.line
+                            Rectangle {
+                                x: 10; y: 10; width: parent.width - 20; height: 22; radius: 7
+                                color: Theme.sunken
+                                Text {
+                                    id: paletteTyped
+                                    x: 9; anchors.verticalCenter: parent.verticalCenter
+                                    text: "split".substring(0, Math.round(root.seg(0.2, 0.32) * 5))
+                                    color: Theme.ink; font.pixelSize: 11
+                                }
+                                Rectangle { x: paletteTyped.x + paletteTyped.implicitWidth + 1; anchors.verticalCenter: parent.verticalCenter
+                                            width: 1.2; height: 12; color: Theme.accent
+                                            visible: Math.floor(root.t * 40) % 2 === 0 }
+                            }
+                            Repeater {
+                                model: 3
+                                delegate: Rectangle {
+                                    required property int index
+                                    // Typing narrows the list to one command.
+                                    readonly property real stays: index === 0 ? 1 : 1 - root.e(0.3, 0.36)
+                                    x: 10; y: 40 + index * 24; width: parent.width - 20; height: 20; radius: 6
+                                    opacity: stays
+                                    color: index === 0 ? Theme.alpha(Theme.accent, root.t > 0.4 ? 0.3 : 0.14) : "transparent"
+                                    Rectangle { x: 8; y: 8; width: [70, 92, 60][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.4) }
+                                    Rectangle {
+                                        anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
+                                        width: 22; height: 12; radius: 3
+                                        color: Theme.track; border.color: Theme.line
+                                    }
+                                }
                             }
                         }
                     }
-                    Rectangle {
-                        anchors.right: parent.right; anchors.rightMargin: 16; y: 156
-                        width: 64; height: 18; radius: 6
-                        color: Theme.accentFill
-                        scale: 1 - 0.08 * root.pulse(0.43, 0.45, 0.46, 0.49)
-                        opacity: 1 - clean.freed
-                        Rectangle { anchors.centerIn: parent; width: 34; height: 4; radius: 2; color: Theme.fillInk(0.8) }
+                }
+
+                // ---- Column view --------------------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "columns"
+                    sourceComponent: Item {
+                        id: colsScene
+                        anchors.fill: parent
+                        readonly property real on: root.e(0.12, 0.2) * (1 - root.e(0.9, 0.97))
+                        // The third column, once a folder is picked in the second.
+                        readonly property real third: root.e(0.4, 0.48) * (1 - root.e(0.9, 0.97))
+                        readonly property real colWidth: width / 3
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                             opacity: 1 - colsScene.on }
+                        }
+                        Repeater {
+                            model: 3
+                            delegate: Rectangle {
+                                id: col
+                                required property int index
+                                readonly property real show: index < 2 ? colsScene.on : colsScene.third
+                                x: index * colsScene.colWidth + 14 * (1 - show)
+                                width: colsScene.colWidth; height: colsScene.height
+                                opacity: show
+                                color: index === 0 ? Theme.alpha(Theme.ink, 0.03) : "transparent"
+                                Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: Theme.line }
+                                Repeater {
+                                    model: 6
+                                    delegate: Rectangle {
+                                        required property int index
+                                        // The way down: one row marked in each column.
+                                        readonly property bool marked: (col.index === 0 && index === 1)
+                                                                       || (col.index === 1 && index === 2 && root.t > 0.38)
+                                        x: 5; y: 8 + index * 22; width: col.width - 10; height: 18; radius: 5
+                                        color: marked ? Theme.alpha(Theme.accent, col.index === 1 ? 0.3 : 0.14) : "transparent"
+                                        Rectangle { x: 5; y: 5; width: 9; height: 8; radius: 2
+                                                    color: index < 3 || col.index === 2 ? Theme.folderDeep : root.kinds[index] }
+                                        Rectangle { x: 19; y: 7; width: [42, 30, 50, 36, 44, 28][index] * 0.8; height: 4; radius: 2
+                                                    color: Theme.alpha(Theme.ink, 0.35) }
+                                    }
+                                }
+                            }
+                        }
+                        Pointer {
+                            x: root.mix(250, colsScene.colWidth + 40, root.e(0.26, 0.36)); y: root.mix(150, 8 + 2 * 22 + 10, root.e(0.26, 0.36))
+                            press: root.pulse(0.36, 0.38, 0.39, 0.42)
+                            opacity: root.e(0.24, 0.27) * (1 - root.e(0.5, 0.54))
+                        }
                     }
-                    Pointer {
-                        x: root.mix(190, 262, root.e(0.36, 0.43)); y: root.mix(120, 166, root.e(0.36, 0.43))
-                        press: root.pulse(0.43, 0.45, 0.46, 0.49)
-                        opacity: root.e(0.32, 0.36) * (1 - root.e(0.5, 0.54))
+                }
+
+                // ---- Select Matching ----------------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "select"
+                    sourceComponent: Item {
+                        id: matchScene
+                        anchors.fill: parent
+                        readonly property real ask: root.e(0.1, 0.16) * (1 - root.e(0.36, 0.42))
+                        // The pictures (images) are picked; Invert then flips it.
+                        readonly property bool picked: root.t > 0.4 && root.t < 0.95
+                        readonly property bool flipped: root.t > 0.68 && root.t < 0.95
+                        Repeater {
+                            model: 10
+                            delegate: Tile {
+                                required property int index
+                                readonly property bool picture: index === 1 || index === 6
+                                x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                selected: matchScene.picked && (picture !== matchScene.flipped)
+                            }
+                        }
+                        Rectangle { anchors.fill: parent; color: Theme.scrim(0.25 * matchScene.ask) }
+                        Rectangle {
+                            width: 200; height: 64; radius: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 40 - 8 * (1 - matchScene.ask)
+                            opacity: matchScene.ask
+                            color: Theme.card; border.color: Theme.line
+                            Rectangle { x: 12; y: 10; width: 80; height: 5; radius: 2; color: Theme.alpha(Theme.ink, 0.4) }
+                            Rectangle {
+                                x: 12; y: 26; width: parent.width - 24; height: 24; radius: 7
+                                color: Theme.sunken; border.color: Theme.alpha(Theme.accent, 0.5)
+                                Text {
+                                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                                    text: "*.jpg".substring(0, Math.round(root.seg(0.18, 0.3) * 5))
+                                    color: Theme.ink; font.pixelSize: 11
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---- Look Inside an archive ----------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "archives"
+                    sourceComponent: Item {
+                        id: insideScene
+                        anchors.fill: parent
+                        readonly property real menu: root.e(0.2, 0.24) * (1 - root.e(0.32, 0.36))
+                        readonly property real page: root.e(0.34, 0.42) * (1 - root.e(0.9, 0.97))
+                        Item {
+                            anchors.fill: parent
+                            opacity: 1 - insideScene.page
+                            Repeater {
+                                model: 10
+                                delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                                 selected: index === 3 && root.t > 0.14 }
+                            }
+                            // The item menu, Look Inside highlighted.
+                            Rectangle {
+                                x: root.gx(3) + 30; y: root.gy(3) + 24; width: 96; height: 70; radius: 8
+                                opacity: insideScene.menu
+                                color: Theme.card; border.color: Theme.line
+                                Repeater {
+                                    model: 4
+                                    delegate: Rectangle {
+                                        required property int index
+                                        x: 4; y: 4 + index * 16; width: 88; height: 14; radius: 4
+                                        color: index === 2 && root.t > 0.27 ? Theme.alpha(Theme.accent, 0.25) : "transparent"
+                                        Rectangle { x: 6; y: 5; width: [50, 40, 58, 44][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                                    }
+                                }
+                            }
+                        }
+                        // The archive's page: its name, the path inside, its items.
+                        Item {
+                            anchors.fill: parent
+                            opacity: insideScene.page
+                            x: 16 * (1 - insideScene.page)
+                            Rectangle { x: 14; y: 12; width: 16; height: 16; radius: 4; color: Theme.kindBase.archives }
+                            Rectangle { x: 36; y: 17; width: 84; height: 6; radius: 3; color: Theme.alpha(Theme.ink, 0.45) }
+                            // Extract All, pressed at the end.
+                            Rectangle {
+                                anchors.right: parent.right; anchors.rightMargin: 14; y: 11
+                                width: 58; height: 18; radius: 6
+                                color: Theme.alpha(Theme.ink, root.pulse(0.76, 0.78, 0.8, 0.84) * 0.12)
+                                border.color: Theme.line
+                                Rectangle { anchors.centerIn: parent; width: 32; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.4) }
+                            }
+                            Repeater {
+                                model: 5
+                                delegate: Rectangle {
+                                    required property int index
+                                    x: 12; y: 40 + index * 24; width: parent.width - 24; height: 20; radius: 6
+                                    opacity: root.e(0.42 + index * 0.03, 0.48 + index * 0.03)
+                                    color: index === 0 && root.t > 0.6 && root.t < 0.7 ? Theme.alpha(Theme.accent, 0.2) : "transparent"
+                                    Rectangle { x: 6; y: 5; width: 11; height: 10; radius: 2
+                                                color: index < 2 ? Theme.folderDeep : [root.kinds[0], root.kinds[1], root.kinds[5]][index - 2] }
+                                    Rectangle { x: 24; y: 8; width: [60, 48, 90, 72, 66][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.38) }
+                                    Rectangle { anchors.right: parent.right; anchors.rightMargin: 8; y: 8
+                                                width: index < 2 ? 0 : 24; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.18) }
+                                }
+                            }
+                        }
+                        Pointer {
+                            x: root.mix(260, root.gx(3) + 26, root.e(0.04, 0.14)); y: root.mix(150, root.gy(3) + 30, root.e(0.04, 0.14))
+                            press: root.pulse(0.15, 0.17, 0.18, 0.2) + root.pulse(0.28, 0.3, 0.31, 0.33)
+                            opacity: 1 - root.e(0.34, 0.38)
+                        }
+                    }
+                }
+
+                // ---- Colour tags ----------------------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "tags"
+                    sourceComponent: Item {
+                        id: tagScene
+                        anchors.fill: parent
+                        readonly property real menu: root.e(0.18, 0.22) * (1 - root.e(0.34, 0.38))
+                        readonly property real blue: root.pop(0.34, 0.42) * (1 - root.e(0.92, 0.97))
+                        readonly property real red: root.pop(0.56, 0.64) * (1 - root.e(0.92, 0.97))
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                             selected: (index === 2 || index === 7) && root.t > 0.12 && root.t < 0.5 }
+                        }
+                        // The dots on the tagged files.
+                        Repeater {
+                            model: [2, 7]
+                            delegate: Row {
+                                required property int modelData
+                                x: root.gx(modelData) + 2; y: root.gy(modelData) - 2
+                                spacing: -3
+                                Rectangle { width: 10; height: 10; radius: 5; color: Theme.tag("red"); border.width: 1.5; border.color: Theme.pane
+                                            visible: tagScene.red > 0.01 && parent.modelData === 2; scale: tagScene.red }
+                                Rectangle { width: 10; height: 10; radius: 5; color: Theme.tag("blue"); border.width: 1.5; border.color: Theme.pane
+                                            visible: tagScene.blue > 0.01; scale: tagScene.blue }
+                            }
+                        }
+                        // The item menu's row of colour dots.
+                        Rectangle {
+                            x: root.gx(7) + 24; y: root.gy(7) - 30; width: 124; height: 26; radius: 8
+                            opacity: tagScene.menu
+                            color: Theme.card; border.color: Theme.line
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 4
+                                Repeater {
+                                    model: ["red", "orange", "yellow", "green", "blue", "purple", "grey"]
+                                    delegate: Rectangle {
+                                        required property string modelData
+                                        width: 13; height: 13; radius: 6.5
+                                        color: Theme.tag(modelData)
+                                        border.width: modelData === "blue" && root.t > 0.28 ? 2 : 0
+                                        border.color: Theme.alpha(Theme.ink, 0.3)
+                                    }
+                                }
+                            }
+                        }
+                        Pointer {
+                            x: root.t < 0.4 ? root.mix(250, root.gx(7) + 26, root.e(0.04, 0.14)) : root.mix(root.gx(7) + 100, root.gx(2) + 26, root.e(0.44, 0.52))
+                            y: root.t < 0.4 ? root.mix(150, root.gy(7) + 30, root.e(0.04, 0.14)) : root.mix(root.gy(7) - 18, root.gy(2) + 30, root.e(0.44, 0.52))
+                            press: root.pulse(0.15, 0.17, 0.18, 0.2) + root.pulse(0.3, 0.32, 0.33, 0.35) + root.pulse(0.54, 0.56, 0.57, 0.59)
+                            opacity: 1 - root.e(0.7, 0.76)
+                        }
                     }
                 }
             }
@@ -579,5 +962,19 @@ Item {
                   visible: root.tip === "starred" && show > 0.01; keys: ["Ctrl", "D"]; show: root.pulse(0.22, 0.26, 0.36, 0.4) }
         KeyHint { anchors.horizontalCenter: parent.horizontalCenter
                   visible: root.tip === "clean" && show > 0.01; keys: ["Ctrl", "Shift", "K"]; show: root.pulse(0.02, 0.06, 0.12, 0.16) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "shelf" && show > 0.01; keys: ["Ctrl", "Alt", "Space"]; show: root.pulse(0.02, 0.06, 0.14, 0.18) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "palette" && show > 0.01; keys: ["Ctrl", "P"]; show: root.pulse(0.04, 0.08, 0.16, 0.2) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "palette" && show > 0.01; keys: ["Enter"]; show: root.pulse(0.54, 0.58, 0.66, 0.7) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "columns" && show > 0.01; keys: ["Ctrl", "3"]; show: root.pulse(0.04, 0.08, 0.16, 0.2) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "columns" && show > 0.01; keys: ["→"]; show: root.pulse(0.6, 0.64, 0.74, 0.78) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "select" && show > 0.01; keys: ["Ctrl", "Shift", "S"]; show: root.pulse(0.02, 0.06, 0.12, 0.16) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "select" && show > 0.01; keys: ["Ctrl", "Shift", "I"]; show: root.pulse(0.62, 0.66, 0.76, 0.8) }
     }
 }
