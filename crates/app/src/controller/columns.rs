@@ -8,6 +8,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
+use gio::prelude::*;
 use serde_json::{Value, json};
 use steward_core::natural;
 
