@@ -317,6 +317,33 @@ Window {
                 focus: true
                 Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
+                // Switching tabs (P11-T43): the folder slides in from the
+                // side of the tab chosen (a new tab: from the right) and
+                // fades up, so a switch reads as a move, not a reload.
+                transform: Translate { id: tabSlide }
+                readonly property real activeTab: {
+                    const t = (win.nav.tabs || []).find(x => x.active)
+                    return t ? t.id : 0
+                }
+                property int tabIndex: 0
+                onActiveTabChanged: {
+                    const at = Math.max(0, (win.nav.tabs || []).findIndex(x => x.active))
+                    const from = tabIndex
+                    tabIndex = at
+                    if (!Theme.motion)
+                        return
+                    tabSwitch.stop()
+                    tabSlideIn.from = (at >= from ? 1 : -1) * 48
+                    tabSwitch.start()
+                }
+                ParallelAnimation {
+                    id: tabSwitch
+                    NumberAnimation { id: tabSlideIn; target: tabSlide; property: "x"; to: 0
+                                      duration: 280; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: content; property: "opacity"; from: 0.25; to: 1
+                                      duration: 220; easing.type: Easing.OutQuad }
+                }
+
                 Keys.onPressed: event => {
                     // Dual pane: keys go to the active pane.
                     if (win.pane.open && win.pane.rightActive) {

@@ -2,64 +2,151 @@ import QtQuick
 
 // Tabs (P11-T35): shown from two tabs on. Click a tab to switch, its ×
 // (or a middle click) to close it, + for a new tab on this folder.
+//
+// It moves (P11-T43): the bar slides open and shut, a new tab grows into
+// its place, a closed one shrinks away and the others close the gap, and
+// the highlight glides to the chosen tab. Tabs are kept in a ListModel by
+// their id, so only what changed moves; with reduced motion all of it is
+// instant.
 Rectangle {
     id: root
     property var tabs: []
     readonly property bool shown: tabs.length > 1
-    visible: shown
+    readonly property int activeIndex: tabs.findIndex(t => t.active)
     height: shown ? 40 : 0
+    visible: height > 0
+    clip: true
     color: Theme.pane
     Accessible.role: Accessible.PageTabList
     Accessible.name: p.t("Tabs")
+    Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    // Shut: forget the tabs, so the next bar starts afresh.
+    onHeightChanged: if (height === 0 && !shown) tabModel.clear()
 
-    Row {
-        id: strip
-        x: 16
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 4
-        readonly property real each: Math.min(220, (root.width - 32 - addButton.width - 8) / Math.max(1, root.tabs.length) - 4)
-        Repeater {
-            model: root.tabs
-            delegate: Rectangle {
-                id: tab
-                required property var modelData
-                required property int index
-                width: strip.each
-                height: 32
-                radius: 9
-                color: modelData.active ? Theme.alpha(Theme.accent, 0.16) : (tabHover.hovered ? Theme.hover : Theme.track)
-                Accessible.role: Accessible.PageTab
-                Accessible.name: modelData.title
-                Accessible.selected: !!modelData.active
-                Accessible.onPressAction: p.activate("win.tab-select", String(index))
-                Text {
-                    x: 12
-                    width: parent.width - 12 - closeButton.width - 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: tab.modelData.title
-                    elide: Text.ElideMiddle
-                    color: Theme.ink
-                    font.pixelSize: 13
-                    font.weight: tab.modelData.active ? Font.DemiBold : Font.Normal
-                }
-                HoverHandler { id: tabHover }
-                TapHandler { onTapped: p.activate("win.tab-select", String(tab.index)) }
-                TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: p.activate("win.tab-close", String(tab.index)) }
-                IconButton {
-                    id: closeButton
-                    anchors.right: parent.right; anchors.rightMargin: 4
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 24; height: 24; iconSize: 12; flat: true; icon: "close"
-                    label: p.t("Close tab ") + tab.modelData.title
-                    onClicked: p.activate("win.tab-close", String(tab.index))
-                }
+    ListModel { id: tabModel }
+
+    // Brings the model in line with `tabs`: removes what went, moves what
+    // moved, adds what is new, and updates titles in place.
+    function sync() {
+        if (!shown)
+            return
+        const first = tabModel.count === 0
+        const ids = tabs.map(t => t.id)
+        for (let i = tabModel.count - 1; i >= 0; i--) {
+            if (ids.indexOf(tabModel.get(i).tid) < 0)
+                tabModel.remove(i)
+        }
+        for (let i = 0; i < tabs.length; i++) {
+            const t = tabs[i]
+            const row = { tid: t.id, title: t.title, active: !!t.active,
+                          // The tab that opened the bar is already there; the
+                          // new one (and any later one) grows in.
+                          grow: !first || !!t.active }
+            let at = -1
+            for (let j = i; j < tabModel.count; j++) {
+                if (tabModel.get(j).tid === t.id) { at = j; break }
+            }
+            if (at < 0) {
+                tabModel.insert(i, row)
+            } else {
+                if (at !== i)
+                    tabModel.move(at, i, 1)
+                tabModel.setProperty(i, "title", t.title)
+                tabModel.setProperty(i, "active", !!t.active)
             }
         }
-        IconButton {
-            id: addButton
-            width: 32; height: 32; iconSize: 14; flat: true; icon: "plus"; label: p.t("New tab")
-            onClicked: p.activate("win.new-tab", "")
+    }
+    onTabsChanged: sync()
+
+    ListView {
+        id: strip
+        x: 16
+        y: 4
+        height: 32
+        width: root.width - 32 - addButton.width - 8
+        orientation: ListView.Horizontal
+        interactive: false
+        spacing: 4
+        model: tabModel
+        currentIndex: root.activeIndex
+        readonly property real each: Math.min(220, (root.width - 32 - addButton.width - 8) / Math.max(1, root.tabs.length) - 4)
+
+        // The highlight glides from tab to tab.
+        highlightFollowsCurrentItem: true
+        highlightMoveDuration: Theme.motion ? 240 : 0
+        highlightResizeDuration: Theme.motion ? 240 : 0
+        highlightMoveVelocity: -1
+        highlightResizeVelocity: -1
+        highlight: Rectangle { radius: 9; color: Theme.alpha(Theme.accent, 0.16) }
+
+        // A closed tab shrinks and fades; the others close the gap.
+        remove: Transition {
+            enabled: Theme.motion
+            NumberAnimation { property: "opacity"; to: 0; duration: 160 }
+            NumberAnimation { property: "scale"; to: 0.85; duration: 160; easing.type: Easing.InCubic }
         }
+        displaced: Transition {
+            enabled: Theme.motion
+            NumberAnimation { property: "x"; duration: 220; easing.type: Easing.OutCubic }
+        }
+
+        delegate: Rectangle {
+            id: tab
+            required property int index
+            required property string title
+            required property bool active
+            required property bool grow
+            // 0 to 1 as a new tab opens into its place.
+            property real open: grow && Theme.motion ? 0 : 1
+            width: strip.each * open
+            height: 32
+            radius: 9
+            clip: true
+            color: active ? "transparent" : (tabHover.hovered ? Theme.hover : Theme.track)
+            Behavior on color { ColorAnimation { duration: 160 } }
+            Component.onCompleted: if (open < 1) opening.start()
+            NumberAnimation {
+                id: opening
+                target: tab; property: "open"; to: 1
+                duration: 260; easing.type: Easing.OutCubic
+            }
+            Accessible.role: Accessible.PageTab
+            Accessible.name: title
+            Accessible.selected: active
+            Accessible.onPressAction: p.activate("win.tab-select", String(index))
+            Text {
+                x: 12
+                width: parent.width - 12 - closeButton.width - 6
+                anchors.verticalCenter: parent.verticalCenter
+                text: tab.title
+                elide: Text.ElideMiddle
+                color: Theme.ink
+                opacity: tab.open
+                font.pixelSize: 13
+                font.weight: tab.active ? Font.DemiBold : Font.Normal
+            }
+            HoverHandler { id: tabHover }
+            TapHandler { onTapped: p.activate("win.tab-select", String(tab.index)) }
+            TapHandler { acceptedButtons: Qt.MiddleButton; onTapped: p.activate("win.tab-close", String(tab.index)) }
+            IconButton {
+                id: closeButton
+                anchors.right: parent.right; anchors.rightMargin: 4
+                anchors.verticalCenter: parent.verticalCenter
+                width: 24; height: 24; iconSize: 12; flat: true; icon: "close"
+                opacity: tab.open
+                label: p.t("Close tab ") + tab.title
+                onClicked: p.activate("win.tab-close", String(tab.index))
+            }
+        }
+    }
+    IconButton {
+        id: addButton
+        // Right after the last tab, following it as tabs open and close.
+        x: strip.x + Math.min(strip.contentWidth, strip.width) + 4
+        Behavior on x { enabled: Theme.motion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        anchors.verticalCenter: strip.verticalCenter
+        width: 32; height: 32; iconSize: 14; flat: true; icon: "plus"; label: p.t("New tab")
+        onClicked: p.activate("win.new-tab", "")
     }
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
 }

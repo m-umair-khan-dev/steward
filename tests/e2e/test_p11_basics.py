@@ -78,6 +78,32 @@ def test_E11_28b_open_a_folder_in_a_new_tab(app, home):
     assert app.folder()["path"] == str(home / "Documents")
 
 
+def test_E11_28c_tabs_move_with_motion_on(app_factory, home):
+    """P11-T43: with animations on, tabs keep their ids as they move, so
+    the bar animates only what changed; the bar opens and shuts."""
+    app = app_factory(extra_env={"STEWARD_MOTION": "1"})
+    app.open_folder(home / "Documents")
+    wait_for(lambda: app.folder()["path"] == str(home / "Documents"), "Documents")
+    app.press("ctrl+t")
+    wait_for(lambda: len(tabs(app)) == 2, "a second tab")
+    first, second = [t["id"] for t in tabs(app)]
+    assert first != second
+    wait_for(lambda: "Tabs" in app.a11y_names(), "the tab bar")
+    app.press("ctrl+t")
+    wait_for(lambda: len(tabs(app)) == 3, "a third tab")
+    ids = [t["id"] for t in tabs(app)]
+    assert ids[:2] == [first, second] and ids[2] not in (first, second), "the new tab after this one"
+    app.action("win.tab-select", s("0"))
+    wait_for(lambda: tabs(app)[0]["active"], "the first tab")
+    assert [t["id"] for t in tabs(app)] == ids, "switching keeps every tab's id"
+    app.action("win.tab-close", s("1"))
+    wait_for(lambda: [t["id"] for t in tabs(app)] == [ids[0], ids[2]], "the middle tab closed")
+    app.press("ctrl+w")
+    wait_for(lambda: tabs(app) == [], "one tab: no bar")
+    wait_for(lambda: "Close tab Documents" not in app.a11y_names(), "the bar shut")
+    assert app.folder()["path"] == str(home / "Documents")
+
+
 def test_E11_29_compress_and_undo(app, home):
     folder = home / "Documents" / "pack"
     folder.mkdir()

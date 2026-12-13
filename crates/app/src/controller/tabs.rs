@@ -5,6 +5,7 @@
 //! tabs on.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use gettextrs::gettext;
 use gio::prelude::*;
@@ -16,11 +17,19 @@ use crate::actions;
 /// A tab: its folder, its history and what was selected in it.
 #[derive(Clone)]
 pub struct Tab {
+    /// Stays with the tab while it lives, so the tab bar can tell a new
+    /// tab from one that moved and animate only what changed (P11-T43).
+    id: u64,
     folder: gio::File,
     back: Vec<gio::File>,
     forward: Vec<gio::File>,
     left: HashMap<String, Vec<String>>,
     selected: Vec<String>,
+}
+
+fn next_id() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
 #[derive(Default)]
@@ -42,6 +51,7 @@ impl Controller {
             .filter(|uri| self.selection.contains(uri))
             .collect();
         Some(Tab {
+            id: 0,
             folder,
             back: self.back.clone(),
             forward: self.forward.clone(),
@@ -52,11 +62,13 @@ impl Controller {
 
     /// Writes the tab on screen into the list (made on first use).
     fn keep_tab(&mut self) {
-        let Some(tab) = self.this_tab() else { return };
+        let Some(mut tab) = self.this_tab() else { return };
         if self.tabs.list.is_empty() {
+            tab.id = next_id();
             self.tabs.list.push(tab);
             self.tabs.active = 0;
         } else if let Some(slot) = self.tabs.list.get_mut(self.tabs.active) {
+            tab.id = slot.id;
             *slot = tab;
         }
     }
@@ -83,6 +95,7 @@ impl Controller {
         };
         self.keep_tab();
         let tab = Tab {
+            id: next_id(),
             folder: target.unwrap_or(current),
             back: Vec::new(),
             forward: Vec::new(),
@@ -179,7 +192,7 @@ impl Controller {
                     } else {
                         tab.folder.clone()
                     };
-                    json!({ "title": self.title_of(&folder), "active": active,
+                    json!({ "id": tab.id, "title": self.title_of(&folder), "active": active,
                             "path": folder.path().map(|p| p.display().to_string()) })
                 })
                 .collect(),
