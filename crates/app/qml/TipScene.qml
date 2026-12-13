@@ -43,7 +43,7 @@ Item {
 
     // --- pieces ----------------------------------------------------------------
     component Tile: Item {
-        property color tint: "#2c6cd6"
+        property color tint: Theme.kindBase.documents
         property bool folder: false
         property bool selected: false
         property real lift: 0
@@ -62,11 +62,11 @@ Item {
         Rectangle {
             visible: !parent.folder
             x: 7; y: 2; width: 26; height: 33; radius: 5
-            color: Theme.dark ? "#f3ede8" : "#ffffff"
+            color: Theme.tipPage
             border.color: Theme.alpha(Theme.ink, 0.12)
             Rectangle { x: 4; y: 18; width: 18; height: 9; radius: 2; color: parent.parent.tint }
-            Rectangle { x: 4; y: 6; width: 13; height: 2.5; radius: 1; color: Theme.alpha("#000000", 0.18) }
-            Rectangle { x: 4; y: 11; width: 9; height: 2.5; radius: 1; color: Theme.alpha("#000000", 0.12) }
+            Rectangle { x: 4; y: 6; width: 13; height: 2.5; radius: 1; color: Theme.alpha(Theme.tipPageMark, 0.18) }
+            Rectangle { x: 4; y: 11; width: 9; height: 2.5; radius: 1; color: Theme.alpha(Theme.tipPageMark, 0.12) }
         }
         Rectangle { x: 6; y: 40; width: 28; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.16) }
     }
@@ -83,8 +83,8 @@ Item {
             g.beginPath()
             g.moveTo(1.5, 1.5); g.lineTo(1.5, 17); g.lineTo(5.6, 13.4); g.lineTo(8.6, 20)
             g.lineTo(11.2, 18.8); g.lineTo(8.3, 12.4); g.lineTo(13.8, 12.2); g.closePath()
-            g.fillStyle = "#ffffff"; g.fill()
-            g.lineWidth = 1.3; g.strokeStyle = "#1d1418"; g.stroke()
+            g.fillStyle = Theme.tipPointer; g.fill()
+            g.lineWidth = 1.3; g.strokeStyle = Theme.tipPointerEdge; g.stroke()
         }
     }
 
@@ -106,8 +106,8 @@ Item {
                 delegate: Rectangle {
                     required property string modelData
                     width: Math.max(24, cap.implicitWidth + 14); height: 22; radius: 6
-                    color: Qt.rgba(1, 1, 1, 0.14); border.color: Qt.rgba(1, 1, 1, 0.22)
-                    Text { id: cap; anchors.centerIn: parent; text: parent.modelData; color: "#ffffff"
+                    color: Theme.fillInk(0.14); border.color: Theme.fillInk(0.22)
+                    Text { id: cap; anchors.centerIn: parent; text: parent.modelData; color: Theme.fillInk(1)
                            font.pixelSize: 12; font.weight: Font.DemiBold }
                 }
             }
@@ -391,10 +391,10 @@ Item {
                         radius: root.mix(5, 10, k)
                         clip: true
                         gradient: Gradient {
-                            GradientStop { position: 0; color: Theme.dark ? "#3c4d7a" : "#9cc3ef" }
-                            GradientStop { position: 1; color: Theme.dark ? "#a2617a" : "#f6c9a4" }
+                            GradientStop { position: 0; color: Theme.tipSky[0] }
+                            GradientStop { position: 1; color: Theme.tipSky[1] }
                         }
-                        Rectangle { x: parent.width * 0.66; y: parent.height * 0.18; width: parent.width * 0.14; height: width; radius: width / 2; color: "#fff2c4" }
+                        Rectangle { x: parent.width * 0.66; y: parent.height * 0.18; width: parent.width * 0.14; height: width; radius: width / 2; color: Theme.tipSun }
                         Rectangle { x: parent.width * 0.08; y: parent.height * 0.62; width: parent.width * 0.6; height: width; rotation: 45; color: Theme.kindBase.archives }
                         Rectangle { x: parent.width * 0.46; y: parent.height * 0.7; width: parent.width * 0.6; height: width; rotation: 45; color: Qt.darker(Theme.kindBase.archives, 1.25) }
                     }
@@ -436,7 +436,7 @@ Item {
                                              selected: index === 1 && root.t > 0.18 && root.t < 0.5 }
                         }
                         Icon {
-                            x: root.gx(1) + 26; y: root.gy(1) - 4; name: "star"; size: 14; color: "#e0a325"
+                            x: root.gx(1) + 26; y: root.gy(1) - 4; name: "star"; size: 14; color: Theme.star
                             scale: root.pop(0.28, 0.36) * (1 - root.e(0.95, 0.99))
                         }
                     }
@@ -451,7 +451,7 @@ Item {
                                 required property int index
                                 x: 12; y: 12 + index * 30; width: parent.width - 24; height: 26; radius: 7
                                 color: index === 0 ? Theme.alpha(Theme.accent, 0.12) : "transparent"
-                                Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "star"; size: 11; color: "#e0a325" }
+                                Icon { x: 8; anchors.verticalCenter: parent.verticalCenter; name: "star"; size: 11; color: Theme.star }
                                 Rectangle { x: 26; y: 8; width: 14; height: 11; radius: 3; color: [root.kinds[1], Theme.folderDeep, Theme.kindBase.pdfs, Theme.kindBase.documents][index] }
                                 Rectangle { x: 48; y: 9; width: [92, 70, 110, 80][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.38) }
                                 Rectangle { x: 48; y: 16; width: [50, 60, 44, 66][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.16) }
@@ -505,7 +505,7 @@ Item {
                         color: Theme.accentFill
                         scale: 1 - 0.08 * root.pulse(0.43, 0.45, 0.46, 0.49)
                         opacity: 1 - clean.freed
-                        Rectangle { anchors.centerIn: parent; width: 34; height: 4; radius: 2; color: Qt.rgba(1, 1, 1, 0.8) }
+                        Rectangle { anchors.centerIn: parent; width: 34; height: 4; radius: 2; color: Theme.fillInk(0.8) }
                     }
                     Pointer {
                         x: root.mix(190, 262, root.e(0.36, 0.43)); y: root.mix(120, 166, root.e(0.36, 0.43))
