@@ -274,7 +274,7 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.mouse_click("Tips", role="menu item")
     wait_for(lambda: tip(app) == "tabs", "Tips on the first tip")
     ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
-    assert ids == ["tabs", "dual-pane", "find", "tidy", "peek", "undo", "starred", "clean",
+    assert ids == ["tabs", "dual-pane", "find", "shelf", "tidy", "peek", "undo", "starred", "clean",
                    "palette", "columns", "select", "archives", "tags"]
     assert not app.find_node("Previous tip", role="button", within="Tips")["enabled"], "nothing before the first"
     # Opened from the menu: no "Don't show at start-up" box.

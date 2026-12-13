@@ -14,7 +14,7 @@ Item {
     readonly property var stills: ({ "tabs": 0.42, "dual-pane": 0.7, "find": 0.5, "tidy": 0.66,
                                      "peek": 0.56, "undo": 0.44, "starred": 0.78, "clean": 0.8,
                                      "palette": 0.42, "columns": 0.7, "select": 0.56, "archives": 0.66,
-                                     "tags": 0.8 })
+                                     "tags": 0.8, "shelf": 0.7 })
 
     // --- timing helpers ------------------------------------------------------
     function seg(a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))) }
@@ -516,6 +516,72 @@ Item {
                     }
                 }
 
+                // ---- Shelf ---------------------------------------------------
+                Item {
+                    id: shelfScene
+                    anchors.fill: parent
+                    visible: root.tip === "shelf"
+                    readonly property real up: root.e(0.1, 0.2) * (1 - root.e(0.88, 0.95))
+                    // The file dropped on pinned folder 2, and the one held.
+                    readonly property real drop: root.e(0.3, 0.46)
+                    readonly property real hold: root.e(0.54, 0.68)
+                    readonly property real shelfX: parent.width - 116 * shelfScene.up
+                    Repeater {
+                        model: 10
+                        delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                         visible: !(index === 4 && shelfScene.drop > 0) && !(index === 9 && shelfScene.hold > 0)
+                                         selected: (index === 4 && root.t > 0.22) || (index === 9 && root.t > 0.48) }
+                    }
+                    // The Shelf: numbered pinned folders, then Holding.
+                    Rectangle {
+                        x: shelfScene.shelfX; y: 6; width: 108; height: parent.height - 12; radius: 10
+                        color: Theme.card; border.color: Theme.line
+                        Repeater {
+                            model: 3
+                            delegate: Rectangle {
+                                required property int index
+                                readonly property bool target: index === 1 && root.t > 0.4 && root.t < 0.5
+                                x: 6; y: 8 + index * 26; width: 96; height: 22; radius: 6
+                                color: target ? Theme.alpha(Theme.accent, 0.28) : Theme.sunken
+                                Text { x: 6; anchors.verticalCenter: parent.verticalCenter; text: index + 1
+                                       color: Theme.accentText; font.pixelSize: 10; font.weight: Font.Bold }
+                                Rectangle { x: 18; y: 6; width: 12; height: 10; radius: 2; color: Theme.folderDeep }
+                                Rectangle { x: 36; y: 9; width: [40, 32, 46][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                            }
+                        }
+                        Rectangle { x: 10; y: 92; width: 40; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.3) }
+                        Rectangle {
+                            x: 6; y: 102; width: 96; height: 60; radius: 7
+                            color: "transparent"
+                            border.color: Theme.alpha(Theme.accent, root.t > 0.6 && root.t < 0.7 ? 0.7 : 0.3)
+                            Tile { x: 28; y: 8; scale: 0.8; tint: root.kinds[9]; opacity: shelfScene.hold > 0.97 ? 1 : 0 }
+                        }
+                    }
+                    // The two files on their way.
+                    Tile {
+                        visible: shelfScene.drop > 0 && shelfScene.drop < 1
+                        x: root.mix(root.gx(4), shelfScene.shelfX + 20, shelfScene.drop)
+                        y: root.mix(root.gy(4), 8 + 26, shelfScene.drop) - 30 * Math.sin(Math.PI * shelfScene.drop)
+                        scale: 1 - 0.5 * shelfScene.drop
+                        tint: root.kinds[4]
+                    }
+                    Tile {
+                        visible: shelfScene.hold > 0 && shelfScene.hold < 0.98
+                        x: root.mix(root.gx(9), shelfScene.shelfX + 34, shelfScene.hold)
+                        y: root.mix(root.gy(9), 110, shelfScene.hold) - 24 * Math.sin(Math.PI * shelfScene.hold)
+                        scale: 1 - 0.2 * shelfScene.hold
+                        tint: root.kinds[9]
+                    }
+                    Pointer {
+                        x: root.t < 0.5 ? root.mix(root.gx(4) + 26, shelfScene.shelfX + 40, shelfScene.drop)
+                                        : root.mix(root.gx(9) + 26, shelfScene.shelfX + 50, shelfScene.hold)
+                        y: root.t < 0.5 ? root.mix(root.gy(4) + 30, 8 + 26 + 14, shelfScene.drop)
+                                        : root.mix(root.gy(9) + 30, 124, shelfScene.hold)
+                        press: root.t > 0.26 && root.t < 0.46 || root.t > 0.52 && root.t < 0.68 ? 1 : 0
+                        opacity: root.e(0.2, 0.24) * (1 - root.e(0.72, 0.78))
+                    }
+                }
+
                 // ---- Command palette -----------------------------------------
                 Item {
                     id: paletteScene
@@ -854,6 +920,8 @@ Item {
                   visible: root.tip === "starred" && show > 0.01; keys: ["Ctrl", "D"]; show: root.pulse(0.22, 0.26, 0.36, 0.4) }
         KeyHint { anchors.horizontalCenter: parent.horizontalCenter
                   visible: root.tip === "clean" && show > 0.01; keys: ["Ctrl", "Shift", "K"]; show: root.pulse(0.02, 0.06, 0.12, 0.16) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "shelf" && show > 0.01; keys: ["Ctrl", "Alt", "Space"]; show: root.pulse(0.02, 0.06, 0.14, 0.18) }
         KeyHint { anchors.horizontalCenter: parent.horizontalCenter
                   visible: root.tip === "palette" && show > 0.01; keys: ["Ctrl", "P"]; show: root.pulse(0.04, 0.08, 0.16, 0.2) }
         KeyHint { anchors.horizontalCenter: parent.horizontalCenter

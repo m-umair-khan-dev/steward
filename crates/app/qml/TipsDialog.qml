@@ -56,6 +56,14 @@ Sheet {
                     p.t("Type part of a name, or a phrase from the file."),
                     p.t("Press Enter to open it, or Ctrl+Enter to show it in its folder.")],
             keys: ["Ctrl+K"], tryLabel: p.t("Find Something") }
+        case "shelf": return {
+            icon: "pin", eyebrow: p.t("Shelf"),
+            title: p.t("Your folders, from any app"),
+            body: p.t("The Shelf is a small window you can call up over any app. Drop files on a pinned folder to move them there, or into Holding to keep them for later without moving them."),
+            steps: [p.t("Open the Shelf from the Steward icon in the top bar, or turn on its key in Preferences › Shelf and Tray."),
+                    p.t("Drag files onto a pinned folder to move them, or press 1 to 9 to open one."),
+                    p.t("Drop files into Holding to gather them, then drag them out where they belong.")],
+            keys: ["Ctrl+Alt+Space"], tryLabel: p.t("Open the Shelf") }
         case "tidy": return {
             icon: "clean", eyebrow: p.t("Tidy"),
             title: p.t("Tidy a messy folder in one step"),
@@ -169,7 +177,7 @@ Sheet {
                     required property int index
                     readonly property bool current: index === root.index
                     readonly property var words: root.textOf(modelData.id)
-                    width: list.width; height: 36; radius: 10
+                    width: list.width; height: 34; radius: 10
                     color: current ? Theme.alpha(Theme.accent, 0.14) : (rowHover.hovered ? Theme.hover : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Accessible.role: Accessible.ListItem

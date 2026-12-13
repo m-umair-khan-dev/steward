@@ -19,6 +19,7 @@ pub const TIPS: &[(&str, &str, &str)] = &[
     ("tabs", "win.new-tab", ""),
     ("dual-pane", "win.dual-pane", ""),
     ("find", "win.search", ""),
+    ("shelf", "app.shelf", ""),
     ("tidy", "win.tidy", ""),
     ("peek", "", ""),
     ("undo", "", ""),
