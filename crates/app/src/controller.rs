@@ -2199,7 +2199,7 @@ impl Controller {
         #[cfg(feature = "e2e")]
         PREFS_BUILDS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let s = settings::get();
-        json!({
+        let mut prefs = json!({
             "colorScheme": s.string("color-scheme").to_string(),
             "accent": s.string("accent").to_string(),
             "featured": s.string("featured-colour").to_string(),
@@ -2245,7 +2245,12 @@ impl Controller {
             }),
             // Test hook: force the Qt 6.4 fallbacks on any Qt.
             "legacyFx": std::env::var("STEWARD_LEGACY_FX").is_ok_and(|v| v == "1"),
-        })
+        });
+        // Outside the json! block, which is at the macro's recursion limit.
+        // List columns (P11-T45).
+        prefs["listFit"] = json!(s.boolean("list-fit"));
+        prefs["listColumns"] = json!(s.string("list-columns").to_string());
+        prefs
     }
 
     // --- test state (e2e builds) --------------------------------------------------------------

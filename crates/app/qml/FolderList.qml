@@ -3,12 +3,19 @@ import QtQuick.Controls.Basic
 
 // The list view (DESIGN.md §3.3): Name, Kind, Size, Modified columns with a
 // section label when grouping.
+//
+// Columns (P11-T45): drag a divider in the heading to size them (kept in
+// list-columns), or turn on Size Columns to Fit (list-fit, also a double
+// click on a divider): Name takes the width of the longest name shown, Kind
+// and Size the width of theirs, and Modified the rest.
 Item {
     id: root
     property var items: []
     property var selection: ({})
     property string renaming: ""
     property int anchor: -1
+    property bool fit: false
+    property string columns: ""
     signal itemMenu(int pos)
     onAnchorChanged: if (anchor >= 0 && anchor < items.length) list.positionViewAtIndex(anchor, ListView.Contain)
 
@@ -21,9 +28,52 @@ Item {
         return 0
     }
 
-    readonly property real kindX: width * 0.50
-    readonly property real sizeX: width * 0.68
-    readonly property real dateX: width * 0.80
+    // Where Kind, Size and Modified start, as fractions: dragged, or the default.
+    readonly property var saved: {
+        const parts = columns.split(",").map(Number)
+        const ok = parts.length === 3 && parts.every(v => v > 0.1 && v < 0.95)
+                   && parts[0] < parts[1] && parts[1] < parts[2]
+        return ok ? parts : [0.50, 0.68, 0.80]
+    }
+    // While a divider is dragged: the starts it gives, else null.
+    property var dragging: null
+    // The widest name, kind and size shown (for fitting), measured when the
+    // items change; at most the first 3000 rows are measured.
+    property real nameNeed: 0
+    property real kindNeed: 0
+    property real sizeNeed: 0
+    TextMetrics { id: metrics; font.pixelSize: 13 }
+    function widest(key) {
+        let most = 0
+        const n = Math.min(items.length, 3000)
+        for (let i = 0; i < n; i++) {
+            metrics.text = items[i][key] || ""
+            most = Math.max(most, metrics.advanceWidth)
+        }
+        return most
+    }
+    function measure() {
+        if (!fit || !visible)
+            return
+        nameNeed = widest("name") + (items.some(i => !!i.cloud) ? 22 : 0)
+        kindNeed = widest("kindText")
+        sizeNeed = widest("sizeText")
+    }
+    onItemsChanged: measure()
+    onFitChanged: measure()
+    onVisibleChanged: measure()
+    readonly property var fitted: {
+        const kind = Math.max(width * 0.3, Math.min(54 + nameNeed + 24, width - 330))
+        const size = kind + Math.max(90, Math.min(kindNeed + 24, 220))
+        const date = size + Math.max(70, Math.min(sizeNeed + 24, 130))
+        return [kind, size, Math.min(date, width - 140)]
+    }
+    readonly property var starts: dragging ? dragging
+                                  : fit ? fitted
+                                  : [width * saved[0], width * saved[1], width * saved[2]]
+    readonly property real kindX: starts[0]
+    readonly property real sizeX: starts[1]
+    readonly property real dateX: starts[2]
 
     Item {
         id: heading
@@ -39,6 +89,52 @@ Item {
                 color: Theme.faint
                 font.pixelSize: 12
                 font.weight: Font.DemiBold
+                Accessible.role: Accessible.ColumnHeader
+                Accessible.name: text
+            }
+        }
+        // The dividers before Kind, Size and Modified.
+        Repeater {
+            model: [p.t("Resize the Name column"), p.t("Resize the Kind column"), p.t("Resize the Size column")]
+            delegate: Item {
+                id: divider
+                required property string modelData
+                required property int index
+                x: root.starts[index] - 16
+                width: 12; height: parent.height
+                Accessible.role: Accessible.Separator
+                Accessible.name: modelData
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: 1; height: 16
+                    color: drag.containsMouse || drag.pressed ? Theme.accent : Theme.line
+                }
+                MouseArea {
+                    id: drag
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.SplitHCursor
+                    preventStealing: true
+                    onPressed: root.dragging = root.starts.slice()
+                    onPositionChanged: mouse => {
+                        if (!pressed || !root.dragging)
+                            return
+                        const at = mapToItem(root, mouse.x, 0).x + 16 - width / 2
+                        const next = root.dragging.slice()
+                        const low = divider.index === 0 ? 160 : next[divider.index - 1] + 70
+                        const high = divider.index === 2 ? root.width - 120 : next[divider.index + 1] - 70
+                        next[divider.index] = Math.max(low, Math.min(high, at))
+                        root.dragging = next
+                    }
+                    onReleased: {
+                        if (root.dragging) {
+                            const w = Math.max(1, root.width)
+                            p.activate("win.list-columns", root.dragging.map(v => (v / w).toFixed(4)).join(","))
+                        }
+                        root.dragging = null
+                    }
+                    onDoubleClicked: if (!root.fit) p.activate("win.list-fit", "")
+                }
             }
         }
         Rectangle { anchors.bottom: parent.bottom; x: 22; width: parent.width - 44; height: 1; color: Theme.line }

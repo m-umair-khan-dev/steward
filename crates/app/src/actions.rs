@@ -975,6 +975,10 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.extract_here())
     });
     simple(&win, "select-all", || controller::with(|c| c.select_all()));
+    with_string(&win, "list-columns", |starts| {
+        let _ = settings::get().set_string("list-columns", starts);
+        let _ = settings::get().set_boolean("list-fit", false);
+    });
     simple(&win, "select-matching-ask", || {
         controller::with(|c| c.select_matching_ask())
     });
@@ -1049,5 +1053,7 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         },
     );
     win.add_action(&s.create_action("show-hidden"));
+    // List columns (P11-T45): fit to names, or the dividers where dragged.
+    win.add_action(&s.create_action("list-fit"));
     (app, win)
 }

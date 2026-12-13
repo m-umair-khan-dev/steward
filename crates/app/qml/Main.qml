@@ -441,6 +441,8 @@ Window {
                     selection: win.selection
                     anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
                     renaming: win.ops.renaming || ""
+                    fit: !!win.prefs.listFit
+                    columns: win.prefs.listColumns || ""
                     onItemMenu: pos => win.itemMenuAt(pos)
                 }
                 StatusPage {
@@ -661,6 +663,8 @@ Window {
             { text: p.t("View"), icon: "grid", submenu: [
                 { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (win.folder.viewMode || "grid") === "grid" },
                 { text: p.t("List"), action: "win.view-mode", param: "list", checked: win.folder.viewMode === "list" },
+                { text: p.t("Size Columns to Fit"), action: "win.list-fit", param: "", checked: !!win.prefs.listFit,
+                  visible: win.folder.viewMode === "list" },
                 { separator: true },
                 { text: p.t("Larger"), action: "win.zoom-in", param: "" },
                 { text: p.t("Smaller"), action: "win.zoom-out", param: "" },

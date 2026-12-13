@@ -66,6 +66,16 @@
       <default>false</default>
       <summary>Show hidden files</summary>
     </key>
+    <key name="list-fit" type="b">
+      <default>false</default>
+      <summary>Size list columns to fit</summary>
+      <description>In the list view, the Name column takes the width of the longest name shown, and Kind and Size the width of theirs (P11-T45).</description>
+    </key>
+    <key name="list-columns" type="s">
+      <default>''</default>
+      <summary>List column widths</summary>
+      <description>Where the Kind, Size and Modified columns start, as fractions of the width ("0.5,0.68,0.8"), after the dividers were dragged. Empty: the default.</description>
+    </key>
     <key name="preview-visible" type="b">
       <default>false</default>
       <summary>Show the preview pane</summary>

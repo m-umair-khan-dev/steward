@@ -60,3 +60,32 @@ def test_E11_36_select_matching_and_invert(app, home):
     app.action("win.select-all")
     app.action("win.invert-selection")
     wait_for(lambda: app.folder()["selection"] == [], "nothing")
+
+
+def header_x(app, name):
+    node = wait_for(lambda: app.find_node(name, within="Folder contents"), f"the {name} heading")
+    return node["extents"][0]
+
+
+def test_E11_37_list_columns_fit_and_drag(app, home):
+    long_name = "A very long file name that a fixed Name column would cut off in the middle.txt"
+    folder = make(home / "Documents" / "columns", long_name, "a.txt", "b.txt")
+    app.open_folder(folder)
+    app.action("win.view-mode", s("list"))
+    wait_for(lambda: app.folder()["view_mode"] == "list", "the list view")
+    before = header_x(app, "Kind")
+
+    # Size Columns to Fit: Name grows to the long name, so Kind moves right.
+    app.action("win.list-fit")
+    wait_for(lambda: header_x(app, "Kind") > before + 60, "Kind after the long name")
+    app.action("win.list-fit")
+    wait_for(lambda: abs(header_x(app, "Kind") - before) < 3, "back to the default")
+
+    # Dragging the divider before Kind moves it, and is kept.
+    x, y, w, h = wait_for(lambda: app.find_node("Resize the Name column"), "the divider")["extents"]
+    app.drag_at(x + w / 2, y + h / 2, x + w / 2 - 120, y + h / 2)
+    wait_for(lambda: header_x(app, "Kind") < before - 80, "Kind where the divider was dropped")
+    dropped = header_x(app, "Kind")
+    app.open_folder(home / "Documents")
+    app.open_folder(folder)
+    wait_for(lambda: abs(header_x(app, "Kind") - dropped) < 3, "the width kept")
