@@ -4,6 +4,7 @@
 #   test   unit and integration tests (26.10)
 #   e2e    every end-to-end scenario, in four parts on four machines (26.10)
 #   deb    the .deb for each Ubuntu release, installed in a clean Ubuntu
+#   site   the website: build, link check and the browser tests (E6-08)
 #   gate   green only when all of the above passed; main requires it, so a
 #          pull request cannot be merged while anything is red
 # Fork pull requests run with a read-only token and no secrets.
@@ -199,9 +200,43 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The website (P6-T10, ADR 0018): build it as GitHub Pages will, check every
+  # link, then E6-08 in headless Chromium on a phone, a laptop and a monitor.
+  site:
+    name: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: site
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      BASE_PATH: /steward/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Build, index for search, check every link
+        run: npm run check
+      - name: Browser for the tests
+        run: npx playwright install --with-deps chromium
+      - name: E6-08
+        run: npx playwright test
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-test-results
+          path: site/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
   gate:
     name: gate
-    needs: [lint, test, e2e, deb]
+    needs: [lint, test, e2e, deb, site]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

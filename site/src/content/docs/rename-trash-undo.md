@@ -10,4 +10,6 @@ section: Everyday
 - **Move to Trash**: <kbd>Delete</kbd>. In the Trash, *Put Back* returns items to where they were.
 - **Undo** (<kbd>Ctrl+Z</kbd>) and **Redo** (<kbd>Ctrl+Shift+Z</kbd>) work for every move, copy, rename, new folder, Tidy and Move to Trash — even after Steward restarts.
 
-*Empty Trash* is the one thing that cannot be undone, so it always asks first.
+- **Delete Permanently**: <kbd>Shift+Delete</kbd> skips the Trash. It cannot be undone, so it asks first and names what it will delete.
+
+*Empty Trash* and *Delete Permanently* are the only changes that cannot be undone, so both always ask first.
