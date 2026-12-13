@@ -32,6 +32,20 @@ def listed(app):
     return app.state()["tools"].get("files", [])
 
 
+def tabs_on_screen(app):
+    """The tabs the bar shows, as a screen reader finds them."""
+    found = []
+
+    def walk(node):
+        if node["role"] == "page tab" and node["showing"]:
+            found.append(node["name"])
+        for child in node["children"]:
+            walk(child)
+
+    walk(app.a11y_tree())
+    return found
+
+
 def selected(app, folder, *names):
     app.select(*names)
     wait_for(lambda: sorted(app.folder()["selection"]) == sorted(names), f"{names} selected")
@@ -50,6 +64,8 @@ def test_E11_28_tabs_keep_their_folder_and_selection(app, home):
     app.press("ctrl+t")
     wait_for(lambda: len(tabs(app)) == 2, "a second tab")
     assert [t["active"] for t in tabs(app)] == [False, True]
+    # The first Ctrl+T shows both tabs, not an empty bar (P11-T43 fix).
+    wait_for(lambda: len(tabs_on_screen(app)) == 2, "two tabs on the bar")
     assert app.folder()["path"] == str(first), "a new tab opens on this folder"
     app.open_folder(home / "Downloads")
     wait_for(lambda: tabs(app)[1]["title"] == "Downloads", "the tab follows its folder")
@@ -89,8 +105,10 @@ def test_E11_28c_tabs_move_with_motion_on(app_factory, home):
     first, second = [t["id"] for t in tabs(app)]
     assert first != second
     wait_for(lambda: "Tabs" in app.a11y_names(), "the tab bar")
+    wait_for(lambda: tabs_on_screen(app) == ["Documents", "Documents"], "both tabs on the bar")
     app.press("ctrl+t")
     wait_for(lambda: len(tabs(app)) == 3, "a third tab")
+    wait_for(lambda: len(tabs_on_screen(app)) == 3, "three tabs on the bar")
     ids = [t["id"] for t in tabs(app)]
     assert ids[:2] == [first, second] and ids[2] not in (first, second), "the new tab after this one"
     app.action("win.tab-select", s("0"))
