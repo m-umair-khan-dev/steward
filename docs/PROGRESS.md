@@ -564,6 +564,9 @@ Sub-phases: 12.1 foundations, 12.2 full sync, 12.3 Steward integration,
 - Phase 8 waits for the product owner's go-ahead.
 - HUMAN: Settings › Pages must use "GitHub Actions" as the source for
   `.github/workflows/pages.yml` to publish (turned on 2026-12-13).
+- After #43 merges: take `website` out of pages.yml's push branches and out
+  of the github-pages environment's branch rules (added 2026-12-13 so the
+  site could be shared before the 1.5.0 release merged).
 - The .deb files in dist/ are from before Phase 7; rebuild with `make deb`
   (and UBUNTU_VERSION=24.04) when a new test build is wanted.
 - Small follow-ups seen in Phase 7: Preferences has no control yet for the

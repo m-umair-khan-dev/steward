@@ -6,7 +6,10 @@ name: Website
 
 on:
   push:
-    branches: [main]
+    # "website" publishes the site before its pull request (#43) reaches
+    # main; remove it, and its branch rule in Settings › Environments ›
+    # github-pages, once main has the site.
+    branches: [main, website]
     paths: ["site/**", "docs/screenshots/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
