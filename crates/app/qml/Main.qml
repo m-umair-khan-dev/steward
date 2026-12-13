@@ -209,8 +209,9 @@ Window {
     readonly property bool modal: p.dialog !== ""
     // A closed dialog gives the keyboard back to the folder (the dialog
     // took it on opening). Reading win.activeFocusItem here crashed Qt 6.4
-    // (Ubuntu 24.04) in compiled QML.
-    function refocusAfterDialog() { content.forceActiveFocus() }
+    // (Ubuntu 24.04) in compiled QML. A dialog opened again before this
+    // ran (Ctrl+P straight after the palette closed) keeps the keyboard.
+    function refocusAfterDialog() { if (p.dialog === "") content.forceActiveFocus() }
 
     // --- sidebar -------------------------------------------------------------
     readonly property bool expanded: sidebar.expanded !== false
