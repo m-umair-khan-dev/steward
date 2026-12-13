@@ -311,6 +311,7 @@ const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
     ("win.tips", "", &[], "Tips"),
     ("win.tab-pin", "", &[], "Pin or unpin the tab"),
     ("win.tab-new-window", "", &[], "Open in a new window"),
+    ("win.admin-open", "", &[], "Open as administrator"),
     ("app.preferences", "", &[], "Preferences"),
     ("win.whats-new", "", &[], "What’s New"),
     ("app.about", "", &[], "About Steward"),
@@ -1073,6 +1074,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     });
     with_string(&win, "column-open", |path| {
         controller::with(|c| c.column_open(path))
+    });
+    with_string(&win, "admin-open", |path| {
+        controller::with(|c| c.admin_open(path))
     });
     simple(&win, "select-all", || controller::with(|c| c.select_all()));
     with_string(&win, "list-columns", |starts| {

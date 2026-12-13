@@ -399,6 +399,13 @@ Window {
                     active: !win.pane.rightActive
                     onCrumb: path => p.activate("win.go-to", path)
                 }
+                AdminBar {
+                    id: adminBar
+                    width: parent.width
+                    y: leftHeader.visible ? leftHeader.height : 0
+                    visible: !!win.folder.admin
+                    folderUri: win.folder.uri || ""
+                }
                 TrashBar {
                     id: trashBar
                     width: parent.width
@@ -409,14 +416,14 @@ Window {
                 ChipRow {
                     id: chips
                     width: parent.width
-                    y: leftHeader.visible ? leftHeader.height : 0
+                    y: (leftHeader.visible ? leftHeader.height : 0) + (adminBar.visible ? adminBar.height : 0)
                     visible: !win.pane.open && !win.ops.trash && ["grid", "list", "columns"].indexOf(win.folder.page) >= 0
                     chips: win.folder.chips || []
                     summary: win.folder.summary || ""
                 }
 
                 FolderGrid {
-                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : parent.top))
+                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : (adminBar.visible ? adminBar.bottom : parent.top)))
                     anchors.bottom: parent.bottom
                     width: parent.width
                     visible: win.folder.page === "grid"
@@ -433,7 +440,7 @@ Window {
                     onItemMenu: pos => win.itemMenuAt(pos)
                 }
                 FolderList {
-                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : parent.top))
+                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : (adminBar.visible ? adminBar.bottom : parent.top)))
                     anchors.bottom: parent.bottom
                     width: parent.width
                     visible: win.folder.page === "list"
@@ -446,7 +453,7 @@ Window {
                     onItemMenu: pos => win.itemMenuAt(pos)
                 }
                 ColumnView {
-                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : parent.top))
+                    anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : (adminBar.visible ? adminBar.bottom : parent.top)))
                     anchors.bottom: parent.bottom
                     width: parent.width
                     visible: win.folder.page === "columns"
@@ -651,6 +658,8 @@ Window {
             { text: p.t("Open With…"), icon: "open-with", action: "win.open-with", param: "", enabled: itemMenu.one },
             { text: p.t("Open in New Tab"), icon: "plus", action: "win.open-in-new-tab", param: "",
               visible: itemMenu.one && !!win.folder.selectedFolder },
+            { text: p.t("Open as Administrator"), icon: "shield", action: "win.admin-open", param: "",
+              visible: itemMenu.one && !!win.folder.canAdmin },
             { text: p.t("Look Inside"), icon: "eye", action: "win.archive-open", param: "",
               visible: itemMenu.one && !!win.folder.selectionArchives },
             { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
@@ -719,6 +728,8 @@ Window {
             { separator: true },
             { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: "" },
             { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: "" },
+            { text: p.t("Open as Administrator"), icon: "shield", action: "win.admin-open", param: win.folder.path || "",
+              visible: !!win.folder.canAdmin },
             { separator: true },
             { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" },
             { text: p.t("Select Matching…"), icon: "select-all", action: "win.select-matching-ask", param: "" },

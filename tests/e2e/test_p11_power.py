@@ -382,3 +382,40 @@ def test_E11_42_column_view(app, home):
     app.press("ctrl+1")
     wait_for(lambda: app.folder()["view_mode"] == "grid", "back to the grid")
     assert app.folder()["columns"] is None
+
+
+def test_E11_43_open_as_administrator(app_factory, home):
+    """P11-T51: a file opens in its usual app as admin:// (the app then
+    reads and saves it with administrator rights); a folder opens at
+    admin:// under a warning bar, and Leave goes back to it as yourself.
+    The admin backend and its password prompt need a real desktop (HUMAN);
+    the test image has neither, so the folder is opened without mounting."""
+    calls = home / "handler-calls.txt"
+    apps = home / ".local" / "share" / "applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    (apps / "steward-test-handler.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=Test Handler\nNoDisplay=true\n"
+        "MimeType=text/plain;\n"
+        f"Exec=/bin/sh -c 'printf \"%%s\\\\n\" \"$@\" >> {calls}' sh %U\n")
+    (home / ".config" / "mimeapps.list").write_text(
+        "[Default Applications]\ntext/plain=steward-test-handler.desktop\n")
+    folder = make(home / "Documents" / "system", "hosts.txt")
+    app = app_factory(extra_env={"STEWARD_ADMIN_NO_MOUNT": "1"})
+    app.open_folder(folder)
+    wait_for(lambda: "hosts.txt" in app.folder()["items"], "the file listed")
+    app.select("hosts.txt")
+    wait_for(lambda: app.folder()["selection"] == ["hosts.txt"], "hosts.txt selected")
+
+    # The real right-click menu.
+    app.mouse_click("hosts.txt", role="button", button="right")
+    app.mouse_click("Open as Administrator", role="menu item")
+    wanted = "admin://" + str(folder / "hosts.txt")
+    wait_for(lambda: calls.exists() and wanted in calls.read_text(), "the app given the admin:// file")
+
+    app.action("win.admin-open", s(str(folder)))
+    wait_for(lambda: app.folder()["uri"] == "admin://" + str(folder), "the folder at admin://")
+    assert app.folder()["admin"]
+    wait_for(lambda: "Administrator mode" in app.a11y_names(), "the warning bar")
+    app.a11y_click("Leave", role="button", within="Administrator mode")
+    wait_for(lambda: app.folder()["path"] == str(folder) and not app.folder()["admin"],
+             "back as yourself")

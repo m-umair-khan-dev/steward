@@ -19,6 +19,7 @@ use steward_core::sort::{self, GroupBy, SortKey};
 use steward_core::{FileEntry, FolderModel, Kind, LoadState};
 
 mod about;
+mod admin;
 mod agents;
 mod archive;
 mod bookmarks;
@@ -1828,6 +1829,9 @@ impl Controller {
         folder["tagColours"] = self.tags_json();
         folder["selectionTags"] = json!(self.selection_tags());
         folder["columns"] = self.columns_json();
+        // Open as Administrator (P11-T51): here already, or offered.
+        folder["admin"] = json!(self.admin_here());
+        folder["canAdmin"] = json!(self.sandbox.is_none() && !self.admin_here());
         folder
     }
 
@@ -2442,6 +2446,7 @@ impl Controller {
         state["folder"]["selection_starred"] = folder["selectionStarred"].clone();
         state["folder"]["selection_tags"] = folder["selectionTags"].clone();
         state["folder"]["columns"] = folder["columns"].clone();
+        state["folder"]["admin"] = folder["admin"].clone();
         // Each tagged item on screen with its colours, as its dots show them.
         state["folder"]["tags"] = self
             .visible

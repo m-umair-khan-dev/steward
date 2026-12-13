@@ -52,6 +52,7 @@ const QML_FILES: &[&str] = &[
     "qml/TipScene.qml",
     "qml/TipsDialog.qml",
     "qml/SelectMatchingDialog.qml",
+    "qml/AdminBar.qml",
     "qml/ArchivePage.qml",
     "qml/ColumnView.qml",
     "qml/CommandPalette.qml",
