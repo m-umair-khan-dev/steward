@@ -1,13 +1,23 @@
-# Steward's website (P6-T10) — ON HOLD
+# Steward's website (P6-T10)
 
-Paused by the product owner on 2026-11-20. This is a draft that has never
-been built or tested: Astro project, landing page, guide (18 pages),
-changelog, download, contribute, privacy and search pages.
+Published on GitHub Pages at <https://m-umair-khan-dev.github.io/steward/>
+by `.github/workflows/pages.yml` on every push to main that changes the site
+or `docs/screenshots/` (ADR 0018).
 
-Still to do when the work resumes: `docker/web.Dockerfile`, `npm install` to
-create `package-lock.json`, the link check (`scripts/check-links.mjs`), the
-browser test (`tests/`), screenshots from `make shots` in `public/screens/`,
-and E6-08.
+| Command | What it does |
+|---|---|
+| `make site` | Build into `site/dist`, index it for search, check every link |
+| `make site-test` | E6-08 in headless Chromium: phone, laptop and monitor |
+| `make site-preview` | Serve the build at <http://127.0.0.1:4321/steward/> |
 
-`src/content/changelog/` is live already: the app's What's New and the
-Debian changelog read the release notes from there.
+- `src/pages/` the pages; `src/content/docs/` the guide; `src/content/changelog/`
+  the release notes, which are also the app's What's New and the Debian
+  changelog (keep `summary:` free of ": ", it is read as plain text there).
+- `src/components/HeroDemo.astro` and `FeatureDemo.astro` draw the animations
+  in HTML and CSS (`public/demos.css`); `Ambient.astro` the drifting shapes.
+- `public/theme.js` picks light or dark and motion on or off before the page
+  paints; `public/motion.js` plays the animations only on screen.
+- Screenshots come from `docs/screenshots/` (`make shots`), copied in before
+  each build; they are not kept twice.
+- Links inside the site go through `u()` in `src/lib/url.ts`, so it works at
+  `/` and under `/steward/`. The guide's Markdown uses relative links.

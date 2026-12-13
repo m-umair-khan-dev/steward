@@ -1,0 +1,122 @@
+---
+// One looping picture per feature (P6-T10), drawn in HTML and CSS and sized
+// in container units. Each plays only while on screen (motion.js) and rests
+// when motion is off. The label tells a screen reader what the loop shows.
+interface Props { kind: string; label: string }
+const { kind, label } = Astro.props;
+const tags = ["red", "orange", "yellow", "green", "blue", "purple", "grey"];
+---
+<div class={`demo mini d-${kind}`} role="img" aria-label={label}>
+  {kind === "tabs" && (
+    <>
+      <div class="tabbar">
+        <span class="t t1"><i class="pin"></i><b>Home</b></span>
+        <span class="t t2"><b>Projects</b></span>
+        <span class="t t3"><b>Photos</b></span>
+        <span class="plus">+</span>
+      </div>
+      <div class="sheet">{[0, 1, 2, 3, 4, 5].map((i) => <i style={`--i:${i}`}></i>)}</div>
+      <div class="torn"><span class="t"><b>Photos</b></span><div class="sheet small">{[0, 1, 2].map(() => <i></i>)}</div></div>
+      <kbd class="hint h1">Ctrl+T</kbd><kbd class="hint h2">Pin Tab</kbd>
+    </>
+  )}
+  {kind === "columns" && (
+    <>
+      {[0, 1, 2].map((c) => (
+        <div class={`col c${c}`}>{[0, 1, 2, 3, 4].map((r) => <span class:list={["r", { sel: r === c + 1 }]}><i></i></span>)}</div>
+      ))}
+      <div class="col peek"><span class="pv"></span><span class="ln"></span><span class="ln short"></span></div>
+      <kbd class="hint">→</kbd>
+    </>
+  )}
+  {kind === "tags" && (
+    <>
+      <div class="cards">
+        {[0, 1, 2, 3].map((i) => (
+          <span class="fc"><i class="pic"></i><span class="dots">
+            {i === 0 && <b class="dt a1" style="background: var(--tag-red)"></b>}
+            {i === 1 && <b class="dt a2" style="background: var(--tag-blue)"></b>}
+            {i === 2 && <><b class="dt a3" style="background: var(--tag-red)"></b><b class="dt a4" style="background: var(--tag-green)"></b></>}
+            {i === 3 && <b class="dt a5" style="background: var(--tag-purple)"></b>}
+          </span></span>
+        ))}
+      </div>
+      <div class="palette-row">{tags.map((t) => <i class={`p-${t}`} style={`background: var(--tag-${t})`}></i>)}</div>
+    </>
+  )}
+  {kind === "palette" && (
+    <>
+      <div class="dlg">
+        <span class="field"><i class="lens"></i><span class="typed">tid</span><i class="caret"></i></span>
+        <span class="opt keep"><b>Tidy this folder</b><kbd>Ctrl+Shift+O</kbd></span>
+        <span class="opt"><b>New tab</b><kbd>Ctrl+T</kbd></span>
+        <span class="opt"><b>Show hidden files</b><kbd>Ctrl+H</kbd></span>
+        <span class="opt"><b>Column view</b><kbd>Ctrl+3</kbd></span>
+      </div>
+      <kbd class="hint">Ctrl+P</kbd>
+    </>
+  )}
+  {kind === "find" && (
+    <>
+      <div class="dlg">
+        <span class="field"><i class="lens"></i><span class="typed">inv</span><i class="caret"></i></span>
+        <span class="res r1"><i class="k-docs"></i><b>invoice-march.pdf</b><em>Documents</em></span>
+        <span class="res r2"><i class="k-folder"></i><b>Invoices</b><em>Home</em></span>
+        <span class="res r3"><i class="k-images"></i><b>invitation.png</b><em>Pictures</em></span>
+      </div>
+      <kbd class="hint">Ctrl+K</kbd>
+    </>
+  )}
+  {kind === "archive" && (
+    <>
+      <div class="box"><span class="lid"></span><span class="crate"><i></i></span><small>photos.zip</small></div>
+      <div class="list">{["beach.jpg", "sunset.png", "trip.mp4", "map.pdf"].map((n, i) => <span style={`--i:${i}`}><i></i>{n}</span>)}</div>
+    </>
+  )}
+  {kind === "clean" && (
+    <>
+      <div class="ring"><span><b>GB</b></span></div>
+      <div class="items">
+        {["Old caches", "Duplicate photos", "Installers you ran"].map((n, i) => <span style={`--i:${i}`}><i class="box"></i>{n}</span>)}
+      </div>
+      <span class="gain">+4.2 GB free</span>
+    </>
+  )}
+  {kind === "panes" && (
+    <>
+      <div class="pane left">{[0, 1, 2, 3].map((i) => <span class={`f f${i}`}></span>)}</div>
+      <div class="pane right">{[0, 1].map(() => <span class="f"></span>)}<span class="f land l1"></span><span class="f land l2"></span></div>
+      <span class="fly y1"></span><span class="fly y2"></span>
+      <kbd class="hint h1">F5 copy</kbd><kbd class="hint h2">F6 move</kbd>
+    </>
+  )}
+  {kind === "shelf" && (
+    <>
+      <div class="grid">{[0, 1, 2, 3, 4, 5].map((i) => <span class={`f f${i}`}></span>)}</div>
+      <div class="shelf"><b>Shelf</b><span class="held"></span><span class="held h2"></span></div>
+      <span class="fly"></span>
+      <kbd class="hint">Your key</kbd>
+    </>
+  )}
+  {kind === "undo" && (
+    <>
+      <div class="grid">{[0, 1, 2].map((i) => <span class={`f f${i}`}></span>)}</div>
+      <span class="bin"><i></i></span>
+      <span class="toast">Moved to the Trash <b>Undo</b></span>
+      <kbd class="hint">Ctrl+Z</kbd>
+    </>
+  )}
+  {kind === "switches" && (
+    <>
+      <div class="mini-side">{["Workspaces", "Bookmarks", "Colour tags", "Cloud", "AI Agents"].map((n, i) => <span class={`s s${i}`}><i></i>{n}</span>)}</div>
+      <div class="prefs">{["Workspaces", "Bookmarks", "Colour tags", "Cloud", "AI Agents"].map((n, i) => <span class={`p p${i}`}>{n}<i class="sw"></i></span>)}</div>
+    </>
+  )}
+  {kind === "peek" && (
+    <>
+      <div class="grid">{[0, 1, 2, 3, 4, 5].map((i) => <span class={`f f${i}`}></span>)}</div>
+      <div class="big"><span class="img"></span><b>sunset.png</b></div>
+      <kbd class="hint">Space</kbd>
+    </>
+  )}
+</div>

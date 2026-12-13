@@ -294,7 +294,7 @@ Test harness fixes:
 | P6-T07 | Optional default file manager: FileManager1, folder handler | done | E6-09 |
 | P6-T08 | Packaging: cargo-deb, user unit for the indexer, lintian | done | E6-05 (`make deb-test`: apt install in a clean Ubuntu, 6 smoke scenarios); lintian no errors or warnings |
 | P6-T09 | apt repository tooling: aptrepo image, publish-apt, dev key, apt-install-e2e | done | E6-06 (`make apt-e2e`: install 1.0.0-1, upgrade to 1.0.0.1-1) |
-| P6-T10 | Website | ON HOLD | Paused by the product owner on 2026-11-20; draft in site/ (see site/README.md). E6-08 waits with it |
+| P6-T10 | Website | in CI | Resumed by the product owner on 2026-12-13 and hosted on GitHub Pages (ADR 0018). Astro site in the app's aubergine and cream: an animated hero (Tidy on a loop), twelve feature cards that each show their feature moving, shapes drifting at three depths under every page, scroll reveals, real screenshots, guide pages for the 1.5 features, a download page for the .debs. Motion pauses with a header button, starts paused under reduced motion, and plays only on screen. Layout checked on a phone, a laptop and a monitor. `make site`, `make site-test`, `make site-preview`; CI job `site` in the gate; `.github/workflows/pages.yml` publishes from main. E6-08 |
 | P6-T11 | Screenshot generator (`make shots`) | done | 8 screens, light and dark, in artifacts/shots/. The captures' home is /home/alex (a tmpfs in the e2e service), so the path bar shows a real-looking path; docs/screenshots/ retaken after the rename |
 | P6-T12 | Release workflow; compose.yaml, compose.test.yaml, compose.prod.yaml | done | Product owner's request (2026-11-24): a merged pull request that raises the version in Cargo.toml releases it: .debs for 24.04, 26.04, 26.10, tag, GitHub Release with SHA256SUMS, snap to edge (docs/releasing.md). The apt-repository publish and -dry tags are out until the repository is hosted; `make deb deb-test apt-e2e` still covers it locally. HUMAN: the SNAPCRAFT_STORE_CREDENTIALS secret (docs/snap.md) |
 | P6-T13 | Report a Bug; SECURITY.md; code of conduct | done | Report-a-bug test |
@@ -550,8 +550,9 @@ Sub-phases: 12.1 foundations, 12.2 full sync, 12.3 Steward integration,
   - tag the release.
 - P9-T03 (more languages, hosted translation service) is on hold by the
   product owner's decision (2026-11-23).
-- Website (P6-T10) is on hold by the product owner's decision; E6-08 waits
-  with it. The draft is in site/.
+- Website (P6-T10) resumed 2026-12-13 and is on GitHub Pages (ADR 0018).
+  The apt repository it once described is still planned; the download page
+  points at the .debs on GitHub Releases.
 - 2026-11-23: this machine moved from Docker Desktop to Docker Engine
   (Ubuntu's docker.io) at the product owner's request: Docker Desktop's
   virtual disk had grown to 85 GB and never gave space back, and its 3.8 GB
@@ -560,8 +561,9 @@ Sub-phases: 12.1 foundations, 12.2 full sync, 12.3 Steward integration,
 
 ## Next
 
-- Phase 8 waits for the product owner's go-ahead. The website (P6-T10)
-  resumes when the product owner says so.
+- Phase 8 waits for the product owner's go-ahead.
+- HUMAN: Settings › Pages must use "GitHub Actions" as the source for
+  `.github/workflows/pages.yml` to publish (turned on 2026-12-13).
 - The .deb files in dist/ are from before Phase 7; rebuild with `make deb`
   (and UBUNTU_VERSION=24.04) when a new test build is wanted.
 - Small follow-ups seen in Phase 7: Preferences has no control yet for the

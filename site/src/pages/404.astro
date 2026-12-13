@@ -1,7 +1,8 @@
 ---
 import Base from "../layouts/Base.astro";
+import { u } from "../lib/url";
 ---
 <Base title="Not found" description="This page does not exist.">
   <h1>Nothing here</h1>
-  <p>This page does not exist. Try the <a href="/docs/">guide</a> or <a href="/search/">search</a>.</p>
+  <p>This page does not exist. Try the <a href={u("docs/")}>guide</a> or <a href={u("search/")}>search</a>.</p>
 </Base>

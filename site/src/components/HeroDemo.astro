@@ -1,0 +1,62 @@
+---
+// The hero (P6-T10): Steward tidying a messy Downloads folder, on a loop.
+// The pointer clicks Tidy, the plan slides in, the files fly into kind
+// folders, then Undo puts every one back. Drawn in HTML and CSS (our own
+// artwork, no screenshots), sized in container units so it scales.
+const files = [
+  { name: "beach.jpg", kind: "images", folder: 0 },
+  { name: "invoice.pdf", kind: "docs", folder: 1 },
+  { name: "photos.zip", kind: "archives", folder: 2 },
+  { name: "setup.deb", kind: "installers", folder: 3 },
+  { name: "notes.txt", kind: "docs", folder: 1 },
+  { name: "sunset.png", kind: "images", folder: 0 },
+  { name: "backup.tar", kind: "archives", folder: 2 },
+  { name: "tool.AppImage", kind: "installers", folder: 3 },
+  { name: "cat.webp", kind: "images", folder: 0 },
+];
+const folders = [
+  { name: "Images", kind: "images", count: 3 },
+  { name: "Documents", kind: "docs", count: 2 },
+  { name: "Archives", kind: "archives", count: 2 },
+  { name: "Installers", kind: "installers", count: 2 },
+];
+// Positions in container units (cqw): five cards a row.
+const col = (i: number) => 23 + (i % 5) * 15;
+const row = (i: number) => 16 + Math.floor(i / 5) * 19;
+const places = ["Home", "Desktop", "Documents", "Downloads", "Music", "Pictures"];
+const tags = ["red", "orange", "yellow", "green", "blue", "purple", "grey"];
+---
+<figure class="hero-demo demo reveal" style="--delay: .15s">
+  <div class="win" role="img" aria-label="Animation: Steward tidies a messy Downloads folder into Images, Documents, Archives and Installers, then Undo puts every file back">
+    <div class="bar">
+      <span class="nav-dots"><i></i><i></i></span>
+      <b>Downloads</b>
+      <span class="wbtns"><i></i><i></i><i></i></span>
+    </div>
+    <div class="side">
+      <span class="brand-mini"><img src={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}icon.svg`} alt="" />Steward</span>
+      {places.map((p) => <span class:list={["row", { on: p === "Downloads" }]}><i></i>{p}</span>)}
+      <span class="head">Tags</span>
+      <span class="tags">{tags.map((t) => <i style={`background: var(--tag-${t})`}></i>)}</span>
+    </div>
+    <div class="tidy-btn">Tidy</div>
+    {folders.map((f, i) => (
+      <div class={`folder k-${f.kind}`} style={`--x:${col(i)}cqw;--y:${row(i)}cqw`}>
+        <span class="tab"></span><span class="body"><em>{f.count}</em></span><small>{f.name}</small>
+      </div>
+    ))}
+    {files.map((f, i) => (
+      <div class={`file k-${f.kind}`} style={`--x0:${col(i)}cqw;--y0:${row(i)}cqw;--x1:${col(f.folder) + 2}cqw;--y1:${row(f.folder) + 2}cqw;--i:${i}`}>
+        <span class="paper"><i></i></span><small>{f.name}</small>
+      </div>
+    ))}
+    <div class="plan">
+      <b>Tidy “Downloads”</b>
+      <span>9 files into 4 folders</span>
+      {folders.map((f) => <span class={`line k-${f.kind}`}><i></i>{f.name}<em>{f.count}</em></span>)}
+      <span class="go">Tidy</span>
+    </div>
+    <div class="toast">Tidied 9 files into 4 folders <b>Undo</b></div>
+    <svg class="cursor" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L9.4 19z" fill="#fff" stroke="#26191f" stroke-width="1.6" stroke-linejoin="round" /></svg>
+  </div>
+</figure>
