@@ -76,8 +76,7 @@ pub fn key(id: &str) -> String {
 impl Controller {
     /// Whether a feature is on (the default).
     pub fn feature_on(&self, id: &str) -> bool {
-        let wanted = key(id);
-        !self.hidden.iter().any(|k| *k == wanted)
+        !self.hidden.contains(&key(id))
     }
 
     /// For the sidebar: each feature, on or off.
