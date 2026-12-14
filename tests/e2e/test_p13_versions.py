@@ -7,10 +7,10 @@ ZFS mount. Restore is one operations batch, so one Undo reverses it.
 """
 
 import os
-import subprocess
 
 from gi.repository import GLib
 
+from harness.settings import SCHEMA, gsettings
 from harness.wait import wait_for
 
 DAY = 24 * 3600
@@ -21,13 +21,8 @@ def s(value: str) -> GLib.Variant:
     return GLib.Variant("s", value)
 
 
-def gsettings(app, *args: str) -> str:
-    done = subprocess.run(["gsettings", *args], env=app.env(), capture_output=True, text=True, timeout=10)
-    assert done.returncode == 0, done.stderr
-    return done.stdout.strip()
 
 
-SCHEMA = "io.github.m_umair_khan_dev.steward"
 
 
 def dialog(app):

@@ -11,17 +11,14 @@ import subprocess
 
 from gi.repository import GLib
 
-SCHEMA = "io.github.m_umair_khan_dev.steward"
+from harness.settings import SCHEMA, gsettings
+
 
 
 def s(value: str) -> GLib.Variant:
     return GLib.Variant("s", value)
 
 
-def gsettings(app, *args: str) -> str:
-    done = subprocess.run(["gsettings", *args], env=app.env(), capture_output=True, text=True, timeout=10)
-    assert done.returncode == 0, done.stderr
-    return done.stdout.strip()
 
 
 def mcp(app, *messages: dict) -> tuple[subprocess.CompletedProcess, list[dict]]:

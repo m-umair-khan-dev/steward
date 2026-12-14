@@ -6,18 +6,14 @@ same words are searched as a name, as before.
 """
 
 import os
-import subprocess
 import time
+
+from harness.settings import SCHEMA, gsettings
 
 DAY = 24 * 3600
 MB = 1_000_000
-SCHEMA = "io.github.m_umair_khan_dev.steward"
 
 
-def gsettings(app, *args: str) -> str:
-    done = subprocess.run(["gsettings", *args], env=app.env(), capture_output=True, text=True, timeout=10)
-    assert done.returncode == 0, done.stderr
-    return done.stdout.strip()
 
 
 def plant(path, size: int, age_days: float) -> None:
