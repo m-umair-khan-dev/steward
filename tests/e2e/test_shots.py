@@ -4,8 +4,10 @@ Marked `shots`: `make shots` runs only these and writes light and dark
 captures to artifacts/shots/<name>-<theme>.png. The normal gate skips them;
 they test nothing beyond the screens opening."""
 
+import io
 import os
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -51,6 +53,7 @@ def s(text: str) -> GLib.Variant:
 
 def screens(app, home):
     """(name, how to get there) in the order the site shows them."""
+    trip = home / "Documents" / "Holiday 2026.zip"
     def folder():
         app.open_folder(home / "Downloads")
 
@@ -92,8 +95,58 @@ def screens(app, home):
         app.action("win.tool-open", s("about"))
         app.wait_for(lambda: app.state()["about"]["loaded"], "About")
 
+    # The 1.5 features (P11-T44 to P11-T51).
+    def palette():
+        app.open_folder(home / "Downloads")
+        app.press("ctrl+p")
+        app.wait_for(lambda: (app.state()["active_window"]["dialog"] or {}).get("type") == "palette", "the palette")
+        app.type_text("ti")
+        app.wait_for(lambda: app.find_node("Tidy this folder", role="list item", within="Commands"), "the matches")
+
+    def columns():
+        app.open_folder(home / "Documents")
+        app.press("ctrl+3")
+        app.wait_for(lambda: app.folder()["view_mode"] == "columns", "the column view")
+        app.select("Invoices")
+        app.wait_for(lambda: (app.folder().get("columns") or {}).get("peek"), "the Invoices column")
+
+    def tags():
+        app.open_folder(home / "Pictures" / "Holiday 2026")
+        app.action("win.view-mode", s("grid"))
+        app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
+        names = sorted(app.folder()["items"])
+        for colour, picked in (("red", names[0:2]), ("green", names[1:2]), ("blue", names[3:4]), ("purple", names[5:7])):
+            app.select(*picked)
+            app.wait_for(lambda: sorted(app.folder()["selection"]) == sorted(picked), "the pictures picked")
+            app.action("win.tag", s(colour))
+            app.wait_for(lambda: all(colour in (app.folder().get("tags") or {}).get(n, []) for n in picked), f"{colour} on")
+        app.select(names[4])
+
+    def archive():
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as z:
+            for name in ("beach.jpg", "harbour.jpg", "sunset.jpg"):
+                z.writestr(f"Photos/{name}", (home.path / "Pictures" / "Holiday 2026" / "IMG_4100.jpg").read_bytes())
+            z.writestr("itinerary.pdf", (home / "Documents" / "Invoices" / "Invoice-0812.pdf").read_bytes())
+            z.writestr("tickets/train.pdf", (home / "Documents" / "Invoices" / "Invoice-0701.pdf").read_bytes())
+            z.writestr("notes.txt", "Pack sunscreen.\n")
+        trip.write_bytes(buffer.getvalue())
+        app.action("win.archive-open", s(str(trip)))
+        app.wait_for(lambda: app.state()["tools"]["page"] == "archive", "the archive page")
+
+    def tabs():
+        app.open_folder(home.path)
+        app.action("win.view-mode", s("grid"))
+        for count, folder in ((2, "Documents"), (3, "Pictures")):
+            app.press("ctrl+t")
+            app.wait_for(lambda: len(app.state()["tabs"]) == count, "a new tab")
+            app.open_folder(home / folder)
+        app.action("win.tab-pin", s("0"))
+        app.wait_for(lambda: app.state()["tabs"][0]["pinned"], "Home pinned")
+
     return [("folder", folder), ("tidy", tidy), ("free-up-space", clean), ("workspace", workspace),
-            ("dual-pane", dual), ("search", search), ("installed", installed), ("about", about)]
+            ("dual-pane", dual), ("search", search), ("installed", installed), ("about", about),
+            ("palette", palette), ("columns", columns), ("tags", tags), ("archive", archive), ("tabs", tabs)]
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
