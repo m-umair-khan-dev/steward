@@ -225,3 +225,39 @@ details p { color: var(--muted); margin-bottom: 0.2rem; }
   a, button, summary, label, select, [role="button"], [role="tab"] { cursor: url("cursor-link.svg") 5 2, pointer; }
   input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"] { cursor: text; }
 }
+
+/* --- dusk and dawn: the change of theme (theme.js, motion on only) --- */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* The new theme spreads slowly from the button with a wide, soft edge, like
+   light leaving the sky, while the old page sinks into dusk (or brightens
+   into dawn) beneath it. */
+@property --reveal { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.to-dark::view-transition-new(root), .to-light::view-transition-new(root) {
+  -webkit-mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 var(--reveal), transparent calc(var(--reveal) + 45vmax));
+  mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 var(--reveal), transparent calc(var(--reveal) + 45vmax));
+  animation: theme-reveal 2.2s cubic-bezier(0.45, 0, 0.25, 1) both; }
+.to-dark::view-transition-old(root) { animation: theme-dusk 2.2s ease-in-out both; }
+.to-light::view-transition-old(root) { animation: theme-dawn 2.2s ease-in-out both; }
+@keyframes theme-reveal { from { --reveal: -45vmax; } to { --reveal: var(--vt-r); } }
+@keyframes theme-dusk { to { filter: brightness(0.7) saturate(1.3) sepia(0.25); } }
+@keyframes theme-dawn { to { filter: brightness(1.35) saturate(1.2); } }
+/* The sky rides above the page as its own layer, live, while the circle grows. */
+.sky { position: fixed; inset: 0; z-index: 1000; pointer-events: none; view-transition-name: theme-sky; }
+::view-transition-new(theme-sky) { animation: none; }
+::view-transition-group(theme-sky) { animation: none; }
+.sky.to-dark { background: linear-gradient(to top, rgba(233, 84, 32, 0.32), rgba(119, 33, 111, 0.28) 45%, rgba(20, 14, 48, 0.42));
+  animation: sky-pass 3.2s ease both; }
+.sky.to-light { background: radial-gradient(circle at var(--vt-x) var(--vt-y), rgba(246, 163, 27, 0.5), rgba(233, 84, 32, 0.18) 35%, transparent 70%);
+  animation: sky-pass 2.8s ease both; }
+.sky i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff8e8;
+  box-shadow: 0 0 6px 1px rgba(255, 240, 210, 0.8); opacity: 0; animation: star 2.2s ease-in-out both; }
+@keyframes sky-pass { 0% { opacity: 0; } 30% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes star { 0% { opacity: 0; transform: scale(0.3); } 35% { opacity: 1; transform: scale(1.2); }
+  55% { opacity: 0.5; transform: scale(0.9); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+/* The new icon turns in: the moon rises, the sun spins up. */
+.to-dark #theme-toggle .moon { animation: icon-in 1.4s cubic-bezier(0.2, 0.8, 0.2, 1.2) both; }
+.to-light #theme-toggle .sun { animation: icon-in 1.4s cubic-bezier(0.2, 0.8, 0.2, 1.2) both; }
+@keyframes icon-in { from { transform: rotate(-120deg) scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Without View Transitions: the colours fade instead. */
+.theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after {
+  transition: background-color 1.6s ease, color 1.6s ease, border-color 1.6s ease, fill 1.6s ease, box-shadow 1.6s ease !important; }
