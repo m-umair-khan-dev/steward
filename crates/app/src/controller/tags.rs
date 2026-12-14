@@ -126,7 +126,8 @@ impl Controller {
 
     fn tags_changed(&mut self) {
         self.tags.version += 1;
-        self.mark(dirty::FOLDER | dirty::SIDEBAR | dirty::TOOLS);
+        // The cards and rows carry the dots: send them again too.
+        self.mark(dirty::FOLDER | dirty::ROWS | dirty::ITEMS | dirty::SIDEBAR | dirty::TOOLS);
     }
 
     /// The page of everything tagged `colour`.
