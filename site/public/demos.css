@@ -58,6 +58,22 @@
 /* ============================ the hero window ============================ */
 .hero-demo { margin: 3.2rem auto 0; max-width: 1040px; }
 @media (max-width: 560px) { .hero-demo { margin-top: 2.2rem; } }
+/* The window stands up as the page scrolls: it starts tipped back in
+   perspective and is upright by the time it fills the view. CSS only, tied
+   to scrolling; still where the browser cannot do it or motion is off. */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-demo { perspective: 1800px; perspective-origin: 50% 0; }
+    .hero-demo .win { transform-origin: 50% 0; animation: hero-rise linear both; animation-timeline: scroll(root);
+      animation-range: 0 55vh; will-change: transform; animation-play-state: running !important; }
+    /* The site's own motion switch: upright and still. */
+    [data-motion="off"] .hero-demo .win { animation: none !important; }
+  }
+}
+@keyframes hero-rise {
+  from { transform: rotateX(24deg) scale(0.9); box-shadow: 0 60px 90px -40px rgba(60, 20, 50, 0.45), 0 0 0 1px var(--line); }
+  to { transform: none; }
+}
 
 .h-side { left: 8px; top: 8px; width: 262px; height: 784px; border-radius: 16px; background: var(--sidebar); border: 1px solid var(--line);
   box-shadow: 0 10px 30px -18px rgba(60, 20, 50, 0.35); }
