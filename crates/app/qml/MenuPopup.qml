@@ -290,7 +290,7 @@ Menu {
     readonly property int offset: quickBar ? 1 : 0
     onButtonsChanged: {
         if (buttons.length && !quickBar) {
-            quickBar = quickComponent.createObject(root)
+            quickBar = quickComponent.createObject(root.contentItem)
             insertItem(0, quickBar)
         } else if (!buttons.length && quickBar) {
             const bar = quickBar
@@ -301,10 +301,11 @@ Menu {
     }
     Component.onCompleted: buttonsChanged()
 
-    // Each row is made with the menu as its parent. A row made without one
-    // is only shown by the menu, and Qt 6.4 (Ubuntu 24.04) can collect its
-    // QML properties while it is on screen ("Cannot find member data"):
-    // its icons then lose their name and colour.
+    // Each row is made with a parent: rows inside the menu's own list (an
+    // Item, so Qt has a scene to put them in), submenus under the menu. A
+    // row made without one is only shown by the menu, and Qt 6.4 (Ubuntu
+    // 24.04) can collect its QML properties while it is on screen ("Cannot
+    // find member data"): its icons then lose their name and colour.
     Instantiator {
         model: root.entries
         delegate: QtObject {
@@ -322,10 +323,10 @@ Menu {
                 holder.isMenu = true
                 root.insertMenu(index + root.offset, sub)
             } else if (e.tags) {
-                holder.made = tagComponent.createObject(root, { modelData: e })
+                holder.made = tagComponent.createObject(root.contentItem, { modelData: e })
                 root.insertItem(index + root.offset, holder.made)
             } else {
-                holder.made = itemComponent.createObject(root, { modelData: e })
+                holder.made = itemComponent.createObject(root.contentItem, { modelData: e })
                 root.insertItem(index + root.offset, holder.made)
             }
         }
