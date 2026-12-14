@@ -13,6 +13,18 @@
   font: 15px/1.25 var(--font); }
 .hero-stage { width: 1280px; height: 800px; }
 .mini .stage { width: 640px; height: 360px; font-size: 16px; }
+/* Cards lean toward the mouse, with a soft sheen where it points (motion.js
+   sets --rx, --ry, --gx, --gy). Only with a mouse and motion on. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .mini { transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.6s ease; }
+  .js[data-motion="on"] .mini.tilting { transition: transform 0.12s linear, box-shadow 0.3s ease;
+    box-shadow: 0 28px 50px -24px rgba(60, 20, 50, 0.35); }
+  .js[data-motion="on"] .mini::after { content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none;
+    border-radius: inherit; opacity: 0; transition: opacity 0.4s ease;
+    background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.22), transparent 60%); }
+  .js[data-motion="on"] .mini.tilting::after { opacity: 1; }
+}
 .stage > * { position: absolute; }
 .stage .glyph { display: block; flex: none; }
 .stage b { font-weight: 700; }
