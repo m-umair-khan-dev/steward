@@ -4,6 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
+use gio::prelude::*;
 use serde_json::{Value, json};
 
 use steward_core::gate::{self, Folder};

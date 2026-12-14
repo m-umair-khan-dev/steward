@@ -104,6 +104,7 @@ fn init_gettext() {
 /// stdin and stdout while the gate is on in Preferences › Optional Features.
 fn serve_assistants() -> ExitCode {
     use gettextrs::gettext;
+    use gio::prelude::*;
     use steward_core::gate::{self, Gate};
     let s = crate::settings::get();
     if !s.boolean("agents-enabled") {
