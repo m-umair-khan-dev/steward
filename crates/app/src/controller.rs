@@ -1197,6 +1197,11 @@ impl Controller {
     }
 
     pub fn close_dialog(&mut self) {
+        if self.dialog == "assistant-plan" {
+            // Escape or the close button: the plan is declined.
+            self.dialog.clear();
+            self.assistant_decline();
+        }
         // The welcome and What's New show once, however they are closed.
         let s = settings::get();
         match self.dialog.as_str() {
@@ -1214,6 +1219,11 @@ impl Controller {
     }
 
     pub fn dialog_shown(&mut self, kind: &str) {
+        if self.dialog == "assistant-plan" && kind != "assistant-plan" {
+            self.dialog = kind.to_string();
+            self.assistant_decline();
+            return;
+        }
         self.dialog = kind.to_string();
     }
 

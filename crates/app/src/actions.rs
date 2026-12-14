@@ -596,6 +596,13 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
             controller::with(|c| c.set_default_app(i));
         }
     });
+    // Plans from assistants (P13-T07).
+    simple(&win, "assistant-approve", || {
+        controller::with(|c| c.assistant_approve())
+    });
+    simple(&win, "assistant-decline", || {
+        controller::with(|c| c.assistant_decline())
+    });
     // The assistant gate's folders (P13-T06).
     with_string(&win, "agent-folder-add", |path| {
         controller::with(|c| c.agent_folder_add(path))

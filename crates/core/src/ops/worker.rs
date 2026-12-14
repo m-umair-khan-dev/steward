@@ -11,7 +11,7 @@ use gio::prelude::*;
 use super::fsx;
 use super::journal::{Action, Step};
 use super::trash::Trash;
-use super::{Answer, Choice, Failure, Outcome, Report, Request};
+use super::{Answer, Change, Choice, Failure, Outcome, Report, Request};
 use crate::store::Store;
 
 /// What the worker needs from whoever runs it.
@@ -229,6 +229,88 @@ impl Run<'_> {
         }
     }
 
+    /// An approved assistant plan (P13-T07): each change as its own step,
+    /// never replacing anything and never deleting.
+    fn assist(&mut self, changes: &[Change]) {
+        for change in changes {
+            if self.cancelled() {
+                self.report.cancelled = true;
+                return;
+            }
+            match change {
+                Change::Move { from, folder } => {
+                    let name = fsx::file_name(from);
+                    let target = folder.join(fsx::free_name(folder, &name));
+                    let step = match self.record(Action::Move, Some(from), Some(&target)) {
+                        Ok(step) => step,
+                        Err(error) => {
+                            self.fail(None, from, &error);
+                            continue;
+                        }
+                    };
+                    let cancel = self.ctx.cancellable().clone();
+                    let result =
+                        fsx::move_path(from, &target, &cancel, &mut |d| self.tick(d, &name));
+                    self.items += 1;
+                    match result {
+                        Ok(()) => {
+                            self.report.created.push(target.clone());
+                            self.done(step, Some(&target), None);
+                        }
+                        Err(error) => self.fail(Some(step), from, &error),
+                    }
+                }
+                Change::Rename { path, name } => {
+                    let target = match path
+                        .parent()
+                        .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))
+                        .and_then(|dir| fsx::child(dir, name))
+                    {
+                        Ok(target) => target,
+                        Err(error) => {
+                            self.fail(None, path, &error);
+                            continue;
+                        }
+                    };
+                    match self.record(Action::Rename, Some(path), Some(&target)) {
+                        Ok(step) => match fsx::rename_noreplace(path, &target) {
+                            Ok(()) => {
+                                self.report.created.push(target.clone());
+                                self.done(step, Some(&target), None);
+                            }
+                            Err(error) => self.fail(Some(step), path, &error),
+                        },
+                        Err(error) => self.fail(None, path, &error),
+                    }
+                }
+                Change::Trash { path } => {
+                    let step = match self.record(Action::Trash, Some(path), None) {
+                        Ok(step) => step,
+                        Err(error) => {
+                            self.fail(None, path, &error);
+                            continue;
+                        }
+                    };
+                    match self.worker.trash.trash(path) {
+                        Ok(trashed) => self.done(step, None, Some(&trashed)),
+                        Err(error) => self.fail(Some(step), path, &error),
+                    }
+                    self.items += 1;
+                }
+                Change::NewFolder { path } => match self.record(Action::Mkdir, None, Some(path)) {
+                    Ok(step) => match fsx::create_dir(path) {
+                        Ok(()) => {
+                            self.report.created.push(path.clone());
+                            self.done(step, Some(path), None);
+                        }
+                        Err(error) => self.fail(Some(step), path, &error),
+                    },
+                    Err(error) => self.fail(None, path, &error),
+                },
+            }
+        }
+    }
+
     fn transfer(&mut self, sources: &[PathBuf], dest: &Path, moving: bool) {
         for src in sources {
             if self.cancelled() {
@@ -325,11 +407,24 @@ impl Worker {
     }
 
     fn forward(&self, request: &Request, summary: &str, ctx: &mut dyn Context) -> Report {
+        let assist_kind;
         let kind: &str = match request {
             Request::Apply { kind, .. } => kind,
+            Request::Assist { session, .. } => {
+                assist_kind = format!("assistant:{session}");
+                &assist_kind
+            }
             _ => request.kind(),
         };
-        let batch = if request.undoable() {
+        let mut first_seq = 0;
+        let reopened = match request {
+            Request::Assist { .. } => self.store.reopen_latest(kind).ok().flatten(),
+            _ => None,
+        };
+        let batch = if let Some((id, seq)) = reopened {
+            first_seq = seq;
+            Some(id)
+        } else if request.undoable() {
             match self.store.begin_batch(kind, summary) {
                 Ok(id) => Some(id),
                 Err(error) => return Report::error(kind, io::Error::other(error)),
@@ -346,7 +441,7 @@ impl Worker {
             worker: self,
             ctx,
             batch: batch.unwrap_or(0),
-            seq: 0,
+            seq: first_seq,
             bytes: 0,
             total_bytes,
             items: 0,
@@ -552,6 +647,7 @@ impl Worker {
                     Err(error) => run.fail(None, path, &error),
                 }
             }
+            Request::Assist { changes, .. } => run.assist(changes),
             Request::RestoreVersion { version, target } => {
                 if !fsx::exists(version) {
                     run.fail(None, version, &io::Error::from(io::ErrorKind::NotFound));

@@ -133,6 +133,36 @@ impl Store {
         Ok(id)
     }
 
+    /// Reopens the newest batch if it is of `kind` and finished, so a new
+    /// request adds to it (an assistant session, P13-T07). Returns the batch
+    /// and its last step number.
+    pub fn reopen_latest(&self, kind: &str) -> rusqlite::Result<Option<(i64, i64)>> {
+        let conn = self.conn();
+        let latest: Option<(i64, String, String)> = conn
+            .query_row(
+                "SELECT id, kind, state FROM op_batch ORDER BY id DESC LIMIT 1",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            )
+            .optional()?;
+        let Some((id, latest_kind, state)) = latest else {
+            return Ok(None);
+        };
+        if latest_kind != kind || !matches!(state.as_str(), "done" | "partial") {
+            return Ok(None);
+        }
+        conn.execute(
+            "UPDATE op_batch SET state = 'running' WHERE id = ?1",
+            params![id],
+        )?;
+        let seq: i64 = conn.query_row(
+            "SELECT COALESCE(MAX(seq), 0) FROM op_step WHERE batch_id = ?1",
+            params![id],
+            |r| r.get(0),
+        )?;
+        Ok(Some((id, seq)))
+    }
+
     pub fn finish_batch(&self, id: i64, state: &str) -> rusqlite::Result<()> {
         self.conn().execute(
             "UPDATE op_batch SET state = ?2 WHERE id = ?1",

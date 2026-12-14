@@ -118,3 +118,143 @@ def test_E13_10_one_read_only_folder(app_factory, home):
     # Nothing changed on disk.
     assert (private / "diary.txt").read_text() == "mine\n"
     assert sorted(p.name for p in shared.iterdir()) == [".env", "plan.txt", "way-out"]
+
+
+# --- plans (P13-T07) -------------------------------------------------------------------
+
+class Assistant:
+    """A `steward mcp` process kept open, as an assistant keeps it."""
+
+    def __init__(self, app):
+        import selectors
+        self.proc = subprocess.Popen([app.binary, "mcp"], env=app.env(), text=True,
+                                     stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, bufsize=1)
+        self.selector = selectors.DefaultSelector()
+        self.selector.register(self.proc.stdout, selectors.EVENT_READ)
+        self.next_id = 100
+        for message in INIT:
+            self.send(message)
+        self.reply(0)
+
+    def send(self, message: dict) -> None:
+        self.proc.stdin.write(json.dumps(message) + "\n")
+        self.proc.stdin.flush()
+
+    def reply(self, wanted: int, timeout: float = 20.0) -> dict:
+        import time
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if self.selector.select(timeout=0.2):
+                line = self.proc.stdout.readline()
+                if not line:
+                    break
+                message = json.loads(line)
+                if message.get("id") == wanted:
+                    return message
+        raise AssertionError(f"no reply {wanted} from steward mcp: {self.proc.stderr.read() if self.proc.poll() is not None else ''}")
+
+    def propose(self, reason: str, changes: list[dict]) -> int:
+        self.next_id += 1
+        self.send(call(self.next_id, "propose_changes", reason=reason, changes=changes))
+        return self.next_id
+
+    def result(self, n: int) -> tuple[bool, str]:
+        result = self.reply(n)["result"]
+        return result["isError"], result["content"][0]["text"]
+
+    def close(self) -> None:
+        self.proc.stdin.close()
+        self.proc.wait(timeout=10)
+
+
+def dialog(app):
+    return (app.state()["active_window"]["dialog"] or {}).get("type")
+
+
+def shared_folder(app_factory, home, name: str, files: list[str]):
+    folder = home / "Documents" / name
+    folder.mkdir()
+    for f in files:
+        (folder / f).write_text(f)
+    app = app_factory()
+    gsettings(app, "set", SCHEMA, "agents-enabled", "true")
+    app.action("win.agent-folder-add", s(str(folder)))
+    app.wait_for(lambda: f"ro:{folder}" in gsettings(app, "get", SCHEMA, "agent-folders"), "the folder shared")
+    app.action("win.agent-folder-access", s(f"rw:{folder}"))
+    app.wait_for(lambda: f"rw:{folder}" in gsettings(app, "get", SCHEMA, "agent-folders"), "may change")
+    return app, folder
+
+
+def test_E13_11_nothing_moves_until_approve(app_factory, home):
+    app, folder = shared_folder(app_factory, home, "inbox-e1311", ["a.txt", "b.txt", "c.txt"])
+    before = sorted(p.name for p in folder.iterdir())
+    bot = Assistant(app)
+    n = bot.propose("Put the notes in one folder", [
+        {"action": "new_folder", "path": str(folder / "notes")},
+        *[{"action": "move", "path": str(folder / f), "to": str(folder / "notes")} for f in ("a.txt", "b.txt")],
+        {"action": "move", "path": str(folder / "c.txt"), "to": str(folder / "notes")},
+    ])
+    app.wait_for(lambda: dialog(app) == "assistant-plan", "the plan in the window")
+    data = app.state()["dialog_data"]
+    assert data["count"] == 4 and data["reason"] == "Put the notes in one folder"
+    assert sorted(p.name for p in folder.iterdir()) == before, "nothing moved yet"
+
+    app.action("win.assistant-approve")
+    error, text = bot.result(n)
+    assert not error and json.loads(text)["approved"] is True and json.loads(text)["done"] == 4, text
+    assert sorted(p.name for p in (folder / "notes").iterdir()) == ["a.txt", "b.txt", "c.txt"]
+    bot.close()
+
+
+def test_E13_12_decline_and_no_deleting(app_factory, home):
+    app, folder = shared_folder(app_factory, home, "keep-e1312", ["x.txt", "y.txt"])
+    before = sorted(p.name for p in folder.iterdir())
+    bot = Assistant(app)
+    n = bot.propose("Tidy", [{"action": "trash", "path": str(folder / "x.txt")}])
+    app.wait_for(lambda: dialog(app) == "assistant-plan", "the plan in the window")
+    app.action("win.assistant-decline")
+    error, text = bot.result(n)
+    assert not error and json.loads(text)["approved"] is False, text
+    assert sorted(p.name for p in folder.iterdir()) == before
+
+    # A deletion is refused by the gate itself and never reaches the window.
+    n = bot.propose("Clean up", [{"action": "delete", "path": str(folder / "y.txt")}])
+    error, text = bot.result(n)
+    assert error and "Trash" in text, text
+    assert dialog(app) != "assistant-plan"
+    assert sorted(p.name for p in folder.iterdir()) == before
+
+    # Escape declines too.
+    n = bot.propose("Tidy again", [{"action": "trash", "path": str(folder / "y.txt")}])
+    app.wait_for(lambda: dialog(app) == "assistant-plan", "the plan in the window")
+    app.press("escape")
+    error, text = bot.result(n)
+    assert json.loads(text)["approved"] is False
+    assert (folder / "y.txt").exists()
+    bot.close()
+
+    log = home / ".local" / "share" / "steward" / "assistant-activity.jsonl"
+    outcomes = [json.loads(line)["outcome"] for line in log.read_text().splitlines()
+                if json.loads(line)["tool"] == "plan"]
+    assert outcomes == ["proposed", "declined", "proposed", "declined"], outcomes
+
+
+def test_E13_13_one_undo_per_session(app_factory, home):
+    app, folder = shared_folder(app_factory, home, "session-e1313", ["one.txt", "two.txt"])
+    bot = Assistant(app)
+    n = bot.propose("First", [{"action": "rename", "path": str(folder / "one.txt"), "name": "1.txt"}])
+    app.wait_for(lambda: dialog(app) == "assistant-plan", "the first plan")
+    app.action("win.assistant-approve")
+    assert json.loads(bot.result(n)[1])["approved"]
+    n = bot.propose("Second", [{"action": "trash", "path": str(folder / "two.txt")}])
+    app.wait_for(lambda: dialog(app) == "assistant-plan", "the second plan")
+    app.action("win.assistant-approve")
+    assert json.loads(bot.result(n)[1])["approved"]
+    assert sorted(p.name for p in folder.iterdir()) == ["1.txt"]
+    bot.close()
+
+    app.action("win.undo")
+    app.wait_for(lambda: sorted(p.name for p in folder.iterdir()) == ["one.txt", "two.txt"],
+                 "one Undo reverses both plans")
+    assert (folder / "one.txt").read_text() == "one.txt" and (folder / "two.txt").read_text() == "two.txt"

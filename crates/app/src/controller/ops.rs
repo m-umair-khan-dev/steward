@@ -728,6 +728,7 @@ impl Controller {
     }
 
     fn finished(&mut self, job: JobId, report: Report) {
+        self.assistant_finished(job, &report);
         if let Some(at) = self.ops.renames.iter().position(|(j, _)| *j == job) {
             let (_, old) = self.ops.renames.remove(at);
             if report.outcome == Outcome::Forward && report.created.len() == 1 {
@@ -871,6 +872,9 @@ impl Controller {
                             .unwrap_or_default()
                     ),
                     "permissions" => gettext("Permissions changed"),
+                    k if k.starts_with("assistant:") => {
+                        format!("{} {n}", gettext("Done as the assistant proposed:"))
+                    }
                     "restore-version" => format!(
                         "{} “{}”",
                         gettext("Brought back an earlier copy of"),

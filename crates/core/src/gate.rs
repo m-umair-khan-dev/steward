@@ -18,10 +18,13 @@ use std::io::{self, BufRead, Read, Write};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Component, Path, PathBuf};
 
+use gio::prelude::*;
 use serde_json::{Value, json};
 
 use crate::Kind;
 use crate::index::Index;
+use crate::ops::Change;
+use crate::{APP_ID, APP_OBJECT_PATH};
 
 /// The protocol version this server speaks when the client asks for one it
 /// does not know.
@@ -80,6 +83,10 @@ pub enum Refusal {
     ReadOnly,
     /// Unknown tool or bad arguments.
     Invalid,
+    /// A permanent deletion: never offered.
+    Delete,
+    /// Steward's window is not there to ask.
+    NoWindow,
 }
 
 impl Refusal {
@@ -92,6 +99,8 @@ impl Refusal {
             Refusal::NotText => "not-text",
             Refusal::ReadOnly => "read-only",
             Refusal::Invalid => "invalid",
+            Refusal::Delete => "delete",
+            Refusal::NoWindow => "no-window",
         }
     }
 
@@ -109,6 +118,12 @@ impl Refusal {
             Refusal::NotText => "Refused: that file is not text.",
             Refusal::ReadOnly => "Refused: the user shared that folder read-only.",
             Refusal::Invalid => "Invalid request.",
+            Refusal::Delete => {
+                "Refused: Steward never deletes for an assistant. Propose moving the items to the Trash instead."
+            }
+            Refusal::NoWindow => {
+                "Refused: Steward's window must be open to approve changes. Ask the user to open Steward."
+            }
         }
     }
 }
@@ -271,6 +286,33 @@ pub struct Gate {
     index: Option<PathBuf>,
     log: Option<PathBuf>,
     session: String,
+    /// Shows a plan in the window and waits for the user (D-Bus; tests
+    /// replace it).
+    asker: Box<dyn Fn(&str, &Value) -> Result<Value, Refusal>>,
+}
+
+/// The interface the window offers the gate (crates/app/src/dbus.rs).
+pub const PLAN_INTERFACE: &str = "io.github.m_umair_khan_dev.steward.Assistants1";
+
+/// Asks the running Steward to show `plan`; blocks until the user answers.
+fn ask_window(session: &str, plan: &Value) -> Result<Value, Refusal> {
+    let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)
+        .map_err(|_| Refusal::NoWindow)?;
+    let reply = bus
+        .call_sync(
+            Some(APP_ID),
+            &format!("{APP_OBJECT_PATH}/Assistants1"),
+            PLAN_INTERFACE,
+            "Propose",
+            Some(&(session.to_string(), plan.to_string()).to_variant()),
+            Some(glib::VariantTy::new("(s)").expect("valid type")),
+            gio::DBusCallFlags::NONE,
+            i32::MAX,
+            gio::Cancellable::NONE,
+        )
+        .map_err(|_| Refusal::NoWindow)?;
+    let (answer,): (String,) = reply.get().ok_or(Refusal::NoWindow)?;
+    serde_json::from_str(&answer).map_err(|_| Refusal::NoWindow)
 }
 
 impl Gate {
@@ -287,7 +329,115 @@ impl Gate {
             index,
             log,
             session: format!("{}-{}", now(), std::process::id()),
+            asker: Box::new(ask_window),
         }
+    }
+
+    /// Tests: answer plans without a window.
+    pub fn with_asker(
+        mut self,
+        asker: impl Fn(&str, &Value) -> Result<Value, Refusal> + 'static,
+    ) -> Self {
+        self.asker = Box::new(asker);
+        self
+    }
+
+    /// A change target: an existing item in a folder that may change, and
+    /// not a shared folder itself.
+    fn check_changeable(&self, path: &str) -> Result<PathBuf, Refusal> {
+        let (real, may_change) = self.check(path)?;
+        if !may_change {
+            return Err(Refusal::ReadOnly);
+        }
+        if self.folders.iter().any(|(_, root)| *root == real) {
+            return Err(Refusal::Invalid);
+        }
+        Ok(real)
+    }
+
+    /// A new item: its folder may change, its name is no secret, and
+    /// nothing has it yet.
+    fn check_new(&self, path: &str) -> Result<PathBuf, Refusal> {
+        let given = lexical(Path::new(path));
+        let (Some(parent), Some(name)) = (given.parent(), given.file_name()) else {
+            return Err(Refusal::Invalid);
+        };
+        let (dir, may_change) = self.check(&parent.to_string_lossy())?;
+        if !may_change {
+            return Err(Refusal::ReadOnly);
+        }
+        let name = name.to_string_lossy();
+        if secret_name(&name.to_lowercase()) || SECRET_DIRS.contains(&name.to_lowercase().as_str())
+        {
+            return Err(Refusal::Secret);
+        }
+        let target = dir.join(name.as_ref());
+        if target.symlink_metadata().is_ok() {
+            return Err(Refusal::Invalid);
+        }
+        Ok(target)
+    }
+
+    /// Reads and checks a plan from `propose_changes`. Nothing here touches
+    /// a file.
+    pub fn read_plan(&self, args: &Value) -> Result<Vec<Change>, Refusal> {
+        let items = args
+            .get("changes")
+            .and_then(Value::as_array)
+            .filter(|a| !a.is_empty() && a.len() <= 500)
+            .ok_or(Refusal::Invalid)?;
+        let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).map(str::to_string);
+        items
+            .iter()
+            .map(|item| {
+                let action = text(item, "action").unwrap_or_default();
+                let path = text(item, "path").ok_or(Refusal::Invalid)?;
+                match action.as_str() {
+                    "move" => {
+                        let from = self.check_changeable(&path)?;
+                        let to = text(item, "to").ok_or(Refusal::Invalid)?;
+                        let (folder, may_change) = self.check(&to)?;
+                        if !may_change {
+                            return Err(Refusal::ReadOnly);
+                        }
+                        if !folder.is_dir() || folder.starts_with(&from) {
+                            return Err(Refusal::Invalid);
+                        }
+                        Ok(Change::Move { from, folder })
+                    }
+                    "rename" => {
+                        let from = self.check_changeable(&path)?;
+                        let name = text(item, "name").ok_or(Refusal::Invalid)?;
+                        if name.is_empty() || name.contains('/') || name == "." || name == ".." {
+                            return Err(Refusal::Invalid);
+                        }
+                        if secret_name(&name.to_lowercase()) {
+                            return Err(Refusal::Secret);
+                        }
+                        Ok(Change::Rename { path: from, name })
+                    }
+                    "trash" => Ok(Change::Trash {
+                        path: self.check_changeable(&path)?,
+                    }),
+                    "new_folder" => Ok(Change::NewFolder {
+                        path: self.check_new(&path)?,
+                    }),
+                    "delete" | "remove" | "erase" => Err(Refusal::Delete),
+                    _ => Err(Refusal::Invalid),
+                }
+            })
+            .collect()
+    }
+
+    /// `propose_changes`: checks the plan, shows it in the window and
+    /// returns the user's answer.
+    fn propose(&self, args: &Value) -> Result<Value, Refusal> {
+        let changes = self.read_plan(args)?;
+        let plan = json!({
+            "reason": args.get("reason").and_then(Value::as_str).unwrap_or(""),
+            "changes": changes.iter().map(change_json).collect::<Vec<_>>(),
+        });
+        (self.asker)(&self.session, &plan)
     }
 
     pub fn session(&self) -> &str {
@@ -399,7 +549,12 @@ impl Gate {
     /// Runs one tool and logs it.
     pub fn call(&mut self, name: &str, args: &Value) -> Result<Value, Refusal> {
         let path = args.get("path").and_then(Value::as_str).unwrap_or("");
-        let shown = if path.is_empty() {
+        let shown = if name == "propose_changes" {
+            args.get("reason")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string()
+        } else if path.is_empty() {
             args.get("query")
                 .and_then(Value::as_str)
                 .unwrap_or("")
@@ -413,6 +568,7 @@ impl Gate {
             "info" => self.check(path).and_then(|(p, rw)| info(&p, rw)),
             "read_text" => self.read_text(path),
             "search" => self.search(args),
+            "propose_changes" => self.propose(args),
             _ => Err(Refusal::Invalid),
         };
         self.record(name, &shown, &outcome.as_ref().map(|_| ()).map_err(|r| *r));
@@ -556,6 +712,39 @@ fn info(path: &Path, may_change: bool) -> Result<Value, Refusal> {
     }))
 }
 
+/// A checked change as the window receives it.
+pub fn change_json(change: &Change) -> Value {
+    let p = |p: &Path| p.display().to_string();
+    match change {
+        Change::Move { from, folder } => {
+            json!({ "action": "move", "path": p(from), "to": p(folder) })
+        }
+        Change::Rename { path, name } => {
+            json!({ "action": "rename", "path": p(path), "name": name })
+        }
+        Change::Trash { path } => json!({ "action": "trash", "path": p(path) }),
+        Change::NewFolder { path } => json!({ "action": "new_folder", "path": p(path) }),
+    }
+}
+
+/// The window's side: a change it received back from JSON.
+pub fn change_from_json(v: &Value) -> Option<Change> {
+    let s = |k: &str| v.get(k).and_then(Value::as_str).map(PathBuf::from);
+    match v.get("action")?.as_str()? {
+        "move" => Some(Change::Move {
+            from: s("path")?,
+            folder: s("to")?,
+        }),
+        "rename" => Some(Change::Rename {
+            path: s("path")?,
+            name: v.get("name")?.as_str()?.to_string(),
+        }),
+        "trash" => Some(Change::Trash { path: s("path")? }),
+        "new_folder" => Some(Change::NewFolder { path: s("path")? }),
+        _ => None,
+    }
+}
+
 fn result(id: Value, result: Value) -> Value {
     json!({ "jsonrpc": "2.0", "id": id, "result": result })
 }
@@ -594,6 +783,33 @@ fn tools() -> Value {
             "name": "read_text",
             "description": "The text of a file inside a shared folder (up to 256 KB).",
             "inputSchema": path_schema("Full path of a text file inside a shared folder"),
+        },
+        {
+            "name": "propose_changes",
+            "description": "Proposes changes in folders the user marked \"may change\". The user sees the plan \
+                in Steward's window and approves or declines it; nothing changes before that. Actions: move \
+                (path, to: a folder), rename (path, name), trash (path), new_folder (path). Permanent deletion \
+                is never possible; use trash. Returns whether the user approved and what was done.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "reason": { "type": "string", "description": "One sentence the user reads first" },
+                    "changes": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "action": { "type": "string", "enum": ["move", "rename", "trash", "new_folder"] },
+                                "path": { "type": "string" },
+                                "to": { "type": "string" },
+                                "name": { "type": "string" },
+                            },
+                            "required": ["action", "path"],
+                        },
+                    },
+                },
+                "required": ["reason", "changes"],
+            },
         },
         {
             "name": "search",
@@ -757,5 +973,88 @@ mod tests {
 
         let unknown = reply(&mut g, json!({"jsonrpc":"2.0","id":9,"method":"nope"}));
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn plans_are_checked_before_the_window_sees_them() {
+        let root = temp_dir("plan");
+        fs::create_dir_all(root.join("rw/in")).unwrap();
+        fs::create_dir_all(root.join("ro")).unwrap();
+        fs::write(root.join("rw/a.txt"), "a").unwrap();
+        fs::write(root.join("ro/b.txt"), "b").unwrap();
+        let asked = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = asked.clone();
+        let mut g = Gate::new(
+            vec![
+                Folder {
+                    path: root.join("rw"),
+                    may_change: true,
+                },
+                Folder {
+                    path: root.join("ro"),
+                    may_change: false,
+                },
+            ],
+            None,
+            None,
+        )
+        .with_asker(move |_, plan| {
+            seen.set(seen.get() + 1);
+            Ok(json!({ "approved": true, "changes": plan["changes"].as_array().unwrap().len() }))
+        });
+        let p = |rel: &str| root.join(rel).display().to_string();
+        let plan = |changes: Value| json!({ "reason": "tidy", "changes": changes });
+
+        let ok = g.call(
+            "propose_changes",
+            &plan(json!([
+                { "action": "new_folder", "path": p("rw/in/sub") },
+                { "action": "move", "path": p("rw/a.txt"), "to": p("rw/in") },
+            ])),
+        );
+        assert_eq!(ok.unwrap()["approved"], true);
+        assert_eq!(asked.get(), 1);
+
+        for (changes, refusal) in [
+            (
+                json!([{ "action": "delete", "path": p("rw/a.txt") }]),
+                Refusal::Delete,
+            ),
+            (
+                json!([{ "action": "trash", "path": p("ro/b.txt") }]),
+                Refusal::ReadOnly,
+            ),
+            (
+                json!([{ "action": "move", "path": p("rw/a.txt"), "to": p("ro") }]),
+                Refusal::ReadOnly,
+            ),
+            (
+                json!([{ "action": "trash", "path": p("rw") }]),
+                Refusal::Invalid,
+            ),
+            (
+                json!([{ "action": "rename", "path": p("rw/a.txt"), "name": ".env" }]),
+                Refusal::Secret,
+            ),
+            (
+                json!([{ "action": "rename", "path": p("rw/a.txt"), "name": "../x" }]),
+                Refusal::Invalid,
+            ),
+            (
+                json!([{ "action": "trash", "path": "/etc/passwd" }]),
+                Refusal::Outside,
+            ),
+        ] {
+            assert_eq!(
+                g.call("propose_changes", &plan(changes.clone())),
+                Err(refusal),
+                "{changes}"
+            );
+        }
+        assert_eq!(asked.get(), 1, "a refused plan never reaches the window");
+        assert!(
+            fs::read_to_string(root.join("rw/a.txt")).is_ok(),
+            "nothing moved here"
+        );
     }
 }
