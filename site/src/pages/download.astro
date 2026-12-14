@@ -1,48 +1,93 @@
 ---
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import Base from "../layouts/Base.astro";
 import { u, REPO } from "../lib/url";
-// The buttons lead to the newest published release, which always exists;
-// each card names the file to pick there.
-const latestRelease = `${REPO}/releases/latest`;
+
+// The newest release, read from the app's own metainfo when the site is
+// built, so the buttons lead straight to its files (one click, no hunting
+// on the releases page) and never name a version that is not out.
+const metainfo = readFileSync(join(process.cwd(), "..", "data", "io.github.m_umair_khan_dev.steward.metainfo.xml"), "utf8");
+const [, version, date] = metainfo.match(/<release version="([^"]+)" date="([^"]+)"/) ?? ["", "", ""];
+const released = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const files = `${REPO}/releases/download/v${version}`;
+// GitHub turns the "~" of a Debian version into "." in the file name.
+const deb = (ubuntu: string) => `steward_${version}-1.ubuntu${ubuntu}_amd64.deb`;
+const snap = `steward_${version}_amd64.snap`;
+
 const releases = [
   { ubuntu: "26.10", name: "Ubuntu 26.10", note: "The newest release" },
-  { ubuntu: "26.04", name: "Ubuntu 26.04 LTS", note: "Long-term support until 2031" },
-  { ubuntu: "24.04", name: "Ubuntu 24.04 LTS", note: "Long-term support until 2029" },
+  { ubuntu: "26.04", name: "Ubuntu 26.04 LTS", note: "Supported until 2031" },
+  { ubuntu: "24.04", name: "Ubuntu 24.04 LTS", note: "Supported until 2029" },
 ];
-const file = (ubuntu: string) => `steward_…~ubuntu${ubuntu}_amd64.deb`;
+const plugs = "removable-media mount-observe system-observe hardware-observe upower-observe password-manager-service network-manager-observe";
 ---
-<Base title="Download" description="Download Steward for Ubuntu 24.04, 26.04 and 26.10.">
+<Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10.`}>
   <h1>Download Steward</h1>
-  <p class="lead">Free, for Ubuntu on 64-bit PCs. Each release has a <code>.deb</code> for every supported Ubuntu: pick the one that ends in your release (not sure which? Run <code>lsb_release -r</code> in a terminal).</p>
+  <p class="lead">Version {version}, released {released}. Free software for Ubuntu on 64-bit PCs: no account, no telemetry.</p>
 
+  <h2 class="pick-title">Pick your Ubuntu</h2>
   <div class="downloads">
     {releases.map((r) => (
-      <div class="card">
+      <div class="card dl">
         <b>{r.name}</b>
         <span>{r.note}</span>
-        <code>{file(r.ubuntu)}</code>
-        <a class="button" href={latestRelease} data-ubuntu={r.ubuntu}>Download .deb</a>
+        <code>{deb(r.ubuntu)}</code>
+        <a class="button" href={`${files}/${deb(r.ubuntu)}`} data-ubuntu={r.ubuntu}>Download .deb</a>
+        <small>About 9 MB · <a href="#deb">how to install</a></small>
       </div>
     ))}
+    <div class="card dl">
+      <b>Ubuntu 22.04 LTS</b>
+      <span>As a snap: the .deb needs a newer Qt than 22.04 has</span>
+      <code>{snap}</code>
+      <a class="button" href={`${files}/${snap}`} data-ubuntu="22.04">Download snap</a>
+      <small>About 27 MB · <a href="#snap-file">how to install</a></small>
+    </div>
   </div>
+  <p class="hint">Not sure which Ubuntu you have? Open <strong>Settings › System › About</strong>, or run <code>lsb_release -r</code> in a terminal.</p>
 
-  <h2>Install it</h2>
+  <section class="card store" id="app-center">
+    <div>
+      <h2>Or get it from the Ubuntu App Center</h2>
+      <p>One click, and the App Center keeps Steward up to date for you. Works on every Ubuntu from 22.04.</p>
+      <div class="cta">
+        <a class="button" href="snap://steward">Open in App Center</a>
+        <a class="button plain" href="https://snapcraft.io/steward">View on the Snap Store</a>
+      </div>
+      <p>Or in a terminal:</p>
+      <pre class="cmd"><code>sudo snap install steward</code></pre>
+      <p class="hint">The App Center still has 1.3.2 while the Snap Store reviews the newer versions; the .deb and the snap file above are {version}.</p>
+    </div>
+  </section>
+
+  <h2 id="deb">Install the .deb</h2>
   <ol class="steps">
     <li>Open a terminal in the folder you downloaded to (in Steward: right-click the background, <strong>Open in Terminal</strong>).</li>
     <li>Install the file with apt, which also fetches anything it needs:
-      <pre><code>sudo apt install ./steward_*_amd64.deb</code></pre></li>
+      <pre class="cmd"><code>sudo apt install ./steward_*_amd64.deb</code></pre></li>
     <li>Open Steward from the Activities overview.</li>
   </ol>
-  <p>To check the download first, get <code>SHA256SUMS</code> from the same release and run <code>sha256sum -c SHA256SUMS --ignore-missing</code>.</p>
+
+  <h2 id="snap-file">Ubuntu 22.04: install the snap file</h2>
+  <p>Download it and install it in a terminal. A snap installed by hand connects only its basic permissions, so the last line gives it drives, system information and OneDrive:</p>
+  <pre class="cmd"><code>{`wget ${files}/${snap}
+sudo snap install --dangerous ./${snap}
+for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
+  <p>A snap installed this way does not update itself. Once the App Center has {version}, switch to it with <code>sudo snap remove steward && sudo snap install steward</code>; your settings stay.</p>
+
+  <h2>Check the download</h2>
+  <p>Every file has a checksum on the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>. For a .deb, download <code>SHA256SUMS</code> next to it and run:</p>
+  <pre class="cmd"><code>sha256sum -c SHA256SUMS --ignore-missing</code></pre>
+  <p>For the snap file, download <code>{snap}.sha256</code> and run <code>sha256sum -c {snap}.sha256</code>.</p>
 
   <h2>Updating</h2>
-  <p>Download the newer .deb and install it the same way. Your settings, tags and workspaces stay. Every release is on the <a href={`${REPO}/releases`}>releases page</a>, with what changed in each on <a href={u("changelog/")}>What’s new</a>.</p>
+  <p>From the App Center, updates come on their own. For a .deb, download the newer one and install it the same way; your settings, tags and workspaces stay. What changed in each release is on <a href={u("changelog/")}>What’s new</a>, and every file on the <a href={`${REPO}/releases`}>releases page</a>.</p>
 
   <h2>Other ways</h2>
   <table>
     <thead><tr><th>Channel</th><th>Status</th></tr></thead>
     <tbody>
-      <tr><td>Snap (Ubuntu App Center)</td><td>In store review</td></tr>
       <tr><td>apt repository, with automatic updates</td><td>Planned</td></tr>
       <tr><td>Flatpak (Flathub)</td><td>Planned</td></tr>
       <tr><td>From source</td><td>Docker and <code>make</code> are all you need: see <a href={u("contribute/")}>Contribute</a></td></tr>
@@ -50,6 +95,25 @@ const file = (ubuntu: string) => `steward_…~ubuntu${ubuntu}_amd64.deb`;
   </table>
 
   <h2>Removing Steward</h2>
-  <pre><code>sudo apt remove steward</code></pre>
-  <p>Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code>; delete them if you like.</p>
+  <pre class="cmd"><code>sudo apt remove steward</code></pre>
+  <p>Or, for the snap: <code>sudo snap remove steward</code>. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
+
+  <script is:inline>
+    // A Copy button on every command, so nobody has to select it by hand.
+    document.querySelectorAll("pre.cmd").forEach(function (pre) {
+      if (!navigator.clipboard) return;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy";
+      button.textContent = "Copy";
+      button.setAttribute("aria-label", "Copy the command");
+      button.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.querySelector("code").textContent).then(function () {
+          button.textContent = "Copied";
+          setTimeout(function () { button.textContent = "Copy"; }, 1600);
+        });
+      });
+      pre.appendChild(button);
+    });
+  </script>
 </Base>

@@ -206,12 +206,26 @@ details p { color: var(--muted); margin-bottom: 0.2rem; }
 /* --- changelog, download, search ------------------------------------------------ */
 .release { border-left: 3px solid var(--accent); padding-left: 1.2rem; margin: 2rem 0; }
 .release time { color: var(--faint); }
-.downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }
+.pick-title { margin-top: 2rem; }
+.downloads { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin: 1rem 0 0.6rem; }
 .downloads .card { padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .downloads .card b { font-size: 1.15rem; }
-.downloads .card span { color: var(--muted); font-size: 0.92rem; }
-.downloads .card a { margin-top: 0.5rem; align-self: flex-start; }
-@media (max-width: 760px) { .downloads { grid-template-columns: 1fr; } }
+.downloads .card span { color: var(--muted); font-size: 0.92rem; flex: 1; }
+.downloads .card code { font-size: 0.78rem; color: var(--faint); overflow-wrap: anywhere; }
+.downloads .card .button { margin-top: 0.5rem; align-self: stretch; justify-content: center; }
+.downloads .card small { color: var(--faint); font-size: 0.82rem; }
+.hint { color: var(--muted); font-size: 0.92rem; }
+@media (max-width: 560px) { .downloads { grid-template-columns: 1fr; } }
+/* The App Center: the easy way, so it stands apart from the files. */
+.store { margin: 2.5rem 0; padding: 1.6rem 1.8rem; background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--card); }
+.store h2 { margin-top: 0; }
+.store .cta { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1rem 0 1.2rem; }
+/* Commands carry a Copy button. */
+/* Long commands wrap, so no part of one hides behind the button. */
+pre.cmd { position: relative; padding-right: 5.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.cmd .copy { position: absolute; top: 0.6rem; right: 0.6rem; font: 500 0.82rem var(--font); padding: 0.35rem 0.75rem;
+  border-radius: 9px; border: 1px solid var(--line); background: var(--pane); color: var(--ink); }
+pre.cmd .copy:hover { border-color: var(--accent); }
 .steps { counter-reset: step; list-style: none; padding: 0; }
 .steps li { counter-increment: step; position: relative; padding-left: 2.6rem; margin: 1.1rem 0; }
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 1.8rem; height: 1.8rem; border-radius: 50%;
