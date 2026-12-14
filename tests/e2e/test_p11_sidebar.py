@@ -83,6 +83,17 @@ def test_E11_03_restore_sidebar_in_preferences(app):
              and labels(app).index("Desktop") < labels(app).index("Documents"), "the default sidebar")
 
 
+def test_E11_03b_a_left_click_opens_the_place_and_only_a_right_click_the_menu(app, home):
+    """Reported on a 24.04 laptop: a click on a Favorites entry opened its
+    Move Up / Move Down menu as if it were a right click (Qt 6.4)."""
+    app.mouse_click("Documents", role="button", within="Sidebar")
+    wait_for(lambda: app.folder()["path"] == str(home / "Documents"), "Documents opened")
+    assert not app.find_node("Move Up", role="menu item"), "a left click opens no menu"
+    app.mouse_click("Downloads", role="button", within="Sidebar", button="right")
+    wait_for(lambda: app.find_node("Move Up", role="menu item"), "the menu on a right click")
+    assert app.folder()["path"] == str(home / "Documents"), "a right click does not open the place"
+
+
 def test_E11_04_slide_out_sidebar_can_be_kept_open(app):
     app.mouse_click("Collapse sidebar", role="button")
     wait_for(lambda: not app.state()["sidebar"]["expanded"], "the sidebar to collapse")

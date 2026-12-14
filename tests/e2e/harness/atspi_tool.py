@@ -3,7 +3,8 @@
 Run as a separate process with the test session's environment, because the
 AT-SPI library binds to one session bus per process.
 
-    atspi_tool.py PID dump                       JSON tree of the app's accessibles
+    atspi_tool.py PID dump [WITHIN]              JSON tree of the app's accessibles
+                                                 (only WITHIN's subtree, or null)
     atspi_tool.py PID click NAME [ROLE] [WITHIN] perform the default action on a node
     atspi_tool.py PID focus NAME [ROLE] [WITHIN] give a node keyboard focus
 
@@ -146,7 +147,10 @@ def main() -> None:
     pid, command, *rest = sys.argv[1:]
     app = find_app(int(pid))
     if command == "dump":
-        json.dump(describe(app), sys.stdout)
+        # Inside one dialog, only its subtree: finding it reads three things
+        # a node, describing reads eight, and a busy app answers slowly.
+        scope = find(app, rest[0], None) if rest and rest[0] else app
+        json.dump(describe(scope) if scope is not None else None, sys.stdout)
     elif command == "click":
         role = rest[1] if len(rest) > 1 and rest[1] else None
         within = rest[2] if len(rest) > 2 and rest[2] else None

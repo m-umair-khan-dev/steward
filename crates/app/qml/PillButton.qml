@@ -23,7 +23,8 @@ Rectangle {
     opacity: enabled || (parent && !parent.enabled) ? 1 : 0.45
     Accessible.role: Accessible.Button
     Accessible.name: text
-    Accessible.onPressAction: root.clicked()
+    // Off means off for a screen reader too (Qt 6.4 still offers the action).
+    Accessible.onPressAction: if (root.enabled) root.clicked()
 
     Text {
         id: label
