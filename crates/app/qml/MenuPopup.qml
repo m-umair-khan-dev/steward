@@ -104,17 +104,13 @@ Menu {
     }
     // Opened from a button: grow out of it.
     transformOrigin: pointAt >= 0 ? (pointAt > width / 2 ? Popup.TopRight : Popup.TopLeft) : Popup.Center
+    // No exit transition: a menu closing after the dialog it opened has taken
+    // the keys would hand them back to where they were (E11-34).
     enter: pointAt >= 0 ? growIn : null
-    exit: pointAt >= 0 ? fadeOut : null
     Transition {
         id: growIn
         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic }
         NumberAnimation { property: "scale"; from: 0.88; to: 1; duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
-    }
-    Transition {
-        id: fadeOut
-        NumberAnimation { property: "opacity"; to: 0; duration: 100 }
-        NumberAnimation { property: "scale"; to: 0.95; duration: 100 }
     }
 
     // One row of the list. Also the row Qt makes for a submenu (subMenu set).
