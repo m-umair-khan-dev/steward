@@ -177,12 +177,13 @@ Sheet {
     Segmented {
         id: tabs
         name: p.t("Preferences pages")
-        padding: 18
+        padding: 14
         options: [{ id: "general", label: p.t("General") }, { id: "appearance", label: p.t("Appearance") },
                   { id: "shortcuts", label: p.t("Shortcuts") }, { id: "shelf", label: p.t("Shelf and Tray") },
                   { id: "search", label: p.t("Search and Index") }]
                  .concat(root.cloud.supported === false ? [] : [{ id: "cloud", label: p.t("Cloud") }])
-                 .concat([{ id: "news", label: p.t("What’s New") }])
+                 .concat([{ id: "optional", label: p.t("Optional"), a11y: p.t("Optional Features") },
+                          { id: "news", label: p.t("What’s New") }])
         current: root.page
         onPicked: id => root.page = id
     }
@@ -204,6 +205,7 @@ Sheet {
                             + (shelfPage.visible ? shelfPage.implicitHeight : 0)
                             + (cloudPage.visible ? cloudPage.implicitHeight : 0)
                             + (newsPage.visible ? newsPage.implicitHeight : 0)
+                            + (optionalPage.visible ? optionalPage.implicitHeight : 0)
 
     // What's New: every version, newest first, as in the dialog after an update.
     Column {
@@ -257,6 +259,36 @@ Sheet {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // Optional Features (P13-T01, ADR 0019): each is off until turned on here.
+    Column {
+        id: optionalPage
+        visible: root.page === "optional"
+        width: parent.width
+        spacing: 8
+        Text { text: p.t("Optional Features"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold
+               Accessible.role: Accessible.Heading; Accessible.name: text }
+        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+               text: p.t("These stay off until you turn them on. Each works on this computer only.") }
+        Item {
+            width: parent.width; height: versionsText.implicitHeight + 24
+            Column {
+                id: versionsText
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 70
+                spacing: 2
+                Text { text: p.t("Previous versions"); color: Theme.ink; font.pixelSize: 14 }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                       text: p.t("Properties gains a Versions tab with earlier copies from the snapshots your system keeps (ZFS, Snapper or Timeshift). Steward only reads them; it never makes or deletes snapshots.") }
+            }
+            Switch {
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                checked: !!root.prefs.versionsEnabled
+                Accessible.name: p.t("Previous versions")
+                onCheckedChanged: if (checked !== !!root.prefs.versionsEnabled) p.setpref("versions-enabled", checked ? "true" : "false")
             }
         }
     }

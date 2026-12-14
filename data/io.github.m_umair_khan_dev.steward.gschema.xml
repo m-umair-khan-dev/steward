@@ -232,5 +232,22 @@
       <default>'grid'</default>
       <summary>How bookmarks are shown: grid, list, headlines or masonry</summary>
     </key>
+    <!-- Phase 13 (ADR 0019): optional features, all off until turned on in
+         Preferences › Optional Features. -->
+    <key name="versions-enabled" type="b">
+      <default>false</default>
+      <summary>Show earlier copies from the system's snapshots</summary>
+      <description>Adds a Versions section to Properties. Steward only reads snapshots (ZFS, Snapper, Timeshift); it never makes or deletes them.</description>
+    </key>
+    <key name="smart-search" type="b">
+      <default>false</default>
+      <summary>Read plain-language searches as filters</summary>
+      <description>“pdf from last week bigger than 1 MB” becomes filters. Runs on this computer only.</description>
+    </key>
+    <key name="agents-enabled" type="b">
+      <default>false</default>
+      <summary>Let AI assistants use Steward as their door to files</summary>
+      <description>Turns on “steward mcp”. Assistants see only the folders listed here and every change waits for approval.</description>
+    </key>
   </schema>
 </schemalist>

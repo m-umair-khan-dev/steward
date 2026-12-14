@@ -858,6 +858,7 @@ impl Controller {
                 actions::set_state("toggle-sidebar", &settings.boolean(key).to_variant())
             }
             "bookmark-view" | "bookmark-fetch" => self.mark(dirty::TOOLS),
+            "versions-enabled" => self.properties_changed(),
             "tray-icon" => crate::tray::show(settings.boolean(key)),
             "open-at-login" => crate::desktop::apply_open_at_login(),
             "shelf-shortcut-enabled" | "shelf-shortcut" => {
@@ -2297,6 +2298,10 @@ impl Controller {
             "home": paths::display_path(&glib::home_dir()),
             "defaultFileManager": s.boolean("default-file-manager"),
             "bookmarkFetch": s.boolean("bookmark-fetch"),
+            // Optional features (P13-T01): all off until turned on.
+            "versionsEnabled": s.boolean("versions-enabled"),
+            "smartSearch": s.boolean("smart-search"),
+            "agentsEnabled": s.boolean("agents-enabled"),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),
             "shelfShortcut": s.string("shelf-shortcut").to_string(),
             "trayIcon": s.boolean("tray-icon"),
