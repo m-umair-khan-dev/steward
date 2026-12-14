@@ -349,3 +349,53 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 }
 @keyframes card-turn { 0% { transform: perspective(900px) rotateY(0); } 50% { transform: perspective(900px) rotateY(10deg) scale(0.97); }
   100% { transform: perspective(900px) rotateY(0); } }
+
+/* --- the home page in motion (motion on only) ---------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* The title sharpens into place; "calm and in order." shimmers slowly. */
+  .js[data-motion="on"] .hero h1 { animation: title-in 1.2s cubic-bezier(0.2, 0.7, 0.2, 1) 0.1s both; }
+  .js[data-motion="on"] .glow { background-size: 220% auto; animation: glow-shift 7s ease-in-out infinite alternate; }
+  /* The hero window follows the mouse. */
+  .js[data-motion="on"] .hero-demo { transform: perspective(1600px) rotateX(var(--hy, 0deg)) rotateY(var(--hx, 0deg));
+    transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  /* Buttons lean toward the mouse. */
+  .js[data-motion="on"] .magnet { translate: var(--mx, 0px) var(--my, 0px); transition: translate 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.2s, transform 0.2s; }
+  /* The closing panel: a slow light around its edge. */
+  .js[data-motion="on"] .closing { border-color: transparent;
+    background: radial-gradient(120% 140% at 50% 0%, var(--accent-soft), transparent 70%) padding-box, linear-gradient(var(--card), var(--card)) padding-box,
+      conic-gradient(from var(--edge), var(--line) 0 50%, var(--accent) 66%, var(--orange) 78%, var(--amber) 84%, var(--line) 94%) border-box;
+    animation: dl-edge 8s linear infinite; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Section titles rise out of a mask as they come up the screen. */
+    .js[data-motion="on"] .section-head h2, .js[data-motion="on"] .feature h2 {
+      animation: head-up linear both; animation-timeline: view(); animation-range: entry 5% cover 30%; }
+    .js[data-motion="on"] .section-head .kicker { animation: kicker-in linear both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+    /* Feature cards tip up from the floor. */
+    .js[data-motion="on"] .bento > .card { transform-origin: 50% 100%;
+      animation: card-tip linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    /* The big screenshots swing in from their side. */
+    .js[data-motion="on"] .feature > :not(.text) { animation: swing-left linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+    .js[data-motion="on"] .feature.flip > :not(.text) { animation-name: swing-right; }
+    /* The promises' icons draw themselves. */
+    .js[data-motion="on"] .pillars .badge path { stroke-dasharray: 1; animation: draw linear both; animation-timeline: view(); animation-range: entry 30% cover 45%; }
+    .js[data-motion="on"] .pillars .badge { animation: badge-pop linear both; animation-timeline: view(); animation-range: entry 20% cover 40%; }
+    /* Each key is pressed as you scroll past it. */
+    .js[data-motion="on"] .keys kbd { animation: key-press linear both; animation-timeline: view(); animation-range: entry 50% cover 50%; }
+    /* In the gallery the picture in the middle comes forward. */
+    .js[data-motion="on"] .gallery figure { animation: shot-focus linear both; animation-timeline: view(inline); }
+  }
+}
+@keyframes title-in { from { opacity: 0; filter: blur(14px); letter-spacing: 0.06em; transform: translateY(18px); } to { opacity: 1; filter: none; letter-spacing: normal; transform: none; } }
+@keyframes glow-shift { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+@keyframes head-up { from { opacity: 0; transform: translateY(0.9em); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 -20% 0); } }
+@keyframes kicker-in { from { opacity: 0; letter-spacing: 0.5em; } to { opacity: 1; letter-spacing: 0.1em; } }
+@keyframes card-tip { from { opacity: 0.2; transform: perspective(1000px) rotateX(24deg) translateY(50px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes swing-left { from { opacity: 0; transform: perspective(1200px) translateX(80px) rotateY(-14deg); } to { opacity: 1; transform: none; } }
+@keyframes swing-right { from { opacity: 0; transform: perspective(1200px) translateX(-80px) rotateY(14deg); } to { opacity: 1; transform: none; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes badge-pop { from { transform: scale(0.6) rotate(-12deg); } 70% { transform: scale(1.12) rotate(3deg); } to { transform: none; } }
+@keyframes key-press { 0%, 100% { transform: none; box-shadow: inset 0 -2px 0 var(--line); }
+  50% { transform: translateY(2px); box-shadow: none; background: var(--accent-soft); color: var(--accent-text); } }
+@keyframes shot-focus { 0%, 100% { transform: scale(0.9); opacity: 0.55; } 50% { transform: scale(1); opacity: 1; } }
