@@ -3,8 +3,9 @@
 Run as a separate process with the test session's environment, because the
 AT-SPI library binds to one session bus per process.
 
-    atspi_tool.py PID dump [WITHIN]              JSON tree of the app's accessibles
-                                                 (only WITHIN's subtree, or null)
+    atspi_tool.py PID dump                       JSON tree of the app's accessibles
+    atspi_tool.py PID part PATHS                 (for dump) the subtrees at PATHS, a JSON
+                                                 list of child-index paths from the app
     atspi_tool.py PID click NAME [ROLE] [WITHIN] perform the default action on a node
     atspi_tool.py PID focus NAME [ROLE] [WITHIN] give a node keyboard focus
 
@@ -14,6 +15,8 @@ name, for when the same name appears more than once (e.g. two "Close" buttons).
 """
 
 import json
+import os
+import subprocess
 import sys
 import time
 
@@ -76,14 +79,25 @@ def extents_of(node) -> list[int] | None:
         return None
 
 
+MAX_DEPTH = 60
+# Helpers that share a dump. A busy app (an animation drawn in software)
+# answers each call only between frames, but answers every call waiting
+# then: helpers asking at once are read in a fraction of the time.
+WORKERS = 8
+
+
 def describe(node, depth: int = 0) -> dict:
-    states = node.get_state_set()
     children = []
-    if depth < 60:
+    if depth < MAX_DEPTH:
         for index in range(node.get_child_count()):
             child = node.get_child_at_index(index)
             if child is not None:
                 children.append(describe(child, depth + 1))
+    return described(node, children)
+
+
+def described(node, children: list) -> dict:
+    states = node.get_state_set()
     return {
         "role": role_of(node),
         "name": node.get_name() or "",
@@ -94,6 +108,51 @@ def describe(node, depth: int = 0) -> dict:
         "extents": extents_of(node),
         "children": children,
     }
+
+
+def node_at(app, path: list[int]):
+    node = app
+    for index in path:
+        node = node.get_child_at_index(index)
+    return node
+
+
+def dump(pid: int, app) -> dict:
+    """describe(app), with the subtrees shared out among WORKERS helpers.
+    The same tree, in the same order, as one walk would give."""
+    # Open the top of the tree until there is enough to share: (path, node).
+    upper: list[tuple[list[int], object]] = []
+    frontier: list[tuple[list[int], object]] = [([], app)]
+    while len(frontier) < 4 * WORKERS:
+        below = []
+        for path, node in frontier:
+            for index in range(node.get_child_count()):
+                child = node.get_child_at_index(index)
+                if child is not None:
+                    below.append((path + [index], child))
+        if not below:
+            break
+        upper += frontier
+        frontier = below
+    groups = [frontier[i::WORKERS] for i in range(WORKERS)]
+    helpers = [subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), str(pid), "part",
+                                 json.dumps([path for path, _ in group])], stdout=subprocess.PIPE)
+               for group in groups if group]
+    parts: dict[tuple[int, ...], dict] = {}
+    for helper, group in zip(helpers, [g for g in groups if g]):
+        out, _ = helper.communicate()
+        if helper.returncode != 0:
+            sys.exit("a dump helper failed")
+        for (path, _), tree in zip(group, json.loads(out)):
+            parts[tuple(path)] = tree
+    # Put the top back together around the parts, children in order.
+    built: dict[tuple[int, ...], dict] = dict(parts)
+    for path, node in reversed(upper):
+        key = tuple(path)
+        children = [built[k] for k in sorted((k for k in built if len(k) == len(key) + 1 and k[:-1] == key),
+                                             key=lambda k: k[-1])]
+        built[key] = described(node, children)
+    return built[()]
 
 
 def find(node, name: str, role: str | None, need_action: bool = False):
@@ -147,10 +206,9 @@ def main() -> None:
     pid, command, *rest = sys.argv[1:]
     app = find_app(int(pid))
     if command == "dump":
-        # Inside one dialog, only its subtree: finding it reads three things
-        # a node, describing reads eight, and a busy app answers slowly.
-        scope = find(app, rest[0], None) if rest and rest[0] else app
-        json.dump(describe(scope) if scope is not None else None, sys.stdout)
+        json.dump(dump(int(pid), app), sys.stdout)
+    elif command == "part":
+        json.dump([describe(node_at(app, path), len(path)) for path in json.loads(rest[0])], sys.stdout)
     elif command == "click":
         role = rest[1] if len(rest) > 1 and rest[1] else None
         within = rest[2] if len(rest) > 2 and rest[2] else None

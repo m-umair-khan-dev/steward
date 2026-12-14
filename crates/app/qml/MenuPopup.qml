@@ -293,8 +293,10 @@ Menu {
             quickBar = quickComponent.createObject(null)
             insertItem(0, quickBar)
         } else if (!buttons.length && quickBar) {
-            removeItem(quickBar)   // removes and destroys it
+            const bar = quickBar
             quickBar = null
+            takeItem(0)            // it is always first
+            bar.destroy()          // gone at once (see onObjectRemoved)
         }
     }
     Component.onCompleted: buttonsChanged()
@@ -324,11 +326,22 @@ Menu {
             }
         }
         onObjectRemoved: (index, holder) => {
-            // Both remove and destroy what they are given.
-            if (!holder.made) return
-            if (holder.isMenu) root.removeMenu(holder.made)
-            else root.removeItem(holder.made)
+            // Taken out, then destroyed from QML: that marks the row and
+            // everything in it as gone at once, so no binding of theirs runs
+            // again. (removeItem destroys later; on Qt 6.4 the row's icons
+            // kept answering theme changes until then, "Cannot find member
+            // data".)
+            const made = holder.made
+            if (!made) return
             holder.made = null
+            for (let i = 0; i < root.count; ++i) {
+                if (holder.isMenu ? root.menuAt(i) === made : root.itemAt(i) === made) {
+                    if (holder.isMenu) root.takeMenu(i)
+                    else root.takeItem(i)
+                    break
+                }
+            }
+            made.destroy()
         }
     }
 }
