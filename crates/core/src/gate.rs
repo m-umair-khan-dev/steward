@@ -451,11 +451,10 @@ impl Gate {
 
     fn read_text(&self, path: &str) -> Result<Value, Refusal> {
         let (file, _) = self.check(path)?;
-        let mut f = std::fs::File::open(&file).map_err(|_| Refusal::NotFound)?;
+        let f = std::fs::File::open(&file).map_err(|_| Refusal::NotFound)?;
         let size = f.metadata().map(|m| m.len()).unwrap_or(0);
         let mut bytes = Vec::new();
-        f.by_ref()
-            .take(READ_LIMIT)
+        f.take(READ_LIMIT)
             .read_to_end(&mut bytes)
             .map_err(|_| Refusal::NotFound)?;
         if bytes.iter().take(8192).any(|b| *b == 0) {
