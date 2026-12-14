@@ -319,3 +319,33 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 @keyframes dl-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
 @keyframes dl-pop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
 @keyframes dl-flash { 0% { box-shadow: 0 0 0 0 rgba(119, 33, 111, 0); } 25% { box-shadow: 0 0 0 4px var(--accent-soft); background-color: var(--accent-soft); } 100% { box-shadow: 0 0 0 0 rgba(119, 33, 111, 0); } }
+
+/* --- scrolling: a line along the top that fills as you read (every page),
+   and on the download page the steps light up as they come into view --- */
+.scroll-line { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; pointer-events: none;
+  background: linear-gradient(90deg, var(--accent), var(--orange), var(--amber)); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .js[data-motion="on"] .scroll-line { opacity: 1; animation: line-fill linear both; animation-timeline: scroll(root); }
+    .js[data-motion="on"] main .steps li::before { animation: step-light linear both; animation-timeline: view(); animation-range: entry 30% cover 40%; }
+    .js[data-motion="on"] main pre.cmd { animation: cmd-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+  }
+}
+@keyframes line-fill { to { transform: scaleX(1); } }
+@keyframes step-light { from { background: var(--sunken); color: var(--muted); transform: scale(0.8); }
+  to { background: var(--button); color: #fff; transform: scale(1); } }
+@keyframes cmd-in { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+
+/* --- the theme change on the download page: the cards turn over to the
+   new side as night or day passes over them (theme.js adds the class) --- */
+@media (prefers-reduced-motion: no-preference) {
+  /* The arrival animations stay in the list, so they do not play again. */
+  .js.to-dark .downloads .card, .js.to-light .downloads .card {
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 80ms), calc(var(--i, 0) * 110ms + 250ms); }
+  .js.to-dark .store, .js.to-light .store {
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, dl-edge 7s linear infinite, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 80ms), 0s, 0.7s; }
+}
+@keyframes card-turn { 0% { transform: perspective(900px) rotateY(0); } 50% { transform: perspective(900px) rotateY(10deg) scale(0.97); }
+  100% { transform: perspective(900px) rotateY(0); } }

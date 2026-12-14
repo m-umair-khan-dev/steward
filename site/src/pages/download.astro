@@ -62,6 +62,7 @@ const plugs = "removable-media mount-observe system-observe hardware-observe upo
     </div>
   </section>
 
+  <section class="reveal">
   <h2 id="deb">Install the .deb</h2>
   <ol class="steps">
     <li>Open a terminal in the folder you downloaded to (in Steward: right-click the background, <strong>Open in Terminal</strong>).</li>
@@ -70,6 +71,8 @@ const plugs = "removable-media mount-observe system-observe hardware-observe upo
     <li>Open Steward from the Activities overview.</li>
   </ol>
 
+  </section>
+  <section class="reveal">
   <h2 id="snap-file">Ubuntu 22.04: install the snap file</h2>
   <p>Download it and install it in a terminal. A snap installed by hand connects only its basic permissions, so the last line gives it drives, system information and OneDrive:</p>
   <pre class="cmd"><code>{`wget ${files}/${snap}
@@ -77,14 +80,20 @@ sudo snap install --dangerous ./${snap}
 for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
   <p>A snap installed this way does not update itself. Once the App Center has {version}, switch to it with <code>sudo snap remove steward && sudo snap install steward</code>; your settings stay.</p>
 
+  </section>
+  <section class="reveal">
   <h2>Check the download</h2>
   <p>Every file has a checksum on the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>. For a .deb, download <code>SHA256SUMS</code> next to it and run:</p>
   <pre class="cmd"><code>sha256sum -c SHA256SUMS --ignore-missing</code></pre>
   <p>For the snap file, download <code>{snap}.sha256</code> and run <code>sha256sum -c {snap}.sha256</code>.</p>
 
+  </section>
+  <section class="reveal">
   <h2>Updating</h2>
   <p>From the App Center, updates come on their own. For a .deb, download the newer one and install it the same way; your settings, tags and workspaces stay. What changed in each release is on <a href={u("changelog/")}>What’s new</a>, and every file on the <a href={`${REPO}/releases`}>releases page</a>.</p>
 
+  </section>
+  <section class="reveal">
   <h2>Other ways</h2>
   <table>
     <thead><tr><th>Channel</th><th>Status</th></tr></thead>
@@ -95,10 +104,13 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
     </tbody>
   </table>
 
+  </section>
+  <section class="reveal">
   <h2>Removing Steward</h2>
   <pre class="cmd"><code>sudo apt remove steward</code></pre>
   <p>Or, for the snap: <code>sudo snap remove steward</code>. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
 
+  </section>
   <script is:inline>
     // A Copy button on every command, so nobody has to select it by hand.
     document.querySelectorAll("pre.cmd").forEach(function (pre) {

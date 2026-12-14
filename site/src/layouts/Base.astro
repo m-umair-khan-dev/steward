@@ -40,6 +40,7 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <Ambient />
+    <div class="scroll-line" aria-hidden="true"></div>
     <header class="top">
       <a class="brand" href={u()}><img src={u("icon.svg")} alt="" width="30" height="30" /> Steward</a>
       <nav aria-label="Site">
