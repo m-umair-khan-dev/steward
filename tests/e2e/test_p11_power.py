@@ -272,7 +272,21 @@ def folder_tags(app):
     return app.folder().get("tags") or {}
 
 
-def test_E11_41_colour_tags(app, home):
+def blue_dot_on(app, name, tmp_path) -> bool:
+    """Whether the card's top left corner, where its dots go, shows the
+    blue tag's colour (Theme.qml: #3b82f6)."""
+    from PIL import Image
+    x, y, w, h = app.find_node(name, role="button")["extents"]
+    shot = Image.open(app.screenshot(tmp_path / "card.png")).convert("RGB")
+    for dx in range(0, min(48, w)):
+        for dy in range(0, min(48, h)):
+            r, g, b = shot.getpixel((x + dx, y + dy))
+            if abs(r - 0x3B) < 30 and abs(g - 0x82) < 30 and abs(b - 0xF6) < 30:
+                return True
+    return False
+
+
+def test_E11_41_colour_tags(app, home, tmp_path):
     """P11-T49: colour dots in the item menu tag and untag; the dots show
     on the item; the sidebar's dot opens everything with that colour; a
     rename keeps the tags; nothing is written to the files."""
@@ -287,6 +301,9 @@ def test_E11_41_colour_tags(app, home):
     app.mouse_click("plan.txt", role="button", button="right")
     app.mouse_click("Tag: Blue", role="menu item")
     wait_for(lambda: folder_tags(app) == {"plan.txt": ["blue"]}, "a blue dot on plan.txt")
+    # And on screen, at once: the card is drawn again with its dot (the
+    # cards once kept the old picture until the folder was opened again).
+    wait_for(lambda: blue_dot_on(app, "plan.txt", tmp_path), "the blue dot drawn on the card")
     app.action("win.tag", s("red"))
     wait_for(lambda: folder_tags(app).get("plan.txt") == ["red", "blue"], "red too, in colour order")
     assert app.folder()["selection_tags"] == ["red", "blue"]
