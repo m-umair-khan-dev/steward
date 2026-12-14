@@ -378,7 +378,11 @@ Sheet {
                     }
                 }
             }
-            PillButton { text: p.t("Add Folder…"); onClicked: agentFolderDialog.open() }
+            Row {
+                spacing: 8
+                PillButton { text: p.t("Add Folder…"); onClicked: agentFolderDialog.open() }
+                PillButton { text: p.t("Activity"); onClicked: p.activate("win.assistant-activity", "") }
+            }
             Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
                    text: p.t("To connect an assistant, add an MCP server with the command “steward mcp”.") }
             Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12

@@ -258,3 +258,40 @@ def test_E13_13_one_undo_per_session(app_factory, home):
     app.wait_for(lambda: sorted(p.name for p in folder.iterdir()) == ["one.txt", "two.txt"],
                  "one Undo reverses both plans")
     assert (folder / "one.txt").read_text() == "one.txt" and (folder / "two.txt").read_text() == "two.txt"
+
+
+def test_E13_14_the_activity_page(app_factory, home):
+    app, folder = shared_folder(app_factory, home, "watched-e1314", ["k.txt", "m.txt"])
+    bot = Assistant(app)
+    bot.send(call(1, "list", path=str(folder)))
+    assert not bot.reply(1)["result"]["isError"]
+    bot.send(call(2, "read_text", path=str(home / ".bashrc")))
+    assert bot.reply(2)["result"]["isError"]
+    n = bot.propose("Bin one", [{"action": "trash", "path": str(folder / "k.txt")}])
+    app.wait_for(lambda: dialog(app) == "assistant-plan", "the first plan")
+    app.action("win.assistant-approve")
+    bot.result(n)
+    n = bot.propose("Bin the other", [{"action": "trash", "path": str(folder / "m.txt")}])
+    app.wait_for(lambda: dialog(app) == "assistant-plan", "the second plan")
+    app.action("win.assistant-decline")
+    bot.result(n)
+    bot.close()
+
+    app.action("win.assistant-activity")
+    app.wait_for(lambda: dialog(app) == "assistant-activity", "the activity page")
+    rows = app.state()["dialog_data"]["rows"]
+    seen = [(r["tool"], r["outcome"]) for r in reversed(rows)]  # oldest first
+    assert seen == [
+        ("list", "allowed"),
+        ("read_text", "refused"),
+        ("plan", "proposed"),
+        ("plan", "approved"),
+        ("propose_changes", "allowed"),
+        ("plan", "proposed"),
+        ("plan", "declined"),
+        ("propose_changes", "allowed"),
+    ], seen
+    refused = next(r for r in rows if r["outcome"] == "refused")
+    assert refused["reason"] == "outside the shared folders" and refused["time"]
+    app.wait_for(lambda: any(n.startswith("Refused read_text") for n in app.a11y_names()),
+                 "the refusal listed on screen")

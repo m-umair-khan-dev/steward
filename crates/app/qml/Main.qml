@@ -778,6 +778,7 @@ Window {
     CompressDialog { visible: p.dialog === "compress"; info: win.dialogData }
     PropertiesDialog { visible: p.dialog === "properties"; info: win.dialogData }
     AssistantPlanDialog { visible: p.dialog === "assistant-plan"; info: win.dialogData }
+    AssistantActivityDialog { visible: p.dialog === "assistant-activity"; info: win.dialogData }
     DeleteDialog { visible: p.dialog === "delete"; info: win.dialogData }
     ReportDialog { visible: p.dialog === "report-bug"; info: win.dialogData }
     TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }

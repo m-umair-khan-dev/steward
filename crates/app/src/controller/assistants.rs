@@ -232,4 +232,44 @@ impl Controller {
             }));
         }
     }
+
+    /// The activity page (P13-T08): every request from an assistant,
+    /// allowed or refused, and every plan, newest first.
+    pub fn assistant_activity(&mut self) {
+        let rows: Vec<Value> = gate::read_log(&gate::default_log(), 500)
+            .iter()
+            .map(|a| {
+                let outcome = match a.outcome.as_str() {
+                    "allowed" => gettext("Allowed"),
+                    "refused" => gettext("Refused"),
+                    "proposed" => gettext("Plan shown"),
+                    "approved" => gettext("Approved"),
+                    "declined" => gettext("Declined"),
+                    other => other.to_string(),
+                };
+                let reason = match a.reason.as_str() {
+                    "" => String::new(),
+                    "outside" => gettext("outside the shared folders"),
+                    "secret" => gettext("a secret file"),
+                    "read-only" => gettext("the folder is read-only"),
+                    "delete" => gettext("permanent deletion"),
+                    "no-window" => gettext("Steward was not open"),
+                    "not-found" => gettext("not found"),
+                    "not-text" => gettext("not text"),
+                    other => other.to_string(),
+                };
+                json!({
+                    "time": crate::format::date(a.time),
+                    "tool": a.tool,
+                    "path": a.path,
+                    "outcome": a.outcome,
+                    "label": outcome,
+                    "reason": reason,
+                    "session": a.session,
+                })
+            })
+            .collect();
+        self.dialog_data = json!({ "rows": rows });
+        self.show_dialog("assistant-activity");
+    }
 }

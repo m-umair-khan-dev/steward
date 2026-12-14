@@ -603,6 +603,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "assistant-decline", || {
         controller::with(|c| c.assistant_decline())
     });
+    simple(&win, "assistant-activity", || {
+        controller::with(|c| c.assistant_activity())
+    });
     // The assistant gate's folders (P13-T06).
     with_string(&win, "agent-folder-add", |path| {
         controller::with(|c| c.agent_folder_add(path))
