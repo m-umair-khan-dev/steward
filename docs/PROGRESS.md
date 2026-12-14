@@ -496,6 +496,43 @@ Sub-phases: 12.1 foundations, 12.2 full sync, 12.3 Steward integration,
 | P12-T15 | Translations | done | 163 new messages in de, es, fr, ja, zh_CN |
 | P12-T19 | Your own app registration; privacy statement (product owner, 2026-12-04) | done (local) | Each account remembers which Microsoft Entra registration it signed in with (`clientId`, `tenant` in cloud.json; not secrets). The build's registration stays the default whenever the build has one; a build without one (nothing in `.env` or the repository variables) asks for the user's own in Add Account, and Preferences › Cloud offers "Use My Own App Registration…" in any build. The client id must be a GUID and the directory a GUID, a domain or common/organizations/consumers, checked in the window and again in the daemon (`signin::Registration::own`); sign-in and every refresh use that registration's directory (`client::login_base_for`); libraries inherit their account's. PRIVACY.md (also the registration's privacy URL) and docs/onedrive-app-registration.md (how to register your own; the maintainers' registration, build settings and publisher-verification checklist). E12-11 |
 
+## Phase 13: Opt-in assistants, search and versions (product owner, 2026-12-14)
+
+Three features for the years ahead, each **off by default and turned on in
+Preferences › Optional Features** (ADR 0019): previous versions from the
+system's snapshots, plain-language search on the computer, and a safe gate
+for AI assistants. Built in that order.
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P13-T01 | Settings `versions-enabled`, `smart-search`, `agents-enabled` (all false); Preferences › Optional Features with the three switches; a switch shows only once its feature is built | to do | E13-01 |
+| P13-T02 | `core::versions`: find snapshots (ZFS, Snapper, Timeshift) from the mount table; list a path's versions, newest first, only where the content differs | to do | Unit tests with fake snapshot trees |
+| P13-T03 | Properties › Versions: list, open read-only, Restore as an `ops` batch (current to Trash, version copied back), Undo; "no snapshots here" explains how to get them | to do | E13-02 to E13-05 |
+| P13-S1 | **Spike:** a small embedding model on the CPU: licence, size, speed on a 2020 laptop, runtime crate | to do | ADR; fallback: query reader only |
+| P13-T04 | Query reader: kinds, dates ("last week", "in March"), sizes, places, in every language Steward ships | to do | Unit tests; E13-06 |
+| P13-T05 | Optional model: download after consent (size, source, checksum), vectors in the index, ranked results mixing words and meaning; removed when turned off | to do | E13-07, E13-08 |
+| P13-T06 | `steward mcp`: stdio server; the gate's folder list (read-only or may change); read tools over the index | to do | E13-09, E13-10 |
+| P13-T07 | Changes from an assistant as plans in the window; approve or refuse; each session one Undo; secrets and outside paths refused | to do | E13-11 to E13-13 |
+| P13-T08 | Assistant activity page; Preferences shows how to connect an assistant and what the gate cannot stop | to do | E13-14 |
+| P13-T09 | Translations, guide pages, website | to do | E6-03 |
+
+| ID | Scenario | Expected |
+|---|---|---|
+| E13-01 | A fresh profile; open Preferences › Optional Features | Every switch is off; no Versions tab, no assistant entries, no model on disk, no `steward mcp` listener |
+| E13-02 | Versions on, a fixture with fake ZFS snapshots; Properties of a changed file | The Versions tab lists the earlier copies, newest first, with dates; identical copies appear once |
+| E13-03 | Restore an earlier version; then Undo | The file has the old content and the newer one is in the Trash; Undo brings the newer one back and the Trash is as before |
+| E13-04 | Versions on, no snapshots on the fixture | The tab says there are none and how to turn snapshots on; nothing else changes |
+| E13-05 | Versions off | No Versions tab anywhere |
+| E13-06 | Smart search on (no model); search "pdf from last week bigger than 1 MB" | Only PDFs changed in the last seven days above 1 MB are listed |
+| E13-07 | Turn on the model; refuse the download | Nothing is downloaded; search keeps working with the query reader |
+| E13-08 | Model present (fixture copy); search words that are not in a file's name but match its meaning | The file is listed; with the model turned off it is removed from disk |
+| E13-09 | Agents off; start `steward mcp` | It exits at once with a message to turn the gate on in Preferences |
+| E13-10 | Agents on, one read-only folder; an assistant lists, searches and reads | Only that folder is visible; paths outside it, links out of it and secret files are refused and logged |
+| E13-11 | The assistant asks to move three files in a "may change" folder | Steward shows the plan; nothing moves until Approve; after Approve the files move |
+| E13-12 | Refuse a plan; ask to delete | Nothing changes; a deletion is only ever a move to the Trash, after approval |
+| E13-13 | Two approved plans in one session; Undo | Both are reversed in one step |
+| E13-14 | Activity page | Every request from E13-10 to E13-13, allowed or refused, with time and outcome |
+
 ## Blocked / waiting for a human
 
 - Save the snap store login as the GitHub secret SNAPCRAFT_STORE_CREDENTIALS
