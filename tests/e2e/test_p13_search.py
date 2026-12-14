@@ -25,14 +25,18 @@ def plant(path, size: int, age_days: float) -> None:
     os.utime(path, (when, when))
 
 
-def search(app, query: str) -> dict:
+def search(app, query: str, understood: bool = False) -> dict:
+    """Types `query` and waits for its results (and, with `understood`, for
+    the plain-language reading: an earlier run of the same words may still
+    be in the state)."""
     if not app.state()["search"]["open"]:
         app.press("ctrl+k")
         app.wait_for(lambda: app.state()["search"]["open"], "the search overlay")
         app.wait_idle()
     app.press("ctrl+a")  # replace an earlier query
     app.type_text(query)
-    return app.wait_for(lambda: (r := app.state()["search"]) and r["ran"] == query and r,
+    return app.wait_for(lambda: (r := app.state()["search"]) and r["ran"] == query
+                        and (bool(r["understood"]) or not understood) and r,
                         f"results for {query!r}")
 
 
@@ -57,7 +61,7 @@ def test_E13_06_pdf_from_last_week_bigger_than_1_mb(app_factory, home):
 
     gsettings(app, "set", SCHEMA, "smart-search", "true")
     app.wait_for(lambda: gsettings(app, "get", SCHEMA, "smart-search") == "true", "smart search on")
-    on = search(app, query)
+    on = search(app, query, understood=True)
     kind, when, size = on["understood"]
     assert kind == "PDFs" and when == "Changed in the last 7 days" and size.startswith("At least "), \
         on["understood"]
@@ -73,7 +77,7 @@ def test_E13_06_pdf_from_last_week_bigger_than_1_mb(app_factory, home):
                  "the Understood as line")
 
     # Words stay a name filter: only reports.
-    narrowed = search(app, "report pdf bigger than 1 MB")
+    narrowed = search(app, "report pdf bigger than 1 MB", understood=True)
     names = [r["name"] for r in narrowed["results"]]
     assert "quarter-report.pdf" in names and "old-contract.pdf" not in names, names
     assert all("report" in n.lower() and n.lower().endswith(".pdf") for n in names), names

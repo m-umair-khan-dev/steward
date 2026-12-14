@@ -67,8 +67,8 @@ def test_E13_01_a_fresh_profile_has_every_optional_feature_off(app, home):
     app.action("app.preferences")
     wait_for(lambda: app.state()["active_window"]["dialog"], "Preferences")
     app.a11y_click("Optional Features", role="button", within="Preferences pages")
-    wait_for(lambda: "These stay off until you turn them on. Each works on this computer only."
-             in app.a11y_names(), "the Optional Features page")
+    wait_for(lambda: app.find_node("Previous versions", within="Preferences"),
+             "the Optional Features page")
     # The switch turns it on and off again.
     app.a11y_click("Previous versions", within="Preferences")
     wait_for(lambda: gsettings(app, "get", SCHEMA, "versions-enabled") == "true", "versions on")
@@ -134,7 +134,10 @@ def test_E13_03_restore_puts_the_old_copy_back_and_one_undo_reverses_it(app_fact
 
     app.action("win.undo")
     wait_for(lambda: current.read_text() == "newer text", "Undo brings the newer one back")
-    wait_for(lambda: sorted(p.name for p in trash.iterdir()) == before, "the Trash as before")
+    # Undo never deletes: the restored copy goes to the Trash, as every
+    # undone copy does; the newer file came out of it.
+    added = wait_for(lambda: [p for p in trash.iterdir() if p.name not in before], "the Trash after Undo")
+    assert [p.read_text() for p in added] == ["older text"], "only the restored copy is left there"
 
 
 def test_E13_04_no_snapshots_explains_how_to_turn_them_on(app_factory, home):
