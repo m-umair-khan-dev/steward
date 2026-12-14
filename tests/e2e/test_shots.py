@@ -101,7 +101,7 @@ def screens(app, home):
         app.press("ctrl+p")
         app.wait_for(lambda: (app.state()["active_window"]["dialog"] or {}).get("type") == "palette", "the palette")
         app.type_text("ti")
-        app.wait_for(lambda: app.find_node("Tidy this folder", role="list item", within="Commands"), "the matches")
+        app.wait_for(lambda: app.find_node("Tidy this folder", role="list item", within="Commands"), "the matches", 20)
 
     def columns():
         app.open_folder(home / "Documents")
@@ -142,15 +142,17 @@ def screens(app, home):
         # The column view stays on from before: each tab back to the grid.
         app.open_folder(home.path)
         app.action("win.view-mode", s("grid"))
-        # Pinned first: pinning narrows the tab, and the bar slides after it.
-        app.action("win.tab-pin", s("0"))
-        app.wait_for(lambda: app.state()["tabs"][0]["pinned"], "Home pinned")
         for count, folder in ((2, "Documents"), (3, "Pictures")):
             app.press("ctrl+t")
             app.wait_for(lambda: len(app.state()["tabs"]) == count, "a new tab")
             app.open_folder(home / folder)
             app.action("win.view-mode", s("grid"))
             app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
+            if count == 2:
+                # Home pinned before the last tab: pinning narrows its tab
+                # and the bar slides after it; opening a tab settles it.
+                app.action("win.tab-pin", s("0"))
+                app.wait_for(lambda: app.state()["tabs"][0]["pinned"], "Home pinned")
 
     return [("folder", folder), ("tidy", tidy), ("free-up-space", clean), ("workspace", workspace),
             ("dual-pane", dual), ("search", search), ("installed", installed), ("about", about),

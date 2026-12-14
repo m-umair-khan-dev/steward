@@ -97,10 +97,12 @@ Your files stay where they are. Nothing is uploaded and nothing is tracked.
 
 | | |
 |---|---|
-| ![A tidy Downloads in one click: the plan first, Undo with Ctrl+Z](docs/screenshots/tidy.png) | ![Aqua Splash, the colour of the year 2027, with six palettes](docs/screenshots/aqua-splash.png) |
-| **Tidy**: see the plan, then sort in one click | **New in 1.3, Aqua Splash**: the colour of 2027, six palettes, free |
-| ![Free Up Space: every suggestion says why it is safe](docs/screenshots/free-up-space.png) | ![Everything in one calm app](docs/screenshots/everything.png) |
-| **Free Up Space**: gigabytes back, safely | **And more**: search, two panes, Workspaces, OneDrive |
+| ![A tidy Downloads in one click: the plan first, Undo with Ctrl+Z](docs/screenshots/tidy.png) | ![Tabs, the column view and the command palette](docs/screenshots/power.png) |
+| **Tidy**: see the plan, then sort in one click | **New in 1.5**: pinned tabs, a column view and every command with Ctrl+P |
+| ![Colour tags on files, and a zip archive opened like a folder](docs/screenshots/organise.png) | ![Free Up Space: every suggestion says why it is safe](docs/screenshots/free-up-space.png) |
+| **Colour tags and Look Inside**: tag anything, browse archives | **Free Up Space**: gigabytes back, safely |
+| ![Aqua Splash, the colour of the year 2027, with six palettes](docs/screenshots/aqua-splash.png) | ![Everything in one calm app](docs/screenshots/everything.png) |
+| **Aqua Splash**: the colour of 2027, six palettes, free | **And more**: search, two panes, Workspaces, OneDrive |
 
 ## Screenshots
 
@@ -111,12 +113,19 @@ In your style, light or dark (this one follows GitHub's theme):
 
 | | |
 |---|---|
-| ![Tidy shows the plan before anything moves](docs/screenshots/tidy-light.png) | ![Search with Ctrl+K](docs/screenshots/search-light.png) |
-| **Tidy**: see the plan, then sort in one click | **Search**: find anything as you type, with Ctrl+K |
-| ![Two folders side by side](docs/screenshots/dual-pane-light.png) | ![Free Up Space](docs/screenshots/free-up-space-light.png) |
-| **Dual pane**: copy and move across | **Free Up Space**: see why before anything goes |
-| ![Installed apps](docs/screenshots/installed-light.png) | ![About This Computer](docs/screenshots/about-light.png) |
-| **Installed**: apt, Snap, Flatpak and more | **About This Computer** |
+| ![Tidy shows the plan before anything moves](docs/screenshots/tidy-light.png) | ![The command palette, narrowed to the commands that match](docs/screenshots/palette-light.png) |
+| **Tidy**: see the plan, then sort in one click | **Command palette**: every command by name, with Ctrl+P |
+| ![The column view, with the folders above as columns](docs/screenshots/columns-light.png) | ![Three tabs, the first one pinned](docs/screenshots/tabs-light.png) |
+| **Column view**: walk the tree with the arrow keys, Ctrl+3 | **Tabs**: pin the folders you always need |
+| ![Files with colour tags, and the tags in the sidebar](docs/screenshots/tags-light.png) | ![A zip archive opened like a folder](docs/screenshots/archive-light.png) |
+| **Colour tags**: seven colours, gathered in the sidebar | **Look Inside**: open one file or extract the lot |
+| ![Search with Ctrl+K](docs/screenshots/search-light.png) | ![Two folders side by side](docs/screenshots/dual-pane-light.png) |
+| **Search**: find anything as you type, with Ctrl+K | **Dual pane**: copy and move across |
+| ![Free Up Space](docs/screenshots/free-up-space-light.png) | ![Installed apps](docs/screenshots/installed-light.png) |
+| **Free Up Space**: see why before anything goes | **Installed**: apt, Snap, Flatpak and more |
+
+Every image here is made by `make shots` (the captures, on the generated test
+home) and `make store-images` (the framed Highlights, from `site/store/`).
 
 ## Install
 
