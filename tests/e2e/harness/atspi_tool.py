@@ -80,10 +80,11 @@ def extents_of(node) -> list[int] | None:
 
 
 MAX_DEPTH = 60
-# Helpers that share a dump. A busy app (an animation drawn in software)
-# answers each call only between frames, but answers every call waiting
-# then: helpers asking at once are read in a fraction of the time.
-WORKERS = int(os.environ.get("ATSPI_WORKERS", "8"))
+# Helpers that share a dump (ATSPI_WORKERS, default 1: one walk). A busy
+# app answers each call only between frames, and several helpers asking at
+# once can be read faster; but every helper is a new Python process, which
+# on a small CI runner loaded the machine more than it saved.
+WORKERS = max(1, int(os.environ.get("ATSPI_WORKERS", "1")))
 
 
 def describe(node, depth: int = 0) -> dict:
@@ -121,6 +122,8 @@ def node_at(app, path: list[int]):
 def dump(pid: int, app) -> dict:
     """describe(app), with the subtrees shared out among WORKERS helpers.
     The same tree, in the same order, as one walk would give."""
+    if WORKERS == 1:
+        return describe(app)
     # Open the top of the tree until there is enough to share: (path, node).
     upper: list[tuple[list[int], object]] = []
     frontier: list[tuple[list[int], object]] = [([], app)]

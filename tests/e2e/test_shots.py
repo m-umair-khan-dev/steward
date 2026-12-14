@@ -166,7 +166,7 @@ def settled(app):
     last = {}
 
     def check():
-        tabs = [n["extents"] for n in (app.find_node_role(("page tab",)) and walk_tabs(app.a11y_tree()) or [])]
+        tabs = [n["extents"] for n in walk_tabs(app.a11y_tree())]  # one dump a look
         same = tabs == last.get("tabs")
         last["tabs"] = tabs
         return same
