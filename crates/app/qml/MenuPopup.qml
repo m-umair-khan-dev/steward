@@ -8,6 +8,8 @@ import QtQuick.Controls.Basic
 //   { separator: true }
 //   { text, icon, enabled, submenu: [entries] }   (opens beside the menu)
 //   { tags: [{ id, a11y }], chosen: [ids] }        (a row of colour dots, P11-T49)
+//   { text, choices: [{ icon, a11y, action, param, checked }] }
+//                                                   (one of a few, as icons in a row)
 // quick: a row of large buttons above the list, for the commonest commands:
 //   { text, a11y, icon, action, param, enabled, visible }
 //
@@ -23,6 +25,10 @@ Menu {
     property var quick: []
     // Set on a submenu: the icon of the entry that opens it.
     property string iconName: ""
+    // Set when a button opens the menu below it: where the button's middle
+    // is, from the menu's left edge. The menu then points at the button and
+    // grows out of it.
+    property real pointAt: -1
 
     readonly property var entries: tidy((model || []).filter(e => e && e.visible !== false))
     readonly property var buttons: (quick || []).filter(e => e && e.visible !== false)
@@ -34,7 +40,7 @@ Menu {
         try { return JSON.parse(p.accels) } catch (error) { return [] }
     }
     function keysFor(entry) {
-        if (!entry || entry.separator || entry.submenu || entry.tags) return ""
+        if (!entry || entry.separator || entry.submenu || entry.tags || entry.choices) return ""
         if (entry.keys !== undefined) return entry.keys
         const found = shortcuts.find(a => a.action === entry.action && (a.param || "") === (entry.param || ""))
         return found && found.keys.length ? found.keys[0] : ""
@@ -66,14 +72,49 @@ Menu {
     cascade: true
     delegate: itemComponent
 
-    background: Rectangle {
+    background: Item {
         implicitWidth: 220
-        radius: 12
-        color: Theme.card
-        border.color: Theme.line
-        layer.enabled: Theme.effects
-        layer.samplerName: "tex"
-        layer.effect: FxShadow { shadowOpacity: 0.22; shadowBlur: 0.8; shadowVerticalOffset: 6 }
+        // The point toward the button, under the card so only its tip shows.
+        Rectangle {
+            visible: root.pointAt >= 0
+            x: root.pointAt - width / 2
+            y: -width / 2 + 1
+            width: 13; height: 13
+            rotation: 45
+            antialiasing: true
+            color: Theme.card
+            border.color: Theme.line
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: 12
+            color: Theme.card
+            border.color: Theme.line
+            layer.enabled: Theme.effects
+            layer.samplerName: "tex"
+            layer.effect: FxShadow { shadowOpacity: 0.22; shadowBlur: 0.8; shadowVerticalOffset: 6 }
+        }
+        // The point's own line runs into the card's border: cover it there.
+        Rectangle {
+            visible: root.pointAt >= 0
+            x: root.pointAt - 8; y: 1
+            width: 16; height: 2
+            color: Theme.card
+        }
+    }
+    // Opened from a button: grow out of it.
+    transformOrigin: pointAt >= 0 ? (pointAt > width / 2 ? Popup.TopRight : Popup.TopLeft) : Popup.Center
+    enter: pointAt >= 0 ? growIn : null
+    exit: pointAt >= 0 ? fadeOut : null
+    Transition {
+        id: growIn
+        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 140; easing.type: Easing.OutCubic }
+        NumberAnimation { property: "scale"; from: 0.88; to: 1; duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+    }
+    Transition {
+        id: fadeOut
+        NumberAnimation { property: "opacity"; to: 0; duration: 100 }
+        NumberAnimation { property: "scale"; to: 0.95; duration: 100 }
     }
 
     // One row of the list. Also the row Qt makes for a submenu (subMenu set).
@@ -284,6 +325,76 @@ Menu {
         }
     }
 
+    // One of a few (the style): the label, then each choice as an icon in a
+    // pill; the chosen one stands out. Each is a menu item of its own, read
+    // by its full name ("Follow System Style", "Light", "Dark").
+    Component {
+        id: choiceComponent
+        Item {
+            id: choiceRow
+            property var modelData: ({})
+            width: root.availableWidth
+            height: 44
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                x: 10
+                text: choiceRow.modelData.text || ""
+                color: Theme.ink
+                font.pixelSize: 13
+            }
+            Rectangle {
+                id: pill
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.right: parent.right
+                anchors.rightMargin: 6
+                width: picks.width + 6; height: 34
+                radius: 17
+                color: Theme.sunken
+                border.color: Theme.line
+                Row {
+                    id: picks
+                    anchors.centerIn: parent
+                    spacing: 2
+                    Repeater {
+                        model: choiceRow.modelData.choices || []
+                        delegate: MenuItem {
+                            id: pick
+                            required property var modelData
+                            readonly property bool chosen: !!modelData.checked
+                            width: 40; height: 28
+                            text: modelData.a11y
+                            Accessible.name: modelData.a11y
+                            Accessible.checkable: true
+                            Accessible.checked: chosen
+                            ToolTip.visible: hovered
+                            ToolTip.delay: 500
+                            ToolTip.text: modelData.a11y
+                            arrow: null
+                            indicator: null
+                            onClicked: {
+                                root.dismiss()
+                                p.activate(modelData.action, modelData.param || "")
+                            }
+                            contentItem: Item {
+                                Icon {
+                                    anchors.centerIn: parent
+                                    name: pick.modelData.icon || ""
+                                    size: 17
+                                    color: pick.chosen ? Theme.accentText : Theme.muted
+                                }
+                            }
+                            background: Rectangle {
+                                radius: 14
+                                color: pick.chosen ? Theme.card : (pick.hovered ? Theme.hover : "transparent")
+                                border.color: pick.chosen ? Theme.line : "transparent"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // The list, rebuilt when the entries change. Submenus are menus of this
     // same kind, made at run time (a QML type cannot contain itself).
     property Item quickBar: null
@@ -322,6 +433,9 @@ Menu {
                 holder.made = sub
                 holder.isMenu = true
                 root.insertMenu(index + root.offset, sub)
+            } else if (e.choices) {
+                holder.made = choiceComponent.createObject(root.contentItem, { modelData: e })
+                root.insertItem(index + root.offset, holder.made)
             } else if (e.tags) {
                 holder.made = tagComponent.createObject(root.contentItem, { modelData: e })
                 root.insertItem(index + root.offset, holder.made)

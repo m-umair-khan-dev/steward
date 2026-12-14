@@ -198,19 +198,31 @@ Rectangle {
             }
         }
         IconButton {
+            id: menuButton
             icon: "more"; label: p.t("Main menu")
-            onClicked: mainMenu.popup()
+            // Filled while its menu is open, so it is plain where the menu came from.
+            checked: mainMenu.visible
+            onClicked: mainMenu.visible ? mainMenu.close() : mainMenu.open()
             MenuPopup {
                 id: mainMenu
+                // Below the button, its right edge on the button's, pointing at it.
+                x: menuButton.width - width
+                y: menuButton.height + 10
+                pointAt: width - menuButton.width / 2
+                // A press on the button itself closes the menu through the
+                // button, not twice.
+                closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
+                // The commonest edits as a row of icons on top.
+                quick: [
+                    { text: p.t("Undo"), a11y: root.ops.undo ? p.t("Undo ") + root.ops.undo : p.t("Undo"), icon: "undo",
+                      action: "win.undo", param: "", enabled: !!root.ops.undo },
+                    { text: p.t("Redo"), a11y: root.ops.redo ? p.t("Redo ") + root.ops.redo : p.t("Redo"), icon: "redo",
+                      action: "win.redo", param: "", enabled: !!root.ops.redo },
+                    { text: p.t("New Folder"), icon: "folder-plus", action: "win.new-folder", param: "", enabled: !root.ops.trash },
+                    { text: p.t("Paste"), icon: "paste", action: "win.paste", param: "", enabled: !root.ops.trash },
+                    { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" }
+                ]
                 model: [
-                    { text: root.ops.undo ? p.t("Undo ") + root.ops.undo : p.t("Undo"), action: "win.undo", param: "",
-                      enabled: !!root.ops.undo },
-                    { text: root.ops.redo ? p.t("Redo ") + root.ops.redo : p.t("Redo"), action: "win.redo", param: "",
-                      enabled: !!root.ops.redo },
-                    { separator: true },
-                    { text: p.t("New Folder"), action: "win.new-folder", param: "", enabled: !root.ops.trash },
-                    { text: p.t("Paste"), action: "win.paste", param: "", enabled: !root.ops.trash },
-                    { text: p.t("Select All"), action: "win.select-all", param: "" },
                     { text: p.t("Select Matching…"), action: "win.select-matching-ask", param: "" },
                     { text: p.t("Invert Selection"), action: "win.invert-selection", param: "" },
                     { separator: true },
@@ -218,9 +230,13 @@ Rectangle {
                     { text: p.t("Expand Sidebar"), action: "win.toggle-sidebar", param: "", checked: !!root.prefs.sidebar },
                     { text: p.t("Restore Sidebar"), action: "win.sidebar-reset", param: "" },
                     { separator: true },
-                    { text: p.t("Follow System Style"), action: "app.color-scheme", param: "system", checked: root.prefs.colorScheme === "system" },
-                    { text: p.t("Light"), action: "app.color-scheme", param: "light", checked: root.prefs.colorScheme === "light" },
-                    { text: p.t("Dark"), action: "app.color-scheme", param: "dark", checked: root.prefs.colorScheme === "dark" },
+                    { text: p.t("Style"), choices: [
+                        { icon: "auto-style", a11y: p.t("Follow System Style"), action: "app.color-scheme", param: "system",
+                          checked: root.prefs.colorScheme === "system" },
+                        { icon: "sun", a11y: p.t("Light"), action: "app.color-scheme", param: "light",
+                          checked: root.prefs.colorScheme === "light" },
+                        { icon: "moon", a11y: p.t("Dark"), action: "app.color-scheme", param: "dark",
+                          checked: root.prefs.colorScheme === "dark" }] },
                     { separator: true },
                     { text: p.t("Preferences"), action: "app.preferences", param: "" },
                     { text: p.t("Find a Command…"), action: "win.palette", param: "" },
