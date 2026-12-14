@@ -1246,3 +1246,61 @@ fn an_archive_is_listed_walked_and_one_file_unpacked() {
     }
     assert!(archive::list(&place.write("not.zip", "nope")).is_err());
 }
+
+#[test]
+fn restore_version_trashes_the_current_item_and_one_undo_reverses_it() {
+    let place = Place::new("e13-03");
+    let worker = place.worker();
+    let current = place.write("Documents/plan.txt", "new text");
+    let old = place.root.join("snap/Documents/plan.txt");
+    std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+    std::fs::write(&old, "old text").unwrap();
+    let before = place.snapshot();
+
+    let report = run(
+        &worker,
+        Request::RestoreVersion {
+            version: old.clone(),
+            target: current.clone(),
+        },
+    );
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert_eq!(report.done, 2);
+    assert_eq!(std::fs::read_to_string(&current).unwrap(), "old text");
+    // The snapshot is only read.
+    assert_eq!(std::fs::read_to_string(&old).unwrap(), "old text");
+    // The newer text waits in the Trash.
+    let trashed = place.trash().list();
+    assert_eq!(trashed.len(), 1);
+
+    run(&worker, Request::Undo);
+    assert_eq!(place.snapshot(), before);
+    assert_eq!(std::fs::read_to_string(&current).unwrap(), "new text");
+
+    let redo = run(&worker, Request::Redo);
+    assert_eq!(redo.outcome, Outcome::Redo);
+    assert_eq!(std::fs::read_to_string(&current).unwrap(), "old text");
+}
+
+#[test]
+fn restore_version_of_a_deleted_item_just_copies_it_back() {
+    let place = Place::new("e13-03b");
+    let worker = place.worker();
+    std::fs::create_dir_all(place.path("Documents")).unwrap();
+    let target = place.path("Documents/gone.txt");
+    let old = place.root.join("snap/gone.txt");
+    std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+    std::fs::write(&old, "kept").unwrap();
+
+    let report = run(
+        &worker,
+        Request::RestoreVersion {
+            version: old,
+            target: target.clone(),
+        },
+    );
+    assert_eq!(report.done, 1);
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "kept");
+    run(&worker, Request::Undo);
+    assert!(!target.exists());
+}

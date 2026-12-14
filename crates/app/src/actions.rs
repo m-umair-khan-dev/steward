@@ -596,6 +596,17 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
             controller::with(|c| c.set_default_app(i));
         }
     });
+    // Previous versions (P13-T03): the index in Properties › Versions.
+    with_string(&win, "version-open", |i| {
+        if let Ok(i) = i.parse() {
+            controller::with(|c| c.version_open(i));
+        }
+    });
+    with_string(&win, "version-restore", |i| {
+        if let Ok(i) = i.parse() {
+            controller::with(|c| c.version_restore(i));
+        }
+    });
     simple(&win, "delete-ask", || controller::with(|c| c.delete_ask()));
     simple(&win, "delete-confirm", || {
         controller::with(|c| c.confirm_delete())

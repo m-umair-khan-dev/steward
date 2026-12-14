@@ -782,7 +782,7 @@ impl Controller {
         if report.kind == "empty-trash" || self.in_trash() {
             self.reload();
         }
-        if report.kind == "permissions" {
+        if matches!(report.kind.as_str(), "permissions" | "restore-version") {
             self.properties_changed();
         }
         self.refresh_suggestions();
@@ -871,6 +871,15 @@ impl Controller {
                             .unwrap_or_default()
                     ),
                     "permissions" => gettext("Permissions changed"),
+                    "restore-version" => format!(
+                        "{} “{}”",
+                        gettext("Brought back an earlier copy of"),
+                        report
+                            .created
+                            .first()
+                            .map(|p| display_name(p))
+                            .unwrap_or_default()
+                    ),
                     "tidy" => {
                         let mut folders: Vec<_> =
                             report.created.iter().filter_map(|p| p.parent()).collect();

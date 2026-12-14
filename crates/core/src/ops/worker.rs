@@ -552,6 +552,61 @@ impl Worker {
                     Err(error) => run.fail(None, path, &error),
                 }
             }
+            Request::RestoreVersion { version, target } => {
+                if !fsx::exists(version) {
+                    run.fail(None, version, &io::Error::from(io::ErrorKind::NotFound));
+                } else if version == target || target.starts_with(version) {
+                    let error = io::Error::from(io::ErrorKind::InvalidInput);
+                    run.fail(None, version, &error);
+                } else {
+                    let cleared = if fsx::exists(target) {
+                        match run.record(Action::Trash, Some(target), None) {
+                            Ok(step) => match self.trash.trash(target) {
+                                Ok(trashed) => {
+                                    run.done(step, None, Some(&trashed));
+                                    true
+                                }
+                                Err(error) => {
+                                    run.fail(Some(step), target, &error);
+                                    false
+                                }
+                            },
+                            Err(error) => {
+                                run.fail(None, target, &error);
+                                false
+                            }
+                        }
+                    } else {
+                        true
+                    };
+                    if cleared {
+                        match run.record(Action::Copy, Some(version), Some(target)) {
+                            Ok(step) => {
+                                let cancel = run.ctx.cancellable().clone();
+                                let label = fsx::file_name(target);
+                                let result = fsx::copy_tree(version, target, &cancel, &mut |d| {
+                                    run.tick(d, &label)
+                                })
+                                .map_err(|failure| {
+                                    if failure.created {
+                                        let _ = fsx::remove_tree(target);
+                                    }
+                                    failure.error
+                                });
+                                run.items += 1;
+                                match result {
+                                    Ok(()) => {
+                                        run.report.created.push(target.clone());
+                                        run.done(step, Some(target), None);
+                                    }
+                                    Err(error) => run.fail(Some(step), version, &error),
+                                }
+                            }
+                            Err(error) => run.fail(None, version, &error),
+                        }
+                    }
+                }
+            }
             Request::Delete { sources } => {
                 let in_trash = self.trash.files_dir();
                 let mut erased = Vec::new();

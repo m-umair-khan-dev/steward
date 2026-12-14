@@ -96,6 +96,13 @@ pub enum Request {
     Delete {
         sources: Vec<PathBuf>,
     },
+    /// Brings back an earlier copy from a filesystem snapshot (P13-T03):
+    /// the current item, if any, goes to the Trash and `version` is copied
+    /// to `target`. One Undo reverses both. The snapshot is only read.
+    RestoreVersion {
+        version: PathBuf,
+        target: PathBuf,
+    },
     Undo,
     Redo,
 }
@@ -118,6 +125,7 @@ impl Request {
             Request::NewFile { .. } => "new-file",
             Request::SetMode { .. } => "permissions",
             Request::Delete { .. } => "delete",
+            Request::RestoreVersion { .. } => "restore-version",
             Request::Undo => "undo",
             Request::Redo => "redo",
         }
@@ -140,6 +148,7 @@ impl Request {
             | Request::Delete { sources }
             | Request::Trash { sources } => sources.clone(),
             Request::Extract { archive } => vec![archive.clone()],
+            Request::RestoreVersion { version, .. } => vec![version.clone()],
             Request::Apply { moves, .. } => moves.iter().map(|(from, _)| from.clone()).collect(),
             _ => Vec::new(),
         }
