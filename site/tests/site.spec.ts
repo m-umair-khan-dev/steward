@@ -79,15 +79,20 @@ test("search finds the guide page for a known word", async ({ page }) => {
   expect(titles.join(" ")).toMatch(/Tidy/);
 });
 
-test("the download page offers a .deb for each Ubuntu release", async ({ page }) => {
+test("the download page offers a .deb for each Ubuntu release, a snap for 22.04 and the App Center", async ({ page }) => {
   await page.goto("download/");
+  // Each button is the file itself, of the newest release (one click).
   const links = await page.getByRole("link", { name: "Download .deb" }).evaluateAll((els) =>
     els.map((e) => [e.getAttribute("data-ubuntu"), e.getAttribute("href")]));
   expect(links.map(([ubuntu]) => ubuntu)).toEqual(["26.10", "26.04", "24.04"]);
-  for (const [, href] of links) expect(href).toMatch(/github\.com\/m-umair-khan-dev\/steward\/releases\/latest$/);
-  for (const ubuntu of ["26.10", "26.04", "24.04"]) {
-    await expect(page.getByText(`~ubuntu${ubuntu}_amd64.deb`)).toBeVisible();
+  for (const [ubuntu, href] of links) {
+    expect(href).toMatch(new RegExp(`github\\.com/m-umair-khan-dev/steward/releases/download/v[0-9.]+/steward_[0-9.]+-1\\.ubuntu${ubuntu.replace(".", "\\.")}_amd64\\.deb$`));
+    await expect(page.getByText(href!.split("/").pop()!, { exact: true })).toBeVisible();
   }
+  const snap = page.getByRole("link", { name: "Download snap" });
+  await expect(snap).toHaveAttribute("href", /releases\/download\/v[0-9.]+\/steward_[0-9.]+_amd64\.snap$/);
+  await expect(page.getByRole("link", { name: "Open in App Center" })).toHaveAttribute("href", "snap://steward");
+  await expect(page.getByText("sudo snap install --dangerous")).toBeVisible();
 });
 
 // The same page on a phone, a laptop and a large monitor.

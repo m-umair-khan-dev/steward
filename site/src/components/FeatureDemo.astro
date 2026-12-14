@@ -62,9 +62,9 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
     {kind === "columns" && (
       <>
         <MiniHead title="Letters" view="columns" />
-        <div class="cv-col c0">{["Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><i class="cv-f"></i>{n}<Glyph name="forward" size={12} class="cv-chev" /></span>)}</div>
-        <div class="cv-col c1">{["Invoices", "Letters", "Notes", "Work"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><i class="cv-f"></i>{n}<Glyph name="forward" size={12} class="cv-chev" /></span>)}</div>
-        <div class="cv-col c2">{["bank.pdf", "landlord.pdf", "tax-2026.pdf"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><i class="cv-d"></i>{n}</span>)}</div>
+        <div class="cv-col c0">{["Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><Glyph name="folder" size={16} class="cv-ic" />{n}<Glyph name="forward" size={12} class="cv-chev" /></span>)}</div>
+        <div class="cv-col c1">{["Invoices", "Letters", "Notes", "Work"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><Glyph name="folder" size={16} class="cv-ic" />{n}<Glyph name="forward" size={12} class="cv-chev" /></span>)}</div>
+        <div class="cv-col c2">{["bank.pdf", "landlord.pdf", "tax-2026.pdf"].map((n, i) => <span class:list={["cv-row", { sel: i === 1 }]}><Glyph name="doc" size={16} class="cv-ic" />{n}</span>)}</div>
         <div class="cv-col c3"><span class="cv-doc"><Glyph name="doc" size={30} /></span><b>landlord.pdf</b><small>PDF document · 84 kB</small><small>Modified 3 May</small></div>
         <KeyHint keys={["→"]} class="m-keys cv-keys" />
       </>
@@ -72,19 +72,21 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
     {kind === "tags" && (
       <>
         <div class="m-side tg-side">
-          <small class="m-cap">Tags</small>
-          {[["Red", tags[0]], ["Green", tags[3]], ["Blue", tags[4]], ["Purple", tags[5]]].map(([n, c], i) => (
-            <span class={`m-srow tg-row r${i}`}><i class="tg-dot" style={`background:${c}`}></i>{n}</span>
+          <small class="m-head2">Favourites</small>
+          {[["Home", "home"], ["Documents", "doc"], ["Pictures", "picture"], ["Trash", "trash"]].map(([n, g]) => (
+            <span class:list={["m-srow", { on: n === "Pictures" }]}><Glyph name={g} size={15} />{n}</span>
           ))}
+          <small class="m-head2">Tags</small>
+          <span class="tg-rings">{tags.map((c, i) => <i class={`k${i}`} style={`border-color:${c}; --c:${c}`}></i>)}</span>
         </div>
         <b class="m-bigtitle">Pictures</b>
         {photos.map((p, i) => (
           <FileCard {...p} photo class="m-card tg-card" style={`left:${196 + (i % 3) * 146}px; top:${62 + Math.floor(i / 3) * 146}px`} />
         ))}
-        <span class="tg-dots d0" style="left:300px; top:70px"><i style={`background:${tags[0]}`}></i></span>
-        <span class="tg-dots d1" style="left:446px; top:70px"><i style={`background:${tags[4]}`}></i></span>
-        <span class="tg-dots d2" style="left:574px; top:70px"><i style={`background:${tags[0]}`}></i><i class="late" style={`background:${tags[3]}`}></i></span>
-        <span class="tg-dots d3" style="left:300px; top:216px"><i style={`background:${tags[5]}`}></i></span>
+        <span class="tg-dots d0" style="left:206px; top:70px"><i style={`background:${tags[0]}`}></i></span>
+        <span class="tg-dots d1" style="left:352px; top:70px"><i style={`background:${tags[4]}`}></i></span>
+        <span class="tg-dots d2" style="left:498px; top:70px"><i style={`background:${tags[0]}`}></i><i class="late" style={`background:${tags[3]}`}></i></span>
+        <span class="tg-dots d3" style="left:206px; top:216px"><i style={`background:${tags[5]}`}></i></span>
         <div class="tg-picker">{tags.map((c) => <i style={`background:${c}`}></i>)}</div>
       </>
     )}
@@ -94,6 +96,7 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
         {downloads.map((f, i) => <FileCard {...f} class="m-card" style={`left:${22 + i * 152}px; top:80px`} />)}
         <i class="m-dim pl-dim"></i>
         <div class="pl-dlg">
+          <span class="pl-head"><b>Commands</b><span class="m-round"><Glyph name="close" size={12} /></span></span>
           <span class="m-field"><Glyph name="search" size={16} /><span class="pl-typed">tid</span><i class="m-caret"></i></span>
           <span class="pl-opt keep hl">Tidy this folder<span class="m-kbds"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span></span>
           <span class="pl-opt">New Tab<span class="m-kbds"><kbd>Ctrl</kbd><kbd>T</kbd></span></span>
@@ -113,13 +116,17 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
         ))}
         <i class="m-dim fd-dim"></i>
         <div class="fd-box">
-          <span class="m-field"><Glyph name="search" size={16} /><span class="fd-typed">inv</span><i class="m-caret"></i></span>
-          <small class="m-cap">Names</small>
-          <span class="fd-res r1 hl"><span class="m-ic" style={`background:${t.pdf}`}><Glyph name="doc" size={13} /></span><b>invoice-march.pdf</b><em>Documents</em></span>
-          <span class="fd-res r2"><span class="m-ic fold"><Glyph name="folder" size={13} /></span><b>Invoices</b><em>Home</em></span>
-          <span class="fd-res r3"><span class="m-ic" style={`background:${t.dusk}`}><Glyph name="picture" size={13} /></span><b>invitation.png</b><em>Pictures</em></span>
-          <small class="m-cap c2">Inside documents</small>
-          <span class="fd-res r4"><span class="m-ic" style={`background:${t.txt}`}><Glyph name="doc" size={13} /></span><b>letter.txt</b><em>“…the <mark>inv</mark>oice is attached”</em></span>
+          <span class="fd-bar"><Glyph name="search" size={16} /><span class="fd-typed">inv</span><i class="m-caret"></i><em class="fd-switch">Contents<i></i></em></span>
+          <div class="fd-panel">
+            <span class="fd-chips"><b>All <em>4</em></b><span><i style="background:#77216f"></i>Folders <em>1</em></span><span><i style="background:#c25b34"></i>PDFs <em>1</em></span></span>
+            <small class="m-cap">Folders</small>
+            <span class="fd-res r1 hl"><span class="m-ic line"><Glyph name="folder" size={14} /></span><span class="fd-t"><b>Invoices</b><small>~/Documents · 3 items</small></span><em>12 Oct</em></span>
+            <small class="m-cap">Documents and files</small>
+            <span class="fd-res r2"><span class="m-ic" style={`background:${t.pdf}`}><Glyph name="doc" size={13} /></span><span class="fd-t"><b>invoice-march.pdf</b><small>~/Documents/Invoices · 88 kB</small></span><em>3 Mar</em></span>
+            <span class="fd-res r3"><span class="m-ic" style={`background:${t.dusk}`}><Glyph name="picture" size={13} /></span><span class="fd-t"><b>invitation.png</b><small>~/Pictures · 1.2 MB</small></span><em>18 Feb</em></span>
+            <small class="m-cap c2">Inside documents</small>
+            <span class="fd-res r4"><span class="m-ic" style={`background:${t.txt}`}><Glyph name="doc" size={13} /></span><span class="fd-t"><b>letter.txt</b><small>“…the <mark>inv</mark>oice is attached”</small></span><em>2 Jan</em></span>
+          </div>
         </div>
         <KeyHint keys={["Ctrl", "K"]} class="m-keys fd-keys" />
       </>
@@ -130,13 +137,12 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
         {[downloads[1], downloads[0], downloads[3]].map((f, i) => <FileCard {...f} class={`m-card ar-card a${i}`} style={`left:${36 + i * 196}px; top:78px`} />)}
         <div class="m-menu ar-menu"><span>Open</span><span class="hl">Look Inside</span><span>Extract Here</span><span>Copy</span></div>
         <div class="ar-page">
-          <span class="m-nav"><Glyph name="back" size={15} /><Glyph name="forward" size={15} class="dim" /></span>
-          <b class="m-title ar-title"><Glyph name="zip" size={18} />photos.zip</b>
-          <span class="m-button ar-extract">Extract All</span>
-          <span class="ar-path">Downloads › <b>photos.zip</b></span>
-          <span class="ar-th"><span>Name</span><span>Size</span></span>
-          {([["beach.jpg", "2.4 MB", t.sea, "picture"], ["sunset.png", "3.1 MB", t.dusk, "picture"], ["trip", "4 items", "", "folder"], ["map.pdf", "220 kB", t.pdf, "doc"]] as const).map(([n, s, g, ic], i) => (
-            <span class="ar-row" style={`--i:${i}`}><span class:list={["m-ic", { fold: !g }]} style={g ? `background:${g}` : ""}><Glyph name={ic} size={13} /></span><b>{n}</b><em>{s}</em></span>
+          <MiniHead title="Downloads" />
+          <b class="ar-title"><Glyph name="package" size={20} />photos.zip</b>
+          <small class="ar-sub">photos.zip</small>
+          <span class="m-button outline ar-extract">Extract All</span>
+          {([["trip", "", "", "folder"], ["beach.jpg", "2.4 MB", "3 May", "picture"], ["sunset.png", "3.1 MB", "3 May", "picture"], ["map.pdf", "220 kB", "2 May", "doc"]] as const).map(([n, sz, d, ic], i) => (
+            <span class:list={["ar-row", { sel: i === 0 }]} style={`--i:${i}`}><Glyph name={ic} size={15} class="ar-ic" /><b>{n}</b><em>{sz}</em><small>{d}</small></span>
           ))}
         </div>
       </>
@@ -144,17 +150,21 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
     {kind === "clean" && (
       <>
         <MiniHead title="Free Up Space" />
-        <div class="cl-ring">
+        <b class="cl-title">Free Up Space</b>
+        <small class="cl-subt">Nothing goes until you have seen it, and Undo brings it back.</small>
+        <span class="m-button outline cl-again">Look Again</span>
+        <div class="cl-disk">
           <span class="cl-dial"><span><b class="cl-a">1.8 GB</b><b class="cl-b">6.0 GB</b><small>free of 64 GB</small></span></span>
-          <span class="cl-pill">You could free about 4.2 GB</span>
+          <span class="cl-dtext"><b>Home disk</b><span class="cl-legend"><i style="background:#77216f"></i>Your files<i style="background:#e5484d"></i>In the Trash<i style="background:#8e8c99"></i>System</span><span class="cl-pill">You could free about 4.2 GB</span></span>
         </div>
+        <span class="cl-group"><em>Safe to clear</em>3.4 GB</span>
         {[["Thumbnail cache", "Rebuilt when needed", "1.1 GB", "Safe to clear", "#2e8b57", "picture"],
-          ["Installers you ran", "Already installed", "2.3 GB", "Safe to clear", "#c25b34", "installer"],
-          ["Duplicate photos", "Copies of 12 pictures", "0.8 GB", "Your call", "#3f73dc", "copy"]].map(([n, sub, sz, badge, c, g], i) => (
-          <div class={`cl-item i${i}`} style={`top:${70 + i * 80}px`}>
-            <span class="cl-box"><Glyph name="check" size={14} stroke={3} /></span>
+          ["Installers you ran", "For apps you already have", "2.3 GB", "Safe to clear", "#c25b34", "installer"],
+          ["Duplicate photos", "12 pictures you have twice", "0.8 GB", "Your call", "#3f73dc", "copy"]].map(([n, sub, sz, badge, c, g], i) => (
+          <div class={`cl-item i${i}`} style={`left:${16 + i * 206}px`}>
+            <span class="cl-box"><Glyph name="check" size={12} stroke={3} /></span>
             <span class="cl-ic" style={`background:${c}`}><Glyph name={g} size={16} /></span>
-            <span class="cl-text"><b>{n}</b><small>{sub}</small></span>
+            <b>{n}</b><small>{sub}</small>
             <span class="cl-size"><b>{sz}</b><em class:list={[{ call: i === 2 }]}>{badge}</em></span>
           </div>
         ))}
@@ -164,20 +174,21 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
     {kind === "panes" && (
       <>
         <div class="pn-pane left">
-          <span class="pn-head"><span>alex › <b>Downloads</b></span><em>5 items</em></span>
+          <span class="pn-head"><span><Glyph name="folder" size={14} />alex › <b>Downloads</b></span><em>5 items</em></span>
           {["report.pdf", "beach.jpg", "notes.txt", "song.mp3", "setup.deb"].map((n, i) => (
             <span class={`pn-row l${i}`}><span class="m-ic" style={`background:${[t.pdf, t.sea, t.txt, t.music, t.deb][i]}`}><Glyph name={["doc", "picture", "doc", "music", "installer"][i]} size={12} /></span>{n}</span>
           ))}
         </div>
         <div class="pn-pane right">
-          <span class="pn-head"><span>Documents › <b>Invoices</b></span><em>Name · Size</em></span>
+          <span class="pn-head"><span><Glyph name="folder" size={14} />Documents › <b>Invoices</b></span><em>2 items</em></span>
+          <span class="pn-th"><span>Name</span><span>Modified</span></span>
           {["march.pdf", "april.pdf"].map((n) => <span class="pn-row"><span class="m-ic" style={`background:${t.pdf}`}><Glyph name="doc" size={12} /></span>{n}</span>)}
           <span class="pn-row new n1"><span class="m-ic" style={`background:${t.sea}`}><Glyph name="picture" size={12} /></span>beach.jpg</span>
           <span class="pn-row new n2"><span class="m-ic" style={`background:${t.txt}`}><Glyph name="doc" size={12} /></span>notes.txt</span>
         </div>
         <span class="pn-ghost g1"><span class="m-ic" style={`background:${t.sea}`}><Glyph name="picture" size={12} /></span>beach.jpg</span>
         <span class="pn-ghost g2"><span class="m-ic" style={`background:${t.txt}`}><Glyph name="doc" size={12} /></span>notes.txt</span>
-        <div class="pn-bar"><span class="m-button pn-copy">Copy to “Invoices” <kbd>F5</kbd></span><span class="m-button plain pn-move">Move <kbd>F6</kbd></span></div>
+        <div class="pn-bar"><span class="m-button pn-copy">Copy to “Invoices” <kbd>F5</kbd></span><span class="m-button plain pn-move">Move <kbd>F6</kbd></span><small class="pn-hint">Tab switches pane</small></div>
       </>
     )}
     {kind === "shelf" && (

@@ -46,18 +46,25 @@ kbd { background: var(--sunken); border: 1px solid var(--line); border-bottom-wi
 .top nav a { color: var(--muted); text-decoration: none; font-weight: 500; }
 .top nav a[aria-current="page"], .top nav a:hover { color: var(--ink); }
 .round { border: 1px solid var(--line); background: var(--pane); color: var(--ink); border-radius: 999px;
-  width: 2.4rem; height: 2.4rem; cursor: pointer; display: grid; place-items: center; padding: 0; }
+  width: 2.4rem; height: 2.4rem; display: grid; place-items: center; padding: 0; }
 .round svg { width: 1.1rem; height: 1.1rem; }
 [data-theme="light"] .moon, [data-theme="dark"] .sun { display: none; }
 [data-motion="on"] .play, [data-motion="off"] .pause { display: none; }
 /* Phones: brand and buttons on one row, the links on a second row that
-   scrolls sideways instead of wrapping. */
+   spreads across the width (it scrolls sideways only if it must). */
 @media (max-width: 720px) {
   .top { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem 0.6rem; padding: 0.55rem 1rem 0; }
   .top nav { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; overflow-x: auto; gap: 1.1rem; padding: 0.15rem 0 0.55rem;
     font-size: 0.95rem; scrollbar-width: none; }
   .top nav::-webkit-scrollbar { display: none; }
   .top nav a { white-space: nowrap; }
+  .top nav { justify-content: space-between; gap: 0.8rem; }
+}
+@media (max-width: 420px) { .top nav { font-size: 0.9rem; gap: 0.6rem; } }
+/* The narrowest phones: the links would not all fit on one row, so they
+   wrap rather than hide past the edge. */
+@media (max-width: 359px) {
+  .top nav { flex-wrap: wrap; justify-content: flex-start; overflow-x: visible; gap: 0.3rem 1rem; }
 }
 footer { position: relative; z-index: 1; text-align: center; color: var(--faint); font-size: 0.9rem; padding: 2rem 1rem 3rem; border-top: 1px solid var(--line); }
 footer a { color: var(--muted); }
@@ -154,7 +161,7 @@ th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(
 .keys div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 1rem; }
 .keys span { color: var(--muted); }
 details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.85rem 1.15rem; margin: 0.6rem 0; }
-summary { cursor: pointer; font-weight: 600; }
+summary { font-weight: 600; }
 details p { color: var(--muted); margin-bottom: 0.2rem; }
 .faq { max-width: 820px; margin: 0 auto; }
 .closing { text-align: center; padding: 4rem 1.5rem; margin-top: 6rem; position: relative; overflow: hidden;
@@ -199,14 +206,116 @@ details p { color: var(--muted); margin-bottom: 0.2rem; }
 /* --- changelog, download, search ------------------------------------------------ */
 .release { border-left: 3px solid var(--accent); padding-left: 1.2rem; margin: 2rem 0; }
 .release time { color: var(--faint); }
-.downloads { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 1.5rem 0; }
+.pick-title { margin-top: 2rem; }
+.downloads { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin: 1rem 0 0.6rem; }
 .downloads .card { padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .downloads .card b { font-size: 1.15rem; }
-.downloads .card span { color: var(--muted); font-size: 0.92rem; }
-.downloads .card a { margin-top: 0.5rem; align-self: flex-start; }
-@media (max-width: 760px) { .downloads { grid-template-columns: 1fr; } }
+.downloads .card > span { color: var(--muted); font-size: 0.92rem; flex: 1; }
+.downloads .card code { font-size: 0.78rem; color: var(--faint); overflow-wrap: anywhere; }
+.downloads .card .button { margin-top: 0.5rem; align-self: stretch; justify-content: center; }
+.downloads .card small { color: var(--faint); font-size: 0.82rem; }
+.hint { color: var(--muted); font-size: 0.92rem; }
+@media (max-width: 560px) { .downloads { grid-template-columns: 1fr; } }
+/* The App Center: the easy way, so it stands apart from the files. */
+.store { margin: 2.5rem 0; padding: 1.6rem 1.8rem; background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--card); }
+.store h2 { margin-top: 0; }
+.store .cta { display: flex; flex-wrap: wrap; gap: 0.7rem; margin: 1rem 0 1.2rem; }
+/* Commands carry a Copy button. */
+/* Long commands wrap, so no part of one hides behind the button. */
+pre.cmd { position: relative; padding-right: 5.5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.cmd .copy { position: absolute; top: 0.6rem; right: 0.6rem; font: 500 0.82rem var(--font); padding: 0.35rem 0.75rem;
+  border-radius: 9px; border: 1px solid var(--line); background: var(--pane); color: var(--ink); }
+pre.cmd .copy:hover { border-color: var(--accent); }
 .steps { counter-reset: step; list-style: none; padding: 0; }
 .steps li { counter-increment: step; position: relative; padding-left: 2.6rem; margin: 1.1rem 0; }
 .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 1.8rem; height: 1.8rem; border-radius: 50%;
   background: var(--accent-soft); color: var(--accent-text); font-weight: 700; display: grid; place-items: center; font-size: 0.9rem; }
 [data-theme="light"] .only-dark, [data-theme="dark"] .only-light { display: none; }
+
+/* Steward's own pointer: an aubergine arrow, orange over anything you can
+   press. Only with a mouse; text fields keep the text cursor. */
+@media (hover: hover) and (pointer: fine) {
+  html { cursor: url("cursor.svg") 5 2, auto; }
+  a, button, summary, label, select, [role="button"], [role="tab"] { cursor: url("cursor-link.svg") 5 2, pointer; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]), textarea, [contenteditable="true"] { cursor: text; }
+}
+
+/* --- dusk and dawn: the change of theme (theme.js, motion on only) --- */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* The new theme spreads slowly from the button with a wide, soft edge, like
+   light leaving the sky, while the old page sinks into dusk (or brightens
+   into dawn) beneath it. */
+@property --reveal { syntax: "<length>"; inherits: false; initial-value: 0px; }
+.to-dark::view-transition-new(root), .to-light::view-transition-new(root) {
+  -webkit-mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 var(--reveal), transparent calc(var(--reveal) + 45vmax));
+  mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 var(--reveal), transparent calc(var(--reveal) + 45vmax));
+  animation: theme-reveal 2.2s cubic-bezier(0.45, 0, 0.25, 1) both; }
+.to-dark::view-transition-old(root) { animation: theme-dusk 2.2s ease-in-out both; }
+.to-light::view-transition-old(root) { animation: theme-dawn 2.2s ease-in-out both; }
+@keyframes theme-reveal { from { --reveal: -45vmax; } to { --reveal: var(--vt-r); } }
+@keyframes theme-dusk { to { filter: brightness(0.7) saturate(1.3) sepia(0.25); } }
+@keyframes theme-dawn { to { filter: brightness(1.35) saturate(1.2); } }
+/* The sky rides above the page as its own layer, live, while the circle grows. */
+.sky { position: fixed; inset: 0; z-index: 1000; pointer-events: none; view-transition-name: theme-sky; }
+::view-transition-new(theme-sky) { animation: none; }
+::view-transition-group(theme-sky) { animation: none; }
+.sky.to-dark { background: linear-gradient(to top, rgba(233, 84, 32, 0.32), rgba(119, 33, 111, 0.28) 45%, rgba(20, 14, 48, 0.42));
+  animation: sky-pass 3.2s ease both; }
+.sky.to-light { background: radial-gradient(circle at var(--vt-x) var(--vt-y), rgba(246, 163, 27, 0.5), rgba(233, 84, 32, 0.18) 35%, transparent 70%);
+  animation: sky-pass 2.8s ease both; }
+.sky i { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff8e8;
+  box-shadow: 0 0 6px 1px rgba(255, 240, 210, 0.8); opacity: 0; animation: star 2.2s ease-in-out both; }
+@keyframes sky-pass { 0% { opacity: 0; } 30% { opacity: 1; } 60% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes star { 0% { opacity: 0; transform: scale(0.3); } 35% { opacity: 1; transform: scale(1.2); }
+  55% { opacity: 0.5; transform: scale(0.9); } 75% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+/* The new icon turns in: the moon rises, the sun spins up. */
+.to-dark #theme-toggle .moon { animation: icon-in 1.4s cubic-bezier(0.2, 0.8, 0.2, 1.2) both; }
+.to-light #theme-toggle .sun { animation: icon-in 1.4s cubic-bezier(0.2, 0.8, 0.2, 1.2) both; }
+@keyframes icon-in { from { transform: rotate(-120deg) scale(0.3); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Without View Transitions: the colours fade instead. */
+.theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after {
+  transition: background-color 1.6s ease, color 1.6s ease, border-color 1.6s ease, fill 1.6s ease, box-shadow 1.6s ease !important; }
+
+/* --- download page motion (only with motion on) --- */
+@property --edge { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.dl-ic { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.dl-tick { opacity: 0; }
+.downloads .card, .store { position: relative; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The cards and the App Center come in one after another. */
+  .js[data-motion="on"] .dl { animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+  /* A light under the mouse, a glowing edge and a small lift. */
+  .js[data-motion="on"] .downloads .card { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s ease, box-shadow 0.35s ease; }
+  .js[data-motion="on"] .downloads .card::before, .js[data-motion="on"] .store::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), var(--accent-soft), transparent 65%); opacity: 0; transition: opacity 0.4s ease; }
+  .js[data-motion="on"] .downloads .card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    box-shadow: 0 22px 40px -26px rgba(80, 20, 70, 0.45); }
+  .js[data-motion="on"] .downloads .card:hover::before, .js[data-motion="on"] .store:hover::before { opacity: 1; }
+  .downloads .card > * { position: relative; }
+  /* The App Center panel: a slow light around its edge. */
+  .js[data-motion="on"] .store { border-color: transparent;
+    background: linear-gradient(135deg, var(--accent-soft), transparent 70%) padding-box, linear-gradient(var(--card), var(--card)) padding-box,
+      conic-gradient(from var(--edge), var(--line) 0 55%, var(--accent) 70%, var(--orange) 80%, var(--line) 92%) border-box;
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, dl-edge 7s linear infinite;
+    animation-delay: calc(var(--i, 0) * 90ms + 80ms), 0s; }
+  .store > * { position: relative; }
+  /* Download: the arrow drops into the tray, then a tick. */
+  .js[data-motion="on"] .dl-go.going .dl-arrow { animation: dl-drop 0.65s cubic-bezier(0.5, 0, 0.75, 0) both; }
+  .js[data-motion="on"] .dl-go.started { background: var(--success-fill, #2f8f4e); animation: dl-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
+  .js[data-motion="on"] .dl-go.started .dl-arrow, .js[data-motion="on"] .dl-go.started .dl-tray { opacity: 0; }
+  .js[data-motion="on"] .dl-go.started .dl-tick { opacity: 1; stroke-dasharray: 20; animation: dl-draw 0.45s ease-out both; }
+  /* Copy: the button ticks, the command flashes. */
+  pre.cmd .copy { transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease; }
+  .js[data-motion="on"] pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent; animation: dl-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
+  .js[data-motion="on"] pre.cmd.copied { animation: dl-flash 0.9s ease; }
+  /* "how to install": a smooth trip, and the place you land on lights up. */
+  html:has(main .downloads) { scroll-behavior: smooth; }
+  .js[data-motion="on"] h2:target { animation: dl-flash 1.4s ease; border-radius: 8px; }
+}
+pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent; }
+@keyframes dl-rise { from { opacity: 0; transform: translateY(26px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes dl-edge { to { --edge: 360deg; } }
+@keyframes dl-drop { 0% { transform: none; } 55% { transform: translateY(5px); } 100% { transform: translateY(9px); opacity: 0; } }
+@keyframes dl-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes dl-pop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes dl-flash { 0% { box-shadow: 0 0 0 0 rgba(119, 33, 111, 0); } 25% { box-shadow: 0 0 0 4px var(--accent-soft); background-color: var(--accent-soft); } 100% { box-shadow: 0 0 0 0 rgba(119, 33, 111, 0); } }

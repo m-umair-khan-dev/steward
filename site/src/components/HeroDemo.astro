@@ -27,16 +27,17 @@ const folders = [
   { name: "Images", count: 3, size: "7.2 MB", symbol: "picture" },
   { name: "Installers", count: 2, size: "12 MB", symbol: "installer" },
 ];
-// Where things sit on the 1280x800 stage, as in the app at this size.
-const fileX = (i: number) => 300 + (i % 5) * 194;
-const fileY = (i: number) => 204 + Math.floor(i / 5) * 166;
+// Where things sit on the 1280x800 stage, as in the app at this size
+// (docs/screenshots/folder-light.png): cards 240x190, three to a row.
+const fileX = (i: number) => 300 + (i % 3) * 258;
+const fileY = (i: number) => 204 + Math.floor(i / 3) * 210;
 const folderX = (i: number) => 308 + i * 186;
 const sidebar = [
   { head: "Workspaces", y: 102, plus: true },
   { head: "Bookmarks", y: 142, plus: true },
   { row: "All Bookmarks", icon: "bookmark", y: 178, count: "0" },
   { row: "Favourites", icon: "star", y: 218, count: "0" },
-  { head: "Favourites", y: 263 },
+  { head: "Favourites", y: 263, icons: ["history", "star"] },
   { row: "Home", icon: "home", y: 299 },
   { row: "Desktop", icon: "desktop", y: 339 },
   { row: "Documents", icon: "doc", y: 379 },
@@ -45,10 +46,10 @@ const sidebar = [
   { row: "Pictures", icon: "picture", y: 499 },
   { row: "Videos", icon: "video", y: 539 },
   { row: "Trash", icon: "trash", y: 579 },
-  { head: "Tools", y: 624 },
-  { row: "Free Up Space", icon: "gauge", y: 660 },
-  { row: "Installed", icon: "package", y: 700 },
+  { head: "Tags", y: 624 },
+  { head: "Tools", y: 698 },
 ];
+const tags = ["#e5484d", "#f0883e", "#e5b53b", "#3f9b5b", "#3b82f6", "#a855f7", "#8b8b93"];
 const chipsBefore = [["All", "9", ""], ["Images", "3", "#e07b1a"], ["PDFs", "1", "#b4562d"], ["Documents", "1", "#2f6fdb"], ["Archives", "2", "#2e8b57"], ["Installers", "2", "#6b6b73"]];
 const chipsAfter = [["All", "4", ""], ["Folders", "4", "#77216f"]];
 const plan = [
@@ -66,17 +67,18 @@ const plan = [
         <span class="h-brand"><img src={u("icon.svg")} alt="" />Steward</span>
         <Glyph name="sidebar" class="h-collapse" size={18} />
         {sidebar.map((r) => r.head ? (
-          <span class="h-head" style={`top:${r.y - 21}px`}>{r.head}{r.plus && <Glyph name="plus" size={15} />}</span>
+          <span class="h-head" style={`top:${r.y - 21}px`}>{r.head}{r.plus && <Glyph name="plus" size={15} />}{r.icons && <span class="h-headicons">{r.icons.map((g) => <Glyph name={g} size={14} />)}</span>}</span>
         ) : (
           <span class:list={["h-row", { on: r.on }]} style={`top:${r.y - 27}px`}><Glyph name={r.icon!} size={18} />{r.row}{r.count && <em>{r.count}</em>}</span>
         ))}
+        <span class="h-tags">{tags.map((c) => <i style={`border-color:${c}`}></i>)}</span>
         <span class="h-computer"><Glyph name="laptop" size={28} stroke={1.6} /><b>Computer</b><i><i></i></i><small>5.9 GB free</small></span>
       </div>
       <!-- header -->
       <span class="h-pill h-nav"><Glyph name="back" size={18} /><Glyph name="forward" size={18} class="dim" /></span>
       <b class="h-title">Downloads</b>
       <span class="h-pill h-seg"><b>None</b><span>Kind</span><span>Date</span></span>
-      <span class="h-pill h-views"><Glyph name="list" size={17} /><b><Glyph name="grid" size={16} /></b></span>
+      <span class="h-pill h-views"><span><Glyph name="list" size={17} /></span><span><Glyph name="columns" size={16} /></span><b><Glyph name="grid" size={16} /></b></span>
       <span class="h-round" style="left:872px"><Glyph name="sort" size={17} /></span>
       <span class="h-round" style="left:914px"><Glyph name="panel" size={17} /></span>
       <span class="h-pill h-filter"><Glyph name="search" size={15} />Filter this folder</span>
@@ -92,14 +94,16 @@ const plan = [
       <span class="h-chips b">{chipsAfter.map(([n, c, dot], i) => <span class:list={["h-chip", { on: i === 0 }]}>{dot && <i style={`background:${dot}`}></i>}{n}<em>{c}</em></span>)}</span>
       <span class="h-summary a">9 files · 48 MB</span>
       <span class="h-summary b">4 folders · 48 MB</span>
+      <div class="h-content">
       <b class="h-sec a">Files <em>9</em></b>
       <b class="h-sec b">Folders <em>4</em></b>
       {folders.map((f, i) => (
         <Folder {...f} class="h-folder" style={`left:${folderX(i)}px; top:204px`} />
       ))}
       {files.map((f, i) => (
-        <FileCard {...f} class="h-file" style={`left:${fileX(i)}px; top:${fileY(i)}px; --dx:${folderX(f.folder) + 76 - fileX(i) - 90}px; --dy:${204 + 61 - fileY(i) - 75}px; --i:${i}`} />
+        <FileCard {...f} class="h-file" style={`left:${fileX(i)}px; top:${fileY(i)}px; --dx:${folderX(f.folder) + 76 - fileX(i) - 120}px; --dy:${204 + 61 - fileY(i) - 95}px; --i:${i}`} />
       ))}
+      </div>
       <i class="h-statusrule"></i>
       <span class="h-status a">9 items · 5.9 GB available</span>
       <span class="h-status b">4 items · 5.9 GB available</span>
@@ -117,7 +121,7 @@ const plan = [
         <span class="h-buttons"><span class="h-btn">Cancel</span><span class="h-btn primary">Tidy</span></span>
       </div>
       <div class="h-toast">Tidied 9 files into 4 folders<b>Undo</b></div>
-      <svg class="h-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 9-6.5 1.6L9.4 19z" fill="#fff" stroke="#26191f" stroke-width="1.6" stroke-linejoin="round" /></svg>
+      <svg class="h-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v16.4l4.1-3.9 2.9 6.2 2.9-1.3-2.8-6h5.8z" fill="#fff" stroke="#26191f" stroke-width="1.5" stroke-linejoin="round" /></svg>
     </div>
   </div>
 </figure>

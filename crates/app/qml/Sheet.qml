@@ -14,7 +14,10 @@ FocusScope {
     anchors.fill: parent
     z: 100
     visible: false
-    onVisibleChanged: if (visible) card.forceActiveFocus()
+    // What takes the keyboard when the dialog opens: the card, or a field
+    // the dialog names, at once, so nothing typed straight away is lost.
+    property Item initialFocus: null
+    onVisibleChanged: if (visible) (initialFocus || card).forceActiveFocus()
     function close() { p.shown("") }
     // Gives the keyboard back to the card (Escape closes from there).
     function refocus() { card.forceActiveFocus() }

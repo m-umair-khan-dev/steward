@@ -290,15 +290,22 @@ Menu {
     readonly property int offset: quickBar ? 1 : 0
     onButtonsChanged: {
         if (buttons.length && !quickBar) {
-            quickBar = quickComponent.createObject(null)
+            quickBar = quickComponent.createObject(root.contentItem)
             insertItem(0, quickBar)
         } else if (!buttons.length && quickBar) {
-            removeItem(quickBar)   // removes and destroys it
+            const bar = quickBar
             quickBar = null
+            takeItem(0)            // it is always first
+            bar.destroy()          // gone at once (see onObjectRemoved)
         }
     }
     Component.onCompleted: buttonsChanged()
 
+    // Each row is made with a parent: rows inside the menu's own list (an
+    // Item, so Qt has a scene to put them in), submenus under the menu. A
+    // row made without one is only shown by the menu, and Qt 6.4 (Ubuntu
+    // 24.04) can collect its QML properties while it is on screen ("Cannot
+    // find member data"): its icons then lose their name and colour.
     Instantiator {
         model: root.entries
         delegate: QtObject {
@@ -310,25 +317,36 @@ Menu {
             const e = holder.modelData
             if (e.submenu) {
                 const component = Qt.createComponent(Qt.resolvedUrl("MenuPopup.qml"))
-                const sub = component.createObject(null, { title: e.text || "", iconName: e.icon || "",
+                const sub = component.createObject(root, { title: e.text || "", iconName: e.icon || "",
                                                            model: e.submenu, enabled: e.enabled !== false })
                 holder.made = sub
                 holder.isMenu = true
                 root.insertMenu(index + root.offset, sub)
             } else if (e.tags) {
-                holder.made = tagComponent.createObject(null, { modelData: e })
+                holder.made = tagComponent.createObject(root.contentItem, { modelData: e })
                 root.insertItem(index + root.offset, holder.made)
             } else {
-                holder.made = itemComponent.createObject(null, { modelData: e })
+                holder.made = itemComponent.createObject(root.contentItem, { modelData: e })
                 root.insertItem(index + root.offset, holder.made)
             }
         }
         onObjectRemoved: (index, holder) => {
-            // Both remove and destroy what they are given.
-            if (!holder.made) return
-            if (holder.isMenu) root.removeMenu(holder.made)
-            else root.removeItem(holder.made)
+            // Taken out, then destroyed from QML: that marks the row and
+            // everything in it as gone at once, so no binding of theirs runs
+            // again. (removeItem destroys later; on Qt 6.4 the row's icons
+            // kept answering theme changes until then, "Cannot find member
+            // data".)
+            const made = holder.made
+            if (!made) return
             holder.made = null
+            for (let i = 0; i < root.count; ++i) {
+                if (holder.isMenu ? root.menuAt(i) === made : root.itemAt(i) === made) {
+                    if (holder.isMenu) root.takeMenu(i)
+                    else root.takeItem(i)
+                    break
+                }
+            }
+            made.destroy()
         }
     }
 }

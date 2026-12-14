@@ -17,9 +17,25 @@ Item {
     // recolours every icon at once) is drawn off the main thread by `next`,
     // and shown when ready, so the window does not stall and nothing
     // flickers. The first picture is drawn at once, so icons do not pop in.
+    // No bindings between the two images, and the swap waits until `next`
+    // has finished signalling: changing an image's source from inside its
+    // own status signal crashes Qt 6.4.
     readonly property string want: !root.name ? ""
         : (Theme.effects ? "qrc:/icons/" + root.name + ".svg" : p.svgicon(root.name, root.color.toString()))
-    onWantChanged: if (want === "" || Theme.effects) image.source = want
+    onWantChanged: {
+        if (want === "" || Theme.effects || image.source.toString() === "") {
+            next.source = ""
+            image.source = want
+        } else {
+            next.source = want
+        }
+    }
+    function swap() {
+        if (next.status === Image.Ready && next.source.toString() === want) {
+            image.source = want   // already drawn: from the cache, at once
+            next.source = ""
+        }
+    }
     Image {
         id: image
         anchors.fill: parent
@@ -35,8 +51,7 @@ Item {
         visible: false
         asynchronous: true
         sourceSize: image.sourceSize
-        source: Theme.effects || root.want === "" || image.source.toString() === root.want ? "" : root.want
-        onStatusChanged: if (status === Image.Ready) image.source = source
+        onStatusChanged: if (status === Image.Ready) Qt.callLater(root.swap)
     }
     Loader {
         anchors.fill: parent
