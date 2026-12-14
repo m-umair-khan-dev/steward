@@ -100,6 +100,9 @@ def screens(app, home):
         app.open_folder(home / "Downloads")
         app.press("ctrl+p")
         app.wait_for(lambda: (app.state()["active_window"]["dialog"] or {}).get("type") == "palette", "the palette")
+        # Typed once the field has the keyboard: the state says the palette
+        # is open a moment before the window draws it.
+        app.wait_for(lambda: (app.find_node("Command", within="Commands") or {}).get("focused"), "the field to take the keys")
         app.type_text("ti")
         app.wait_for(lambda: app.find_node("Tidy this folder", role="list item", within="Commands"), "the matches", 20)
 
