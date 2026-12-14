@@ -22,6 +22,7 @@ mod about;
 mod admin;
 mod agents;
 mod archive;
+mod assistants;
 mod bookmarks;
 mod clean;
 mod cloud;
@@ -2303,6 +2304,7 @@ impl Controller {
             "versionsEnabled": s.boolean("versions-enabled"),
             "smartSearch": s.boolean("smart-search"),
             "agentsEnabled": s.boolean("agents-enabled"),
+            "agentFolders": self.agent_folders_json(),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),
             "shelfShortcut": s.string("shelf-shortcut").to_string(),
             "trayIcon": s.boolean("tray-icon"),

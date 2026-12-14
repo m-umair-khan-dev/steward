@@ -647,21 +647,22 @@ fn tokens(query: &str) -> Vec<Part> {
             i += 1;
             continue;
         }
-        if c.is_ascii_digit() && at_start {
-            if let Some((part, used)) = number_at(&lower, i) {
-                parts.push(part);
-                i += used;
-                continue;
-            }
+        if c.is_ascii_digit()
+            && at_start
+            && let Some((part, used)) = number_at(&lower, i)
+        {
+            parts.push(part);
+            i += used;
+            continue;
         }
         // Latin phrases only at a word start; CJK ones anywhere.
-        if at_start || !is_latin(c) {
-            if let Some((len, tok)) = phrase_at(&lower, i, &phrases) {
-                flush(&mut word, &mut parts);
-                parts.push(Part::Tok(tok));
-                i += len;
-                continue;
-            }
+        if (at_start || !is_latin(c))
+            && let Some((len, tok)) = phrase_at(&lower, i, &phrases)
+        {
+            flush(&mut word, &mut parts);
+            parts.push(Part::Tok(tok));
+            i += len;
+            continue;
         }
         word.push(if same { original[i] } else { c });
         i += 1;

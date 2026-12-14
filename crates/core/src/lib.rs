@@ -14,6 +14,7 @@ pub mod dupes;
 pub mod entry;
 pub mod extract;
 pub mod folder;
+pub mod gate;
 pub mod git;
 pub mod guard;
 pub mod index;

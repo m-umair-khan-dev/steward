@@ -13,6 +13,10 @@ pub fn run() -> ExitCode {
     // `steward add-link URL` and the other commands work the same (P7-T10).
     use steward_core::cli::{self, Parsed};
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // `steward mcp`: the door for AI assistants (P13-T06), without Qt.
+    if args.first().map(String::as_str) == Some("mcp") {
+        return serve_assistants();
+    }
     let requests = match cli::parse(&args, &cli::absolute) {
         Parsed::Run(requests) => requests,
         Parsed::Help => {
@@ -94,4 +98,40 @@ fn init_gettext() {
     let _ = gettextrs::bindtextdomain(GETTEXT_DOMAIN, locale_dir());
     let _ = gettextrs::bind_textdomain_codeset(GETTEXT_DOMAIN, "UTF-8");
     let _ = gettextrs::textdomain(GETTEXT_DOMAIN);
+}
+
+/// `steward mcp` (P13-T06, ADR 0019): serves the Model Context Protocol on
+/// stdin and stdout while the gate is on in Preferences › Optional Features.
+fn serve_assistants() -> ExitCode {
+    use gettextrs::gettext;
+    use steward_core::gate::{self, Gate};
+    let s = crate::settings::get();
+    if !s.boolean("agents-enabled") {
+        eprintln!(
+            "steward mcp: {}",
+            gettext(
+                "The assistant gate is off. Turn it on in Steward: Preferences › Optional Features."
+            )
+        );
+        return ExitCode::from(3);
+    }
+    let entries: Vec<String> = s
+        .strv("agent-folders")
+        .iter()
+        .map(|e| e.to_string())
+        .collect();
+    let mut server = Gate::new(
+        gate::parse_folders(&entries),
+        Some(steward_core::index::Index::default_path()),
+        Some(gate::default_log()),
+    );
+    let stdin = std::io::stdin();
+    let stdout = std::io::stdout();
+    match server.serve(stdin.lock(), stdout.lock()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("steward mcp: {error}");
+            ExitCode::FAILURE
+        }
+    }
 }

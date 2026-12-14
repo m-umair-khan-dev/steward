@@ -596,6 +596,16 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
             controller::with(|c| c.set_default_app(i));
         }
     });
+    // The assistant gate's folders (P13-T06).
+    with_string(&win, "agent-folder-add", |path| {
+        controller::with(|c| c.agent_folder_add(path))
+    });
+    with_string(&win, "agent-folder-remove", |path| {
+        controller::with(|c| c.agent_folder_remove(path))
+    });
+    with_string(&win, "agent-folder-access", |arg| {
+        controller::with(|c| c.agent_folder_access(arg))
+    });
     // Previous versions (P13-T03): the index in Properties › Versions.
     with_string(&win, "version-open", |i| {
         if let Ok(i) = i.parse() {

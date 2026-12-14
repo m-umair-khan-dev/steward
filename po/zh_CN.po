@@ -63,7 +63,7 @@ msgstr " / "
 msgid " on port "
 msgstr " (端口 "
 
-#: crates/app/qml/PreferencesDialog.qml:776
+#: crates/app/qml/PreferencesDialog.qml:856
 #: crates/app/qml/ShortcutsDialog.qml:24
 msgid " or "
 msgstr " 或 "
@@ -136,19 +136,19 @@ msgstr "30 天"
 msgid "60 days"
 msgstr "60 天"
 
-#: crates/app/qml/PreferencesDialog.qml:111
+#: crates/app/qml/PreferencesDialog.qml:112
 msgid ": your own command"
 msgstr "：自定义命令"
 
-#: crates/app/qml/PreferencesDialog.qml:644
+#: crates/app/qml/PreferencesDialog.qml:724
 msgid "A Place in Space"
 msgstr "A Place in Space"
 
-#: crates/app/qml/PreferencesDialog.qml:645
+#: crates/app/qml/PreferencesDialog.qml:725
 msgid "A Treasured Medley"
 msgstr "A Treasured Medley"
 
-#: crates/app/qml/PreferencesDialog.qml:622
+#: crates/app/qml/PreferencesDialog.qml:702
 msgid "A calm blue-green for the whole window, in six palettes, light and dark."
 msgstr "为整个窗口带来宁静的蓝绿色，共六种配色，浅色与深色均适用。"
 
@@ -156,7 +156,7 @@ msgstr "为整个窗口带来宁静的蓝绿色，共六种配色，浅色与深
 msgid "A file manager for Ubuntu that keeps folders tidy."
 msgstr "一款让文件夹保持整洁的 Ubuntu 文件管理器。"
 
-#: crates/app/qml/PreferencesDialog.qml:947
+#: crates/app/qml/PreferencesDialog.qml:1027
 msgid "A folder to leave out, e.g. ~/Videos/Raw"
 msgstr "要排除的文件夹，例如 ~/Videos/Raw"
 
@@ -173,13 +173,18 @@ msgid "A name cannot contain “/”"
 msgstr "名称不能包含“/”"
 
 #: crates/app/qml/AgentsPage.qml:13 crates/app/qml/Main.qml:291
-#: crates/app/src/controller.rs:2112 crates/app/src/controller/features.rs:64
+#: crates/app/src/controller.rs:2113 crates/app/src/controller/features.rs:64
 msgid "AI Agents"
 msgstr "AI 智能体"
 
 #: crates/app/src/actions.rs:336
 msgid "AI agents"
 msgstr "AI 智能体"
+
+#: crates/app/qml/PreferencesDialog.qml:320
+#: crates/app/qml/PreferencesDialog.qml:327
+msgid "AI assistant gate"
+msgstr "AI 助手通道"
 
 #: crates/app/src/controller/features.rs:66
 msgid "AI coding tools found on this computer."
@@ -240,6 +245,10 @@ msgstr "添加"
 msgid "Add Account…"
 msgstr "添加账户…"
 
+#: crates/app/qml/PreferencesDialog.qml:381
+msgid "Add Folder…"
+msgstr "添加文件夹…"
+
 #: crates/app/qml/AddLinkDialog.qml:8 crates/app/qml/BookmarksPage.qml:62
 msgid "Add Link"
 msgstr "添加链接"
@@ -293,7 +302,7 @@ msgstr "管理员"
 msgid "Administrator mode"
 msgstr "管理员模式"
 
-#: crates/app/qml/CloudPage.qml:45 crates/app/src/controller.rs:1784
+#: crates/app/qml/CloudPage.qml:45 crates/app/src/controller.rs:1785
 #: crates/app/src/controller/installed.rs:202
 #: crates/app/src/controller/search.rs:315
 msgid "All"
@@ -345,7 +354,7 @@ msgstr "有操作被中断："
 msgid "Animation: "
 msgstr "动画："
 
-#: crates/app/qml/PreferencesDialog.qml:723
+#: crates/app/qml/PreferencesDialog.qml:803
 msgid "Animations follow the system: Settings › Accessibility › Seeing › Reduce Animation."
 msgstr "动画跟随系统设置：设置 › 辅助功能 › 视觉 › 减少动画。"
 
@@ -370,7 +379,7 @@ msgstr "应用残留"
 msgid "AppArmor"
 msgstr "AppArmor"
 
-#: crates/app/qml/PreferencesDialog.qml:181
+#: crates/app/qml/PreferencesDialog.qml:182
 msgid "Appearance"
 msgstr "外观"
 
@@ -392,12 +401,12 @@ msgstr "应用到全部"
 msgid "Apps"
 msgstr "应用"
 
-#: crates/app/qml/PreferencesDialog.qml:582
-#: crates/app/qml/PreferencesDialog.qml:608
+#: crates/app/qml/PreferencesDialog.qml:662
+#: crates/app/qml/PreferencesDialog.qml:688
 msgid "Aqua Splash"
 msgstr "Aqua Splash"
 
-#: crates/app/qml/PreferencesDialog.qml:639
+#: crates/app/qml/PreferencesDialog.qml:719
 msgid "Aqua Splash palettes"
 msgstr "Aqua Splash 配色"
 
@@ -433,6 +442,10 @@ msgstr "已要求服务器停止"
 msgid "Asking apt, Snap, Flatpak and the other tools…"
 msgstr "正在询问 apt、Snap、Flatpak 和其他工具…"
 
+#: crates/app/qml/PreferencesDialog.qml:322
+msgid "Assistants such as Claude reach your files through “steward mcp”. They see only the folders below; every change waits for your approval here, and deleting only ever means the Trash."
+msgstr "Claude 等助手通过“steward mcp”访问您的文件。它们只能看到下面的文件夹；每项更改都要在这里经您批准，删除只会移到回收站。"
+
 #: crates/app/src/controller/search.rs:104
 msgid "At least"
 msgstr "至少"
@@ -441,7 +454,7 @@ msgstr "至少"
 msgid "At most"
 msgstr "至多"
 
-#: crates/app/qml/PreferencesDialog.qml:528
+#: crates/app/qml/PreferencesDialog.qml:608
 msgid "Aubergine"
 msgstr "茄紫"
 
@@ -483,11 +496,11 @@ msgstr "电池健康"
 msgid "Big files"
 msgstr "大文件"
 
-#: crates/app/qml/PreferencesDialog.qml:647
+#: crates/app/qml/PreferencesDialog.qml:727
 msgid "Birds of a Feather"
 msgstr "Birds of a Feather"
 
-#: crates/app/qml/PreferencesDialog.qml:529
+#: crates/app/qml/PreferencesDialog.qml:609
 #: crates/app/src/controller/tags.rs:37
 msgid "Blue"
 msgstr "蓝色"
@@ -496,7 +509,7 @@ msgstr "蓝色"
 msgid "Bookmark collection"
 msgstr "书签合集"
 
-#: crates/app/qml/PreferencesDialog.qml:881
+#: crates/app/qml/PreferencesDialog.qml:961
 msgid "Bookmark collections in Activities search"
 msgstr "在“活动”搜索中显示书签合集"
 
@@ -509,7 +522,7 @@ msgstr "书签已移除"
 msgid "Bookmarks"
 msgstr "书签"
 
-#: crates/app/qml/PreferencesDialog.qml:648
+#: crates/app/qml/PreferencesDialog.qml:728
 msgid "Bright and playful, with a deep blue accent."
 msgstr "明亮活泼，带深蓝色点缀。"
 
@@ -517,7 +530,7 @@ msgstr "明亮活泼，带深蓝色点缀。"
 msgid "Brought back an earlier copy of"
 msgstr "已恢复以下项目的早期副本："
 
-#: crates/app/src/controller.rs:1955
+#: crates/app/src/controller.rs:1956
 msgid "By kind"
 msgstr "按类型"
 
@@ -548,7 +561,7 @@ msgstr "已取消"
 msgid "Cannot tidy this folder:"
 msgstr "无法整理此文件夹："
 
-#: crates/app/qml/PreferencesDialog.qml:719
+#: crates/app/qml/PreferencesDialog.qml:799
 #: crates/app/qml/WelcomeDialog.qml:209 crates/app/qml/WelcomeDialog.qml:212
 msgid "Card size"
 msgstr "卡片大小"
@@ -569,11 +582,11 @@ msgstr "小心"
 msgid "Change permissions of"
 msgstr "更改权限："
 
-#: crates/app/qml/PreferencesDialog.qml:801
+#: crates/app/qml/PreferencesDialog.qml:881
 msgid "Change shortcut for "
 msgstr "更改快捷键： "
 
-#: crates/app/qml/PreferencesDialog.qml:856
+#: crates/app/qml/PreferencesDialog.qml:936
 msgid "Change the Shelf key"
 msgstr "更改置物架按键"
 
@@ -631,7 +644,7 @@ msgstr "此处的更改会影响整台电脑。打开文件即可用管理员权
 msgid "Check the plan, then choose Tidy."
 msgstr "检查计划，然后选择“整理”。"
 
-#: crates/app/qml/PreferencesDialog.qml:737
+#: crates/app/qml/PreferencesDialog.qml:817
 msgid "Choose Change, then press the keys you want."
 msgstr "选择“更改”，然后按下想要的按键。"
 
@@ -655,7 +668,7 @@ msgstr "选择外观：“"
 msgid "Clear"
 msgstr "清空"
 
-#: crates/app/qml/PreferencesDialog.qml:806
+#: crates/app/qml/PreferencesDialog.qml:886
 msgid "Clear shortcut for "
 msgstr "清除快捷键： "
 
@@ -667,7 +680,7 @@ msgstr "清除已勾选的项目。"
 msgid "Click a colour under Tags in the sidebar to see everything with it."
 msgstr "点击侧边栏“标签”下的颜色，查看带有该颜色的所有项目。"
 
-#: crates/app/qml/PreferencesDialog.qml:862
+#: crates/app/qml/PreferencesDialog.qml:942
 msgid "Click it to open the Shelf. With the icon on, closing the window keeps Steward running for the Shelf."
 msgstr "点击即可打开置物架。开启图标后，关闭窗口时 Steward 会继续为置物架运行。"
 
@@ -702,7 +715,7 @@ msgstr "关闭标签页 "
 msgid "Close the Shelf"
 msgstr "关闭置物架"
 
-#: crates/app/qml/PreferencesDialog.qml:184 crates/app/qml/Sidebar.qml:209
+#: crates/app/qml/PreferencesDialog.qml:185 crates/app/qml/Sidebar.qml:209
 #: crates/app/qml/Sidebar.qml:222 crates/app/src/controller/features.rs:46
 msgid "Cloud"
 msgstr "云"
@@ -735,12 +748,12 @@ msgstr "合集（输入新名称即可创建）"
 msgid "Collection name"
 msgstr "合集名称"
 
-#: crates/app/qml/PreferencesDialog.qml:882
+#: crates/app/qml/PreferencesDialog.qml:962
 msgid "Collections of saved links, by name."
 msgstr "按名称查找已保存链接的合集。"
 
-#: crates/app/qml/PreferencesDialog.qml:507
-#: crates/app/qml/PreferencesDialog.qml:525
+#: crates/app/qml/PreferencesDialog.qml:587
+#: crates/app/qml/PreferencesDialog.qml:605
 msgid "Colour"
 msgstr "颜色"
 
@@ -753,8 +766,8 @@ msgstr "颜色 "
 msgid "Colour Tags"
 msgstr "颜色标签"
 
-#: crates/app/qml/PreferencesDialog.qml:583
-#: crates/app/qml/PreferencesDialog.qml:619
+#: crates/app/qml/PreferencesDialog.qml:663
+#: crates/app/qml/PreferencesDialog.qml:699
 msgid "Colour of the Year 2027"
 msgstr "2027 年度色彩"
 
@@ -767,7 +780,7 @@ msgid "Column View"
 msgstr "分栏视图"
 
 #: crates/app/qml/ColumnView.qml:33 crates/app/qml/Header.qml:79
-#: crates/app/qml/Main.qml:705 crates/app/qml/PreferencesDialog.qml:328
+#: crates/app/qml/Main.qml:705 crates/app/qml/PreferencesDialog.qml:408
 msgid "Columns"
 msgstr "分栏"
 
@@ -800,7 +813,7 @@ msgid "Compress…"
 msgstr "压缩…"
 
 #: crates/app/qml/Rail.qml:61 crates/app/qml/Sidebar.qml:295
-#: crates/app/qml/Sidebar.qml:304 crates/app/src/controller.rs:1678
+#: crates/app/qml/Sidebar.qml:304 crates/app/src/controller.rs:1679
 msgid "Computer"
 msgstr "电脑"
 
@@ -842,7 +855,7 @@ msgstr "已复制为文本"
 msgid "Copied the command. Paste it into a terminal to run it."
 msgstr "已复制命令。粘贴到终端中即可运行。"
 
-#: crates/app/src/controller.rs:1249
+#: crates/app/src/controller.rs:1250
 msgid "Copied the details"
 msgstr "已复制详细信息"
 
@@ -969,7 +982,7 @@ msgstr "无法停止"
 msgid "Could not sync; see the cloud menu"
 msgstr "无法同步；请查看云菜单"
 
-#: crates/app/src/controller.rs:1709
+#: crates/app/src/controller.rs:1710
 msgid "Couldn't Open This Folder"
 msgstr "无法打开此文件夹"
 
@@ -982,7 +995,7 @@ msgid "Create Archive"
 msgstr "创建归档"
 
 #: crates/app/qml/Header.qml:94 crates/app/qml/Main.qml:717
-#: crates/app/qml/PropertiesDialog.qml:81 crates/app/src/controller.rs:2158
+#: crates/app/qml/PropertiesDialog.qml:81 crates/app/src/controller.rs:2159
 msgid "Created"
 msgstr "创建时间"
 
@@ -999,7 +1012,7 @@ msgstr "剪切"
 msgid "Cycles"
 msgstr "循环次数"
 
-#: crates/app/qml/Header.qml:238 crates/app/qml/PreferencesDialog.qml:501
+#: crates/app/qml/Header.qml:238 crates/app/qml/PreferencesDialog.qml:581
 #: crates/app/qml/WelcomeDialog.qml:191
 msgid "Dark"
 msgstr "深色"
@@ -1012,11 +1025,11 @@ msgstr "已删除的 Flatpak 和 Snap 应用留下的数据，三个月未被使
 msgid "Date"
 msgstr "日期"
 
-#: crates/app/qml/PreferencesDialog.qml:694
+#: crates/app/qml/PreferencesDialog.qml:774
 msgid "Default"
 msgstr "默认"
 
-#: crates/app/qml/PreferencesDialog.qml:326
+#: crates/app/qml/PreferencesDialog.qml:406
 msgid "Default view"
 msgstr "默认视图"
 
@@ -1054,7 +1067,7 @@ msgstr "降序"
 msgid "Desktop"
 msgstr "桌面"
 
-#: crates/app/qml/PreferencesDialog.qml:646
+#: crates/app/qml/PreferencesDialog.qml:726
 msgid "Destinations"
 msgstr "Destinations"
 
@@ -1128,8 +1141,8 @@ msgstr "正在下载…"
 msgid "Downloads"
 msgstr "下载"
 
-#: crates/app/qml/PreferencesDialog.qml:388
-#: crates/app/qml/PreferencesDialog.qml:395
+#: crates/app/qml/PreferencesDialog.qml:468
+#: crates/app/qml/PreferencesDialog.qml:475
 msgid "Downloads folder"
 msgstr "下载文件夹"
 
@@ -1201,7 +1214,7 @@ msgstr "编辑工作区"
 msgid "Editor"
 msgstr "编辑器"
 
-#: crates/app/qml/PreferencesDialog.qml:383
+#: crates/app/qml/PreferencesDialog.qml:463
 msgid "Editor (Shift+F4)"
 msgstr "编辑器 (Shift+F4)"
 
@@ -1218,7 +1231,7 @@ msgstr "电子邮件地址"
 msgid "Emptied the Trash"
 msgstr "已清空回收站"
 
-#: crates/app/src/controller.rs:1758
+#: crates/app/src/controller.rs:1759
 msgid "Empty"
 msgstr "空"
 
@@ -1300,20 +1313,20 @@ msgstr "收藏 "
 msgid "Favourites"
 msgstr "收藏"
 
-#: crates/app/qml/PreferencesDialog.qml:647
+#: crates/app/qml/PreferencesDialog.qml:727
 msgid "Feather greys with peacock teal."
 msgstr "羽毛灰配孔雀蓝绿。"
 
-#: crates/app/qml/PreferencesDialog.qml:475
+#: crates/app/qml/PreferencesDialog.qml:555
 msgid "Feature: "
 msgstr "功能："
 
-#: crates/app/qml/PreferencesDialog.qml:451
+#: crates/app/qml/PreferencesDialog.qml:531
 msgid "Features"
 msgstr "功能"
 
-#: crates/app/qml/PreferencesDialog.qml:369
-#: crates/app/qml/PreferencesDialog.qml:376
+#: crates/app/qml/PreferencesDialog.qml:449
+#: crates/app/qml/PreferencesDialog.qml:456
 msgid "Fetch link titles and pictures"
 msgstr "获取链接的标题和图片"
 
@@ -1325,7 +1338,7 @@ msgstr "文件操作不可用"
 msgid "File system"
 msgstr "文件系统"
 
-#: crates/app/src/controller.rs:2022
+#: crates/app/src/controller.rs:2023
 msgid "Files"
 msgstr "文件"
 
@@ -1387,8 +1400,8 @@ msgstr "查找命令…"
 msgid "Find a command"
 msgstr "查找命令"
 
-#: crates/app/qml/PreferencesDialog.qml:745
-#: crates/app/qml/PreferencesDialog.qml:746
+#: crates/app/qml/PreferencesDialog.qml:825
+#: crates/app/qml/PreferencesDialog.qml:826
 msgid "Find a shortcut"
 msgstr "查找快捷键"
 
@@ -1424,12 +1437,12 @@ msgstr "完成设置"
 msgid "Firewall"
 msgstr "防火墙"
 
-#: crates/app/src/controller.rs:1883 crates/app/src/controller.rs:2065
-#: crates/app/src/controller.rs:2149 crates/app/src/controller/properties.rs:85
+#: crates/app/src/controller.rs:1884 crates/app/src/controller.rs:2066
+#: crates/app/src/controller.rs:2150 crates/app/src/controller/properties.rs:85
 msgid "Folder"
 msgstr "文件夹"
 
-#: crates/app/src/controller.rs:1731
+#: crates/app/src/controller.rs:1732
 msgid "Folder Is Empty"
 msgstr "文件夹为空"
 
@@ -1443,11 +1456,11 @@ msgstr "文件夹内容"
 msgid "Folder on this computer"
 msgstr "这台电脑上的文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:948
+#: crates/app/qml/PreferencesDialog.qml:1028
 msgid "Folder to leave out"
 msgstr "要排除的文件夹"
 
-#: crates/app/src/controller.rs:1937 crates/app/src/controller.rs:2014
+#: crates/app/src/controller.rs:1938 crates/app/src/controller.rs:2015
 #: crates/app/src/controller/search.rs:336
 #: crates/app/src/controller/workspaces.rs:385
 msgid "Folders"
@@ -1461,7 +1474,7 @@ msgstr "输入时按名称查找文件夹和文件。"
 msgid "Folders in OneDrive"
 msgstr "OneDrive 中的文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:351
+#: crates/app/qml/PreferencesDialog.qml:431
 msgid "Folders open in Steward, and other apps' “Show in folder” comes here."
 msgstr "文件夹在 Steward 中打开，其他应用的“在文件夹中显示”也会来到这里。"
 
@@ -1510,7 +1523,7 @@ msgstr "释放空间"
 msgid "Free up space for files not opened in"
 msgstr "为以下时间未打开的文件释放空间"
 
-#: crates/app/src/controller.rs:1880
+#: crates/app/src/controller.rs:1881
 msgid "From"
 msgstr "来源"
 
@@ -1530,7 +1543,7 @@ msgstr "完整同步"
 msgid "GPL-3.0-or-later"
 msgstr "GPL-3.0-or-later"
 
-#: crates/app/qml/PreferencesDialog.qml:181
+#: crates/app/qml/PreferencesDialog.qml:182
 #: crates/app/qml/PropertiesDialog.qml:58
 msgid "General"
 msgstr "常规"
@@ -1555,11 +1568,11 @@ msgstr "Gradle 缓存"
 msgid "Gradle downloads and builds them again"
 msgstr "Gradle 会重新下载并构建"
 
-#: crates/app/qml/PreferencesDialog.qml:531
+#: crates/app/qml/PreferencesDialog.qml:611
 msgid "Graphite"
 msgstr "石墨色"
 
-#: crates/app/qml/PreferencesDialog.qml:530
+#: crates/app/qml/PreferencesDialog.qml:610
 #: crates/app/src/controller/tags.rs:36
 msgid "Green"
 msgstr "绿色"
@@ -1614,7 +1627,7 @@ msgstr "高"
 msgid "Holding"
 msgstr "暂存"
 
-#: crates/app/qml/PreferencesDialog.qml:923 crates/app/src/controller.rs:1677
+#: crates/app/qml/PreferencesDialog.qml:1003 crates/app/src/controller.rs:1678
 #: crates/app/src/controller/columns.rs:61
 #: crates/app/src/controller/shelf.rs:315
 msgid "Home"
@@ -1694,11 +1707,11 @@ msgstr "已使用"
 msgid "In use since"
 msgstr "使用起始"
 
-#: crates/app/qml/PreferencesDialog.qml:923
+#: crates/app/qml/PreferencesDialog.qml:1003
 msgid "Indexed: "
 msgstr "已索引： "
 
-#: crates/app/qml/PreferencesDialog.qml:893
+#: crates/app/qml/PreferencesDialog.qml:973
 msgid "Indexing is paused."
 msgstr "索引已暂停。"
 
@@ -1715,7 +1728,7 @@ msgid "Inside the archive"
 msgstr "压缩包内"
 
 #: crates/app/qml/InstalledPage.qml:13 crates/app/qml/Main.qml:290
-#: crates/app/src/controller.rs:2110 crates/app/src/controller/features.rs:58
+#: crates/app/src/controller.rs:2111 crates/app/src/controller/features.rs:58
 msgid "Installed"
 msgstr "已安装"
 
@@ -1739,7 +1752,7 @@ msgstr "反向选择"
 msgid "Invert the selection"
 msgstr "反向选择"
 
-#: crates/app/src/controller.rs:1701
+#: crates/app/src/controller.rs:1702
 msgid "It was moved or deleted, or its drive is no longer connected."
 msgstr "它已被移动或删除，或其所在驱动器已断开。"
 
@@ -1771,8 +1784,8 @@ msgstr "保留两者"
 msgid "Keep several folders open at once"
 msgstr "同时打开多个文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:414
-#: crates/app/qml/PreferencesDialog.qml:421 crates/app/qml/Sidebar.qml:54
+#: crates/app/qml/PreferencesDialog.qml:494
+#: crates/app/qml/PreferencesDialog.qml:501 crates/app/qml/Sidebar.qml:54
 #: crates/app/qml/Sidebar.qml:55
 msgid "Keep sidebar open"
 msgstr "保持侧边栏打开"
@@ -1801,7 +1814,7 @@ msgstr "保留：位于"
 msgid "Kernel"
 msgstr "内核"
 
-#: crates/app/qml/PreferencesDialog.qml:839
+#: crates/app/qml/PreferencesDialog.qml:919
 msgid "Key"
 msgstr "按键"
 
@@ -1809,7 +1822,7 @@ msgstr "按键"
 msgid "Keyboard Shortcuts"
 msgstr "键盘快捷键"
 
-#: crates/app/qml/PreferencesDialog.qml:755 crates/app/src/actions.rs:24
+#: crates/app/qml/PreferencesDialog.qml:835 crates/app/src/actions.rs:24
 msgid "Keyboard shortcuts"
 msgstr "键盘快捷键"
 
@@ -1822,7 +1835,7 @@ msgstr "类型"
 msgid "LEFT WHERE THEY ARE"
 msgstr "保留在原处"
 
-#: crates/app/qml/PreferencesDialog.qml:720
+#: crates/app/qml/PreferencesDialog.qml:800
 #: crates/app/qml/WelcomeDialog.qml:213
 msgid "Large"
 msgstr "大"
@@ -1844,11 +1857,11 @@ msgstr "最近下载"
 msgid "Leave"
 msgstr "离开"
 
-#: crates/app/qml/PreferencesDialog.qml:953
+#: crates/app/qml/PreferencesDialog.qml:1033
 msgid "Leave Out"
 msgstr "排除"
 
-#: crates/app/qml/PreferencesDialog.qml:926
+#: crates/app/qml/PreferencesDialog.qml:1006
 msgid "Left out"
 msgstr "已排除"
 
@@ -1856,13 +1869,13 @@ msgstr "已排除"
 msgid "Libraries of the SharePoint sites you follow. Follow a site on the web to see it here."
 msgstr "你关注的 SharePoint 网站的文档库。在网页上关注网站后即可在此看到。"
 
-#: crates/app/qml/Header.qml:236 crates/app/qml/PreferencesDialog.qml:501
+#: crates/app/qml/Header.qml:236 crates/app/qml/PreferencesDialog.qml:581
 #: crates/app/qml/WelcomeDialog.qml:191
 msgid "Light"
 msgstr "浅色"
 
-#: crates/app/qml/PreferencesDialog.qml:911
-#: crates/app/qml/PreferencesDialog.qml:915
+#: crates/app/qml/PreferencesDialog.qml:991
+#: crates/app/qml/PreferencesDialog.qml:995
 msgid "Lighter on battery"
 msgstr "使用电池时轻量运行"
 
@@ -1887,7 +1900,7 @@ msgstr "链接已保存"
 msgid "Links"
 msgstr "链接"
 
-#: crates/app/qml/PreferencesDialog.qml:884
+#: crates/app/qml/PreferencesDialog.qml:964
 msgid "Links in Activities search"
 msgstr "在“活动”搜索中显示链接"
 
@@ -2033,7 +2046,12 @@ msgstr "最大化"
 msgid "Maximum capacity"
 msgstr "最大容量"
 
-#: crates/app/qml/PreferencesDialog.qml:720
+#: crates/app/qml/PreferencesDialog.qml:365
+#: crates/app/qml/PreferencesDialog.qml:369
+msgid "May change"
+msgstr "可更改"
+
+#: crates/app/qml/PreferencesDialog.qml:800
 #: crates/app/qml/WelcomeDialog.qml:213
 msgid "Medium"
 msgstr "中"
@@ -2206,7 +2224,7 @@ msgstr "新建标签页"
 msgid "New workspace"
 msgstr "新建工作区"
 
-#: crates/app/qml/PreferencesDialog.qml:614
+#: crates/app/qml/PreferencesDialog.qml:694
 msgid "New · Free"
 msgstr "新功能 · 免费"
 
@@ -2226,7 +2244,7 @@ msgstr "下一个标签页"
 msgid "Next tip"
 msgstr "下一条提示"
 
-#: crates/app/qml/PreferencesDialog.qml:644
+#: crates/app/qml/PreferencesDialog.qml:724
 msgid "Night-sky blues with soft violets and mauves."
 msgstr "夜空蓝配柔和的紫罗兰与淡紫。"
 
@@ -2234,11 +2252,11 @@ msgstr "夜空蓝配柔和的紫罗兰与淡紫。"
 msgid "No"
 msgstr "否"
 
-#: crates/app/src/controller.rs:1715
+#: crates/app/src/controller.rs:1716
 msgid "No Matches"
 msgstr "没有匹配项"
 
-#: crates/app/src/controller.rs:1139
+#: crates/app/src/controller.rs:1140
 msgid "No app could open"
 msgstr "没有应用能打开"
 
@@ -2246,7 +2264,7 @@ msgstr "没有应用能打开"
 msgid "No app here can open this file as administrator"
 msgstr "没有应用能以管理员身份打开此文件"
 
-#: crates/app/src/controller.rs:1241
+#: crates/app/src/controller.rs:1242
 msgid "No browser could be opened. The link is copied: paste it into one."
 msgstr "无法打开浏览器。链接已复制，请粘贴到浏览器中。"
 
@@ -2266,7 +2284,7 @@ msgstr "没有早期副本：每个快照中的此项目都与现在相同。"
 msgid "No editor found. Choose one in Preferences › General."
 msgstr "未找到编辑器。请在首选项 › 常规中选择。"
 
-#: crates/app/src/controller.rs:1369 crates/app/src/controller/downloads.rs:132
+#: crates/app/src/controller.rs:1370 crates/app/src/controller/downloads.rs:132
 msgid "No folder called"
 msgstr "没有名为以下的文件夹："
 
@@ -2274,11 +2292,15 @@ msgstr "没有名为以下的文件夹："
 msgid "No folders here"
 msgstr "这里没有文件夹"
 
-#: crates/app/src/controller.rs:1168
+#: crates/app/qml/PreferencesDialog.qml:339
+msgid "No folders yet: assistants see nothing until you add one."
+msgstr "还没有文件夹：在您添加之前，助手什么都看不到。"
+
+#: crates/app/src/controller.rs:1169
 msgid "No installed app can open this kind of file"
 msgstr "没有已安装的应用能打开此类文件"
 
-#: crates/app/src/controller.rs:1724
+#: crates/app/src/controller.rs:1725
 msgid "No items in this folder are"
 msgstr "此文件夹中没有以下类型的项目："
 
@@ -2290,7 +2312,7 @@ msgstr "未找到文档库。"
 msgid "No links here yet. Paste a link with Ctrl+V, drop one onto this page, or choose Add Link."
 msgstr "这里还没有链接。按 Ctrl+V 粘贴链接、将链接拖到此页面，或选择“添加链接”。"
 
-#: crates/app/src/controller.rs:1716
+#: crates/app/src/controller.rs:1717
 msgid "No names in this folder contain what you typed."
 msgstr "此文件夹中没有名称包含你输入的内容。"
 
@@ -2310,7 +2332,7 @@ msgstr "此磁盘上没有快照"
 msgid "No terminal found. Choose one in Preferences › General."
 msgstr "未找到终端。请在首选项 › 常规中选择。"
 
-#: crates/app/qml/Header.qml:72 crates/app/qml/PreferencesDialog.qml:787
+#: crates/app/qml/Header.qml:72 crates/app/qml/PreferencesDialog.qml:867
 #: crates/app/qml/PropertiesDialog.qml:124
 msgid "None"
 msgstr "无"
@@ -2396,7 +2418,7 @@ msgstr "没有叫这个名字的项目。"
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr "不会删除任何内容，撤销即可全部还原。"
 
-#: crates/app/src/controller.rs:1732
+#: crates/app/src/controller.rs:1733
 msgid "Nothing is in this folder yet."
 msgstr "此文件夹还是空的。"
 
@@ -2408,7 +2430,7 @@ msgstr "这里不保存任何内容；在 Steward 中浏览 OneDrive。"
 msgid "Nothing is running."
 msgstr "没有正在运行的操作。"
 
-#: crates/app/src/controller.rs:1721
+#: crates/app/src/controller.rs:1722
 msgid "Nothing of This Kind"
 msgstr "没有这类项目"
 
@@ -2596,7 +2618,7 @@ msgstr "以管理员身份打开需要 .deb 软件包版的 Steward"
 msgid "Open as administrator"
 msgstr "以管理员身份打开"
 
-#: crates/app/qml/PreferencesDialog.qml:866
+#: crates/app/qml/PreferencesDialog.qml:946
 msgid "Open at login"
 msgstr "登录时打开"
 
@@ -2620,7 +2642,7 @@ msgstr "在新窗口中打开"
 msgid "Open in the browser: port "
 msgstr "在浏览器中打开：端口 "
 
-#: crates/app/src/controller.rs:1706
+#: crates/app/src/controller.rs:1707
 msgid "Open it from the folder that contains it."
 msgstr "请从包含它的文件夹中打开。"
 
@@ -2632,8 +2654,8 @@ msgstr "打开置物架"
 msgid "Open the Shelf from the Steward icon in the top bar, or turn on its key in Preferences › Shelf and Tray."
 msgstr "从顶栏的 Steward 图标打开置物架，或在“首选项 › 置物架和托盘”中开启它的快捷键。"
 
-#: crates/app/qml/PreferencesDialog.qml:826
-#: crates/app/qml/PreferencesDialog.qml:833
+#: crates/app/qml/PreferencesDialog.qml:906
+#: crates/app/qml/PreferencesDialog.qml:913
 msgid "Open the Shelf with a key"
 msgstr "用按键打开置物架"
 
@@ -2709,16 +2731,16 @@ msgstr "打开方式"
 msgid "Operations"
 msgstr "操作"
 
-#: crates/app/qml/PreferencesDialog.qml:185
+#: crates/app/qml/PreferencesDialog.qml:186
 msgid "Optional"
 msgstr "可选"
 
-#: crates/app/qml/PreferencesDialog.qml:185
-#: crates/app/qml/PreferencesDialog.qml:272
+#: crates/app/qml/PreferencesDialog.qml:186
+#: crates/app/qml/PreferencesDialog.qml:273
 msgid "Optional Features"
 msgstr "可选功能"
 
-#: crates/app/qml/PreferencesDialog.qml:530
+#: crates/app/qml/PreferencesDialog.qml:610
 #: crates/app/src/controller/tags.rs:34
 msgid "Orange"
 msgstr "橙色"
@@ -2767,7 +2789,7 @@ msgstr "第 "
 msgid "Pages"
 msgstr "页"
 
-#: crates/app/qml/PreferencesDialog.qml:640
+#: crates/app/qml/PreferencesDialog.qml:720
 msgid "Palette"
 msgstr "配色"
 
@@ -2808,8 +2830,8 @@ msgstr "暂停 24 小时"
 msgid "Pause for 8 hours"
 msgstr "暂停 8 小时"
 
-#: crates/app/qml/PreferencesDialog.qml:899
-#: crates/app/qml/PreferencesDialog.qml:903
+#: crates/app/qml/PreferencesDialog.qml:979
+#: crates/app/qml/PreferencesDialog.qml:983
 msgid "Pause indexing"
 msgstr "暂停索引"
 
@@ -2889,8 +2911,8 @@ msgstr "固定到置物架"
 msgid "Pinned folders"
 msgstr "已固定的文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:301
-#: crates/app/qml/PreferencesDialog.qml:308
+#: crates/app/qml/PreferencesDialog.qml:302
+#: crates/app/qml/PreferencesDialog.qml:309
 msgid "Plain-language search"
 msgstr "自然语言搜索"
 
@@ -2906,7 +2928,7 @@ msgstr "播放动画"
 msgid "Points to"
 msgstr "指向"
 
-#: crates/app/qml/PreferencesDialog.qml:648
+#: crates/app/qml/PreferencesDialog.qml:728
 msgid "Pool Party"
 msgstr "Pool Party"
 
@@ -2918,12 +2940,12 @@ msgstr "电源"
 msgid "Power adapter"
 msgstr "电源适配器"
 
-#: crates/app/qml/Header.qml:241 crates/app/qml/PreferencesDialog.qml:50
+#: crates/app/qml/Header.qml:241 crates/app/qml/PreferencesDialog.qml:51
 #: crates/app/src/actions.rs:23 crates/app/src/actions.rs:315
 msgid "Preferences"
 msgstr "首选项"
 
-#: crates/app/qml/PreferencesDialog.qml:179
+#: crates/app/qml/PreferencesDialog.qml:180
 msgid "Preferences pages"
 msgstr "首选项页面"
 
@@ -2999,12 +3021,12 @@ msgstr "按 Space 预览。左右方向键切换到下一个文件。"
 msgid "Press Tab to switch to the other pane."
 msgstr "按 Tab 切换到另一个窗格。"
 
-#: crates/app/qml/PreferencesDialog.qml:785
-#: crates/app/qml/PreferencesDialog.qml:843
+#: crates/app/qml/PreferencesDialog.qml:865
+#: crates/app/qml/PreferencesDialog.qml:923
 msgid "Press keys…"
 msgstr "请按键…"
 
-#: crates/app/qml/PreferencesDialog.qml:736
+#: crates/app/qml/PreferencesDialog.qml:816
 msgid "Press the new shortcut for “"
 msgstr "请按下新的快捷键：“"
 
@@ -3029,8 +3051,8 @@ msgstr "上一个标签页"
 msgid "Previous tip"
 msgstr "上一条提示"
 
-#: crates/app/qml/PreferencesDialog.qml:283
-#: crates/app/qml/PreferencesDialog.qml:290
+#: crates/app/qml/PreferencesDialog.qml:284
+#: crates/app/qml/PreferencesDialog.qml:291
 msgid "Previous versions"
 msgstr "早期版本"
 
@@ -3051,7 +3073,7 @@ msgstr "项目"
 msgid "Properties"
 msgstr "属性"
 
-#: crates/app/qml/PreferencesDialog.qml:285
+#: crates/app/qml/PreferencesDialog.qml:286
 msgid "Properties gains a Versions tab with earlier copies from the snapshots your system keeps (ZFS, Snapper or Timeshift). Steward only reads them; it never makes or deletes snapshots."
 msgstr "属性中会增加“版本”标签页，列出系统保存的快照（ZFS、Snapper 或 Timeshift）中的早期副本。Steward 只读取快照，从不创建或删除快照。"
 
@@ -3095,7 +3117,7 @@ msgstr "读写"
 msgid "Read only"
 msgstr "只读"
 
-#: crates/app/qml/PreferencesDialog.qml:955
+#: crates/app/qml/PreferencesDialog.qml:1035
 msgid "Rebuild"
 msgstr "重建"
 
@@ -3205,11 +3227,11 @@ msgstr "调整“大小”列宽度"
 msgid "Restore"
 msgstr "恢复"
 
-#: crates/app/qml/PreferencesDialog.qml:739
+#: crates/app/qml/PreferencesDialog.qml:819
 msgid "Restore Defaults"
 msgstr "恢复默认"
 
-#: crates/app/qml/Header.qml:231 crates/app/qml/PreferencesDialog.qml:491
+#: crates/app/qml/Header.qml:231 crates/app/qml/PreferencesDialog.qml:571
 msgid "Restore Sidebar"
 msgstr "恢复侧边栏"
 
@@ -3265,7 +3287,7 @@ msgstr "右键点击压缩包，选择“查看内容”。"
 msgid "Right-click files or folders and click a colour."
 msgstr "右键点击文件或文件夹，然后点击一种颜色。"
 
-#: crates/app/qml/PreferencesDialog.qml:531
+#: crates/app/qml/PreferencesDialog.qml:611
 msgid "Rose"
 msgstr "玫红色"
 
@@ -3277,7 +3299,7 @@ msgstr "建议"
 msgid "Safe to clear"
 msgstr "可安全清理"
 
-#: crates/app/qml/PreferencesDialog.qml:643
+#: crates/app/qml/PreferencesDialog.qml:723
 msgid "Sand dunes and cool ocean water. Calm and easy on the eyes."
 msgstr "沙丘与清凉海水，宁静护眼。"
 
@@ -3307,7 +3329,7 @@ msgstr "已保存"
 msgid "Saved in Downloads:"
 msgstr "已保存到下载："
 
-#: crates/app/qml/PreferencesDialog.qml:885
+#: crates/app/qml/PreferencesDialog.qml:965
 msgid "Saved links, by title, address or tag; they open in the browser."
 msgstr "按标题、地址或标签查找已保存的链接；它们会在浏览器中打开。"
 
@@ -3323,7 +3345,7 @@ msgstr "已保存的网页链接及其收藏集。"
 msgid "Screen recordings older than 90 days."
 msgstr "超过 90 天的屏幕录像。"
 
-#: crates/app/qml/PreferencesDialog.qml:183
+#: crates/app/qml/PreferencesDialog.qml:184
 msgid "Search and Index"
 msgstr "搜索与索引"
 
@@ -3331,7 +3353,7 @@ msgstr "搜索与索引"
 msgid "Search inside files"
 msgstr "搜索文件内容"
 
-#: crates/app/qml/PreferencesDialog.qml:303
+#: crates/app/qml/PreferencesDialog.qml:304
 msgid "Search reads phrases such as “pdf from last week bigger than 1 MB” as filters, in any of Steward’s languages. Nothing leaves this computer."
 msgstr "搜索会把“上周的 pdf 大于 1MB”这样的短语理解为筛选条件，支持 Steward 的所有语言。任何内容都不会离开这台电脑。"
 
@@ -3433,6 +3455,10 @@ msgstr "设置"
 msgid "Share"
 msgstr "共享"
 
+#: crates/app/qml/PreferencesDialog.qml:389
+msgid "Share a folder with assistants"
+msgstr "与助手共享文件夹"
+
 #: crates/app/qml/CloudShareDialog.qml:13
 msgid "Share “"
 msgstr "共享“"
@@ -3449,6 +3475,10 @@ msgstr "SharePoint 文档库…"
 msgid "Shared"
 msgstr "已共享"
 
+#: crates/app/qml/PreferencesDialog.qml:336
+msgid "Shared folders"
+msgstr "共享的文件夹"
+
 #: crates/app/qml/CloudPage.qml:16 crates/app/qml/CloudPage.qml:28
 #: crates/app/qml/Sidebar.qml:230
 msgid "Shared with me"
@@ -3458,12 +3488,12 @@ msgstr "与我共享"
 msgid "Share…"
 msgstr "共享…"
 
-#: crates/app/qml/PreferencesDialog.qml:857 crates/app/qml/ShelfWindow.qml:18
+#: crates/app/qml/PreferencesDialog.qml:937 crates/app/qml/ShelfWindow.qml:18
 #: crates/app/qml/ShelfWindow.qml:37 crates/app/qml/ShelfWindow.qml:63
 msgid "Shelf"
 msgstr "置物架"
 
-#: crates/app/qml/PreferencesDialog.qml:182
+#: crates/app/qml/PreferencesDialog.qml:183
 msgid "Shelf and Tray"
 msgstr "置物架和托盘"
 
@@ -3475,7 +3505,7 @@ msgstr "Shell"
 msgid "Shortcut: "
 msgstr "快捷键："
 
-#: crates/app/qml/PreferencesDialog.qml:182
+#: crates/app/qml/PreferencesDialog.qml:183
 msgid "Shortcuts"
 msgstr "快捷键"
 
@@ -3511,12 +3541,12 @@ msgstr "显示已加星标"
 msgid "Show Tips"
 msgstr "查看提示"
 
-#: crates/app/qml/PreferencesDialog.qml:861
+#: crates/app/qml/PreferencesDialog.qml:941
 msgid "Show an icon in the top bar"
 msgstr "在顶栏显示图标"
 
-#: crates/app/qml/PreferencesDialog.qml:331
-#: crates/app/qml/PreferencesDialog.qml:336 crates/app/src/actions.rs:54
+#: crates/app/qml/PreferencesDialog.qml:411
+#: crates/app/qml/PreferencesDialog.qml:416 crates/app/src/actions.rs:54
 msgid "Show hidden files"
 msgstr "显示隐藏文件"
 
@@ -3524,7 +3554,7 @@ msgstr "显示隐藏文件"
 msgid "Show in folder: "
 msgstr "在文件夹中显示："
 
-#: crates/app/qml/PreferencesDialog.qml:437
+#: crates/app/qml/PreferencesDialog.qml:517
 msgid "Show in sidebar: "
 msgstr "在侧边栏中显示："
 
@@ -3532,11 +3562,11 @@ msgstr "在侧边栏中显示："
 msgid "Show the preview pane"
 msgstr "显示预览窗格"
 
-#: crates/app/qml/PreferencesDialog.qml:489
+#: crates/app/qml/PreferencesDialog.qml:569
 msgid "Shows every item again, in the usual order."
 msgstr "按默认顺序重新显示所有项目。"
 
-#: crates/app/qml/PreferencesDialog.qml:405 crates/app/qml/Sidebar.qml:148
+#: crates/app/qml/PreferencesDialog.qml:485 crates/app/qml/Sidebar.qml:148
 msgid "Sidebar"
 msgstr "侧边栏"
 
@@ -3601,7 +3631,7 @@ msgstr "列宽适应内容"
 msgid "Skip"
 msgstr "跳过"
 
-#: crates/app/qml/PreferencesDialog.qml:720
+#: crates/app/qml/PreferencesDialog.qml:800
 #: crates/app/qml/WelcomeDialog.qml:213
 msgid "Small"
 msgstr "小"
@@ -3659,7 +3689,7 @@ msgstr "空间即将释放"
 msgid "Specific people"
 msgstr "特定人员"
 
-#: crates/app/qml/PreferencesDialog.qml:646
+#: crates/app/qml/PreferencesDialog.qml:726
 msgid "Spice-market warmth with a deep sea-blue accent."
 msgstr "香料集市般的温暖，配深海蓝点缀。"
 
@@ -3721,7 +3751,7 @@ msgstr "开始索引"
 msgid "Start Using Steward"
 msgstr "开始使用 Steward"
 
-#: crates/app/qml/PreferencesDialog.qml:867
+#: crates/app/qml/PreferencesDialog.qml:947
 msgid "Starts Steward in the background, without a window, so the Shelf and the icon are ready."
 msgstr "在后台启动 Steward（不显示窗口），让置物架和图标随时可用。"
 
@@ -3738,7 +3768,7 @@ msgstr "第 "
 msgid "Steward"
 msgstr "Steward"
 
-#: crates/app/src/controller.rs:884
+#: crates/app/src/controller.rs:885
 msgid "Steward answers other apps now; folders open in it once Steward is installed"
 msgstr "Steward 现在会响应其他应用；安装 Steward 后文件夹将在其中打开"
 
@@ -3754,7 +3784,7 @@ msgstr "Steward 会记录出错的情况。“显示日志”会打开其所在�
 msgid "Steward never runs these. Copy a command and run it in a terminal if you want to."
 msgstr "Steward 从不运行这些命令。如有需要，请复制命令并在终端中运行。"
 
-#: crates/app/src/controller.rs:1411
+#: crates/app/src/controller.rs:1412
 msgid "Steward runs in"
 msgstr "Steward 运行在"
 
@@ -3770,9 +3800,13 @@ msgstr "只有在你添加账户后 Steward 才会与 Microsoft 通信：登录�
 msgid "Stop"
 msgstr "停止"
 
-#: crates/app/qml/PreferencesDialog.qml:936
+#: crates/app/qml/PreferencesDialog.qml:1016
 msgid "Stop leaving out "
 msgstr "不再排除 "
+
+#: crates/app/qml/PreferencesDialog.qml:375
+msgid "Stop sharing"
+msgstr "停止共享"
 
 #: crates/app/qml/StopServerDialog.qml:8
 msgid "Stop the Server?"
@@ -3786,7 +3820,7 @@ msgstr "停止此端口的服务器： "
 msgid "Storage used"
 msgstr "已用存储"
 
-#: crates/app/qml/Header.qml:233 crates/app/qml/PreferencesDialog.qml:500
+#: crates/app/qml/Header.qml:233 crates/app/qml/PreferencesDialog.qml:580
 #: crates/app/qml/WelcomeDialog.qml:187 crates/app/qml/WelcomeDialog.qml:190
 msgid "Style"
 msgstr "样式"
@@ -3795,7 +3829,7 @@ msgstr "样式"
 msgid "Suggestions"
 msgstr "建议"
 
-#: crates/app/qml/PreferencesDialog.qml:643
+#: crates/app/qml/PreferencesDialog.qml:723
 msgid "Surf & Turf"
 msgstr "Surf & Turf"
 
@@ -3840,7 +3874,7 @@ msgstr "正在同步"
 msgid "Syncing, items left:"
 msgstr "正在同步，剩余项目："
 
-#: crates/app/qml/PreferencesDialog.qml:501
+#: crates/app/qml/PreferencesDialog.qml:581
 #: crates/app/qml/WelcomeDialog.qml:191 crates/app/qml/WelcomeDialog.qml:202
 #: crates/app/src/controller/about.rs:330
 msgid "System"
@@ -3891,7 +3925,7 @@ msgstr "标签，用逗号分隔"
 msgid "Take out of Holding: "
 msgstr "移出暂存： "
 
-#: crates/app/qml/PreferencesDialog.qml:529
+#: crates/app/qml/PreferencesDialog.qml:609
 msgid "Teal"
 msgstr "青绿色"
 
@@ -3899,7 +3933,7 @@ msgstr "青绿色"
 msgid "Terminal"
 msgstr "终端"
 
-#: crates/app/qml/PreferencesDialog.qml:382
+#: crates/app/qml/PreferencesDialog.qml:462
 msgid "Terminal (F4)"
 msgstr "终端 (F4)"
 
@@ -3930,7 +3964,7 @@ msgstr "置物架是一个可在任何应用之上调出的小窗口。把文件
 msgid "The Snap is no longer installed"
 msgstr "该 Snap 已不再安装"
 
-#: crates/app/src/controller.rs:1412
+#: crates/app/src/controller.rs:1413
 msgid "The Steward package from Ubuntu’s apt repository can show this."
 msgstr "通过 Ubuntu apt 软件源安装的 Steward 软件包可以显示此内容。"
 
@@ -3946,15 +3980,19 @@ msgstr "你选择的应用将打开所有此类文件。"
 msgid "The apps and packages on this computer."
 msgstr "此计算机上的应用和软件包。"
 
+#: crates/app/src/app.rs:112
+msgid "The assistant gate is off. Turn it on in Steward: Preferences › Optional Features."
+msgstr "助手通道已关闭。请在 Steward 中开启：首选项 › 可选功能。"
+
 #: crates/app/qml/CloudAccountDialog.qml:163
 msgid "The folder must be empty. Files on demand need FUSE (the fuse3 package)."
 msgstr "文件夹必须为空。按需文件需要 FUSE（fuse3 软件包）。"
 
-#: crates/app/qml/PreferencesDialog.qml:892
+#: crates/app/qml/PreferencesDialog.qml:972
 msgid "The index is not running."
 msgstr "索引未运行。"
 
-#: crates/app/qml/PreferencesDialog.qml:893
+#: crates/app/qml/PreferencesDialog.qml:973
 msgid "The index is up to date and following changes."
 msgstr "索引已是最新，并在跟踪更改。"
 
@@ -3970,7 +4008,7 @@ msgstr "主菜单会显示“撤销”将恢复什么。"
 msgid "The next C and C++ builds are slower"
 msgstr "下次 C 和 C++ 构建会变慢"
 
-#: crates/app/src/controller.rs:1235
+#: crates/app/src/controller.rs:1236
 msgid "The report form is open in your browser"
 msgstr "报告表单已在浏览器中打开"
 
@@ -3986,11 +4024,11 @@ msgstr "搜索索引未运行。"
 msgid "The shortcut"
 msgstr "快捷键"
 
-#: crates/app/qml/PreferencesDialog.qml:393
+#: crates/app/qml/PreferencesDialog.qml:473
 msgid "The system’s Downloads"
 msgstr "系统的下载文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:67
+#: crates/app/qml/PreferencesDialog.qml:68
 msgid "The system’s terminal"
 msgstr "系统终端"
 
@@ -4002,7 +4040,7 @@ msgstr "没有名为以下名称的工作区："
 msgid "Thermal state"
 msgstr "温度状态"
 
-#: crates/app/qml/PreferencesDialog.qml:275
+#: crates/app/qml/PreferencesDialog.qml:276
 msgid "These stay off until you turn them on. Each works on this computer only."
 msgstr "这些功能在您开启之前保持关闭，且仅在本机上运行。"
 
@@ -4015,11 +4053,11 @@ msgstr "他们可以"
 msgid "They move into OneDrive; a link keeps them where apps expect them."
 msgstr "它们会移入 OneDrive；链接让应用仍能在原处找到它们。"
 
-#: crates/app/src/controller.rs:1700
+#: crates/app/src/controller.rs:1701
 msgid "This Folder Is Gone"
 msgstr "此文件夹已不存在"
 
-#: crates/app/src/controller.rs:1705
+#: crates/app/src/controller.rs:1706
 msgid "This Is Not a Folder"
 msgstr "这不是文件夹"
 
@@ -4035,7 +4073,7 @@ msgstr "此版本没有自带的应用注册：请使用你自己的注册登录
 msgid "This computer"
 msgstr "这台电脑"
 
-#: crates/app/src/controller.rs:869
+#: crates/app/src/controller.rs:870
 msgid "This desktop has no custom shortcuts; open the Shelf with “steward shelf”"
 msgstr "此桌面不支持自定义快捷键；请用“steward shelf”打开置物架"
 
@@ -4125,6 +4163,10 @@ msgstr "标题"
 msgid "To compress, install libarchive-tools"
 msgstr "要压缩，请安装 libarchive-tools"
 
+#: crates/app/qml/PreferencesDialog.qml:383
+msgid "To connect an assistant, add an MCP server with the command “steward mcp”."
+msgstr "要连接助手，请添加命令为“steward mcp”的 MCP 服务器。"
+
 #: crates/app/src/controller/ops.rs:324
 msgid "To extract archives, install libarchive-tools"
 msgstr "要解压归档文件，请安装 libarchive-tools"
@@ -4151,7 +4193,7 @@ msgid "Tools"
 msgstr "工具"
 
 #: crates/app/qml/Main.qml:656 crates/app/qml/TrashBar.qml:10
-#: crates/app/src/controller.rs:1674 crates/app/src/controller.rs:2242
+#: crates/app/src/controller.rs:1675 crates/app/src/controller.rs:2243
 msgid "Trash"
 msgstr "回收站"
 
@@ -4159,7 +4201,7 @@ msgstr "回收站"
 msgid "Try Again"
 msgstr "重试"
 
-#: crates/app/qml/PreferencesDialog.qml:454
+#: crates/app/qml/PreferencesDialog.qml:534
 msgid "Turn off what you don’t use. It leaves the sidebar; nothing is deleted."
 msgstr "关闭您不用的功能。它会从侧边栏消失；不会删除任何内容。"
 
@@ -4187,7 +4229,7 @@ msgstr "输入路径或文件夹名称"
 msgid "Type a pattern, such as *.jpg, or part of a name."
 msgstr "输入模式（如 *.jpg）或名称的一部分。"
 
-#: crates/app/qml/PreferencesDialog.qml:879
+#: crates/app/qml/PreferencesDialog.qml:959
 msgid "Type a workspace’s name in the Activities overview to open it."
 msgstr "在“活动”概览中输入工作区名称即可打开它。"
 
@@ -4199,7 +4241,7 @@ msgstr "输入名称的一部分，或文件中的一句话。"
 msgid "Type part of a name, or words from inside a document. Steward looks through your home folder as you type."
 msgstr "输入名称的一部分或文档中的文字，Steward 会在你输入时搜索主文件夹。"
 
-#: crates/app/qml/PreferencesDialog.qml:514
+#: crates/app/qml/PreferencesDialog.qml:594
 msgid "Ubuntu’s accent colour, from Settings › Appearance"
 msgstr "Ubuntu 的强调色（设置 › 外观）"
 
@@ -4285,7 +4327,7 @@ msgstr "用量"
 msgid "Usage is read from Claude Code's logs; other tools keep no local usage Steward can read yet."
 msgstr "用量读取自 Claude Code 的日志；其他工具尚未保存 Steward 可读取的本地用量。"
 
-#: crates/app/qml/PreferencesDialog.qml:628
+#: crates/app/qml/PreferencesDialog.qml:708
 msgid "Use Aqua Splash"
 msgstr "使用 Aqua Splash"
 
@@ -4293,8 +4335,8 @@ msgstr "使用 Aqua Splash"
 msgid "Use My Own App Registration…"
 msgstr "使用我自己的应用注册…"
 
-#: crates/app/qml/PreferencesDialog.qml:349
-#: crates/app/qml/PreferencesDialog.qml:356
+#: crates/app/qml/PreferencesDialog.qml:429
+#: crates/app/qml/PreferencesDialog.qml:436
 msgid "Use as default file manager"
 msgstr "用作默认文件管理器"
 
@@ -4363,7 +4405,7 @@ msgstr "等待同步"
 msgid "Warm"
 msgstr "偏热"
 
-#: crates/app/qml/PreferencesDialog.qml:645
+#: crates/app/qml/PreferencesDialog.qml:725
 msgid "Warm minerals: amber, mineral yellow and bronze."
 msgstr "温暖的矿物色：琥珀、矿物黄与青铜。"
 
@@ -4387,7 +4429,11 @@ msgstr "哪些可以安全清理，以及原因。"
 msgid "What it is for"
 msgstr "用途"
 
-#: crates/app/qml/PreferencesDialog.qml:186 crates/app/src/actions.rs:316
+#: crates/app/qml/PreferencesDialog.qml:385
+msgid "What the gate cannot do: Steward cannot stop an assistant that has another way to your disk, such as its own file tools or a terminal. Turn those off in the assistant."
+msgstr "通道做不到的事：如果助手有其他途径访问您的磁盘（例如自带的文件工具或终端），Steward 无法阻止。请在助手中关闭这些功能。"
+
+#: crates/app/qml/PreferencesDialog.qml:187 crates/app/src/actions.rs:316
 msgid "What’s New"
 msgstr "新功能"
 
@@ -4399,15 +4445,15 @@ msgstr "Steward 新功能 "
 msgid "When a file changed in both places"
 msgstr "当文件在两处都有更改时"
 
-#: crates/app/qml/PreferencesDialog.qml:416
+#: crates/app/qml/PreferencesDialog.qml:496
 msgid "When off, the sidebar hides to a row of icons and slides out when you point at it."
 msgstr "关闭后，侧边栏会缩成一列图标，指向时滑出。"
 
-#: crates/app/qml/PreferencesDialog.qml:371
+#: crates/app/qml/PreferencesDialog.qml:451
 msgid "When you save a bookmark, Steward contacts that link’s site for its title and picture. It is the only request Steward makes."
 msgstr "保存书签时，Steward 会联系该链接的网站以获取标题和图片。这是 Steward 发出的唯一请求。"
 
-#: crates/app/qml/PropertiesDialog.qml:77 crates/app/src/controller.rs:2160
+#: crates/app/qml/PropertiesDialog.qml:77 crates/app/src/controller.rs:2161
 #: crates/app/src/controller/peek.rs:224
 msgid "Where"
 msgstr "位置"
@@ -4429,7 +4475,7 @@ msgstr "将移动到 "
 msgid "Working…"
 msgstr "正在处理…"
 
-#: crates/app/qml/PreferencesDialog.qml:828
+#: crates/app/qml/PreferencesDialog.qml:908
 msgid "Works from any app. Steward adds it to GNOME’s keyboard shortcuts and removes it when you turn this off."
 msgstr "在任何应用中都可使用。Steward 会将其添加到 GNOME 键盘快捷键中，关闭此项时将其移除。"
 
@@ -4462,7 +4508,7 @@ msgstr "工作区设置"
 msgid "Workspaces"
 msgstr "工作区"
 
-#: crates/app/qml/PreferencesDialog.qml:878
+#: crates/app/qml/PreferencesDialog.qml:958
 msgid "Workspaces in Activities search"
 msgstr "在“活动”搜索中显示工作区"
 
@@ -4490,7 +4536,7 @@ msgstr "昨天 %H:%M"
 msgid "You (owner)"
 msgstr "你（所有者）"
 
-#: crates/app/src/controller.rs:1695
+#: crates/app/src/controller.rs:1696
 msgid "You Can't Open This Folder"
 msgstr "你无法打开此文件夹"
 
@@ -4506,7 +4552,7 @@ msgstr "你可以随时在首选项 (Ctrl+,) 中更改。"
 msgid "You could free about"
 msgstr "大约可释放"
 
-#: crates/app/src/controller.rs:1696
+#: crates/app/src/controller.rs:1697
 msgid "You don't have permission to see what's inside."
 msgstr "你没有查看其内容的权限。"
 
@@ -4527,7 +4573,7 @@ msgstr "你的文件"
 msgid "Your folders, from any app"
 msgstr "在任何应用中使用你的文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:69
+#: crates/app/qml/PreferencesDialog.qml:70
 msgid "Your own command…"
 msgstr "自定义命令…"
 
@@ -4543,7 +4589,7 @@ msgstr "已"
 msgid "and "
 msgstr "还有 "
 
-#: crates/app/src/controller.rs:1779
+#: crates/app/src/controller.rs:1780
 msgid "available"
 msgstr "可用"
 
@@ -4593,11 +4639,11 @@ msgstr "为回滚保留的已停用修订版"
 msgid "e.g. *.jpg, *.png or report"
 msgstr "例如 *.jpg、*.png 或 report"
 
-#: crates/app/qml/PreferencesDialog.qml:109
+#: crates/app/qml/PreferencesDialog.qml:110
 msgid "e.g. foot -D {}"
 msgstr "例如 foot -D {}"
 
-#: crates/app/qml/PreferencesDialog.qml:109
+#: crates/app/qml/PreferencesDialog.qml:110
 msgid "e.g. hx {}"
 msgstr "例如 hx {}"
 
@@ -4609,7 +4655,7 @@ msgstr "估计"
 msgid "for"
 msgstr "用于"
 
-#: crates/app/src/controller.rs:2101
+#: crates/app/src/controller.rs:2102
 msgid "free"
 msgstr "可用"
 
@@ -4714,7 +4760,7 @@ msgstr "个月"
 msgid "new folder"
 msgstr "新文件夹"
 
-#: crates/app/qml/PreferencesDialog.qml:776
+#: crates/app/qml/PreferencesDialog.qml:856
 #: crates/app/qml/ShortcutsDialog.qml:24
 msgid "no shortcut"
 msgstr "无快捷键"
@@ -4785,7 +4831,7 @@ msgstr "个结果"
 msgid "results"
 msgstr "个结果"
 
-#: crates/app/src/controller.rs:1776 crates/app/src/controller/pane.rs:336
+#: crates/app/src/controller.rs:1777 crates/app/src/controller/pane.rs:336
 msgid "selected"
 msgstr "已选"
 
@@ -4899,19 +4945,19 @@ msgstr "已用"
 msgid "used of"
 msgstr "已用，共"
 
-#: crates/app/src/controller.rs:1406
+#: crates/app/src/controller.rs:1407
 msgid "which keeps it from asking the system’s own tools."
 msgstr "因此无法调用系统自身的工具。"
 
-#: crates/app/src/controller.rs:1397
+#: crates/app/src/controller.rs:1398
 msgid "which keeps it from reading the system’s list of installed software."
 msgstr "因此无法读取系统已安装软件列表。"
 
-#: crates/app/src/controller.rs:1403
+#: crates/app/src/controller.rs:1404
 msgid "which keeps it from seeing which apps are installed."
 msgstr "因此无法查看已安装哪些应用。"
 
-#: crates/app/src/controller.rs:1400
+#: crates/app/src/controller.rs:1401
 msgid "which keeps it from seeing which packages are installed."
 msgstr "因此无法查看已安装哪些软件包。"
 
@@ -4939,7 +4985,7 @@ msgstr "重复存在"
 msgid "your command"
 msgstr "自定义命令"
 
-#: crates/app/src/controller.rs:1631
+#: crates/app/src/controller.rs:1632
 msgid "{name} hidden. Bring it back in Preferences › General."
 msgstr "已隐藏{name}。可在首选项 › 常规中恢复。"
 
@@ -4966,7 +5012,7 @@ msgstr "”已在“"
 msgid "” looks. It keeps this look when renamed or moved."
 msgstr "”中。重命名或移动后会保持这个外观。"
 
-#: crates/app/qml/PreferencesDialog.qml:736
+#: crates/app/qml/PreferencesDialog.qml:816
 msgid "”. Esc cancels."
 msgstr "”。按 Esc 取消。"
 

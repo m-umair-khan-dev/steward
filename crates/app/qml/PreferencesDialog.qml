@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Dialogs
 
 // Preferences (P6-T03): General, Appearance, Shortcuts (the list of every
 // key, from the same table that binds them), Search and index, and What's
@@ -308,6 +309,85 @@ Sheet {
                 Accessible.name: p.t("Plain-language search")
                 onCheckedChanged: if (checked !== !!root.prefs.smartSearch) p.setpref("smart-search", checked ? "true" : "false")
             }
+        }
+        Item {
+            width: parent.width; height: gateText.implicitHeight + 24
+            Column {
+                id: gateText
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 70
+                spacing: 2
+                Text { text: p.t("AI assistant gate"); color: Theme.ink; font.pixelSize: 14 }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                       text: p.t("Assistants such as Claude reach your files through “steward mcp”. They see only the folders below; every change waits for your approval here, and deleting only ever means the Trash.") }
+            }
+            Switch {
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                checked: !!root.prefs.agentsEnabled
+                Accessible.name: p.t("AI assistant gate")
+                onCheckedChanged: if (checked !== !!root.prefs.agentsEnabled) p.setpref("agents-enabled", checked ? "true" : "false")
+            }
+        }
+        Column {
+            id: gateFolders
+            visible: !!root.prefs.agentsEnabled
+            width: parent.width
+            spacing: 6
+            Text { text: p.t("Shared folders"); color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Text { visible: (root.prefs.agentFolders || []).length === 0; width: parent.width; wrapMode: Text.WordWrap
+                   color: Theme.muted; font.pixelSize: 12
+                   text: p.t("No folders yet: assistants see nothing until you add one.") }
+            Repeater {
+                model: root.prefs.agentFolders || []
+                delegate: Rectangle {
+                    id: shareRow
+                    required property var modelData
+                    width: gateFolders.width
+                    height: 44
+                    radius: 10
+                    color: Theme.track
+                    Text {
+                        anchors.left: parent.left; anchors.leftMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: parent.width - shareControls.width - 36
+                        elide: Text.ElideMiddle
+                        text: shareRow.modelData.display
+                        color: Theme.ink; font.pixelSize: 13
+                    }
+                    Row {
+                        id: shareControls
+                        anchors.right: parent.right; anchors.rightMargin: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 8
+                        TickBox {
+                            anchors.verticalCenter: parent.verticalCenter
+                            checked: !!shareRow.modelData.mayChange
+                            label: p.t("May change") + " " + shareRow.modelData.display
+                            onToggled: p.activate("win.agent-folder-access",
+                                                  (shareRow.modelData.mayChange ? "ro:" : "rw:") + shareRow.modelData.path)
+                        }
+                        Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("May change")
+                               color: Theme.ink; font.pixelSize: 12 }
+                        IconButton {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 28; height: 28; iconSize: 12
+                            icon: "close"
+                            label: p.t("Stop sharing") + " " + shareRow.modelData.display
+                            onClicked: p.activate("win.agent-folder-remove", shareRow.modelData.path)
+                        }
+                    }
+                }
+            }
+            PillButton { text: p.t("Add Folder…"); onClicked: agentFolderDialog.open() }
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                   text: p.t("To connect an assistant, add an MCP server with the command “steward mcp”.") }
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                   text: p.t("What the gate cannot do: Steward cannot stop an assistant that has another way to your disk, such as its own file tools or a terminal. Turn those off in the assistant.") }
+        }
+        FolderDialog {
+            id: agentFolderDialog
+            title: p.t("Share a folder with assistants")
+            onAccepted: p.activate("win.agent-folder-add", decodeURIComponent(selectedFolder.toString().replace("file://", "")))
         }
     }
 
