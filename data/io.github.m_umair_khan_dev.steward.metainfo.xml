@@ -69,6 +69,23 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.5.0" date="2026-12-13">
+      <description>
+        <p>Tabs, a column view, colour tags, a command palette and Tips that show you around.</p>
+        <ul>
+          <li>Tabs: open, switch and close with the keyboard; pin a tab to keep it, or move it to its own window</li>
+          <li>Column view: each folder in its own column, with a preview of the next one</li>
+          <li>Colour tags on files and folders, with a sidebar dot that gathers everything of one colour</li>
+          <li>Command palette (Ctrl+P): every command, searchable by name</li>
+          <li>Look Inside: browse a zip or tar archive like a folder and open or extract what you need</li>
+          <li>Select Matching and Invert Selection; list columns that fit their contents and resize</li>
+          <li>Compress, Properties, New Document from templates, Delete Permanently, and Open as Administrator</li>
+          <li>Recent and Starred files in the sidebar</li>
+          <li>Tips: short animated lessons for each feature, with a button to try it</li>
+          <li>Preferences: turn off the features you don’t use, and read every version’s changes</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.4.1" date="2026-12-07">
       <description>
         <p>Drag and drop that works on the desktop, and folder labels you can read at a glance.</p>

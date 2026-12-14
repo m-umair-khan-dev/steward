@@ -1,7 +1,7 @@
-"""Phase 11: the everyday basics other file managers have (P11-T35 to T40).
+"""Phase 11: the everyday basics other file managers have (P11-T35 to T41).
 
 Tabs, Compress, Properties, New Document, Delete Permanently, and the
-Recent and Starred pages. Every change to files goes through the
+Recent and Starred pages, and Tips. Every change to files goes through the
 operations engine; the checks read the real files.
 """
 
@@ -32,6 +32,20 @@ def listed(app):
     return app.state()["tools"].get("files", [])
 
 
+def tabs_on_screen(app):
+    """The tabs the bar shows, as a screen reader finds them."""
+    found = []
+
+    def walk(node):
+        if node["role"] == "page tab" and node["showing"]:
+            found.append(node["name"])
+        for child in node["children"]:
+            walk(child)
+
+    walk(app.a11y_tree())
+    return found
+
+
 def selected(app, folder, *names):
     app.select(*names)
     wait_for(lambda: sorted(app.folder()["selection"]) == sorted(names), f"{names} selected")
@@ -50,6 +64,8 @@ def test_E11_28_tabs_keep_their_folder_and_selection(app, home):
     app.press("ctrl+t")
     wait_for(lambda: len(tabs(app)) == 2, "a second tab")
     assert [t["active"] for t in tabs(app)] == [False, True]
+    # The first Ctrl+T shows both tabs, not an empty bar (P11-T43 fix).
+    wait_for(lambda: len(tabs_on_screen(app)) == 2, "two tabs on the bar")
     assert app.folder()["path"] == str(first), "a new tab opens on this folder"
     app.open_folder(home / "Downloads")
     wait_for(lambda: tabs(app)[1]["title"] == "Downloads", "the tab follows its folder")
@@ -75,6 +91,34 @@ def test_E11_28b_open_a_folder_in_a_new_tab(app, home):
     wait_for(lambda: app.folder()["path"] == str(home / "Documents"), "the folder in the new tab")
     app.action("win.tab-close", s("0"))
     wait_for(lambda: tabs(app) == [], "closing the other tab")
+    assert app.folder()["path"] == str(home / "Documents")
+
+
+def test_E11_28c_tabs_move_with_motion_on(app_factory, home):
+    """P11-T43: with animations on, tabs keep their ids as they move, so
+    the bar animates only what changed; the bar opens and shuts."""
+    app = app_factory(extra_env={"STEWARD_MOTION": "1"})
+    app.open_folder(home / "Documents")
+    wait_for(lambda: app.folder()["path"] == str(home / "Documents"), "Documents")
+    app.press("ctrl+t")
+    wait_for(lambda: len(tabs(app)) == 2, "a second tab")
+    first, second = [t["id"] for t in tabs(app)]
+    assert first != second
+    wait_for(lambda: "Tabs" in app.a11y_names(), "the tab bar")
+    wait_for(lambda: tabs_on_screen(app) == ["Documents", "Documents"], "both tabs on the bar")
+    app.press("ctrl+t")
+    wait_for(lambda: len(tabs(app)) == 3, "a third tab")
+    wait_for(lambda: len(tabs_on_screen(app)) == 3, "three tabs on the bar")
+    ids = [t["id"] for t in tabs(app)]
+    assert ids[:2] == [first, second] and ids[2] not in (first, second), "the new tab after this one"
+    app.action("win.tab-select", s("0"))
+    wait_for(lambda: tabs(app)[0]["active"], "the first tab")
+    assert [t["id"] for t in tabs(app)] == ids, "switching keeps every tab's id"
+    app.action("win.tab-close", s("1"))
+    wait_for(lambda: [t["id"] for t in tabs(app)] == [ids[0], ids[2]], "the middle tab closed")
+    app.press("ctrl+w")
+    wait_for(lambda: tabs(app) == [], "one tab: no bar")
+    wait_for(lambda: "Close tab Documents" not in app.a11y_names(), "the bar shut")
     assert app.folder()["path"] == str(home / "Documents")
 
 
@@ -216,3 +260,148 @@ def test_E11_33_recent_and_starred(app, home):
     app.action("win.unstar", s(str(report)))
     wait_for(lambda: listed(app) == [], "unstarred")
     assert report.exists(), "unstarring leaves the file alone"
+
+
+def tip(app):
+    data = app.state()["dialog_data"]
+    return data.get("current") if dialog(app) == "tips" else None
+
+
+def test_E11_34_tips_walk_through_and_try_it(app, home):
+    app.open_folder(home / "Documents")
+    # From the main menu, on the first tip.
+    app.mouse_click("Main menu", role="button")
+    app.mouse_click("Tips", role="menu item")
+    wait_for(lambda: tip(app) == "tabs", "Tips on the first tip")
+    ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
+    assert ids == ["tabs", "dual-pane", "find", "shelf", "tidy", "peek", "undo", "starred", "clean",
+                   "palette", "columns", "select", "archives", "tags"]
+    assert not app.find_node("Previous tip", role="button", within="Tips")["enabled"], "nothing before the first"
+    # Opened from the menu: no "Don't show at start-up" box.
+    assert not app.state()["dialog_data"]["atStart"]
+    assert not app.find_node("Don’t show Tips at start-up", within="Tips")
+
+    # Next, and the arrow keys, move along.
+    app.mouse_click("Next tip", role="button", within="Tips")
+    wait_for(lambda: tip(app) == "dual-pane", "the second tip")
+    app.press("right")
+    wait_for(lambda: tip(app) == "find", "Right: the third tip")
+    app.press("left")
+    wait_for(lambda: tip(app) == "dual-pane", "Left: back to the second")
+
+    # Each tip has its title, steps and shortcut on screen.
+    app.mouse_click("Peek", role="list item", within="Tips")
+    wait_for(lambda: tip(app) == "peek", "the Peek tip from the list")
+    names = app.a11y_names()
+    assert "Look inside without opening" in names
+    assert "1. Select a file." in names
+    assert "Shortcut: Space" in names
+    # Peek needs a file chosen first, so it has no Try It.
+    assert not app.find_node("Open a New Tab", role="button", within="Tips")
+
+    # Motion is off here (the desktop's reduced-motion setting, as in every
+    # run without STEWARD_MOTION): the scene stands still, so there is
+    # nothing to pause.
+    assert not app.find_node("Pause the animation", role="button", within="Tips")
+
+    # Try It closes Tips and does it.
+    app.mouse_click("Starred and Recent", role="list item", within="Tips")
+    wait_for(lambda: tip(app) == "starred", "the Starred tip")
+    app.mouse_click("Show Starred", role="button", within="Tips")
+    wait_for(lambda: dialog(app) is None, "Tips closed")
+    wait_for(lambda: app.state()["tools"]["page"] == "starred", "the Starred page")
+
+    app.action("win.tool-close")
+    app.action("win.tips", s("tabs"))
+    wait_for(lambda: tip(app) == "tabs", "Tips on the Tabs tip")
+    app.mouse_click("Open a New Tab", role="button", within="Tips")
+    wait_for(lambda: len(tabs(app)) == 2, "a new tab")
+    assert dialog(app) is None
+
+    # The power features have tips too (P11-T52): the last one in the list,
+    # and Try It on the column view.
+    app.action("win.tips", s(""))
+    wait_for(lambda: dialog(app) == "tips", "Tips again")
+    app.mouse_click("Colour Tags", role="list item", within="Tips")
+    wait_for(lambda: tip(app) == "tags", "the Colour Tags tip")
+    assert "Mark files with a colour" in app.a11y_names()
+    assert not app.find_node("Next tip", role="button", within="Tips")["enabled"], "nothing after the last"
+    app.action("win.tips", s("columns"))
+    wait_for(lambda: tip(app) == "columns", "the Column View tip")
+    app.mouse_click("Show Columns", role="button", within="Tips")
+    wait_for(lambda: app.folder()["view_mode"] == "columns", "the column view")
+    assert dialog(app) is None
+    app.action("win.view-mode", s("grid"))
+    wait_for(lambda: app.folder()["view_mode"] == "grid", "back to the grid")
+
+    # An unknown tip opens the first one; Escape closes.
+    app.action("win.tips", s("no-such-tip"))
+    wait_for(lambda: tip(app) == "tabs", "the first tip")
+    app.press("escape")
+    wait_for(lambda: dialog(app) is None, "Escape closes Tips")
+
+
+def test_E11_34b_the_tip_animation_can_be_paused(app_factory):
+    app = app_factory(extra_env={"STEWARD_MOTION": "1"})
+    app.action("win.tips", s("tidy"))
+    wait_for(lambda: tip(app) == "tidy", "the Tidy tip")
+    assert app.find_node("Animation: Tidy a messy folder in one step", within="Tips")
+    app.mouse_click("Pause the animation", role="button", within="Tips")
+    wait_for(lambda: app.find_node("Play the animation", role="button", within="Tips"), "paused")
+    app.mouse_click("Play the animation", role="button", within="Tips")
+    wait_for(lambda: app.find_node("Pause the animation", role="button", within="Tips"), "playing again")
+
+
+# Settings in a key file the test can write; the welcome and What's New
+# already seen (last-version far ahead), so only Tips can show at start.
+SEEN = "[io/github/m_umair_khan_dev/steward]\nwelcome-shown=true\nlast-version='999.0.0'\n"
+STARTS = {"STEWARD_NO_WELCOME": "", "GSETTINGS_BACKEND": "keyfile"}
+
+
+def quit_app(app):
+    app.action("app.quit")
+    app.wait_exit(10)
+
+
+def test_E11_35_tips_open_at_start_from_the_third_open_until_turned_off(home, app_factory):
+    keyfile = home / ".config" / "glib-2.0" / "settings" / "keyfile"
+    keyfile.parent.mkdir(parents=True, exist_ok=True)
+    keyfile.write_text(SEEN)
+    for start in (1, 2):
+        app = app_factory(extra_env=STARTS)
+        app.wait_idle()
+        assert dialog(app) is None, f"start {start}: straight to the window"
+        quit_app(app)
+
+    app = app_factory(extra_env=STARTS)
+    wait_for(lambda: tip(app) == "tabs", "Tips by itself on the third open")
+    data = app.state()["dialog_data"]
+    assert data["atStart"] and data["showAtStart"]
+    app.mouse_click("Next tip", role="button", within="Tips")
+    wait_for(lambda: tip(app) == "dual-pane", "the next tip")
+    assert app.state()["dialog_data"]["atStart"], "moving keeps the box"
+    app.mouse_click("Don’t show Tips at start-up", within="Tips")
+    wait_for(lambda: not app.state()["dialog_data"]["showAtStart"], "the box ticked")
+    app.press("escape")
+    wait_for(lambda: dialog(app) is None, "Tips closed")
+    quit_app(app)
+
+    app = app_factory(extra_env=STARTS)
+    app.wait_idle()
+    assert dialog(app) is None, "not again once turned off"
+    # The menu still opens it, without the box.
+    app.action("win.tips", s(""))
+    wait_for(lambda: tip(app) == "tabs", "Tips from the menu")
+    assert not app.state()["dialog_data"]["atStart"]
+
+
+def test_E11_35b_the_welcome_points_to_tips(app_factory):
+    app = app_factory(extra_env={"STEWARD_NO_WELCOME": ""})
+    wait_for(lambda: dialog(app) == "welcome", "the welcome")
+    app.action("win.welcome-step", s("next"))
+    wait_for(lambda: app.state()["welcome"]["step"] == "tour", "the four keys")
+    assert "More tips any time: Main menu › Tips." in app.a11y_names()
+    app.mouse_click("Show Tips", role="button", within="Welcome to Steward")
+    wait_for(lambda: tip(app) == "tabs", "Tips")
+    assert app.state()["welcome"]["shown"], "the welcome counts as seen"
+    assert not app.state()["dialog_data"]["atStart"]

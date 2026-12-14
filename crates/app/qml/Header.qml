@@ -76,7 +76,8 @@ Rectangle {
         Segmented {
             visible: !root.tool
             name: p.t("View")
-            options: [{ id: "list", icon: "list", a11y: p.t("List") }, { id: "grid", icon: "grid", a11y: p.t("Grid") }]
+            options: [{ id: "list", icon: "list", a11y: p.t("List") }, { id: "columns", icon: "columns", a11y: p.t("Columns") },
+                      { id: "grid", icon: "grid", a11y: p.t("Grid") }]
             current: root.folder.viewMode || "grid"
             onPicked: id => p.activate("win.view-mode", id)
         }
@@ -210,6 +211,8 @@ Rectangle {
                     { text: p.t("New Folder"), action: "win.new-folder", param: "", enabled: !root.ops.trash },
                     { text: p.t("Paste"), action: "win.paste", param: "", enabled: !root.ops.trash },
                     { text: p.t("Select All"), action: "win.select-all", param: "" },
+                    { text: p.t("Select Matching…"), action: "win.select-matching-ask", param: "" },
+                    { text: p.t("Invert Selection"), action: "win.invert-selection", param: "" },
                     { separator: true },
                     { text: p.t("Show Hidden Files"), action: "win.show-hidden", param: "", checked: !!root.prefs.showHidden },
                     { text: p.t("Expand Sidebar"), action: "win.toggle-sidebar", param: "", checked: !!root.prefs.sidebar },
@@ -220,6 +223,8 @@ Rectangle {
                     { text: p.t("Dark"), action: "app.color-scheme", param: "dark", checked: root.prefs.colorScheme === "dark" },
                     { separator: true },
                     { text: p.t("Preferences"), action: "app.preferences", param: "" },
+                    { text: p.t("Find a Command…"), action: "win.palette", param: "" },
+                    { text: p.t("Tips"), action: "win.tips", param: "" },
                     { text: p.t("Keyboard Shortcuts"), action: "win.show-help-overlay", param: "" },
                     { text: p.t("Report a Bug"), action: "app.report-bug", param: "" },
                     { text: p.t("About Steward"), action: "app.about", param: "" },

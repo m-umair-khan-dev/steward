@@ -112,6 +112,7 @@ def test_E12_04_no_tidy_in_onedrive_folders_only_kind(app_factory, home, graph):
 def test_E12_05_the_sidebar_lists_the_account_and_opens_it(app_factory, home, graph):
     app = start(app_factory, home, graph)
     wait_for(lambda: bool(cloud(app).get("accounts")), "the account known", timeout=20)
+    app.reveal_in_sidebar("OneDrive - Personal", role="button")
     app.mouse_click("OneDrive - Personal", role="button")
     wait_for(lambda: app.folder().get("path") == str(home.path / "OneDrive"), "the folder opened")
 

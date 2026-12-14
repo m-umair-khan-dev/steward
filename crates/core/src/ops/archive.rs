@@ -291,6 +291,164 @@ fn explain(problems: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, text)
 }
 
+// --- looking inside (P11-T48) --------------------------------------------------
+
+/// One entry an archive lists: its path inside (folders end without "/"),
+/// whether it is a folder, its size and its date as bsdtar writes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    pub path: String,
+    /// The name exactly as listed ("./docs/a.txt"), for unpacking it.
+    pub raw: String,
+    pub dir: bool,
+    pub size: u64,
+    pub when: String,
+}
+
+/// What a folder inside an archive holds: one level, folders first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Child {
+    pub name: String,
+    /// Its path inside the archive.
+    pub path: String,
+    pub dir: bool,
+    pub size: u64,
+    pub when: String,
+}
+
+/// Lists an archive without unpacking it (`bsdtar -tv`).
+pub fn list(archive: &Path) -> io::Result<Vec<Listed>> {
+    let output = Command::new(BSDTAR)
+        .args(["-t", "-v", "-f"])
+        .arg(archive)
+        .stdin(Stdio::null())
+        .output()?;
+    if !output.status.success() {
+        return Err(explain(&String::from_utf8_lossy(&output.stderr)));
+    }
+    Ok(parse_listing(&String::from_utf8_lossy(&output.stdout)))
+}
+
+/// Reads `bsdtar -tv` lines: "drwxr-xr-x  0 user group   0 Dec 13 10:00 docs/".
+/// A line that does not look like that is taken as a bare name.
+pub fn parse_listing(text: &str) -> Vec<Listed> {
+    text.lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            let long =
+                fields.len() >= 9 && fields[0].len() == 10 && fields[4].parse::<u64>().is_ok();
+            if !long {
+                let raw = line.trim();
+                return Listed {
+                    dir: raw.ends_with('/'),
+                    path: inside(raw),
+                    raw: raw.to_string(),
+                    size: 0,
+                    when: String::new(),
+                };
+            }
+            // The name is what follows the 8th field, spaces kept.
+            let mut rest = line;
+            for field in &fields[..8] {
+                let at = rest.find(field).unwrap_or(0) + field.len();
+                rest = &rest[at..];
+            }
+            let mut name = rest.strip_prefix(' ').unwrap_or(rest).to_string();
+            let link = fields[0].starts_with('l');
+            if let Some(at) = name.find(" -> ").filter(|_| link) {
+                name.truncate(at);
+            }
+            let dir = fields[0].starts_with('d') || name.ends_with('/');
+            let size = fields[4].parse().unwrap_or(0);
+            Listed {
+                path: inside(&name),
+                raw: name,
+                dir,
+                size: if dir { 0 } else { size },
+                when: fields[5..8].join(" "),
+            }
+        })
+        .filter(|e| !e.path.is_empty() && e.path != ".")
+        .collect()
+}
+
+/// A listed name as a path inside the archive: no "./", no trailing "/".
+fn inside(raw: &str) -> String {
+    let path = raw.trim_start_matches("./");
+    path.trim_end_matches('/').to_string()
+}
+
+/// The items one level inside `inner` ("" for the top), with folders that
+/// are only implied by deeper paths (ZIPs often leave them out). Folders
+/// come first, then files, each in natural name order.
+pub fn children(entries: &[Listed], inner: &str) -> Vec<Child> {
+    let prefix = if inner.is_empty() {
+        String::new()
+    } else {
+        format!("{}/", inner.trim_end_matches('/'))
+    };
+    let mut out: Vec<Child> = Vec::new();
+    for entry in entries {
+        let Some(rest) = entry.path.strip_prefix(&prefix) else {
+            continue;
+        };
+        if rest.is_empty() {
+            continue;
+        }
+        let (name, deeper) = match rest.split_once('/') {
+            Some((name, _)) => (name, true),
+            None => (rest, false),
+        };
+        let path = format!("{prefix}{name}");
+        let dir = deeper || entry.dir;
+        if let Some(seen) = out.iter_mut().find(|c| c.name == name) {
+            if !deeper {
+                seen.when = entry.when.clone();
+            }
+            seen.dir |= dir;
+            continue;
+        }
+        let (size, when) = if deeper {
+            (0, String::new())
+        } else {
+            (entry.size, entry.when.clone())
+        };
+        out.push(Child {
+            name: name.to_string(),
+            path,
+            dir,
+            size,
+            when,
+        });
+    }
+    out.sort_by(|a, b| {
+        let by_name = crate::natural::compare(&a.name, &b.name);
+        b.dir.cmp(&a.dir).then(by_name)
+    });
+    out
+}
+
+/// Unpacks some entries of `archive` into `into` (made if missing), for
+/// opening a file from inside it: a copy in Steward's cache, not the
+/// person's files.
+pub fn unpack_entries(archive: &Path, entries: &[String], into: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(into)?;
+    let output = Command::new(BSDTAR)
+        .args(["-x", "--no-same-owner", "-f"])
+        .arg(archive)
+        .arg("-C")
+        .arg(into)
+        .args(entries)
+        .stdin(Stdio::null())
+        .output()?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(explain(&String::from_utf8_lossy(&output.stderr)))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -320,5 +478,60 @@ mod tests {
             "this kind of archive cannot be opened here"
         );
         assert_eq!(explain("bsdtar: x: Disk full").to_string(), "x: Disk full");
+    }
+
+    #[test]
+    fn a_long_listing_reads_names_sizes_and_folders() {
+        let text = "\
+drwxr-xr-x  0 me     staff       0 Dec 13 10:00 docs/
+-rw-r--r--  0 me     staff    1234 Dec 13 10:01 docs/a note.txt
+-rw-r--r--  0 me     staff      99 Jan  2  2024 top.md
+lrwxrwxrwx  0 me     staff       0 Dec 13 10:02 link -> top.md
+";
+        let listed = parse_listing(text);
+        assert_eq!(listed.len(), 4);
+        let docs = Listed {
+            path: "docs".into(),
+            raw: "docs/".into(),
+            dir: true,
+            size: 0,
+            when: "Dec 13 10:00".into(),
+        };
+        assert_eq!(listed[0], docs);
+        assert_eq!(listed[1].path, "docs/a note.txt");
+        assert_eq!(listed[1].size, 1234);
+        assert_eq!(listed[2].when, "Jan 2 2024");
+        assert_eq!(listed[3].path, "link");
+    }
+
+    #[test]
+    fn bare_names_are_read_too() {
+        let listed = parse_listing("a.txt\n./sub/\n");
+        assert_eq!(listed[0].path, "a.txt");
+        assert!(listed[1].dir);
+        assert_eq!(listed[1].path, "sub");
+        assert_eq!(listed[1].raw, "./sub/");
+    }
+
+    fn names(list: Vec<Child>) -> Vec<String> {
+        let mut out = Vec::new();
+        for c in list {
+            let slash = if c.dir { "/" } else { "" };
+            out.push(format!("{}{slash}", c.name));
+        }
+        out
+    }
+
+    #[test]
+    fn children_show_one_level_with_implied_folders() {
+        let text = "b.txt\nsrc/main.rs\nsrc/lib/x.rs\nA folder/\nfile10\nfile9\n";
+        let entries = parse_listing(text);
+        let top = names(children(&entries, ""));
+        assert_eq!(top, ["A folder/", "src/", "b.txt", "file9", "file10"]);
+        let src = children(&entries, "src");
+        assert_eq!(src[0].path, "src/lib");
+        assert_eq!(src[1].path, "src/main.rs");
+        assert_eq!(src.len(), 2);
+        assert!(children(&entries, "src/lib/x.rs").is_empty());
     }
 }

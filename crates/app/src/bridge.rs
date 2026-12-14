@@ -188,10 +188,13 @@ impl cxx_qt::Initialize for qobject::Presenter {
         glib::idle_add_local_once(crate::launch::run_startup);
         // Another Steward took the name first (it started a moment earlier,
         // for example from Activities search): show its window, then quit.
-        dbus::start(|| {
-            steward_core::cli::forward(&[], "steward");
-            controller::with(|c| c.quit());
-        });
+        // A second window leaves the bus name to the first (P11-T47).
+        if !crate::launch::secondary() {
+            dbus::start(|| {
+                steward_core::cli::forward(&[], "steward");
+                controller::with(|c| c.quit());
+            });
+        }
     }
 }
 

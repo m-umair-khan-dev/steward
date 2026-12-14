@@ -231,6 +231,21 @@ QtObject {
     readonly property color shadow: "#1a1240"
     readonly property color toastBg: pick("toastBg", "#2e2128", "#3a2e36", "#26262b", "#323238")
     readonly property color paper: "#efedf8"                         // a sheet peeking out of a folder
+    // The scenes in Tips (P11-T41): a page, the marks on it, the pointer,
+    // a picture's sky [top, bottom] and sun, and a star.
+    readonly property color tipPage: dark ? "#f3ede8" : "#ffffff"
+    readonly property color tipPageMark: "#26191f"
+    readonly property color tipPointer: "#ffffff"
+    readonly property color tipPointerEdge: "#1d1418"
+    readonly property var tipSky: dark ? ["#3c4d7a", "#a2617a"] : ["#9cc3ef", "#f6c9a4"]
+    readonly property color tipSun: "#fff2c4"
+    readonly property color star: "#e0a325"
+    // Colour tags (P11-T49), bright enough to read on light and dark.
+    readonly property var tagColours: ({
+        red: "#e5484d", orange: "#f08c2e", yellow: "#e9c13a", green: "#46a758",
+        blue: "#3b82f6", purple: "#a35ad8", grey: "#8e8c99"
+    })
+    function tag(id) { return tagColours[id] || tagColours.grey }
     // The drawn computer on About This Computer: [body, screen top, screen bottom, stand].
     readonly property var device: dark ? ["#2b2840", "#55536a", "#3a384c", "#55536a"]
                                        : ["#2b2840", "#d9d8e2", "#b9b7c6", "#c9c7d4"]

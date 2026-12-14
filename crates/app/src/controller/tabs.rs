@@ -5,6 +5,7 @@
 //! tabs on.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use gettextrs::gettext;
 use gio::prelude::*;
@@ -16,11 +17,22 @@ use crate::actions;
 /// A tab: its folder, its history and what was selected in it.
 #[derive(Clone)]
 pub struct Tab {
+    /// Stays with the tab while it lives, so the tab bar can tell a new
+    /// tab from one that moved and animate only what changed (P11-T43).
+    id: u64,
+    /// Pinned (P11-T47): first in the bar, compact, not closed by Ctrl+W
+    /// or a middle click, and opened again at the next start.
+    pinned: bool,
     folder: gio::File,
     back: Vec<gio::File>,
     forward: Vec<gio::File>,
     left: HashMap<String, Vec<String>>,
     selected: Vec<String>,
+}
+
+fn next_id() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed)
 }
 
 #[derive(Default)]
@@ -42,6 +54,8 @@ impl Controller {
             .filter(|uri| self.selection.contains(uri))
             .collect();
         Some(Tab {
+            id: 0,
+            pinned: false,
             folder,
             back: self.back.clone(),
             forward: self.forward.clone(),
@@ -52,11 +66,16 @@ impl Controller {
 
     /// Writes the tab on screen into the list (made on first use).
     fn keep_tab(&mut self) {
-        let Some(tab) = self.this_tab() else { return };
+        let Some(mut tab) = self.this_tab() else {
+            return;
+        };
         if self.tabs.list.is_empty() {
+            tab.id = next_id();
             self.tabs.list.push(tab);
             self.tabs.active = 0;
         } else if let Some(slot) = self.tabs.list.get_mut(self.tabs.active) {
+            tab.id = slot.id;
+            tab.pinned = slot.pinned;
             *slot = tab;
         }
     }
@@ -83,6 +102,8 @@ impl Controller {
         };
         self.keep_tab();
         let tab = Tab {
+            id: next_id(),
+            pinned: false,
             folder: target.unwrap_or(current),
             back: Vec::new(),
             forward: Vec::new(),
@@ -120,6 +141,13 @@ impl Controller {
         if index >= count {
             return;
         }
+        if self.tabs.list[index].pinned {
+            self.emit(super::Event::Toast(
+                gettext("Unpin the tab to close it"),
+                false,
+            ));
+            return;
+        }
         if index == self.tabs.active {
             self.tabs.list.remove(index);
             self.tabs.active = index.min(self.tabs.list.len() - 1);
@@ -133,8 +161,9 @@ impl Controller {
             }
             self.mark(dirty::NAV);
         }
-        if self.tabs.list.len() == 1 {
-            // One tab again: no tab bar, nothing to remember.
+        if self.tabs.list.len() == 1 && !self.tabs.list[0].pinned {
+            // One tab again: no tab bar, nothing to remember (a pinned one
+            // is kept, so it stays pinned).
             self.tabs.list.clear();
             self.tabs.active = 0;
             self.mark(dirty::NAV);
@@ -162,6 +191,98 @@ impl Controller {
         self.select_tab(next as usize);
     }
 
+    /// Pin or unpin a tab (P11-T47). Pinned tabs go first, in the order
+    /// they were pinned; an unpinned one goes right after them. The pinned
+    /// folders are kept for the next start.
+    pub fn pin_tab(&mut self, index: Option<usize>) {
+        if self.tabs.list.is_empty() {
+            // One tab and no bar yet: pinning it opens the bar's list.
+            self.keep_tab();
+        }
+        let index = index.unwrap_or(self.tabs.active);
+        let Some(tab) = self.tabs.list.get(index) else {
+            return;
+        };
+        let active_id = self.tabs.list[self.tabs.active].id;
+        let mut tab = tab.clone();
+        if index == self.tabs.active
+            && let Some(now) = self.current()
+        {
+            tab.folder = now;
+        }
+        tab.pinned = !tab.pinned;
+        self.tabs.list.remove(index);
+        let pinned = self.tabs.list.iter().filter(|t| t.pinned).count();
+        self.tabs.list.insert(pinned, tab);
+        self.tabs.active = self
+            .tabs
+            .list
+            .iter()
+            .position(|t| t.id == active_id)
+            .unwrap_or(0);
+        self.save_pinned();
+        self.mark(dirty::NAV);
+    }
+
+    fn save_pinned(&self) {
+        let uris: Vec<String> = self
+            .tabs
+            .list
+            .iter()
+            .filter(|t| t.pinned)
+            .map(|t| t.folder.uri().to_string())
+            .collect();
+        let refs: Vec<&str> = uris.iter().map(String::as_str).collect();
+        let _ = crate::settings::get().set_strv("pinned-tabs", refs.as_slice());
+    }
+
+    /// At start-up: the pinned tabs come back before the folder Steward
+    /// opened on, which stays the tab on screen. Folders gone are dropped.
+    pub fn restore_pinned(&mut self) {
+        let pinned: Vec<gio::File> = crate::settings::get()
+            .strv("pinned-tabs")
+            .iter()
+            .map(|uri| gio::File::for_uri(uri.as_str()))
+            .filter(|f| f.query_exists(gio::Cancellable::NONE))
+            .collect();
+        if pinned.is_empty() {
+            return;
+        }
+        self.keep_tab();
+        for (at, folder) in pinned.into_iter().enumerate() {
+            let tab = Tab {
+                id: next_id(),
+                pinned: true,
+                folder,
+                back: Vec::new(),
+                forward: Vec::new(),
+                left: HashMap::new(),
+                selected: Vec::new(),
+            };
+            self.tabs.list.insert(at, tab);
+        }
+        self.tabs.active = self.tabs.list.len() - 1;
+        self.mark(dirty::NAV);
+    }
+
+    /// "Move Tab to New Window" (P11-T47): its folder opens in a window of
+    /// its own (a second Steward, see `launch`), and the tab closes here.
+    pub fn tab_to_window(&mut self, index: Option<usize>) {
+        let index = index.unwrap_or(self.tabs.active);
+        let folder = if self.tabs.list.is_empty() || index == self.tabs.active {
+            self.current()
+        } else {
+            self.tabs.list.get(index).map(|t| t.folder.clone())
+        };
+        let Some(folder) = folder else { return };
+        crate::launch::open_window(&folder.uri());
+        if let Some(tab) = self.tabs.list.get_mut(index) {
+            tab.pinned = false;
+            self.close_tab(Some(index));
+            self.save_pinned();
+        }
+    }
+
     /// The tab bar: empty with one tab (no bar).
     pub fn tabs_json(&self) -> Value {
         if self.tabs.list.len() <= 1 {
@@ -179,7 +300,8 @@ impl Controller {
                     } else {
                         tab.folder.clone()
                     };
-                    json!({ "title": self.title_of(&folder), "active": active,
+                    json!({ "id": tab.id, "pinned": tab.pinned, "active": active,
+                            "title": self.title_of(&folder),
                             "path": folder.path().map(|p| p.display().to_string()) })
                 })
                 .collect(),

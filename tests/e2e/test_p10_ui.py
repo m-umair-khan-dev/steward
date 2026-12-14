@@ -130,9 +130,8 @@ def test_E10_03_sidebar_and_navigation(app):
     wait_for(lambda: app.folder()["path"] == _home_path(app, "Documents"), "forward to Documents")
     # At 800 pixels high the Tools list runs under the Computer row at the
     # bottom of the sidebar: scroll down first, as a person would.
-    x, y, w, h = app.find_node("Sidebar", role="list")["extents"]
-    app.scroll_at(x + w / 2, y + h / 2, 10)
     for name, page in (("Free Up Space", "clean"), ("Installed", "installed"), ("AI Agents", "agents")):
+        app.reveal_in_sidebar(name, role="button", within="Tools")
         app.mouse_click(name, role="button", within="Tools")
         wait_for(lambda p=page: app.state()["tools"]["page"] == p, f"the {name} page")
     app.mouse_click("Collapse sidebar", role="button")
@@ -188,6 +187,7 @@ def _menu_items(app):
 
 @pytest.mark.parametrize("item,kind,title", [("Preferences", "preferences", "Preferences"),
                                              ("Keyboard Shortcuts", "shortcuts", "Keyboard Shortcuts"),
+                                             ("Tips", "tips", "Tips"),
                                              ("About Steward", "about", "About")])
 def test_E10_03_main_menu_opens_dialogs_and_close_closes_them(item, kind, title, app):
     _menu(app, item, opener="Main menu")

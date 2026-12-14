@@ -5,6 +5,7 @@
       <choices>
         <choice value="grid"/>
         <choice value="list"/>
+        <choice value="columns"/>
       </choices>
       <default>'grid'</default>
       <summary>View for folders opened for the first time</summary>
@@ -65,6 +66,21 @@
     <key name="show-hidden" type="b">
       <default>false</default>
       <summary>Show hidden files</summary>
+    </key>
+    <key name="pinned-tabs" type="as">
+      <default>[]</default>
+      <summary>Pinned tabs</summary>
+      <description>The folders of the pinned tabs (URIs), opened again at start-up before the folder Steward starts on (P11-T47).</description>
+    </key>
+    <key name="list-fit" type="b">
+      <default>false</default>
+      <summary>Size list columns to fit</summary>
+      <description>In the list view, the Name column takes the width of the longest name shown, and Kind and Size the width of theirs (P11-T45).</description>
+    </key>
+    <key name="list-columns" type="s">
+      <default>''</default>
+      <summary>List column widths</summary>
+      <description>Where the Kind, Size and Modified columns start, as fractions of the width ("0.5,0.68,0.8"), after the dividers were dragged. Empty: the default.</description>
     </key>
     <key name="preview-visible" type="b">
       <default>false</default>
@@ -130,6 +146,16 @@
       <default>''</default>
       <summary>The last version that ran</summary>
       <description>What's New shows once when the app runs a newer version than this (P6-T02).</description>
+    </key>
+    <key name="window-opens" type="i">
+      <default>0</default>
+      <summary>How often Steward was opened</summary>
+      <description>Starts that showed the window (not the hidden start at login). From the third, Tips opens at start-up while tips-at-start is on (P11-T42).</description>
+    </key>
+    <key name="tips-at-start" type="b">
+      <default>true</default>
+      <summary>Show Tips at start-up</summary>
+      <description>From the third time Steward is opened, Tips opens at start-up with a different tip each time, until this is turned off from the Tips window (P11-T42).</description>
     </key>
     <key name="default-file-manager" type="b">
       <default>false</default>

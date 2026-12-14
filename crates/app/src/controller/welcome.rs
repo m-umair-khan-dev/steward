@@ -118,6 +118,16 @@ impl Controller {
         }
         let s = settings::get();
         let current = env!("CARGO_PKG_VERSION");
+        // Started hidden at login (P8-T03): not an "open" (P11-T42).
+        let background = std::env::args().any(|a| a == "--background");
+        let opens = s.int("window-opens");
+        let opens = if background {
+            opens
+        } else {
+            let opens = opens.saturating_add(1);
+            let _ = s.set_int("window-opens", opens);
+            opens
+        };
         if !s.boolean("welcome-shown") {
             self.welcome = WelcomeState::default();
             self.welcome_dialog();
@@ -125,6 +135,8 @@ impl Controller {
             let (title, items) = parse_notes(NOTES);
             self.dialog_data = json!({ "version": current, "title": title, "items": items });
             self.show_dialog("whats-new");
+        } else if !background {
+            self.tips_at_start(opens);
         }
     }
 
