@@ -20,6 +20,7 @@ const releases = [
   { ubuntu: "26.04", name: "Ubuntu 26.04 LTS", note: "Supported until 2031" },
   { ubuntu: "24.04", name: "Ubuntu 24.04 LTS", note: "Supported until 2029" },
 ];
+const ARROW = `<svg class="dl-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="dl-arrow" d="M12 4v11M7 10.5l5 5 5-5" /><path class="dl-tray" d="M5 19.5h14" /><path class="dl-tick" d="M6.5 12.5l3.8 3.8 7.2-8" /></svg>`;
 const plugs = "removable-media mount-observe system-observe hardware-observe upower-observe password-manager-service network-manager-observe";
 ---
 <Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10.`}>
@@ -28,26 +29,26 @@ const plugs = "removable-media mount-observe system-observe hardware-observe upo
 
   <h2 class="pick-title">Pick your Ubuntu</h2>
   <div class="downloads">
-    {releases.map((r) => (
-      <div class="card dl">
+    {releases.map((r, i) => (
+      <div class="card dl" style={`--i:${i}`}>
         <b>{r.name}</b>
         <span>{r.note}</span>
         <code>{deb(r.ubuntu)}</code>
-        <a class="button" href={`${files}/${deb(r.ubuntu)}`} data-ubuntu={r.ubuntu}>Download .deb</a>
+        <a class="button dl-go" href={`${files}/${deb(r.ubuntu)}`} data-ubuntu={r.ubuntu}><Fragment set:html={ARROW} /><span class="dl-label">Download .deb</span></a>
         <small>About 9 MB · <a href="#deb">how to install</a></small>
       </div>
     ))}
-    <div class="card dl">
+    <div class="card dl" style="--i:3">
       <b>Ubuntu 22.04 LTS</b>
       <span>As a snap: the .deb needs a newer Qt than 22.04 has</span>
       <code>{snap}</code>
-      <a class="button" href={`${files}/${snap}`} data-ubuntu="22.04">Download snap</a>
+      <a class="button dl-go" href={`${files}/${snap}`} data-ubuntu="22.04"><Fragment set:html={ARROW} /><span class="dl-label">Download snap</span></a>
       <small>About 27 MB · <a href="#snap-file">how to install</a></small>
     </div>
   </div>
   <p class="hint">Not sure which Ubuntu you have? Open <strong>Settings › System › About</strong>, or run <code>lsb_release -r</code> in a terminal.</p>
 
-  <section class="card store" id="app-center">
+  <section class="card store dl" id="app-center" style="--i:4">
     <div>
       <h2>Or get it from the Ubuntu App Center</h2>
       <p>One click, and the App Center keeps Steward up to date for you. Works on every Ubuntu from 22.04.</p>
@@ -110,10 +111,33 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
       button.addEventListener("click", function () {
         navigator.clipboard.writeText(pre.querySelector("code").textContent).then(function () {
           button.textContent = "Copied";
-          setTimeout(function () { button.textContent = "Copy"; }, 1600);
+          button.classList.add("done");
+          pre.classList.add("copied");
+          setTimeout(function () { button.textContent = "Copy"; button.classList.remove("done"); pre.classList.remove("copied"); }, 1600);
         });
       });
       pre.appendChild(button);
     });
+    // The download starts at once (the link is the file); the button shows it
+    // has: the arrow drops into the tray, then a tick.
+    document.querySelectorAll("a.dl-go").forEach(function (a) {
+      var label = a.querySelector(".dl-label"), text = label.textContent;
+      a.addEventListener("click", function () {
+        if (a.classList.contains("going")) return;
+        a.classList.add("going");
+        setTimeout(function () { a.classList.add("started"); label.textContent = "Download started"; }, 650);
+        setTimeout(function () { a.classList.remove("going", "started"); label.textContent = text; }, 3600);
+      });
+    });
+    // A soft light follows the mouse over each card.
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      document.querySelectorAll(".dl").forEach(function (card) {
+        card.addEventListener("pointermove", function (e) {
+          var box = card.getBoundingClientRect();
+          card.style.setProperty("--mx", (e.clientX - box.left) + "px");
+          card.style.setProperty("--my", (e.clientY - box.top) + "px");
+        });
+      });
+    }
   </script>
 </Base>

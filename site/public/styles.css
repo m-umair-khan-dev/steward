@@ -210,7 +210,7 @@ details p { color: var(--muted); margin-bottom: 0.2rem; }
 .downloads { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin: 1rem 0 0.6rem; }
 .downloads .card { padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .downloads .card b { font-size: 1.15rem; }
-.downloads .card span { color: var(--muted); font-size: 0.92rem; flex: 1; }
+.downloads .card > span { color: var(--muted); font-size: 0.92rem; flex: 1; }
 .downloads .card code { font-size: 0.78rem; color: var(--faint); overflow-wrap: anywhere; }
 .downloads .card .button { margin-top: 0.5rem; align-self: stretch; justify-content: center; }
 .downloads .card small { color: var(--faint); font-size: 0.82rem; }
@@ -275,3 +275,47 @@ pre.cmd .copy:hover { border-color: var(--accent); }
 /* Without View Transitions: the colours fade instead. */
 .theme-fade, .theme-fade *, .theme-fade *::before, .theme-fade *::after {
   transition: background-color 1.6s ease, color 1.6s ease, border-color 1.6s ease, fill 1.6s ease, box-shadow 1.6s ease !important; }
+
+/* --- download page motion (only with motion on) --- */
+@property --edge { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.dl-ic { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.dl-tick { opacity: 0; }
+.downloads .card, .store { position: relative; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The cards and the App Center come in one after another. */
+  .js[data-motion="on"] .dl { animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+  /* A light under the mouse, a glowing edge and a small lift. */
+  .js[data-motion="on"] .downloads .card { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s ease, box-shadow 0.35s ease; }
+  .js[data-motion="on"] .downloads .card::before, .js[data-motion="on"] .store::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), var(--accent-soft), transparent 65%); opacity: 0; transition: opacity 0.4s ease; }
+  .js[data-motion="on"] .downloads .card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+    box-shadow: 0 22px 40px -26px rgba(80, 20, 70, 0.45); }
+  .js[data-motion="on"] .downloads .card:hover::before, .js[data-motion="on"] .store:hover::before { opacity: 1; }
+  .downloads .card > * { position: relative; }
+  /* The App Center panel: a slow light around its edge. */
+  .js[data-motion="on"] .store { border-color: transparent;
+    background: linear-gradient(135deg, var(--accent-soft), transparent 70%) padding-box, linear-gradient(var(--card), var(--card)) padding-box,
+      conic-gradient(from var(--edge), var(--line) 0 55%, var(--accent) 70%, var(--orange) 80%, var(--line) 92%) border-box;
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, dl-edge 7s linear infinite;
+    animation-delay: calc(var(--i, 0) * 90ms + 80ms), 0s; }
+  .store > * { position: relative; }
+  /* Download: the arrow drops into the tray, then a tick. */
+  .js[data-motion="on"] .dl-go.going .dl-arrow { animation: dl-drop 0.65s cubic-bezier(0.5, 0, 0.75, 0) both; }
+  .js[data-motion="on"] .dl-go.started { background: var(--success-fill, #2f8f4e); animation: dl-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
+  .js[data-motion="on"] .dl-go.started .dl-arrow, .js[data-motion="on"] .dl-go.started .dl-tray { opacity: 0; }
+  .js[data-motion="on"] .dl-go.started .dl-tick { opacity: 1; stroke-dasharray: 20; animation: dl-draw 0.45s ease-out both; }
+  /* Copy: the button ticks, the command flashes. */
+  pre.cmd .copy { transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease; }
+  .js[data-motion="on"] pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent; animation: dl-pop 0.35s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
+  .js[data-motion="on"] pre.cmd.copied { animation: dl-flash 0.9s ease; }
+  /* "how to install": a smooth trip, and the place you land on lights up. */
+  html:has(main .downloads) { scroll-behavior: smooth; }
+  .js[data-motion="on"] h2:target { animation: dl-flash 1.4s ease; border-radius: 8px; }
+}
+pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent; }
+@keyframes dl-rise { from { opacity: 0; transform: translateY(26px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes dl-edge { to { --edge: 360deg; } }
+@keyframes dl-drop { 0% { transform: none; } 55% { transform: translateY(5px); } 100% { transform: translateY(9px); opacity: 0; } }
+@keyframes dl-draw { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes dl-pop { 0% { transform: scale(1); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes dl-flash { 0% { box-shadow: 0 0 0 0 rgba(119, 33, 111, 0); } 25% { box-shadow: 0 0 0 4px var(--accent-soft); background-color: var(--accent-soft); } 100% { box-shadow: 0 0 0 0 rgba(119, 33, 111, 0); } }
