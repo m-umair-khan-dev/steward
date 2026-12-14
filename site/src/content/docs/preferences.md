@@ -13,4 +13,5 @@ Open Preferences with <kbd>Ctrl+,</kbd>.
 - **Shortcuts**: every key, as below.
 - **Shelf and Tray**: a key that opens the Shelf from anywhere, and the tray icon.
 - **Search and Index**: pause indexing, pause on battery, leave folders out, rebuild.
+- **Optional**: three features that stay off until you turn them on — [Previous versions](../versions/), plain-language [search](../search/) and the [AI assistant gate](../assistants/).
 - **What's New**: the changes in every version.
