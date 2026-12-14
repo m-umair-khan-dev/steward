@@ -859,6 +859,7 @@ impl Controller {
             }
             "bookmark-view" | "bookmark-fetch" => self.mark(dirty::TOOLS),
             "versions-enabled" => self.properties_changed(),
+            "smart-search" => self.search_again(),
             "tray-icon" => crate::tray::show(settings.boolean(key)),
             "open-at-login" => crate::desktop::apply_open_at_login(),
             "shelf-shortcut-enabled" | "shelf-shortcut" => {

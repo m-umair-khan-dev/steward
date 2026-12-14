@@ -291,6 +291,24 @@ Sheet {
                 onCheckedChanged: if (checked !== !!root.prefs.versionsEnabled) p.setpref("versions-enabled", checked ? "true" : "false")
             }
         }
+        Item {
+            width: parent.width; height: smartText.implicitHeight + 24
+            Column {
+                id: smartText
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 70
+                spacing: 2
+                Text { text: p.t("Plain-language search"); color: Theme.ink; font.pixelSize: 14 }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                       text: p.t("Search reads phrases such as “pdf from last week bigger than 1 MB” as filters, in any of Steward’s languages. Nothing leaves this computer.") }
+            }
+            Switch {
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                checked: !!root.prefs.smartSearch
+                Accessible.name: p.t("Plain-language search")
+                onCheckedChanged: if (checked !== !!root.prefs.smartSearch) p.setpref("smart-search", checked ? "true" : "false")
+            }
+        }
     }
 
     CloudPrefs {

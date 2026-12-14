@@ -26,6 +26,7 @@ pub mod ops;
 pub mod packages;
 pub mod pattern;
 pub mod places;
+pub mod plain;
 pub mod plan;
 pub mod recent;
 pub mod sandbox;
