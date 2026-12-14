@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- Steward's store images (P6-T11): the App Center listing, the README's
+     Highlights and the website gallery. Each slide is 1920x1200 and frames
+     real captures from `make shots` (artifacts/shots/) at their own size, so
+     the window stays sharp. Rendered by scripts/store-images.mjs: one slide
+     per #name. Our own artwork only; nothing from the reference. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steward store images</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu+Sans:wght@400;500;600;700;800&display=block">
+<style>
+  :root {
+    --ink: #26191f; --muted: #57494f; --accent: #77216f; --accent-text: #661c5f;
+    --cream: #f6f1ea; --card: #fffdf9; --orange: #e95420; --amber: #f6a31b;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1920px; height: 1200px; overflow: hidden; }
+  body { font-family: "Ubuntu Sans", "Ubuntu", sans-serif; color: var(--ink); background: var(--cream); }
+  .slide { position: relative; width: 1920px; height: 1200px; overflow: hidden; }
+
+  /* The background: warm cream with the icon's colours as soft light, and
+     one sweep of layered bands that carries from slide to slide. */
+  .bg { position: absolute; inset: 0; background:
+    radial-gradient(900px 600px at 8% 0%, rgba(233, 84, 32, 0.14), transparent 70%),
+    radial-gradient(1000px 700px at 100% 10%, rgba(119, 33, 111, 0.16), transparent 70%),
+    radial-gradient(1200px 700px at 50% 120%, rgba(246, 163, 27, 0.16), transparent 70%),
+    linear-gradient(180deg, #f8f3ec, #f1e8f0); }
+  .bands { position: absolute; left: -10%; right: -10%; bottom: -380px; height: 760px; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(119, 33, 111, 0.10), rgba(119, 33, 111, 0.04) 70%, transparent);
+    transform: rotate(var(--tilt, -4deg)); }
+  .dark .bg { background:
+    radial-gradient(900px 600px at 10% 0%, rgba(233, 84, 32, 0.22), transparent 70%),
+    radial-gradient(1000px 700px at 100% 10%, rgba(180, 90, 169, 0.32), transparent 70%),
+    linear-gradient(180deg, #2a1428, #120d11); }
+  .dark { color: #f3ede8; --muted: #c9bcc2; }
+  .aqua .bg { background:
+    radial-gradient(1000px 700px at 0% 0%, rgba(255, 255, 255, 0.6), transparent 70%),
+    radial-gradient(1100px 800px at 100% 100%, rgba(0, 150, 160, 0.30), transparent 70%),
+    linear-gradient(160deg, #e3f6f4, #bfe8e6); }
+  .aqua { --accent: #0f6f73; --accent-text: #0b5a5e; }
+
+  .brand { position: absolute; left: 56px; top: 44px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 26px; }
+  .brand img { width: 40px; height: 40px; }
+  .head { position: absolute; left: 0; right: 0; top: 46px; text-align: center; }
+  .chip { display: inline-block; padding: 7px 18px; border-radius: 99px; background: var(--accent); color: #fff; font-weight: 700;
+    font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; }
+  h1 { font-size: 72px; font-weight: 800; letter-spacing: -0.02em; margin-top: 16px; line-height: 1.05; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--accent), var(--orange)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .dark h1 em { background-image: linear-gradient(90deg, #e3a6db, var(--amber)); }
+  .aqua h1 em { background-image: linear-gradient(90deg, #0f6f73, #1aa3a0); }
+  .sub { font-size: 29px; color: var(--muted); margin-top: 12px; }
+  .ticks { display: flex; gap: 14px; justify-content: center; margin-top: 20px; }
+  .ticks span { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 99px; background: rgba(255, 255, 255, 0.75);
+    font-size: 19px; font-weight: 600; box-shadow: 0 6px 18px -10px rgba(60, 20, 50, 0.4); }
+  .ticks span::before { content: "✓"; color: var(--accent); font-weight: 800; }
+
+  /* A window: the capture at 1:1 (or a clean fraction), rounded and lifted. */
+  .shot { position: absolute; border-radius: 18px; overflow: hidden; background: #fff;
+    box-shadow: 0 50px 120px -40px rgba(60, 15, 55, 0.55), 0 0 0 1px rgba(38, 25, 31, 0.10); }
+  .shot img { display: block; width: 100%; height: 100%; }
+  .dark .shot { box-shadow: 0 50px 120px -30px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.10); }
+  .label { position: absolute; display: flex; align-items: center; gap: 10px; padding: 10px 18px; border-radius: 14px; background: #26191f; color: #fff;
+    font-size: 20px; font-weight: 600; box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.6); }
+  .label kbd { font: 700 16px/1 "Ubuntu Sans", sans-serif; padding: 5px 8px; border-radius: 7px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.25); }
+
+  /* The all-features slide. */
+  .grid { position: absolute; left: 150px; right: 150px; top: 360px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; }
+  .card { background: rgba(255, 255, 255, 0.82); border-radius: 24px; padding: 30px 32px; box-shadow: 0 24px 60px -34px rgba(60, 20, 50, 0.5), 0 0 0 1px rgba(38, 25, 31, 0.06); position: relative; }
+  .card svg { width: 40px; height: 40px; color: var(--accent); }
+  .card b { display: block; font-size: 29px; margin-top: 14px; }
+  .card p { font-size: 20px; color: var(--muted); margin-top: 6px; }
+  .card .soon { position: absolute; right: 18px; top: 18px; font-size: 14px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: var(--accent); color: #fff; }
+  .foot { position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; color: var(--muted); font-size: 20px; display: flex; gap: 10px; justify-content: center; align-items: center; }
+  .foot img { width: 26px; height: 26px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const S = (name) => `../../artifacts/shots/${name}.png`;
+const icon = "../public/icon.svg";
+const shot = (name, x, y, w, extra = "") =>
+  `<div class="shot" style="left:${x}px; top:${y}px; width:${w}px; height:${w * 0.625}px; ${extra}"><img src="${S(name)}" alt=""></div>`;
+const head = (chip, title, sub, ticks = []) => `
+  <div class="brand"><img src="${icon}" alt="">Steward</div>
+  <div class="head"><span class="chip">${chip}</span><h1>${title}</h1><p class="sub">${sub}</p>
+  ${ticks.length ? `<div class="ticks">${ticks.map((t) => `<span>${t}</span>`).join("")}</div>` : ""}</div>`;
+const line = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+
+const slides = {
+  // 1. What it is.
+  overview: { html: head("For Ubuntu", "The <em>calm</em> file manager.", "Your files, finally behaving.",
+      ["Tidy in one click", "Undo anything", "No accounts, no telemetry"])
+    + shot("folder-light", 320, 360, 1280) },
+
+  // 2. Tidy.
+  tidy: { html: head("One-click Tidy", "A tidy Downloads in <em>one click</em>.", "See the whole plan before anything moves. Changed your mind? Ctrl+Z.")
+    + shot("tidy-light", 320, 330, 1280)
+    + `<div class="label" style="left:1470px; top:1060px">Undo <kbd>Ctrl</kbd><kbd>Z</kbd></div>` },
+
+  // 3. The power features of 1.5, three windows fanned out.
+  power: { html: head("New in 1.5", "Tabs, columns and <em>every command</em>.", "Pin your folders, walk the tree in columns, and run anything by name with Ctrl+P.")
+    + shot("columns-light", 60, 300, 960, "transform: rotate(-2.5deg)")
+    + shot("tabs-light", 900, 300, 960, "transform: rotate(2.5deg)")
+    + shot("palette-light", 520, 560, 880)
+    + `<div class="label" style="left:130px; top:1010px">Column view <kbd>Ctrl</kbd><kbd>3</kbd></div>`
+    + `<div class="label" style="left:1520px; top:1010px">Commands <kbd>Ctrl</kbd><kbd>P</kbd></div>` },
+
+  // 4. Colour tags and Look Inside.
+  organise: { html: head("Organise", "Colour tags and <em>archives</em> that open.", "Tag anything in seven colours. Browse a zip like a folder, then extract what you need.")
+    + shot("tags-light", 110, 380, 1120, "transform: rotate(-1.5deg)")
+    + shot("archive-light", 700, 470, 1120, "transform: rotate(1deg)") },
+
+  // 5. Free Up Space, in the dark style.
+  "free-up-space": { cls: "dark", html: head("Free Up Space", "Gigabytes back, <em>safely</em>.", "Every suggestion says why it is safe. Only what you tick goes, and only to the Trash.")
+    + shot("free-up-space-dark", 320, 330, 1280) },
+
+  // 6. Aqua Splash.
+  "aqua-splash": { cls: "aqua", html: head("New · Free", "Aqua Splash, the <em>colour of 2027</em>.", "One switch turns the whole window. Six palettes, light and dark.")
+    + shot("aqua-folder-pool-light", 110, 360, 1150, "transform: rotate(-1.5deg)")
+    + shot("aqua-palettes-surf-turf-light", 720, 450, 1100, "transform: rotate(1deg)") },
+
+  // 7. Everything, as cards.
+  everything: { html: head("All in one", "Everything, in one <em>calm</em> app.", "Free and open source. No accounts, no telemetry, no ads.")
+    + `<div class="grid">${[
+      ["M14 4l6 6-9 9H5v-6z M12 6l6 6", "Tidy", "One click, the plan first, and Undo."],
+      ["M4 17a8 8 0 1 1 16 0 M12 17l4-5", "Free Up Space", "Gigabytes back, safely, with reasons."],
+      ["M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z M16 16l4 4", "Find anything", "Ctrl+K as you type; Space to peek."],
+      ["M3 7h7l2 3h9v9H3z M3 7V5h6", "Tabs and column view", "Pin folders; walk the tree with the arrows."],
+      ["M4 6h16 M4 12h10 M4 18h7 M17 15l3 3-3 3", "Command palette", "Every command by name, with Ctrl+P."],
+      ["M3 12V4h8l10 10-8 8z M7.5 8.5h.01", "Colour tags", "Seven colours; the file never changes."],
+      ["M4 5h16v14H4z M12 5v14", "Two panes and Workspaces", "F3, F5, F6, and projects in one place."],
+      ["M12 3a9 9 0 1 0 0 18 M12 3a9 9 0 0 1 0 18 M3 12h18", "Aqua Splash", "The colour of 2027, in six palettes."],
+      ["M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9.5a4.3 4.3 0 0 1-.5 8.5z", "OneDrive", "Sync, files on demand, sharing.", "Coming soon to the App Center"],
+    ].map(([d, t, p, soon]) => `<div class="card">${soon ? `<span class="soon">${soon}</span>` : ""}${line(d)}<b>${t}</b><p>${p}</p></div>`).join("")}</div>`
+    + `<div class="foot"><img src="${icon}" alt="">Steward · GPL-3.0 · written in Rust · for Ubuntu</div>` },
+};
+
+const name = location.hash.slice(1) || "overview";
+const slide = slides[name];
+document.getElementById("root").innerHTML =
+  `<div class="slide ${slide.cls ?? ""}"><div class="bg"></div><div class="bands"></div>${slide.html}</div>`;
+window.SLIDES = Object.keys(slides);
+</script>
+</body>
+</html>

@@ -37,7 +37,7 @@ APP_SERVICE := app
 endif
 
 export UBUNTU_VERSION UBUNTU_IMAGE HOST_UID HOST_GID
-export NEXTEST_VERSION NEXTEST_SHA256 WATCHEXEC_VERSION WATCHEXEC_SHA256 CARGO_DEB_VERSION CADDY_IMAGE NODE_IMAGE
+export NEXTEST_VERSION NEXTEST_SHA256 WATCHEXEC_VERSION WATCHEXEC_SHA256 CARGO_DEB_VERSION CADDY_IMAGE NODE_IMAGE PLAYWRIGHT_IMAGE
 
 # CI_CACHE=1 (set in CI): image layers come from GitHub Actions' cache, so an
 # image is only rebuilt when something it is built from changes. Only jobs
@@ -52,7 +52,7 @@ CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNT
 CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
-.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots flatpak
+.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots flatpak site site-test site-preview store-images
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -128,6 +128,23 @@ publish-apt: keys ## Publish dist/*/ to the local repository (APT_SUITE=dev by d
 
 apt-e2e: keys ## E6-06: install with apt from the local repository, then upgrade
 	docker/scripts/apt-e2e
+
+# The website (P6-T10, ADR 0018), built and tested in the pinned Node and
+# Playwright images as GitHub Pages will serve it, under /steward/.
+SITE_RUN = docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e ASTRO_TELEMETRY_DISABLED=1 \
+	-e BASE_PATH=/steward/ -v "$(CURDIR)":/w -w /w/site
+
+site: ## Build the website into site/dist and check every link
+	$(SITE_RUN) $(NODE_IMAGE) sh -c 'npm ci --no-audit --no-fund && npm run check'
+
+site-test: site ## E6-08: the website's browser tests (phone, laptop, monitor)
+	$(SITE_RUN) -e CI=1 --ipc=host $(PLAYWRIGHT_IMAGE) npx playwright test
+
+store-images: ## The App Center and README images, from the captures of `make shots` (docs/screenshots/)
+	$(SITE_RUN) $(PLAYWRIGHT_IMAGE) sh -c 'npm ci --silent && node scripts/store-images.mjs'
+
+site-preview: site ## Serve the built website at http://127.0.0.1:4321/steward/
+	$(SITE_RUN) -p 127.0.0.1:4321:4321 $(NODE_IMAGE) npx astro preview --host 0.0.0.0 --port 4321
 
 shots: images ## Light and dark screenshots for the site and AppStream (artifacts/shots/)
 	$(RUN) -e E2E_MARK=shots e2e

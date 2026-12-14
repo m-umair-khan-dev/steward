@@ -1,11 +1,12 @@
 ---
 import Base from "../layouts/Base.astro";
+import { u } from "../lib/url";
 ---
 <Base title="Search" description="Search Steward's website and guide.">
   <h1>Search</h1>
-  <link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
+  <link href={u("pagefind/pagefind-ui.css")} rel="stylesheet" />
   <div id="search" data-pagefind-ignore></div>
-  <script is:inline src="/pagefind/pagefind-ui.js"></script>
+  <script is:inline src={u("pagefind/pagefind-ui.js")}></script>
   <script is:inline>
     window.addEventListener("DOMContentLoaded", function () {
       var ui = new PagefindUI({ element: "#search", showSubResults: true, showImages: false });

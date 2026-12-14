@@ -294,8 +294,8 @@ Test harness fixes:
 | P6-T07 | Optional default file manager: FileManager1, folder handler | done | E6-09 |
 | P6-T08 | Packaging: cargo-deb, user unit for the indexer, lintian | done | E6-05 (`make deb-test`: apt install in a clean Ubuntu, 6 smoke scenarios); lintian no errors or warnings |
 | P6-T09 | apt repository tooling: aptrepo image, publish-apt, dev key, apt-install-e2e | done | E6-06 (`make apt-e2e`: install 1.0.0-1, upgrade to 1.0.0.1-1) |
-| P6-T10 | Website | ON HOLD | Paused by the product owner on 2026-11-20; draft in site/ (see site/README.md). E6-08 waits with it |
-| P6-T11 | Screenshot generator (`make shots`) | done | 8 screens, light and dark, in artifacts/shots/. The captures' home is /home/alex (a tmpfs in the e2e service), so the path bar shows a real-looking path; docs/screenshots/ retaken after the rename |
+| P6-T10 | Website | in CI | Resumed by the product owner on 2026-12-13 and hosted on GitHub Pages (ADR 0018). Astro site in the app's aubergine and cream: an animated hero (Tidy on a loop), twelve feature cards that each show their feature moving, shapes drifting at three depths under every page, scroll reveals, real screenshots, guide pages for the 1.5 features, a download page for the .debs. Motion pauses with a header button, starts paused under reduced motion, and plays only on screen. Layout checked on a phone, a laptop and a monitor. `make site`, `make site-test`, `make site-preview`; CI job `site` in the gate; `.github/workflows/pages.yml` publishes from main. E6-08 |
+| P6-T11 | Screenshot generator (`make shots`) | done | 8 screens, light and dark, in artifacts/shots/. The captures' home is /home/alex (a tmpfs in the e2e service), so the path bar shows a real-looking path; docs/screenshots/ retaken after the rename. 2026-12-14: 13 screens with the 1.5 features (palette, columns, archive, tabs, tags); taken on GitHub by the Screenshots workflow (shots.yml, artifact `shots`); `make store-images` frames them into the App Center and README images from site/store/store.html (1920x1200, under 1 MB each) |
 | P6-T12 | Release workflow; compose.yaml, compose.test.yaml, compose.prod.yaml | done | Product owner's request (2026-11-24): a merged pull request that raises the version in Cargo.toml releases it: .debs for 24.04, 26.04, 26.10, tag, GitHub Release with SHA256SUMS, snap to edge (docs/releasing.md). The apt-repository publish and -dry tags are out until the repository is hosted; `make deb deb-test apt-e2e` still covers it locally. HUMAN: the SNAPCRAFT_STORE_CREDENTIALS secret (docs/snap.md) |
 | P6-T13 | Report a Bug; SECURITY.md; code of conduct | done | Report-a-bug test |
 | P6-T14 | Performance pass, docs/perf.md | done | Search met; launch, big folder and memory missed, explained with issues to file (docs/perf.md) |
@@ -466,6 +466,7 @@ and dialog, and a long random run.
 | P11-T52 | Tips for the power features and the Shelf (product owner, 2026-12-13) | in CI | A Shelf tip, fourth (after Find Anything): drop on a pinned folder, Holding, 1 to 9, Try It opens the Shelf. Five more tips after Free Up Space, each with its own looping scene: Command Palette (Try It: Ctrl+P), Column View (Try It: the column view), Select Matching (Try It: the dialog), Look Inside and Colour Tags (no Try It: they need an item chosen first). The Tabs tip gains a step for pinning a tab and moving it to its own window. List rows are 34 px so fourteen tips and the start-up box fit. E11-34 now expects the fourteen ids (the list changed, not the check) and also opens the last tip and runs Try It on Column View. Fix after CI: every scene was built up front and only hidden, so with motion on all fourteen re-ran their bindings each frame and the accessibility dump timed out (E11-34b); each scene is now a Loader, active only for the tip on screen. E11-34 was wrong: it clicked the tip list after Try It had closed Tips; it now opens Tips again first. |
 | P11-T53 | Turn off features you don’t use (product owner, 2026-12-13) | in CI | Preferences › General › Features: a switch each for Workspaces, Bookmarks, Recent, Starred, Colour tags, Cloud, Free Up Space, Installed and AI Agents. Off, a feature leaves the sidebar; colour tags also leave the files and the item menu. Nothing is deleted: tags, bookmarks and the rest are kept for when it comes back on. The choice is kept with the sidebar’s hidden entries as `feature:<id>`, so Restore Sidebar turns everything back on. Scenario E11-44. E11-44 scrolls the General page down to the switches, as a person would. A switch flipped rebuilds the rows and took the keyboard with it, so Escape no longer closed Preferences (caught by E11-44); the card takes the keyboard back. |
 | P11-T54 | Release 1.5.0 (product owner, 2026-12-13) | in CI | Raises the version to 1.5.0 for tabs (P11-T35, T43, T47), Compress, Properties, New Document, Delete Permanently, Recent and Starred (P11-T36 to T40), Tips (P11-T41, T42, T52), and the power features (P11-T44 to T51, T53); metainfo and site changelog entries. Released when #41 and #42 merge into main. |
+| P11-T55 | Ubuntu 24.04 fixes (product owner, 2026-12-14) | in progress | A local run of every scenario on 24.04 (Qt 6.4.2, GNOME 46) gave 226 passed, 6 failed, and a tester's 24.04 laptop opened the Favorites menu on a left click. Nothing is taken away on 24.04; each fix works on every release. (1) Menu rows: Qt 6.4 runs a removed row's bindings with `item` null; the row reads the entry through a null-safe `row`, and the tick beside a row's own icon sits beside the key row, not in it (Qt 6.4 could not make it there). (2) Shortcuts: Qt 6.4 does not delete an Instantiator's old objects (6.8 does), so after a rebind the old Ctrl+L kept its key and swallowed it (E7-11); each shortcut is turned off as it is removed. (3) Sidebar places and cloud rows: one MouseArea tells left from right, as the workspace rows do; two TapHandlers let a tap open the menu on Qt 6.4. New scenario E11-03b. (4) Icons on Qt 6.4: a colour change (theme, Aqua Splash) recoloured every SVG on the main thread at once and the app stopped answering (E11-13); the new picture is now drawn off the main thread and shown when ready; the first is still drawn at once. Qt 6.5+ is unchanged. (5) The Aqua Splash card had a property named `palette`, every Item's own (Qt 6.4 warned); renamed `paletteId`. (6) A turned-off IconButton, PillButton or TickBox ignored the pointer but still ran for a screen reader's press; now it does nothing (every release). Scenarios fixed, not weakened: Qt 6.4 cannot tell AT-SPI a control is off (QAccessibleQuickItem::state reports `disabled` only from 6.5), so E11-34 checks Previous and Next on the first and last tip by pressing them, with the pointer and as a screen reader, and seeing nothing move; it still checks the state where Qt reports it (harness/qt.py). The accent scenario set `accent-color`, which GNOME 46 lacks; on 24.04 it sets the Yaru theme the app reads there. Harness: `find_node(..., within=)` dumps only that subtree, so a busy app (E11-34b, Tips with motion: the full dump took 65 s on 24.04, 39 s on 26.10) is read in time; the checks are the same. |
 
 ## Phase 12: OneDrive (product owner's request, 2026-12-02)
 
@@ -550,8 +551,9 @@ Sub-phases: 12.1 foundations, 12.2 full sync, 12.3 Steward integration,
   - tag the release.
 - P9-T03 (more languages, hosted translation service) is on hold by the
   product owner's decision (2026-11-23).
-- Website (P6-T10) is on hold by the product owner's decision; E6-08 waits
-  with it. The draft is in site/.
+- Website (P6-T10) resumed 2026-12-13 and is on GitHub Pages (ADR 0018).
+  The apt repository it once described is still planned; the download page
+  points at the .debs on GitHub Releases.
 - 2026-11-23: this machine moved from Docker Desktop to Docker Engine
   (Ubuntu's docker.io) at the product owner's request: Docker Desktop's
   virtual disk had grown to 85 GB and never gave space back, and its 3.8 GB
@@ -560,8 +562,12 @@ Sub-phases: 12.1 foundations, 12.2 full sync, 12.3 Steward integration,
 
 ## Next
 
-- Phase 8 waits for the product owner's go-ahead. The website (P6-T10)
-  resumes when the product owner says so.
+- Phase 8 waits for the product owner's go-ahead.
+- HUMAN: Settings › Pages must use "GitHub Actions" as the source for
+  `.github/workflows/pages.yml` to publish (turned on 2026-12-13).
+- After #43 merges: take `website` out of pages.yml's push branches and out
+  of the github-pages environment's branch rules (added 2026-12-13 so the
+  site could be shared before the 1.5.0 release merged).
 - The .deb files in dist/ are from before Phase 7; rebuild with `make deb`
   (and UBUNTU_VERSION=24.04) when a new test build is wanted.
 - Small follow-ups seen in Phase 7: Preferences has no control yet for the

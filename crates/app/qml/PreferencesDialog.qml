@@ -517,7 +517,9 @@ Sheet {
         Rectangle {
             id: featured
             readonly property bool on: root.prefs.featured === "aqua-splash"
-            readonly property string palette: root.prefs.featuredPalette || "surf-turf"
+            // Not "palette": that is every Item's own (Qt 6.4 warns, and a
+            // change of it reaches Qt's colour handling).
+            readonly property string paletteId: root.prefs.featuredPalette || "surf-turf"
             function toggle() { p.setpref("featured-colour", on ? "" : "aqua-splash") }
             width: parent.width
             height: featuredBody.implicitHeight + 24
@@ -599,7 +601,7 @@ Sheet {
                             id: choice
                             required property var modelData
                             required property int index
-                            readonly property bool chosen: featured.palette === modelData.id
+                            readonly property bool chosen: featured.paletteId === modelData.id
                             readonly property var colours: Theme.palettes[modelData.id].preview
                             function pick() { p.setpref("featured-palette", modelData.id) }
                             width: parent.width

@@ -4,8 +4,10 @@ Marked `shots`: `make shots` runs only these and writes light and dark
 captures to artifacts/shots/<name>-<theme>.png. The normal gate skips them;
 they test nothing beyond the screens opening."""
 
+import io
 import os
 import subprocess
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -51,6 +53,7 @@ def s(text: str) -> GLib.Variant:
 
 def screens(app, home):
     """(name, how to get there) in the order the site shows them."""
+    trip = home / "Documents" / "Holiday 2026.zip"
     def folder():
         app.open_folder(home / "Downloads")
 
@@ -92,8 +95,86 @@ def screens(app, home):
         app.action("win.tool-open", s("about"))
         app.wait_for(lambda: app.state()["about"]["loaded"], "About")
 
+    # The 1.5 features (P11-T44 to P11-T51).
+    def palette():
+        app.open_folder(home / "Downloads")
+        app.press("ctrl+p")
+        app.wait_for(lambda: (app.state()["active_window"]["dialog"] or {}).get("type") == "palette", "the palette")
+        app.type_text("ti")
+        app.wait_for(lambda: app.find_node("Tidy this folder", role="list item", within="Commands"), "the matches", 20)
+
+    def columns():
+        app.open_folder(home / "Documents")
+        app.press("ctrl+3")
+        app.wait_for(lambda: app.folder()["view_mode"] == "columns", "the column view")
+        app.select("Invoices")
+        app.wait_for(lambda: (app.folder().get("columns") or {}).get("peek"), "the Invoices column")
+
+    def archive():
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as z:
+            for name in ("beach.jpg", "harbour.jpg", "sunset.jpg"):
+                z.writestr(f"Photos/{name}", (home.path / "Pictures" / "Holiday 2026" / "IMG_4100.jpg").read_bytes())
+            z.writestr("itinerary.pdf", (home / "Documents" / "Invoices" / "Invoice-0812.pdf").read_bytes())
+            z.writestr("tickets/train.pdf", (home / "Documents" / "Invoices" / "Invoice-0701.pdf").read_bytes())
+            z.writestr("notes.txt", "Pack sunscreen.\n")
+        trip.write_bytes(buffer.getvalue())
+        app.action("win.archive-open", s(str(trip)))
+        app.wait_for(lambda: app.state()["tools"]["page"] == "archive", "the archive page")
+
+    def tags():
+        # Last: its toast stays on screen a while. In Downloads, whose files
+        # have coloured tiles, in the tab the tabs screen left open.
+        app.open_folder(home / "Downloads")
+        app.action("win.view-mode", s("grid"))
+        app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
+        files = [n for n in app.folder()["items"] if not (home / "Downloads" / n).is_dir()]
+        # The first row only, so the folder stays at its top.
+        for colour, picked in (("red", files[0:2]), ("green", files[1:2]), ("blue", files[2:3]), ("purple", files[0:1])):
+            app.select(*picked)
+            app.wait_for(lambda: sorted(app.folder()["selection"]) == sorted(picked), "the files picked")
+            app.action("win.tag", s(colour))
+            app.wait_for(lambda: all(colour in (app.folder().get("tags") or {}).get(n, []) for n in picked), f"{colour} on")
+        app.select(files[1])
+
+    def tabs():
+        # The column view stays on from before: each tab back to the grid.
+        app.open_folder(home.path)
+        app.action("win.view-mode", s("grid"))
+        for count, folder in ((2, "Documents"), (3, "Pictures")):
+            app.press("ctrl+t")
+            app.wait_for(lambda: len(app.state()["tabs"]) == count, "a new tab")
+            app.open_folder(home / folder)
+            app.action("win.view-mode", s("grid"))
+            app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
+            if count == 2:
+                # Home pinned before the last tab: pinning narrows its tab
+                # and the bar slides after it; opening a tab settles it.
+                app.action("win.tab-pin", s("0"))
+                app.wait_for(lambda: app.state()["tabs"][0]["pinned"], "Home pinned")
+
     return [("folder", folder), ("tidy", tidy), ("free-up-space", clean), ("workspace", workspace),
-            ("dual-pane", dual), ("search", search), ("installed", installed), ("about", about)]
+            ("dual-pane", dual), ("search", search), ("installed", installed), ("about", about),
+            ("palette", palette), ("columns", columns), ("archive", archive), ("tabs", tabs), ("tags", tags)]
+
+
+def settled(app):
+    """A check that passes once every tab sits where it sat a moment ago."""
+    last = {}
+
+    def check():
+        tabs = [n["extents"] for n in (app.find_node_role(("page tab",)) and walk_tabs(app.a11y_tree()) or [])]
+        same = tabs == last.get("tabs")
+        last["tabs"] = tabs
+        return same
+    return check
+
+
+def walk_tabs(node):
+    found = [node] if node["showing"] and node["role"] == "page tab" else []
+    for child in node["children"]:
+        found += walk_tabs(child)
+    return found
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -106,6 +187,10 @@ def test_shots(app_factory, home, theme):
     for name, go in screens(app, home):
         go()
         app.wait_idle()
+        # No message left over from an earlier screen (a toast shows for
+        # four seconds), and the tab bar at rest after its slide.
+        app.wait_for(lambda: app.find_node_role(("alert",)) is None, "earlier messages gone", 10)
+        app.wait_for(settled(app), "the window at rest", 10)
         app.screenshot(OUT / f"{name}-{theme}.png")
         # Back to a plain window for the next screen.
         app.press("escape")

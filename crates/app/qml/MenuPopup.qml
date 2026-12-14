@@ -96,62 +96,73 @@ Menu {
             indicator: null
             onTriggered: if (!subMenu && !separator) p.activate(modelData.action, modelData.param || "")
 
+            // The parts read the entry through `row`, which copes with `item`
+            // being null while Qt 6.4 (Ubuntu 24.04) takes a removed row down.
             contentItem: Item {
+                id: row
+                readonly property bool on: !!item && item.enabled
+                readonly property bool separator: !!item && item.separator
+                readonly property string iconName: item ? item.iconName : ""
+                readonly property bool ticked: !!item && item.ticked
                 Rectangle {
-                    visible: item.separator
+                    visible: row.separator
                     anchors.verticalCenter: parent.verticalCenter
                     x: -2; width: parent.width + 4; height: 1; color: Theme.line
                 }
                 // The icon column: the entry's icon, or its tick when it has none.
                 Icon {
-                    visible: !item.separator && root.hasLead && (item.iconName !== "" || item.ticked)
+                    visible: !row.separator && root.hasLead && (row.iconName !== "" || row.ticked)
                     x: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    name: item.iconName || "check"
-                    size: item.iconName ? 17 : 15
-                    color: !item.enabled ? Theme.disabled : (item.iconName ? Theme.muted : Theme.accentText)
+                    name: row.iconName || "check"
+                    size: row.iconName ? 17 : 15
+                    color: !row.on ? Theme.disabled : (row.iconName ? Theme.muted : Theme.accentText)
                 }
                 Text {
-                    visible: !item.separator
+                    visible: !row.separator
                     x: root.hasLead ? 32 : 8
-                    width: tail.x - x - 12
+                    width: (tick.visible ? tick.x : tail.x) - x - 12
                     anchors.verticalCenter: parent.verticalCenter
-                    text: item.text
+                    text: item ? item.text : ""
                     elide: Text.ElideRight
-                    color: item.enabled ? Theme.ink : Theme.disabled
+                    color: row.on ? Theme.ink : Theme.disabled
                     font.pixelSize: 13
+                }
+                // A tick beside an entry that has an icon of its own. Beside
+                // the row below, not in it: Qt 6.4 cannot make it there.
+                Icon {
+                    id: tick
+                    visible: !row.separator && row.ticked && row.iconName !== ""
+                    anchors.right: tail.left
+                    anchors.rightMargin: tail.width > 0 ? 8 : 0
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: "check"; size: 15; color: Theme.accentText
                 }
                 Row {
                     id: tail
-                    visible: !item.separator
+                    visible: !row.separator
                     anchors.right: parent.right
                     anchors.rightMargin: 4
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
-                    // A tick beside an entry that has an icon of its own.
-                    Icon {
-                        visible: item.ticked && item.iconName !== ""
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "check"; size: 15; color: Theme.accentText
-                    }
                     Text {
-                        visible: item.keys !== ""
+                        visible: !!item && item.keys !== ""
                         anchors.verticalCenter: parent.verticalCenter
-                        text: item.keys
-                        color: item.enabled ? Theme.muted : Theme.disabled
+                        text: item ? item.keys : ""
+                        color: row.on ? Theme.muted : Theme.disabled
                         font.pixelSize: 12
                     }
                     Icon {
-                        visible: !!item.subMenu
+                        visible: !!item && !!item.subMenu
                         anchors.verticalCenter: parent.verticalCenter
                         name: "chevron"; size: 13
-                        color: item.enabled ? Theme.muted : Theme.disabled
+                        color: row.on ? Theme.muted : Theme.disabled
                     }
                 }
             }
             background: Rectangle {
                 radius: 8
-                color: item.highlighted && !item.separator ? Theme.hover : "transparent"
+                color: !!item && item.highlighted && !item.separator ? Theme.hover : "transparent"
             }
         }
     }

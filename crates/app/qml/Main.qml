@@ -170,6 +170,10 @@ Window {
             enabled: !(modelData.typing && win.typing) && prefsDialog.recording === ""
             onActivated: p.activate(modelData.action, modelData.param)
         }
+        // Qt 6.4 (Ubuntu 24.04) does not delete the shortcuts of an old
+        // table, and they keep their keys: two shortcuts on one key then
+        // swallow it. Turn each one off as it goes (newer Qt deletes it).
+        onObjectRemoved: (index, shortcut) => { shortcut.enabled = false; shortcut.sequences = [] }
     }
 
     // Resize from the window edges (no system frame).

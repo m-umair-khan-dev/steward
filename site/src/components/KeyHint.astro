@@ -1,0 +1,6 @@
+---
+// The key hint the app's Tips show: a dark pill with a cap for each key.
+interface Props { keys: string[]; class?: string; style?: string }
+const { keys, class: extra = "", style = "" } = Astro.props;
+---
+<div class={`keyhint ${extra}`} style={style}>{keys.map((k) => <kbd>{k}</kbd>)}</div>

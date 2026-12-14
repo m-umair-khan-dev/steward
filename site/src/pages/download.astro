@@ -1,35 +1,55 @@
 ---
 import Base from "../layouts/Base.astro";
+import { u, REPO } from "../lib/url";
+// The buttons lead to the newest published release, which always exists;
+// each card names the file to pick there.
+const latestRelease = `${REPO}/releases/latest`;
+const releases = [
+  { ubuntu: "26.10", name: "Ubuntu 26.10", note: "The newest release" },
+  { ubuntu: "26.04", name: "Ubuntu 26.04 LTS", note: "Long-term support until 2031" },
+  { ubuntu: "24.04", name: "Ubuntu 24.04 LTS", note: "Long-term support until 2029" },
+];
+const file = (ubuntu: string) => `steward_…~ubuntu${ubuntu}_amd64.deb`;
 ---
-<Base title="Download" description="Install Steward on Ubuntu with apt, or download the .deb.">
+<Base title="Download" description="Download Steward for Ubuntu 24.04, 26.04 and 26.10.">
   <h1>Download Steward</h1>
-  <p class="lead">Steward is packaged for Ubuntu. Add its repository once, and updates arrive with your other system updates.</p>
+  <p class="lead">Free, for Ubuntu on 64-bit PCs. Each release has a <code>.deb</code> for every supported Ubuntu: pick the one that ends in your release (not sure which? Run <code>lsb_release -r</code> in a terminal).</p>
 
-  <h2>With apt (recommended)</h2>
-  <p>Run these in a terminal. They add Steward's signing key and repository, then install Steward.</p>
-  <pre><code>sudo install -d -m 0755 /etc/apt/keyrings
-curl -fsSL https://example.invalid/apt/steward.asc | sudo tee /etc/apt/keyrings/steward.asc &gt; /dev/null
-. /etc/os-release
-printf 'Types: deb\nURIs: https://example.invalid/apt\nSuites: stable-%s\nComponents: main\nSigned-By: /etc/apt/keyrings/steward.asc\n' "$VERSION_ID" \
-  | sudo tee /etc/apt/sources.list.d/steward.sources
-sudo apt update
-sudo apt install steward</code></pre>
-  <p>The key's fingerprint is published here when the project key is created. Check it before trusting the repository.</p>
+  <div class="downloads">
+    {releases.map((r) => (
+      <div class="card">
+        <b>{r.name}</b>
+        <span>{r.note}</span>
+        <code>{file(r.ubuntu)}</code>
+        <a class="button" href={latestRelease} data-ubuntu={r.ubuntu}>Download .deb</a>
+      </div>
+    ))}
+  </div>
 
-  <h2>The .deb file</h2>
-  <p>Each release also has a <code>.deb</code> for each supported Ubuntu release, attached to the release on the project's code host. Install it with <code>sudo apt install ./steward_*.deb</code>. You will not get updates this way.</p>
+  <h2>Install it</h2>
+  <ol class="steps">
+    <li>Open a terminal in the folder you downloaded to (in Steward: right-click the background, <strong>Open in Terminal</strong>).</li>
+    <li>Install the file with apt, which also fetches anything it needs:
+      <pre><code>sudo apt install ./steward_*_amd64.deb</code></pre></li>
+    <li>Open Steward from the Activities overview.</li>
+  </ol>
+  <p>To check the download first, get <code>SHA256SUMS</code> from the same release and run <code>sha256sum -c SHA256SUMS --ignore-missing</code>.</p>
 
-  <h2>Supported releases</h2>
+  <h2>Updating</h2>
+  <p>Download the newer .deb and install it the same way. Your settings, tags and workspaces stay. Every release is on the <a href={`${REPO}/releases`}>releases page</a>, with what changed in each on <a href={u("changelog/")}>What’s new</a>.</p>
+
+  <h2>Other ways</h2>
   <table>
-    <thead><tr><th>Ubuntu</th><th>Status</th></tr></thead>
+    <thead><tr><th>Channel</th><th>Status</th></tr></thead>
     <tbody>
-      <tr><td>26.10</td><td>Supported</td></tr>
-      <tr><td>26.04 LTS</td><td>Being tested for the next release</td></tr>
-      <tr><td>24.04 LTS</td><td>Being tested for the next release</td></tr>
+      <tr><td>Snap (Ubuntu App Center)</td><td>In store review</td></tr>
+      <tr><td>apt repository, with automatic updates</td><td>Planned</td></tr>
+      <tr><td>Flatpak (Flathub)</td><td>Planned</td></tr>
+      <tr><td>From source</td><td>Docker and <code>make</code> are all you need: see <a href={u("contribute/")}>Contribute</a></td></tr>
     </tbody>
   </table>
 
   <h2>Removing Steward</h2>
   <pre><code>sudo apt remove steward</code></pre>
-  <p>Your files are never touched. Steward's own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code>; delete them if you like.</p>
+  <p>Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code>; delete them if you like.</p>
 </Base>

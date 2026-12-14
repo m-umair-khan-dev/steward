@@ -1,8 +1,15 @@
 ---
-// A screenshot in the visitor's theme: `make shots` writes <name>-light.png
-// and <name>-dark.png (P6-T11).
-interface Props { name: string; alt: string; class?: string; width?: number }
-const { name, alt, class: extra = "", width = 1280 } = Astro.props;
+// A screenshot from docs/screenshots (copied into /screens/ before every
+// build). With a dark capture too, each visitor sees the one in their theme.
+import { u } from "../lib/url";
+interface Props { light: string; dark?: string; alt: string; class?: string; width?: number; height?: number }
+const { light, dark, alt, class: extra = "shot", width = 1280, height = 800 } = Astro.props;
 ---
-<img class={`only-light ${extra}`} src={`/screens/${name}-light.png`} alt={alt} width={width} height={Math.round(width * 0.625)} loading="lazy" />
-<img class={`only-dark ${extra}`} src={`/screens/${name}-dark.png`} alt={alt} width={width} height={Math.round(width * 0.625)} loading="lazy" />
+{dark ? (
+  <>
+    <img class={`only-light ${extra}`} src={u(`screens/${light}`)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+    <img class={`only-dark ${extra}`} src={u(`screens/${dark}`)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+  </>
+) : (
+  <img class={extra} src={u(`screens/${light}`)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+)}

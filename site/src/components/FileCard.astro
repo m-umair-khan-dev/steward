@@ -1,0 +1,16 @@
+---
+// Steward's file card, drawn: a picture or a coloured tile with the kind's
+// symbol over a strip with the type badge, the name and what it is.
+// Sized in em (10px gives the app's small card, 180x150).
+import Glyph from "./Glyph.astro";
+interface Props { name: string; meta: string; badge: string; tile: string; symbol?: string; photo?: boolean; class?: string; style?: string }
+const { name, meta, badge, tile, symbol = "doc", photo = false, class: extra = "", style = "" } = Astro.props;
+---
+<div class={`fcard ${photo ? "photo" : ""} ${extra}`} style={`--tile: ${tile}; ${style}`}>
+  <div class="fcard-top">{photo ? <i class="fcard-photo"></i> : <span class="fcard-tile"><Glyph name={symbol} size={22} stroke={2} /></span>}</div>
+  <div class="fcard-strip">
+    <span class="fcard-badge"><em>{badge}</em></span>
+    <span class="fcard-text"><b>{name}</b><small>{meta}</small></span>
+    <Glyph name="more" class="fcard-more" size={14} stroke={2.6} />
+  </div>
+</div>

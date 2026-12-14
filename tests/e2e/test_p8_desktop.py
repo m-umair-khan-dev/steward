@@ -261,17 +261,34 @@ def test_E8_05_activities_search_finds_a_workspace(app, home):
 
 # --- Colour (product owner's request, 2026-11-22) --------------------------------------
 
+def has_accent_key(app) -> bool:
+    """GNOME 47 and later keep Settings › Appearance's accent in
+    `accent-color`; Ubuntu 24.04 (GNOME 46) has no such key and keeps it in
+    the Yaru theme's name, which Steward reads there (core::desktop)."""
+    return "accent-color" in gsettings(app, "list-keys", "org.gnome.desktop.interface").split()
+
+
+def set_accent(app, gnome47: bool, accent: str, yaru: str) -> None:
+    if gnome47:
+        gsettings(app, "set", "org.gnome.desktop.interface", "accent-color", accent)
+    else:
+        gsettings(app, "set", "org.gnome.desktop.interface", "gtk-theme", yaru)
+
+
 def test_the_colour_follows_ubuntu_with_the_system_style(app, home):
     """Style "System" takes Ubuntu's accent (Settings › Appearance), live;
     Light and Dark offer Steward's own colours."""
-    gsettings(app, "set", "org.gnome.desktop.interface", "accent-color", "teal")
-    app.wait_for(lambda: app.state()["appearance"]["system_accent"] == "#2190a4", "Ubuntu's teal")
+    gnome47 = has_accent_key(app)
+    set_accent(app, gnome47, "teal", "Yaru-prussiangreen")
+    teal = "#2190a4" if gnome47 else "#308280"
+    app.wait_for(lambda: app.state()["appearance"]["system_accent"] == teal, "Ubuntu's teal")
     app.action("app.preferences")
     app.wait_for(lambda: (d := app.state()["active_window"]["dialog"]) and d["type"] == "preferences", "Preferences")
     app.a11y_click("Appearance", within="Preferences")
     assert "Ubuntu’s accent colour, from Settings › Appearance" in app.a11y_names()
-    gsettings(app, "set", "org.gnome.desktop.interface", "accent-color", "pink")
-    app.wait_for(lambda: app.state()["appearance"]["system_accent"] == "#d56199", "a change in Settings, live")
+    set_accent(app, gnome47, "pink", "Yaru-magenta")
+    pink = "#d56199" if gnome47 else "#b34cb3"
+    app.wait_for(lambda: app.state()["appearance"]["system_accent"] == pink, "a change in Settings, live")
 
     app.a11y_click("Light", within="Preferences")
     app.wait_for(lambda: app.state()["appearance"]["style"] == "light", "Light")

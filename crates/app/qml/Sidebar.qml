@@ -339,6 +339,23 @@ Rectangle {
         Accessible.name: modelData.label
         Accessible.onPressAction: p.activate("win.go-to", modelData.path)
 
+        // One area for both buttons, told apart by the button pressed. Two
+        // TapHandlers (left, right) let a left click or touchpad tap open
+        // the menu on Qt 6.4 (Ubuntu 24.04). First, so the eject button
+        // stays above it.
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    menu.key = row.modelData.key
+                    menu.popup()
+                } else {
+                    p.activate("win.go-to", row.modelData.path)
+                }
+            }
+        }
+
         Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.icon; size: 20; color: Theme.accentText }
         Text {
             x: 42; anchors.verticalCenter: parent.verticalCenter
@@ -377,17 +394,6 @@ Rectangle {
             anchors.fill: parent; radius: parent.radius
             color: "transparent"; border.color: Theme.accent; border.width: 2
             visible: rowDrop.containsDrag
-        }
-        TapHandler {
-            acceptedButtons: Qt.LeftButton
-            onTapped: p.activate("win.go-to", row.modelData.path)
-        }
-        TapHandler {
-            acceptedButtons: Qt.RightButton
-            onTapped: (point) => {
-                menu.key = row.modelData.key
-                menu.popup()
-            }
         }
     }
 
@@ -443,12 +449,17 @@ Rectangle {
         ToolTip.visible: cloudHover.hovered && !!modelData.tip
         ToolTip.delay: 500
         ToolTip.text: modelData.tip || ""
-        TapHandler { acceptedButtons: Qt.LeftButton; onTapped: cloudRow.go() }
-        TapHandler {
-            acceptedButtons: Qt.RightButton
-            onTapped: {
-                cloudMenu.account = cloudRow.modelData
-                cloudMenu.popup()
+        // One area for both buttons, as for the places above (Qt 6.4).
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onClicked: mouse => {
+                if (mouse.button === Qt.RightButton) {
+                    cloudMenu.account = cloudRow.modelData
+                    cloudMenu.popup()
+                } else {
+                    cloudRow.go()
+                }
             }
         }
     }

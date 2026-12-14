@@ -1,0 +1,20 @@
+---
+// Steward's folder card, drawn: an aubergine folder with papers peeking out
+// and a frosted front with the item count, the folder's symbol and its size.
+// Sized in em: set font-size on it (10px gives the app's 152x122 folder).
+import Glyph from "./Glyph.astro";
+interface Props { name: string; count: number; size: string; symbol: string; class?: string; style?: string }
+const { name, count, size, symbol, class: extra = "", style = "" } = Astro.props;
+---
+<div class={`fold ${extra}`} style={style}>
+  <div class="fold-art">
+    <i class="fold-tab"></i><i class="fold-back"></i><i class="paper p1"></i><i class="paper p2"></i>
+    <div class="fold-front">
+      <b>{count} {count === 1 ? "item" : "items"}</b>
+      <Glyph name="info" class="fold-info" size={12} />
+      <Glyph name={symbol} class="fold-sym" size={20} />
+      <small>{size}</small>
+    </div>
+  </div>
+  <span class="fold-name">{name}</span>
+</div>

@@ -1,0 +1,74 @@
+---
+// The shapes that drift under every page (P6-T10): soft colour clouds, and
+// folders, file cards, tag dots and sparkles from the app's own pictures, at
+// three depths that move at different speeds as you scroll. Decoration only:
+// hidden from screen readers, still when motion is off.
+// A seeded random places them, so every build looks the same.
+let seed = 20261213;
+const rand = () => {
+  seed = (seed * 1103515245 + 12345) % 2147483648;
+  return seed / 2147483648;
+};
+const pick = <T,>(list: T[]) => list[Math.floor(rand() * list.length)];
+
+const colours = [
+  "var(--accent)", "var(--orange)", "var(--amber)", "var(--tag-blue)", "var(--tag-green)",
+  "var(--tag-purple)", "var(--tag-red)", "var(--accent)",
+];
+const kinds = ["folder", "file", "dot", "sparkle", "folder", "file", "layers", "dot", "check"];
+
+// Three layers: far (small, faint, slow), middle, near (bigger, quicker).
+const layers = [
+  { depth: 0.05, count: 12, size: [18, 30], opacity: [0.1, 0.16], far: true },
+  { depth: 0.12, count: 10, size: [28, 46], opacity: [0.13, 0.2], far: false },
+  { depth: 0.22, count: 6, size: [40, 64], opacity: [0.12, 0.18], far: false },
+];
+const between = ([a, b]: number[]) => a + rand() * (b - a);
+const glyphs = layers.map((layer) =>
+  Array.from({ length: layer.count }, () => ({
+    kind: pick(kinds),
+    x: `${(rand() * 96).toFixed(1)}%`,
+    y: `${(rand() * 118).toFixed(1)}%`,
+    w: `${between(layer.size).toFixed(0)}px`,
+    c: pick(colours),
+    o: between(layer.opacity).toFixed(2),
+    d: `${(16 + rand() * 22).toFixed(1)}s`,
+    delay: `${(-rand() * 20).toFixed(1)}s`,
+    dx: `${((rand() - 0.5) * 140).toFixed(0)}px`,
+    dy: `${((rand() - 0.5) * 120).toFixed(0)}px`,
+    r: `${((rand() - 0.5) * 70).toFixed(0)}deg`,
+  })),
+);
+const blobs = [
+  { x: "-14vmax", y: "-12vmax", c: "var(--accent)", d: "34s", dx: "8vmax", dy: "6vmax" },
+  { x: "62vw", y: "18vh", c: "var(--orange)", d: "40s", dx: "-10vmax", dy: "8vmax" },
+  { x: "8vw", y: "70vh", c: "var(--amber)", d: "46s", dx: "12vmax", dy: "-6vmax" },
+];
+---
+<div class="ambient" aria-hidden="true">
+  <div class="layer" style="--depth: 0.02">
+    {blobs.map((b) => (
+      <div class="blob" style={`left:${b.x};top:${b.y};--d:${b.d};--dx:${b.dx};--dy:${b.dy};background:radial-gradient(circle, ${b.c} 0%, transparent 65%)`} />
+    ))}
+  </div>
+  {layers.map((layer, i) => (
+    <div class={`layer${layer.far ? " far" : ""}`} style={`--depth: ${layer.depth}`}>
+      {glyphs[i].map((g) => (
+        <div class="glyph" style={`--x:${g.x};--y:${g.y};--w:${g.w};--c:${g.c};--o:${g.o};--d:${g.d};--delay:${g.delay};--dx:${g.dx};--dy:${g.dy};--r:${g.r}`}>
+          {g.kind === "folder" && (
+            <svg viewBox="0 0 40 32"><path d="M2 6a4 4 0 0 1 4-4h9l4 4h15a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="currentColor" /><path d="M2 12h36v14a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4z" fill="currentColor" opacity=".7" /></svg>
+          )}
+          {g.kind === "file" && (
+            <svg viewBox="0 0 30 38"><path d="M4 1h15l10 10v22a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4z" fill="currentColor" /><path d="M19 1v7a3 3 0 0 0 3 3h7" fill="currentColor" opacity=".55" /><rect x="6" y="18" width="16" height="2.4" rx="1.2" fill="#fff" opacity=".55" /><rect x="6" y="24" width="11" height="2.4" rx="1.2" fill="#fff" opacity=".55" /></svg>
+          )}
+          {g.kind === "dot" && <svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="currentColor" /></svg>}
+          {g.kind === "sparkle" && <svg viewBox="0 0 24 24"><path d="M12 0c1 6.5 5.5 11 12 12-6.5 1-11 5.5-12 12-1-6.5-5.5-11-12-12C6.5 11 11 6.5 12 0z" fill="currentColor" /></svg>}
+          {g.kind === "layers" && (
+            <svg viewBox="0 0 40 30"><rect x="4" y="0" width="32" height="14" rx="3" fill="var(--accent)" /><rect x="4" y="7" width="32" height="14" rx="3" fill="var(--orange)" /><rect x="4" y="14" width="32" height="14" rx="3" fill="var(--amber)" /></svg>
+          )}
+          {g.kind === "check" && <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="currentColor" /><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>}
+        </div>
+      ))}
+    </div>
+  ))}
+</div>

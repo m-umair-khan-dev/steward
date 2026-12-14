@@ -1,0 +1,40 @@
+# Screenshots for the README, the website and the App Center (P6-T11):
+# `make shots` on GitHub, light and dark, uploaded as the "shots" artifact.
+# The captures are not tests; they run here so the owner's PC stays free.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [website]
+    paths:
+      - tests/e2e/test_shots.py
+      - .github/workflows/shots.yml
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      UBUNTU_VERSION: "26.10"
+      CARGO_BUILD_JOBS: "4"
+      CI_CACHE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/dev-env
+        with:
+          kind: e2e
+      - name: Screenshots
+        run: make shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: |
+            artifacts/shots/
+            artifacts/e2e/
+          if-no-files-found: ignore
+          retention-days: 30

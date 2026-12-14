@@ -1,0 +1,14 @@
+---
+// The top of Steward's window, drawn small for a feature card: the back and
+// forward pill, the folder's name and a few round buttons on the right.
+import Glyph from "./Glyph.astro";
+interface Props { title: string; view?: string }
+const { title, view = "grid" } = Astro.props;
+---
+<div class="m-head">
+  <span class="m-nav"><Glyph name="back" size={15} /><Glyph name="forward" size={15} class="dim" /></span>
+  <b class="m-title">{title}</b>
+  <span class="m-views"><b><Glyph name={view} size={14} /></b></span>
+  <span class="m-round"><Glyph name="search" size={14} /></span>
+  <span class="m-round"><Glyph name="more" size={15} stroke={3} /></span>
+</div>

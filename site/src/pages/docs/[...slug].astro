@@ -1,6 +1,7 @@
 ---
 import Base from "../../layouts/Base.astro";
 import { getCollection, render } from "astro:content";
+import { u } from "../../lib/url";
 
 export async function getStaticPaths() {
   const pages = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
@@ -17,7 +18,7 @@ const sections = ["Start", "Everyday", "Tools", "Reference"];
         <>
           <h4>{section}</h4>
           {pages.filter((p) => p.data.section === section).map((p) => (
-            <a href={`/docs/${p.id}/`} aria-current={p.id === page.id ? "page" : undefined}>{p.data.title}</a>
+            <a href={u(`docs/${p.id}/`)} aria-current={p.id === page.id ? "page" : undefined}>{p.data.title}</a>
           ))}
         </>
       ))}

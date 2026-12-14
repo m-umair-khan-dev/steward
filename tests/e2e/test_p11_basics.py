@@ -12,6 +12,7 @@ from xml.sax.saxutils import quoteattr
 
 from gi.repository import GLib
 
+from harness.qt import reports_disabled
 from harness.wait import wait_for
 
 
@@ -267,6 +268,17 @@ def tip(app):
     return data.get("current") if dialog(app) == "tips" else None
 
 
+def goes_nowhere(app, button, stays):
+    """`button` is off: it says so where Qt can (harness.qt), and pressing it,
+    with the pointer or a screen reader, leaves Tips on `stays`."""
+    if reports_disabled():
+        assert not app.find_node(button, role="button", within="Tips")["enabled"], button
+    app.mouse_click(button, role="button", within="Tips")
+    app.a11y_click(button, role="button", within="Tips")
+    app.wait_idle()
+    assert tip(app) == stays, f"{button} moved to {tip(app)}"
+
+
 def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.open_folder(home / "Documents")
     # From the main menu, on the first tip.
@@ -276,7 +288,7 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
     assert ids == ["tabs", "dual-pane", "find", "shelf", "tidy", "peek", "undo", "starred", "clean",
                    "palette", "columns", "select", "archives", "tags"]
-    assert not app.find_node("Previous tip", role="button", within="Tips")["enabled"], "nothing before the first"
+    goes_nowhere(app, "Previous tip", "tabs")  # nothing before the first
     # Opened from the menu: no "Don't show at start-up" box.
     assert not app.state()["dialog_data"]["atStart"]
     assert not app.find_node("Don’t show Tips at start-up", within="Tips")
@@ -325,7 +337,7 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.mouse_click("Colour Tags", role="list item", within="Tips")
     wait_for(lambda: tip(app) == "tags", "the Colour Tags tip")
     assert "Mark files with a colour" in app.a11y_names()
-    assert not app.find_node("Next tip", role="button", within="Tips")["enabled"], "nothing after the last"
+    goes_nowhere(app, "Next tip", "tags")  # nothing after the last
     app.action("win.tips", s("columns"))
     wait_for(lambda: tip(app) == "columns", "the Column View tip")
     app.mouse_click("Show Columns", role="button", within="Tips")

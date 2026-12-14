@@ -286,7 +286,9 @@ class App:
                 if found is not None:
                     return found
             return None
-        root = tree or self.a11y_tree()
+        root = tree or self.a11y_tree(within)
+        if root is None:
+            return None
         if within:
             root = walk(root, lambda n: n["name"] == within)
             if root is None:
@@ -367,10 +369,12 @@ class App:
             [sys.executable, "-I", str(ATSPI_TOOL), str(self.process.pid), *args],
             env=self.session.base_env(), capture_output=True, text=True, timeout=timeout)
 
-    def a11y_tree(self) -> dict:
+    def a11y_tree(self, within: str | None = None) -> dict | None:
+        """The app's accessibility tree, or with `within` only the subtree of
+        the first showing node of that name (None when there is none)."""
         # Dumping a whole screen walks every accessible over D-Bus; on a busy
         # machine (the full suite) that can take longer than one click.
-        result = self._atspi("dump", timeout=60.0)
+        result = self._atspi("dump", within or "", timeout=60.0)
         if result.returncode != 0:
             raise AssertionError(f"accessibility dump failed: {result.stderr.strip()}")
         return json.loads(result.stdout)

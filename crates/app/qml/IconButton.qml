@@ -27,7 +27,8 @@ Rectangle {
 
     Accessible.role: Accessible.Button
     Accessible.name: label
-    Accessible.onPressAction: root.clicked()
+    // Off means off for a screen reader too (Qt 6.4 still offers the action).
+    Accessible.onPressAction: if (root.enabled) root.clicked()
 
     Icon {
         anchors.centerIn: parent

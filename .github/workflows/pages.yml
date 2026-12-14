@@ -1,0 +1,64 @@
+# The website on GitHub Pages (P6-T10, ADR 0018). Builds site/ and publishes
+# it at https://m-umair-khan-dev.github.io/steward/ on every push to main that
+# changes the site or the screenshots it shows, including a release's
+# changelog entry. Run it by hand from the Actions tab to publish again.
+name: Website
+
+on:
+  push:
+    # "website" publishes the site before its pull request (#43) reaches
+    # main; remove it, and its branch rule in Settings › Environments ›
+    # github-pages, once main has the site.
+    branches: [main, website]
+    paths: ["site/**", "docs/screenshots/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build the site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - id: pages
+        uses: actions/configure-pages@v5
+      - run: npm ci --no-audit --no-fund
+      - name: Build, index for search, check every link
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+          SITE_URL: ${{ steps.pages.outputs.origin }}
+        run: npm run check
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    name: publish
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
