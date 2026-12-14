@@ -37,6 +37,7 @@ pub mod suggest;
 pub mod sysinfo;
 pub mod tags;
 pub mod tools;
+pub mod versions;
 pub mod workspace;
 
 pub use entry::{EntryData, FileEntry};
