@@ -110,18 +110,6 @@ def screens(app, home):
         app.select("Invoices")
         app.wait_for(lambda: (app.folder().get("columns") or {}).get("peek"), "the Invoices column")
 
-    def tags():
-        app.open_folder(home / "Pictures" / "Holiday 2026")
-        app.action("win.view-mode", s("grid"))
-        app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
-        names = sorted(app.folder()["items"])
-        for colour, picked in (("red", names[0:2]), ("green", names[1:2]), ("blue", names[3:4]), ("purple", names[5:7])):
-            app.select(*picked)
-            app.wait_for(lambda: sorted(app.folder()["selection"]) == sorted(picked), "the pictures picked")
-            app.action("win.tag", s(colour))
-            app.wait_for(lambda: all(colour in (app.folder().get("tags") or {}).get(n, []) for n in picked), f"{colour} on")
-        app.select(names[4])
-
     def archive():
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as z:
@@ -134,19 +122,36 @@ def screens(app, home):
         app.action("win.archive-open", s(str(trip)))
         app.wait_for(lambda: app.state()["tools"]["page"] == "archive", "the archive page")
 
+    def tags():
+        # Last: its toast stays on screen a while. In Downloads, whose files
+        # have coloured tiles, in the tab the tabs screen left open.
+        app.open_folder(home / "Downloads")
+        app.action("win.view-mode", s("grid"))
+        app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
+        files = [n for n in app.folder()["items"] if not (home / "Downloads" / n).is_dir()]
+        for colour, picked in (("red", files[0:2]), ("green", files[1:2]), ("blue", files[3:4]), ("purple", files[4:5])):
+            app.select(*picked)
+            app.wait_for(lambda: sorted(app.folder()["selection"]) == sorted(picked), "the files picked")
+            app.action("win.tag", s(colour))
+            app.wait_for(lambda: all(colour in (app.folder().get("tags") or {}).get(n, []) for n in picked), f"{colour} on")
+        app.select(files[1])
+
     def tabs():
+        # The column view stays on from before: each tab back to the grid.
         app.open_folder(home.path)
         app.action("win.view-mode", s("grid"))
         for count, folder in ((2, "Documents"), (3, "Pictures")):
             app.press("ctrl+t")
             app.wait_for(lambda: len(app.state()["tabs"]) == count, "a new tab")
             app.open_folder(home / folder)
+            app.action("win.view-mode", s("grid"))
+            app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
         app.action("win.tab-pin", s("0"))
         app.wait_for(lambda: app.state()["tabs"][0]["pinned"], "Home pinned")
 
     return [("folder", folder), ("tidy", tidy), ("free-up-space", clean), ("workspace", workspace),
             ("dual-pane", dual), ("search", search), ("installed", installed), ("about", about),
-            ("palette", palette), ("columns", columns), ("tags", tags), ("archive", archive), ("tabs", tabs)]
+            ("palette", palette), ("columns", columns), ("archive", archive), ("tabs", tabs), ("tags", tags)]
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])

@@ -52,7 +52,7 @@ CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNT
 CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
-.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots flatpak site site-test site-preview
+.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots flatpak site site-test site-preview store-images
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -139,6 +139,9 @@ site: ## Build the website into site/dist and check every link
 
 site-test: site ## E6-08: the website's browser tests (phone, laptop, monitor)
 	$(SITE_RUN) -e CI=1 --ipc=host $(PLAYWRIGHT_IMAGE) npx playwright test
+
+store-images: ## The App Center and README images, from the captures of `make shots` (docs/screenshots/)
+	$(SITE_RUN) $(PLAYWRIGHT_IMAGE) sh -c 'npm ci --silent && node scripts/store-images.mjs'
 
 site-preview: site ## Serve the built website at http://127.0.0.1:4321/steward/
 	$(SITE_RUN) -p 127.0.0.1:4321:4321 $(NODE_IMAGE) npx astro preview --host 0.0.0.0 --port 4321
