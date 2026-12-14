@@ -508,7 +508,7 @@ for AI assistants. Built in that order.
 | P13-T01 | Settings `versions-enabled`, `smart-search`, `agents-enabled` (all false); Preferences › Optional Features with the three switches; a switch shows only once its feature is built | in review (CI) | E13-01. The tab is labelled "Optional" (accessible name "Optional Features") so eight tabs fit one row at 720 px; tab padding 18 → 14. Only the Previous versions switch exists so far; E13-01 checks the other two settings are off and gains the model and `steward mcp` checks with T05 and T06 |
 | P13-T02 | `core::versions`: find snapshots (ZFS, Snapper, Timeshift) from the mount table; list a path's versions, newest first, only where the content differs | in review (CI) | `crates/core/src/versions.rs`, 9 unit tests. Distinct copies by (modified time, size); the current item's own copy left out. `STEWARD_SNAPSHOTS=zfs:<mount>;snapper:<mount>;timeshift:<root>` replaces the system's list for tests. The [verify] item (Snapper and Timeshift snapshots readable by the user) still needs a real machine: HUMAN |
 | P13-T03 | Properties › Versions: list, open read-only, Restore as an `ops` batch (current to Trash, version copied back), Undo; "no snapshots here" explains how to get them | in review (CI) | `Request::RestoreVersion` (kind `restore-version`): a Trash step then a Copy step in one batch, so Undo and Redo use the existing steps. Snapshots are read on a thread (ZFS mounts each on first access). Actions `win.version-open`, `win.version-restore`. 22 new messages. Two integration tests in `crates/core/tests/ops.rs`; E13-01 to E13-05 in `tests/e2e/test_p13_versions.py` |
-| P13-S1 | **Spike:** a small embedding model on the CPU: licence, size, speed on a 2020 laptop, runtime crate | to do | ADR; fallback: query reader only |
+| P13-S1 | **Spike:** a small embedding model on the CPU: licence, size, speed on a 2020 laptop, runtime crate | done (desk research); speed: HUMAN | ADR 0020: multilingual-e5-small (MIT, six languages, ~235 MB f16) on `candle` (pure Rust), `ort` as fallback. The speed check on a 2020 laptop needs real hardware; P13-T05 waits for it, the gate (T06–T08) goes ahead |
 | P13-T04 | Query reader: kinds, dates ("last week", "in March"), sizes, places, in every language Steward ships | in review (CI) | `crates/core/src/plain.rs`: one phrase table for all six languages, read together (no locale guess); a query with nothing understood is searched as typed; a year or month is a date only after "in/since/im/seit/en/desde/depuis…" or with 年/月, so "report 2024" stays a name; "last week" is the last seven days, "last month" the calendar month before. `Index::search_plain` (SQL filters, newest first, or name hits filtered). The search overlay shows "Understood as: …". Preferences › Optional gains its switch. 7 unit tests, 1 index test, E13-06 |
 | P13-T05 | Optional model: download after consent (size, source, checksum), vectors in the index, ranked results mixing words and meaning; removed when turned off | to do | E13-07, E13-08 |
 | P13-T06 | `steward mcp`: stdio server; the gate's folder list (read-only or may change); read tools over the index | to do | E13-09, E13-10 |
@@ -534,6 +534,12 @@ for AI assistants. Built in that order.
 | E13-14 | Activity page | Every request from E13-10 to E13-13, allowed or refused, with time and outcome |
 
 ## Blocked / waiting for a human
+
+- P13-S1 (ADR 0020): on a 2020-class laptop, time multilingual-e5-small
+  under candle: 10,000 file names in under 2 minutes, one query under
+  100 ms. P13-T05 starts after that.
+- P13-T02 [verify]: on a machine with Snapper or Timeshift, check that a
+  normal user can read the snapshots (Properties › Versions lists them).
 
 - Save the snap store login as the GitHub secret SNAPCRAFT_STORE_CREDENTIALS
   (docs/snap.md, "From CI") so releases reach the edge channel.
