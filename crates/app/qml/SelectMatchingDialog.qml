@@ -8,7 +8,8 @@ Sheet {
     property var info: ({ pattern: "", error: "" })
     title: p.t("Select Matching")
     cardWidth: 440
-    onVisibleChanged: if (visible) { field.text = info.pattern || ""; field.selectAll(); Qt.callLater(() => field.forceActiveFocus()) }
+    initialFocus: field
+    onVisibleChanged: if (visible) { field.text = info.pattern || ""; field.selectAll() }
     function run() { if (field.text.trim() !== "") p.activate("win.select-matching", field.text) }
 
     Column {

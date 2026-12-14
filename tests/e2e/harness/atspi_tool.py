@@ -83,7 +83,7 @@ MAX_DEPTH = 60
 # Helpers that share a dump. A busy app (an animation drawn in software)
 # answers each call only between frames, but answers every call waiting
 # then: helpers asking at once are read in a fraction of the time.
-WORKERS = 8
+WORKERS = int(os.environ.get("ATSPI_WORKERS", "8"))
 
 
 def describe(node, depth: int = 0) -> dict:
@@ -104,6 +104,7 @@ def described(node, children: list) -> dict:
         "showing": states.contains(Atspi.StateType.SHOWING),
         "enabled": states.contains(Atspi.StateType.ENABLED),
         "active": states.contains(Atspi.StateType.ACTIVE),
+        "focused": states.contains(Atspi.StateType.FOCUSED),
         "actions": actions_of(node),
         "extents": extents_of(node),
         "children": children,

@@ -148,7 +148,7 @@ Sheet {
         return { icon: "tips", eyebrow: "", title: "", body: "", steps: [], keys: [], tryLabel: "" }
     }
 
-    onVisibleChanged: if (visible) Qt.callLater(() => keys.forceActiveFocus())
+    initialFocus: keys
 
     Item {
         id: keys

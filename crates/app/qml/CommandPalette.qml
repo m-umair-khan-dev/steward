@@ -24,7 +24,8 @@ Sheet {
         return hits.filter(c => c.title.toLowerCase().startsWith(first))
                    .concat(hits.filter(c => !c.title.toLowerCase().startsWith(first)))
     }
-    onVisibleChanged: if (visible) { field.text = ""; list.currentIndex = 0; Qt.callLater(() => field.forceActiveFocus()) }
+    initialFocus: field
+    onVisibleChanged: if (visible) { field.text = ""; list.currentIndex = 0 }
     onMatchesChanged: list.currentIndex = 0
 
     function run(command) {
