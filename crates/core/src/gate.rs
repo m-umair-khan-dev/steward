@@ -288,8 +288,11 @@ pub struct Gate {
     session: String,
     /// Shows a plan in the window and waits for the user (D-Bus; tests
     /// replace it).
-    asker: Box<dyn Fn(&str, &Value) -> Result<Value, Refusal>>,
+    asker: Box<Asker>,
 }
+
+/// Shows a plan for a session and returns the user's answer.
+type Asker = dyn Fn(&str, &Value) -> Result<Value, Refusal>;
 
 /// The interface the window offers the gate (crates/app/src/dbus.rs).
 pub const PLAN_INTERFACE: &str = "io.github.m_umair_khan_dev.steward.Assistants1";
@@ -387,46 +390,62 @@ impl Gate {
             .filter(|a| !a.is_empty() && a.len() <= 500)
             .ok_or(Refusal::Invalid)?;
         let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).map(str::to_string);
-        items
-            .iter()
-            .map(|item| {
-                let action = text(item, "action").unwrap_or_default();
-                let path = text(item, "path").ok_or(Refusal::Invalid)?;
-                match action.as_str() {
-                    "move" => {
-                        let from = self.check_changeable(&path)?;
-                        let to = text(item, "to").ok_or(Refusal::Invalid)?;
-                        let (folder, may_change) = self.check(&to)?;
-                        if !may_change {
-                            return Err(Refusal::ReadOnly);
+        // Folders the plan itself makes: later moves may go into them.
+        let mut planned: Vec<PathBuf> = Vec::new();
+        let mut changes = Vec::new();
+        for item in items {
+            let action = text(item, "action").unwrap_or_default();
+            let path = text(item, "path").ok_or(Refusal::Invalid)?;
+            let change = match action.as_str() {
+                "move" => {
+                    let from = self.check_changeable(&path)?;
+                    let to = text(item, "to").ok_or(Refusal::Invalid)?;
+                    let folder = match self.check(&to) {
+                        Ok((folder, true)) if folder.is_dir() => folder,
+                        Ok((_, true)) => return Err(Refusal::Invalid),
+                        Ok((_, false)) => return Err(Refusal::ReadOnly),
+                        Err(Refusal::NotFound) => {
+                            let given = lexical(Path::new(&to));
+                            let made = given
+                                .parent()
+                                .and_then(|p| p.canonicalize().ok())
+                                .zip(given.file_name())
+                                .map(|(dir, name)| dir.join(name))
+                                .filter(|candidate| planned.contains(candidate));
+                            made.ok_or(Refusal::NotFound)?
                         }
-                        if !folder.is_dir() || folder.starts_with(&from) {
-                            return Err(Refusal::Invalid);
-                        }
-                        Ok(Change::Move { from, folder })
+                        Err(refusal) => return Err(refusal),
+                    };
+                    if folder.starts_with(&from) {
+                        return Err(Refusal::Invalid);
                     }
-                    "rename" => {
-                        let from = self.check_changeable(&path)?;
-                        let name = text(item, "name").ok_or(Refusal::Invalid)?;
-                        if name.is_empty() || name.contains('/') || name == "." || name == ".." {
-                            return Err(Refusal::Invalid);
-                        }
-                        if secret_name(&name.to_lowercase()) {
-                            return Err(Refusal::Secret);
-                        }
-                        Ok(Change::Rename { path: from, name })
-                    }
-                    "trash" => Ok(Change::Trash {
-                        path: self.check_changeable(&path)?,
-                    }),
-                    "new_folder" => Ok(Change::NewFolder {
-                        path: self.check_new(&path)?,
-                    }),
-                    "delete" | "remove" | "erase" => Err(Refusal::Delete),
-                    _ => Err(Refusal::Invalid),
+                    Change::Move { from, folder }
                 }
-            })
-            .collect()
+                "rename" => {
+                    let from = self.check_changeable(&path)?;
+                    let name = text(item, "name").ok_or(Refusal::Invalid)?;
+                    if name.is_empty() || name.contains('/') || name == "." || name == ".." {
+                        return Err(Refusal::Invalid);
+                    }
+                    if secret_name(&name.to_lowercase()) {
+                        return Err(Refusal::Secret);
+                    }
+                    Change::Rename { path: from, name }
+                }
+                "trash" => Change::Trash {
+                    path: self.check_changeable(&path)?,
+                },
+                "new_folder" => {
+                    let made = self.check_new(&path)?;
+                    planned.push(made.clone());
+                    Change::NewFolder { path: made }
+                }
+                "delete" | "remove" | "erase" => return Err(Refusal::Delete),
+                _ => return Err(Refusal::Invalid),
+            };
+            changes.push(change);
+        }
+        Ok(changes)
     }
 
     /// `propose_changes`: checks the plan, shows it in the window and
