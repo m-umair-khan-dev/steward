@@ -67,6 +67,9 @@
 .h-collapse { left: 225px; top: 29px; color: var(--muted); }
 .h-head { left: 22px; right: 18px; height: 26px; display: flex; align-items: center; justify-content: space-between; font-weight: 700; }
 .h-head .glyph { color: var(--faint); }
+.h-headicons { display: flex; gap: 12px; }
+.h-tags { left: 22px; top: 647px; display: flex; gap: 8px; }
+.h-tags i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid; box-sizing: border-box; }
 .h-row { left: 12px; right: 12px; height: 38px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border-radius: 12px; }
 .h-row .glyph { color: var(--muted); }
 .h-row em { margin-left: auto; color: var(--faint); }
@@ -84,9 +87,9 @@
 .h-nav { left: 294px; width: 78px; justify-content: space-around; }
 .h-title { left: 386px; top: 14px; font-size: 23px; }
 .h-seg, .h-views { background: var(--sunken); padding: 3px; gap: 2px; }
-.h-seg { left: 597px; width: 180px; }
+.h-seg { left: 562px; width: 180px; }
 .h-seg > * { flex: 1; text-align: center; font-size: 14px; padding: 5px 0; border-radius: 14px; color: var(--muted); }
-.h-views { left: 787px; width: 75px; }
+.h-views { left: 751px; width: 111px; }
 .h-views > * { flex: 1; display: grid; place-items: center; height: 27px; border-radius: 14px; color: var(--muted); }
 .h-seg b, .h-views b { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 .h-round { top: 12px; width: 34px; height: 34px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); }
@@ -102,29 +105,38 @@
 .h-chip { height: 29px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line); background: var(--card); display: flex; align-items: center; gap: 7px; font-size: 14px; }
 .h-chip i { width: 9px; height: 9px; border-radius: 50%; }
 .h-chip em { color: var(--faint); font-weight: 600; }
-.h-chip.on { border: 1.5px solid var(--accent); color: var(--accent-text); font-weight: 600; }
+.h-chip.on { border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
 .h-summary { right: 18px; top: 116px; font-size: 14px; color: var(--muted); }
 .h-sec { left: 300px; top: 168px; font-size: 17px; }
 .h-sec em { color: var(--faint); font-weight: 600; margin-left: 4px; }
 .h-status { left: 300px; top: 778px; font-size: 13px; color: var(--muted); }
 .h-folder, .h-file { font-size: 10px; }
+/* The folder's contents, cut off at the status bar as in the app. */
+.h-content { left: 0; top: 0; width: 1280px; height: 800px; clip-path: inset(101px 0 30px 290px); }
+.h-content > * { position: absolute; }
+/* The app's card at this size: 240x190, a wide tile on the preview. */
+.hero-stage .h-file { width: 240px; height: 190px; font-size: 11.5px; border-radius: 14px; }
+.hero-stage .h-file .fcard-tile { width: 143px; height: 83px; border-radius: 12px; }
 .h-keys { left: 682px; top: 686px; z-index: 7; }
 .h-dim { left: 0; top: 0; width: 1280px; height: 800px; background: rgba(20, 10, 18, 0.3); opacity: 0; z-index: 5; }
-.h-dialog { z-index: 6; left: 381px; top: 150px; width: 518px; height: 490px; border-radius: 18px; background: var(--pane); padding: 22px 24px;
+/* The Tidy sheet as the app draws it (docs/screenshots/tidy-light.png):
+   558 wide, centred, the title on the left, each group a coloured square,
+   its name, the count and "new folder", then its files one to a line. */
+.h-dialog { z-index: 6; left: 361px; top: 161px; width: 558px; height: 477px; border-radius: 18px; background: var(--pane); padding: 20px 21px;
   box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line); opacity: 0; }
-.h-dtitle { display: block; text-align: center; font-size: 19px; }
-.h-dialog .h-dclose { position: absolute; top: 16px; right: 16px; left: auto; width: 30px; height: 30px; background: var(--sunken); border: 0; }
-.h-dialog p { margin: 16px 0 12px; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
-.h-caps { display: block; font-weight: 700; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); margin-bottom: 8px; }
-.h-group { display: flex; flex-wrap: wrap; gap: 3px 14px; padding: 8px 12px; border-radius: 12px; background: var(--sunken); margin-bottom: 7px; }
-.h-group b { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.h-group b i { width: 12px; height: 12px; border-radius: 3px; }
-.h-group b em { color: var(--faint); font-weight: 600; }
-.h-group b span { margin-left: auto; color: var(--accent-text); font-size: 13px; font-weight: 600; }
-.h-group > span { font-size: 13.5px; color: var(--muted); }
-.h-buttons { position: absolute; right: 24px; bottom: 22px; display: flex; gap: 10px; }
-.h-btn { height: 38px; padding: 0 22px; border-radius: 12px; background: var(--sunken); font-weight: 600; display: grid; place-items: center; }
-.h-btn.primary { background: var(--button); color: #fff; }
+.h-dtitle { display: block; font-size: 19px; line-height: 1.2; }
+.h-dialog .h-dclose { position: absolute; top: 13px; right: 13px; left: auto; width: 30px; height: 30px; }
+.h-dialog p { margin: 18px 0 10px; font-size: 15px; line-height: 1.3; color: var(--ink); }
+.h-caps { display: block; font-weight: 700; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.h-group { display: flex; flex-direction: column; margin-bottom: 8px; }
+.h-group b { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 19px; }
+.h-group b i { width: 12px; height: 12px; border-radius: 2px; margin-right: 2px; }
+.h-group b em { font-weight: 700; }
+.h-group b span { color: var(--accent-text); font-size: 13px; font-weight: 500; }
+.h-group > span { padding-left: 20px; font-size: 14px; line-height: 19px; color: var(--muted); }
+.h-buttons { position: absolute; right: 21px; bottom: 21px; display: flex; gap: 9px; }
+.h-btn { height: 36px; padding: 0 22px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-weight: 700; display: grid; place-items: center; }
+.h-btn.primary { background: var(--button); border-color: transparent; color: #fff; }
 .h-toast { z-index: 6; left: 600px; top: 718px; width: 350px; height: 40px; border-radius: 20px; background: #2b2026; color: #f3ede8; opacity: 0;
   display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 18px; font-size: 14.5px; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5); }
 .h-toast b { padding: 6px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.12); color: #e3a6db; }
@@ -157,9 +169,9 @@
 @keyframes h-toast { 0%, 44% { opacity: 0; translate: 0 20px; } 48%, 74% { opacity: 1; translate: 0 0; } 78%, 100% { opacity: 0; translate: 0 20px; } }
 @keyframes h-cursor {
   0%, 8% { translate: 700px 520px; scale: 1; }
-  19%, 21% { translate: 828px 596px; scale: 1; }
-  22.5% { translate: 828px 596px; scale: 0.8; }
-  24% { translate: 828px 596px; scale: 1; }
+  19%, 21% { translate: 858px 598px; scale: 1; }
+  22.5% { translate: 858px 598px; scale: 0.8; }
+  24% { translate: 858px 598px; scale: 1; }
   36%, 58% { translate: 760px 460px; scale: 1; }
   68%, 70% { translate: 906px 735px; scale: 1; }
   71.5% { translate: 906px 735px; scale: 0.8; }
