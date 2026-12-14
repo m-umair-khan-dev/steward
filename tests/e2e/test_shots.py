@@ -134,20 +134,23 @@ def screens(app, home):
             app.wait_for(lambda: sorted(app.folder()["selection"]) == sorted(picked), "the files picked")
             app.action("win.tag", s(colour))
             app.wait_for(lambda: all(colour in (app.folder().get("tags") or {}).get(n, []) for n in picked), f"{colour} on")
+        # Back to the top of the folder, one tagged file picked.
+        app.press("home")
         app.select(files[1])
 
     def tabs():
         # The column view stays on from before: each tab back to the grid.
         app.open_folder(home.path)
         app.action("win.view-mode", s("grid"))
+        # Pinned first: pinning narrows the tab, and the bar slides after it.
+        app.action("win.tab-pin", s("0"))
+        app.wait_for(lambda: app.state()["tabs"][0]["pinned"], "Home pinned")
         for count, folder in ((2, "Documents"), (3, "Pictures")):
             app.press("ctrl+t")
             app.wait_for(lambda: len(app.state()["tabs"]) == count, "a new tab")
             app.open_folder(home / folder)
             app.action("win.view-mode", s("grid"))
             app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
-        app.action("win.tab-pin", s("0"))
-        app.wait_for(lambda: app.state()["tabs"][0]["pinned"], "Home pinned")
 
     return [("folder", folder), ("tidy", tidy), ("free-up-space", clean), ("workspace", workspace),
             ("dual-pane", dual), ("search", search), ("installed", installed), ("about", about),
