@@ -9,9 +9,26 @@ out=dist/flatpak
 
 flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 # rofiles-fuse needs /dev/fuse, which the container does not have.
+# OneDrive's application id is compiled in (option_env!). flatpak-builder
+# passes no environment into the build, so a copy of the manifest beside the
+# real one carries it in build-options.env; the copy is deleted afterwards.
+manifest=packaging/flatpak/$app.yml
+if [ -n "${STEWARD_ONEDRIVE_CLIENT_ID:-}" ]; then
+  manifest=packaging/flatpak/.build-$app.yml
+  trap 'rm -f "$manifest"' EXIT
+  awk -v id="$STEWARD_ONEDRIVE_CLIENT_ID" -v tenant="${STEWARD_ONEDRIVE_TENANT:-}" '
+    { print }
+    /^    CARGO_HOME: / {
+      print "    STEWARD_ONEDRIVE_CLIENT_ID: \"" id "\""
+      if (tenant != "") print "    STEWARD_ONEDRIVE_TENANT: \"" tenant "\""
+    }' packaging/flatpak/$app.yml > "$manifest"
+  grep -q STEWARD_ONEDRIVE_CLIENT_ID "$manifest" || { echo "could not add the OneDrive id" >&2; exit 1; }
+else
+  echo "STEWARD_ONEDRIVE_CLIENT_ID is not set: this Flatpak has no built-in OneDrive sign-in" >&2
+fi
 flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse \
   --force-clean --ccache --state-dir="$work/state" --repo="$work/repo" \
-  "$work/build" packaging/flatpak/$app.yml
+  "$work/build" "$manifest"
 mkdir -p "$out"
 flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
   "$work/repo" "$out/steward.flatpak" $app

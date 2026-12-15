@@ -210,6 +210,7 @@ details p { color: var(--muted); margin-bottom: 0.2rem; }
 .release time { color: var(--faint); }
 .pick-title { margin-top: 2rem; }
 .downloads { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin: 1rem 0 0.6rem; }
+.downloads .dl-wide { grid-column: 1 / -1; }
 .downloads .card { padding: 1.2rem 1.3rem; display: flex; flex-direction: column; gap: 0.4rem; }
 .downloads .card b { font-size: 1.15rem; }
 .downloads .card > span { color: var(--muted); font-size: 0.92rem; flex: 1; }

@@ -4,17 +4,27 @@ import { join } from "node:path";
 import Base from "../layouts/Base.astro";
 import Coffee from "../components/Coffee.astro";
 import { u, REPO } from "../lib/url";
+import { latestRelease } from "../lib/release";
 
 // The newest release, read from the app's own metainfo when the site is
 // built, so the buttons lead straight to its files (one click, no hunting
 // on the releases page) and never name a version that is not out.
 const metainfo = readFileSync(join(process.cwd(), "..", "data", "io.github.m_umair_khan_dev.steward.metainfo.xml"), "utf8");
-const [, version, date] = metainfo.match(/<release version="([^"]+)" date="([^"]+)"/) ?? ["", "", ""];
+const [, metaVersion, metaDate] = metainfo.match(/<release version="([^"]+)" date="([^"]+)"/) ?? ["", "", ""];
+// On GitHub Pages: the newest release that is actually published, and its
+// files (P6-T18); elsewhere the metainfo, with every file assumed.
+const published = await latestRelease();
+const version = published?.version ?? metaVersion;
+const date = published?.date || metaDate;
+const has = (file: string) => !published?.assets || published.assets.has(file);
 const released = new Date(`${date}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 const files = `${REPO}/releases/download/v${version}`;
 // GitHub turns the "~" of a Debian version into "." in the file name.
 const deb = (ubuntu: string) => `steward_${version}-1.ubuntu${ubuntu}_amd64.deb`;
 const snap = `steward_${version}_amd64.snap`;
+// Fedora, openSUSE, Arch and the rest (P9-T03): one Flatpak bundle.
+const flatpak = `steward_${version}_x86_64.flatpak`;
+const appId = "io.github.m_umair_khan_dev.steward";
 
 const releases = [
   { ubuntu: "26.10", name: "Ubuntu 26.10", note: "The newest release" },
@@ -24,38 +34,45 @@ const releases = [
 const ARROW = `<svg class="dl-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="dl-arrow" d="M12 4v11M7 10.5l5 5 5-5" /><path class="dl-tray" d="M5 19.5h14" /><path class="dl-tick" d="M6.5 12.5l3.8 3.8 7.2-8" /></svg>`;
 const plugs = "removable-media mount-observe system-observe hardware-observe upower-observe password-manager-service network-manager-observe";
 ---
-<Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10.`}>
+<Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10, and as a Flatpak for Fedora, openSUSE, Arch and other Linux.`}>
   <h1>Download Steward</h1>
   <p class="lead">Version {version}, released {released}. Free software for Ubuntu on 64-bit PCs: no account, no telemetry.</p>
 
   <h2 class="pick-title">Pick your Ubuntu</h2>
   <div class="downloads">
-    {releases.map((r, i) => (
+    {releases.filter((r) => has(deb(r.ubuntu))).map((r, i) => (
       <div class="card dl" style={`--i:${i}`}>
         <b>{r.name}</b>
         <span>{r.note}</span>
         <code>{deb(r.ubuntu)}</code>
-        <a class="button dl-go" href={`${files}/${deb(r.ubuntu)}`} data-ubuntu={r.ubuntu}><Fragment set:html={ARROW} /><span class="dl-label">Download .deb</span></a>
+        <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${deb(r.ubuntu)}`} data-ubuntu={r.ubuntu}><Fragment set:html={ARROW} /><span class="dl-label">Download .deb</span></a>
         <small>About 9 MB · <a href="#deb">how to install</a></small>
       </div>
     ))}
-    <div class="card dl" style="--i:3">
+    {has(snap) && <div class="card dl" style="--i:3">
       <b>Ubuntu 22.04 LTS</b>
       <span>As a snap: the .deb needs a newer Qt than 22.04 has</span>
       <code>{snap}</code>
-      <a class="button dl-go" href={`${files}/${snap}`} data-ubuntu="22.04"><Fragment set:html={ARROW} /><span class="dl-label">Download snap</span></a>
+      <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${snap}`} data-ubuntu="22.04"><Fragment set:html={ARROW} /><span class="dl-label">Download snap</span></a>
       <small>About 27 MB · <a href="#snap-file">how to install</a></small>
-    </div>
+    </div>}
+    {has(flatpak) && <div class="card dl dl-wide" style="--i:4">
+      <b>Fedora, openSUSE, Arch and other Linux</b>
+      <span>As a Flatpak: one file for any 64-bit Linux</span>
+      <code>{flatpak}</code>
+      <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${flatpak}`} data-ubuntu="flatpak"><Fragment set:html={ARROW} /><span class="dl-label">Download Flatpak</span></a>
+      <small><a href="#flatpak">how to install</a></small>
+    </div>}
   </div>
   <p class="hint">Not sure which Ubuntu you have? Open <strong>Settings › System › About</strong>, or run <code>lsb_release -r</code> in a terminal.</p>
 
-  <section class="card store dl" id="app-center" style="--i:4">
+  <section class="card store dl" id="app-center" style="--i:5">
     <div>
       <h2>Or get it from the Ubuntu App Center</h2>
       <p>One click, and the App Center keeps Steward up to date for you. Works on every Ubuntu from 22.04.</p>
       <div class="cta">
         <a class="button" href="snap://steward">Open in App Center</a>
-        <a class="button plain" href="https://snapcraft.io/steward">View on the Snap Store</a>
+        <a class="button plain" href="https://snapcraft.io/steward" target="_blank" rel="noopener">View on the Snap Store</a>
       </div>
       <p>Or in a terminal:</p>
       <pre class="cmd"><code>sudo snap install steward</code></pre>
@@ -82,11 +99,26 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
   <p>A snap installed this way does not update itself. Once the App Center has {version}, switch to it with <code>sudo snap remove steward && sudo snap install steward</code>; your settings stay.</p>
 
   </section>
+  {has(flatpak) && (
+  <section class="reveal">
+  <h2 id="flatpak">Fedora, openSUSE, Arch and other Linux: install the Flatpak</h2>
+  <ol class="steps">
+    <li>Make sure Flatpak and Flathub are set up. Fedora has both already. Elsewhere, install <code>flatpak</code> with your package manager (<code>sudo dnf install flatpak</code>, <code>sudo zypper install flatpak</code> or <code>sudo pacman -S flatpak</code>), then add Flathub, where the KDE runtime Steward runs on comes from:
+      <pre class="cmd"><code>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</code></pre></li>
+    <li>Install the file you downloaded. The first time, Flatpak also fetches the KDE runtime, a few hundred megabytes:
+      <pre class="cmd"><code>{`flatpak install --user ./${flatpak}`}</code></pre></li>
+    <li>Open Steward from your applications menu, or run:
+      <pre class="cmd"><code>{`flatpak run ${appId}`}</code></pre></li>
+  </ol>
+  <p>A Flatpak runs in a sandbox, so a few things that need the rest of the system are not there, and say so: the Installed page, the Free Up Space checks that read the system’s package lists, and the commands that need an administrator. OneDrive syncs whole folders, but files kept online until you open them need the .deb. Everything you do with your own files works the same. The Flatpak file does not update itself: install the newer one the same way when a release comes out. Steward on Flathub, with automatic updates, is planned.</p>
+
+  </section>
+  )}
   <section class="reveal">
   <h2>Check the download</h2>
   <p>Every file has a checksum on the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>. For a .deb, download <code>SHA256SUMS</code> next to it and run:</p>
   <pre class="cmd"><code>sha256sum -c SHA256SUMS --ignore-missing</code></pre>
-  <p>For the snap file, download <code>{snap}.sha256</code> and run <code>sha256sum -c {snap}.sha256</code>.</p>
+  <p>For the snap file, download <code>{snap}.sha256</code> and run <code>sha256sum -c {snap}.sha256</code>{has(flatpak) && <>; for the Flatpak, <code>{flatpak}.sha256</code> and <code>sha256sum -c {flatpak}.sha256</code></>}.</p>
 
   </section>
   <section class="reveal">
@@ -100,7 +132,7 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
     <thead><tr><th>Channel</th><th>Status</th></tr></thead>
     <tbody>
       <tr><td>apt repository, with automatic updates</td><td>Planned</td></tr>
-      <tr><td>Flatpak (Flathub)</td><td>Planned</td></tr>
+      <tr><td>Flatpak on Flathub, with automatic updates</td><td>{has(flatpak) ? <>Planned; until then, the <a href="#flatpak">Flatpak file</a> above</> : "Planned"}</td></tr>
       <tr><td>From source</td><td>Docker and <code>make</code> are all you need: see <a href={u("contribute/")}>Contribute</a></td></tr>
     </tbody>
   </table>
@@ -109,7 +141,7 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
   <section class="reveal">
   <h2>Removing Steward</h2>
   <pre class="cmd"><code>sudo apt remove steward</code></pre>
-  <p>Or, for the snap: <code>sudo snap remove steward</code>. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
+  <p>Or, for the snap: <code>sudo snap remove steward</code>{has(flatpak) && <>; for the Flatpak: <code>{`flatpak uninstall ${appId}`}</code></>}. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
 
   </section>
   <Coffee compact />
