@@ -229,7 +229,7 @@ const faq = [
       <p class="kicker">Keyboard</p>
       <h2 id="keys-title">Keys worth knowing</h2>
       <div class="keys">
-        {keys.map(([key, what]) => <div class="card"><span>{what}</span><kbd>{key}</kbd></div>)}
+        {keys.map(([key, what]) => <div class="card"><span>{what}</span><kbd data-k={key}>{key}</kbd></div>)}
       </div>
     </section>
     <section class="reveal" aria-labelledby="faq-title" id="faq">

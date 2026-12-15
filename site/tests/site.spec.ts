@@ -174,6 +174,23 @@ test("without JavaScript every section is there, one after another (P6-T19)", as
   await context.close();
 });
 
+test("scrolling keeps its work small: no page-wide restyle, no live blur on cards (P6-T20)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./");
+  await page.mouse.wheel(0, 1600);
+  // The parallax moves each background layer itself; a variable on the root
+  // once made the browser restyle the whole page on every frame.
+  await expect.poll(() => page.locator(".ambient .layer").first().evaluate((e) => e.style.transform)).toMatch(/translate3d\(0(px)?, -[0-9.]+px/);
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--scroll"))).toBe("");
+  // Live blur only on the header: under the moving background, every blurred card was redrawn each frame.
+  const blurred = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => getComputedStyle(e).backdropFilter !== "none").map((e) => e.tagName.toLowerCase() + "." + e.className));
+  expect(blurred).toEqual(["header.top"]);
+  // Each animated scene keeps its layout to itself.
+  for (const contain of await page.locator(".mini, .sf-scene").evaluateAll((els) => els.map((e) => getComputedStyle(e).contain))) {
+    expect(contain).toMatch(/layout|content|strict/);
+  }
+});
+
 test("search finds the guide page for a known word", async ({ page }) => {
   await page.goto("search/?q=tidy");
   await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();

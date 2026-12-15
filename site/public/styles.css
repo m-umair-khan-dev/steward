@@ -89,8 +89,7 @@ h3 { font-size: 1.15rem; margin: 1.6rem 0 0.4rem; }
 pre { background: var(--sunken); border-radius: 12px; padding: 1rem 1.2rem; overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
-.card { background: color-mix(in srgb, var(--card) 88%, transparent); border: 1px solid var(--line); border-radius: var(--radius);
-  backdrop-filter: blur(6px); }
+.card { background: color-mix(in srgb, var(--card) 92%, transparent); border: 1px solid var(--line); border-radius: var(--radius); }
 
 /* --- landing: hero ----------------------------------------------------------- */
 .hero { text-align: center; padding: 4.5rem 0 1rem; }
@@ -177,15 +176,15 @@ details p { color: var(--muted); margin-bottom: 0.2rem; }
 
 /* --- the moving background: shapes drift under the page ------------------- */
 .ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.ambient .layer { position: absolute; inset: -10% 0; will-change: transform;
-  transform: translate3d(0, calc(var(--scroll, 0) * var(--depth) * -1px), 0); }
+.ambient .layer { position: absolute; inset: -10% 0; will-change: transform; }
 .ambient .blob { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; filter: blur(70px); opacity: 0.34;
   animation: wander var(--d) ease-in-out infinite alternate; }
 [data-theme="dark"] .ambient .blob { opacity: 0.22; }
 .ambient .glyph { position: absolute; left: var(--x); top: var(--y); width: var(--w); color: var(--c); opacity: var(--o);
   animation: drift var(--d) ease-in-out var(--delay) infinite alternate; }
 .ambient .glyph svg { display: block; width: 100%; height: auto; }
-.ambient .far { filter: blur(1.5px); }
+.ambient .far .glyph { filter: blur(1.5px); }
+.ambient .glyph, .ambient .blob { will-change: transform; }
 @keyframes drift {
   0% { transform: translate(0, 0) rotate(0deg) scale(1); }
   50% { transform: translate(calc(var(--dx) * 0.6), calc(var(--dy) * -0.4)) rotate(calc(var(--r) * 0.5)) scale(1.04); }
@@ -202,7 +201,7 @@ details p { color: var(--muted); margin-bottom: 0.2rem; }
 .docs nav h4 { color: var(--faint); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.08em; margin: 1.2rem 0 0.4rem; }
 .docs nav a { display: block; color: var(--muted); text-decoration: none; padding: 0.15rem 0; }
 .docs nav a[aria-current="page"] { color: var(--accent-text); font-weight: 600; }
-.docs article { background: color-mix(in srgb, var(--pane) 82%, transparent); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 2rem 2rem; backdrop-filter: blur(6px); }
+.docs article { background: color-mix(in srgb, var(--pane) 82%, transparent); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.5rem 2rem 2rem; }
 @media (max-width: 760px) { .docs { grid-template-columns: 1fr; } .docs article { padding: 0.5rem 1.2rem 1.5rem; } }
 
 /* --- changelog, download, search ------------------------------------------------ */
@@ -296,11 +295,11 @@ pre.cmd .copy:hover { border-color: var(--accent); }
   .js[data-motion="on"] .downloads .card:hover::before, .js[data-motion="on"] .store:hover::before { opacity: 1; }
   .downloads .card > * { position: relative; }
   /* The App Center panel: a slow light around its edge. */
-  .js[data-motion="on"] .store { border-color: transparent;
-    background: linear-gradient(135deg, var(--accent-soft), transparent 70%) padding-box, linear-gradient(var(--card), var(--card)) padding-box,
-      conic-gradient(from var(--edge), var(--line) 0 55%, var(--accent) 70%, var(--orange) 80%, var(--line) 92%) border-box;
-    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, dl-edge 7s linear infinite;
-    animation-delay: calc(var(--i, 0) * 90ms + 80ms), 0s; }
+  .js[data-motion="on"] .store { border-color: transparent; }
+  .js[data-motion="on"] .store::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; will-change: transform;
+    background: conic-gradient(from var(--edge), var(--line) 0 55%, var(--accent) 70%, var(--orange) 80%, var(--line) 92%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: dl-edge 7s linear infinite; }
   .store > * { position: relative; }
   /* Download: the arrow drops into the tray, then a tick. */
   .js[data-motion="on"] .dl-go.going .dl-arrow { animation: dl-drop 0.65s cubic-bezier(0.5, 0, 0.75, 0) both; }
@@ -347,8 +346,8 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
     animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
     animation-delay: calc(var(--i, 0) * 90ms + 80ms), calc(var(--i, 0) * 110ms + 250ms); }
   .js.to-dark .store, .js.to-light .store {
-    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, dl-edge 7s linear infinite, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
-    animation-delay: calc(var(--i, 0) * 90ms + 80ms), 0s, 0.7s; }
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 80ms), 0.7s; }
 }
 @keyframes card-turn { 0% { transform: perspective(900px) rotateY(0); } 50% { transform: perspective(900px) rotateY(10deg) scale(0.97); }
   100% { transform: perspective(900px) rotateY(0); } }
@@ -365,8 +364,10 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
   .js[data-motion="on"] .magnet { translate: var(--mx, 0px) var(--my, 0px); transition: translate 0.25s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.2s, transform 0.2s; }
   /* The closing panel: a slow light around its edge. */
   .js[data-motion="on"] .closing { border-color: transparent;
-    background: radial-gradient(120% 140% at 50% 0%, var(--accent-soft), transparent 70%) padding-box, linear-gradient(var(--card), var(--card)) padding-box,
-      conic-gradient(from var(--edge), var(--line) 0 50%, var(--accent) 66%, var(--orange) 78%, var(--amber) 84%, var(--line) 94%) border-box;
+    background: radial-gradient(120% 140% at 50% 0%, var(--accent-soft), transparent 70%), var(--card); }
+  .js[data-motion="on"] .closing::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none; will-change: transform;
+    background: conic-gradient(from var(--edge), var(--line) 0 50%, var(--accent) 66%, var(--orange) 78%, var(--amber) 84%, var(--line) 94%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
     animation: dl-edge 8s linear infinite; }
 }
 @supports (animation-timeline: view()) {
@@ -386,6 +387,7 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
     .js[data-motion="on"] .pillars .badge { animation: badge-pop linear both; animation-timeline: view(); animation-range: entry 20% cover 40%; }
     /* Each key is pressed as you scroll past it. */
     .js[data-motion="on"] .keys kbd { animation: key-press linear both; animation-timeline: view(); animation-range: entry 50% cover 50%; }
+    .js[data-motion="on"] .keys kbd::after { animation: key-light linear both; animation-timeline: view(); animation-range: entry 50% cover 50%; }
     /* In the gallery the picture in the middle comes forward. */
     .js[data-motion="on"] .gallery figure { animation: shot-focus linear both; animation-timeline: view(inline); }
   }
@@ -399,8 +401,12 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 @keyframes swing-right { from { opacity: 0; transform: perspective(1200px) translateX(-80px) rotateY(14deg); } to { opacity: 1; transform: none; } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes badge-pop { from { transform: scale(0.6) rotate(-12deg); } 70% { transform: scale(1.12) rotate(3deg); } to { transform: none; } }
-@keyframes key-press { 0%, 100% { transform: none; box-shadow: inset 0 -2px 0 var(--line); }
-  50% { transform: translateY(2px); box-shadow: none; background: var(--accent-soft); color: var(--accent-text); } }
+@keyframes key-press { 0%, 100% { transform: none; } 50% { transform: translateY(2px); } }
+@keyframes key-light { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+/* The pressed key's colours, laid over it and faded in (P6-T20). */
+.keys kbd[data-k] { position: relative; }
+.keys kbd[data-k]::after { content: attr(data-k); position: absolute; inset: 0; display: grid; place-items: center; border-radius: inherit; opacity: 0;
+  background: var(--accent-soft); color: var(--accent-text); font: inherit; pointer-events: none; }
 @keyframes shot-focus { 0%, 100% { transform: scale(0.9); opacity: 0.55; } 50% { transform: scale(1); opacity: 1; } }
 
 /* --- AI features: Steward's look, with one quiet AI cue (P13-T12) ----------
@@ -471,9 +477,8 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 
 /* Cards: glass over the section's glow, with the gradient edge. */
 .hud { position: relative; background: var(--sf-panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem;
-  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: 0 18px 40px -28px rgba(60, 20, 55, 0.45); }
-.hud::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; padding: 1px;
+.hud::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; padding: 1px; will-change: transform;
   background: var(--ai-edge);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
   opacity: 0.35; }
@@ -715,7 +720,7 @@ main .section-head { margin-top: 4.5rem; }
 /* The feature tour: names on the left, the feature at work on the right. */
 .tour.tabs-on { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.4rem; align-items: start; }
 .tour-list { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--radius);
-  background: color-mix(in srgb, var(--pane) 80%, transparent); backdrop-filter: blur(6px); }
+  background: color-mix(in srgb, var(--pane) 88%, transparent); }
 .tour-list [role="tab"], .pills [role="tab"] { font: inherit; color: var(--muted); background: none; border: 0; cursor: pointer; }
 .tour-list [role="tab"] { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; text-align: left;
   padding: 0.42rem 0.75rem; border-radius: 10px; font-size: 0.95rem; }
@@ -824,3 +829,8 @@ main .section-head { margin-top: 4.5rem; }
 .store { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 2rem; align-items: center; }
 .store .store-side > p:first-child { margin-top: 0; }
 @media (max-width: 860px) { .store { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- Smoothness (P6-T20): the same page, drawn with less work. ------------
+   Each animated scene keeps its layout and painting to itself, so a moving
+   part inside it never makes the browser re-check the rest of the page. */
+.mini, .sf-scene { contain: layout paint style; }

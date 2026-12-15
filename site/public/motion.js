@@ -92,10 +92,16 @@
   }
 
   // Parallax: one number, written once a frame while scrolling.
+  // Each layer gets its own transform; a variable on the page's root made
+  // the browser restyle the whole page on every frame of a scroll (P6-T20).
   var ticking = false;
+  var layers = [].slice.call(document.querySelectorAll(".ambient .layer")).map(function (el) {
+    return { el: el, depth: parseFloat(getComputedStyle(el).getPropertyValue("--depth")) || 0 };
+  });
   function paint() {
     ticking = false;
-    root.style.setProperty("--scroll", on() ? String(window.scrollY) : "0");
+    var y = on() ? window.scrollY : 0;
+    layers.forEach(function (l) { l.el.style.transform = "translate3d(0," + (-y * l.depth).toFixed(1) + "px,0)"; });
   }
   window.addEventListener("scroll", function () {
     if (!ticking) { ticking = true; window.requestAnimationFrame(paint); }
