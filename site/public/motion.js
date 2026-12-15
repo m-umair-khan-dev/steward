@@ -3,7 +3,8 @@
 //  - Sections rise into view as you reach them.
 //  - Each feature card plays its animation only while it is on screen.
 //  - The shapes behind the page drift at three depths as you scroll.
-//  - Feature cards lean toward the mouse.
+//  - Feature cards lean toward the mouse; the hero window and the main
+//    buttons follow it too.
 (function () {
   var root = document.documentElement;
   var on = function () { return root.dataset.motion === "on"; };
@@ -52,6 +53,40 @@
         card.classList.remove("tilting");
         card.style.setProperty("--rx", "0deg");
         card.style.setProperty("--ry", "0deg");
+      });
+    });
+  }
+
+  // With a mouse: the hero window follows it a little in 3D, and the main
+  // buttons lean toward it as it comes near.
+  if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    var hero = document.querySelector(".hero-demo");
+    if (hero) {
+      var hFrame = 0, hx = 0, hy = 0;
+      window.addEventListener("pointermove", function (e) {
+        hx = e.clientX; hy = e.clientY;
+        if (!hFrame) hFrame = window.requestAnimationFrame(function () {
+          hFrame = 0;
+          if (!on()) { hero.style.removeProperty("--hx"); hero.style.removeProperty("--hy"); return; }
+          var box = hero.getBoundingClientRect();
+          if (box.bottom < 0 || box.top > window.innerHeight) return;
+          var px = (hx - (box.left + box.width / 2)) / window.innerWidth;
+          var py = (hy - (box.top + box.height / 3)) / window.innerHeight;
+          hero.style.setProperty("--hx", (px * 7).toFixed(2) + "deg");
+          hero.style.setProperty("--hy", (-py * 5).toFixed(2) + "deg");
+        });
+      }, { passive: true });
+    }
+    document.querySelectorAll(".magnet").forEach(function (button) {
+      button.addEventListener("pointermove", function (e) {
+        if (!on()) return;
+        var box = button.getBoundingClientRect();
+        button.style.setProperty("--mx", ((e.clientX - box.left - box.width / 2) * 0.25).toFixed(1) + "px");
+        button.style.setProperty("--my", ((e.clientY - box.top - box.height / 2) * 0.35).toFixed(1) + "px");
+      });
+      button.addEventListener("pointerleave", function () {
+        button.style.setProperty("--mx", "0px");
+        button.style.setProperty("--my", "0px");
       });
     });
   }

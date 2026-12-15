@@ -1,0 +1,24 @@
+---
+// Plain-language search, acted out (P13-T09): the words are typed, and what
+// Steward understood appears as filters, then the results. Its own 9-second
+// clock (--q); with motion off it rests on the finished search.
+const query = "pdf from last week bigger than 1 MB";
+---
+<div class="sf-scene sf-query demo" role="img"
+     aria-label={`Animation: typing “${query}” becomes three filters, PDF, the last seven days and at least 1 MB, and three PDF results`}>
+  <div class="sf-box">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+    <span class="sf-typed" style={`--len: ${query.length}`}>{query}</span><span class="sf-caret"></span>
+  </div>
+  <p class="sf-understood">UNDERSTOOD AS</p>
+  <div class="sf-chips">
+    <span class="sf-chip" style="--a: 0.55">KIND · PDF</span>
+    <span class="sf-chip" style="--a: 0.61">DATE · LAST 7 DAYS</span>
+    <span class="sf-chip" style="--a: 0.67">SIZE · ≥ 1 MB</span>
+  </div>
+  <ul class="sf-results">
+    <li style="--a: 0.74"><i></i>Quarterly report.pdf<em>3.4 MB · Tuesday</em></li>
+    <li style="--a: 0.78"><i></i>Lease agreement.pdf<em>1.2 MB · Friday</em></li>
+    <li style="--a: 0.82"><i></i>Scan 0412.pdf<em>2.0 MB · yesterday</em></li>
+  </ul>
+</div>

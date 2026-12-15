@@ -65,6 +65,44 @@ pub(crate) fn hit(r: &rusqlite::Row) -> rusqlite::Result<Hit> {
 const CANDIDATES: usize = 5000;
 
 impl Index {
+    /// Plain-language search (P13-T04): items whose name has `plain.words`
+    /// (best first), or with no words every item, newest first; either way
+    /// only those that pass its filters.
+    pub fn search_plain(&self, plain: &crate::plain::Plain, limit: usize) -> Vec<Hit> {
+        if !plain.words.trim().is_empty() {
+            let mut hits = self.search(&plain.words, CANDIDATES);
+            hits.retain(|h| plain.accepts(&h.kind, h.is_dir, h.size, h.mtime));
+            hits.truncate(limit);
+            return hits;
+        }
+        let sql = format!(
+            "SELECT {COLUMNS} FROM entry e WHERE e.hidden = 0
+             AND (?1 IS NULL OR e.kind = ?1)
+             AND (?2 IS NULL OR e.mtime >= ?2) AND (?3 IS NULL OR e.mtime < ?3)
+             AND (?4 IS NULL OR (e.is_dir = 0 AND e.size >= ?4))
+             AND (?5 IS NULL OR (e.is_dir = 0 AND e.size <= ?5))
+             ORDER BY e.mtime DESC LIMIT ?6"
+        );
+        let size = |s: Option<u64>| s.map(|s| s.min(i64::MAX as u64) as i64);
+        self.conn
+            .prepare_cached(&sql)
+            .and_then(|mut stmt| {
+                stmt.query_map(
+                    params![
+                        plain.kind.map(|k| k.id()),
+                        plain.after,
+                        plain.before,
+                        size(plain.min_size),
+                        size(plain.max_size),
+                        limit as i64
+                    ],
+                    hit,
+                )
+                .map(|rows| rows.flatten().collect())
+            })
+            .unwrap_or_default()
+    }
+
     /// Files and folders whose name contains `query`, best first. Hidden
     /// items are left out unless the query itself starts with a dot.
     pub fn search(&self, query: &str, limit: usize) -> Vec<Hit> {

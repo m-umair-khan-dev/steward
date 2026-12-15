@@ -11,10 +11,18 @@ on:
     # github-pages, once main has the site.
     branches: [main, website]
     paths: ["site/**", "docs/screenshots/**", ".github/workflows/pages.yml"]
+  # Reviews are discussions (P6-T17): a new or changed review rebuilds the
+  # site so it shows there within minutes; once a day refreshes the stars.
+  discussion:
+    types: [created, edited, deleted, category_changed]
+  schedule:
+    - cron: "17 4 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
+  # Read the reviews (discussions) and the star count when building.
+  discussions: read
 
 concurrency:
   group: pages
@@ -43,6 +51,7 @@ jobs:
           ASTRO_TELEMETRY_DISABLED: "1"
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           SITE_URL: ${{ steps.pages.outputs.origin }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: npm run check
       - uses: actions/upload-pages-artifact@v3
         with:

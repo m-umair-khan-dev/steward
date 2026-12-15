@@ -1,0 +1,16 @@
+---
+// Try Steward in the browser (P6-T10): a click-through of the real window.
+// The pictures and the clickable places come from the app itself, captured
+// by tests/tools/capture_demo.py, so the demo is the UI, not a drawing of it.
+import Base from "../layouts/Base.astro";
+import LiveDemo from "../components/LiveDemo.astro";
+import { u } from "../lib/url";
+---
+<Base title="Try Steward" description="Click through Steward's real window in your browser: folders, views, Peek, search, tidying, dual pane, Preferences and the optional features." wide>
+  <section class="try-head">
+    <h1>Try Steward in your browser</h1>
+    <p class="lede">This is Steward's real window, captured from the app. Click a folder, a view button, a menu or a file to see what happens. Press <kbd>Esc</kbd> or <b>Back</b> to go back.</p>
+  </section>
+  <LiveDemo />
+  <p class="try-note">The demo shows a fixed set of screens. Everything else works in Steward itself: <a href={u("download/")}>download it</a> for Ubuntu.</p>
+</Base>

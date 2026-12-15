@@ -3,6 +3,9 @@ import Base from "../layouts/Base.astro";
 import Shot from "../components/Shot.astro";
 import HeroDemo from "../components/HeroDemo.astro";
 import FeatureDemo from "../components/FeatureDemo.astro";
+import AiGate from "../components/AiGate.astro";
+import Reviews from "../components/Reviews.astro";
+import AiQuery from "../components/AiQuery.astro";
 import { getCollection } from "astro:content";
 import { u } from "../lib/url";
 
@@ -82,8 +85,8 @@ const faq = [
     <h1 class="reveal" style="--delay: .05s">Your files, <span class="glow">calm and in order.</span></h1>
     <p class="lead reveal" style="--delay: .1s">Steward is the file manager for Ubuntu that tidies the mess, shows you the plan before anything moves, and puts everything back with one Undo.</p>
     <p class="actions reveal" style="--delay: .15s">
-      <a class="button" href={u("download/")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>Download for Ubuntu</a>
-      <a class="button plain" href="#features">See what it does</a>
+      <a class="button magnet" href={u("download/")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>Download for Ubuntu</a>
+      <a class="button plain magnet" href={u("try/")}>Try it in your browser</a>
     </p>
     <p class="fine reveal" style="--delay: .2s">Free software · Ubuntu 24.04, 26.04 and 26.10 · No account, no telemetry</p>
     <HeroDemo />
@@ -162,15 +165,45 @@ const faq = [
     <h2>Calm by design</h2>
   </div>
   <div class="pillars">
-    <div class="card reveal"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
+    <div class="card reveal"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 6h16M4 12h10M4 18h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
       <h3>The plan first</h3><p>Tidy and Free Up Space show what they will do and wait for you.</p></div>
-    <div class="card reveal" style="--delay: .08s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+    <div class="card reveal" style="--delay: .08s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
       <h3>Undo for everything</h3><p>Every move, rename and trip to the Trash can be taken back.</p></div>
-    <div class="card reveal" style="--delay: .16s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></span>
+    <div class="card reveal" style="--delay: .16s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></span>
       <h3>Private</h3><p>No accounts, no telemetry. Your files never leave your computer.</p></div>
-    <div class="card reveal" style="--delay: .24s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></span>
+    <div class="card reveal" style="--delay: .24s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></span>
       <h3>Free software</h3><p>GPL 3.0 or later. Read the code, change it, share it.</p></div>
   </div>
+
+  <div class="section-head reveal" id="optional">
+    <p class="kicker">Optional</p>
+    <h2>Off until you turn them on</h2>
+    <p>Three extras in Preferences › Optional: earlier copies of your files, and two AI features. None of them runs, reads or downloads anything until you say so.</p>
+  </div>
+  <div class="pillars optional">
+    <div class="card reveal"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      <h3>Previous versions</h3><p>Earlier copies of a file from the snapshots your system already keeps (ZFS, Snapper or Timeshift). Restore one, and one Undo takes it back.</p><p><a href={u("docs/versions/")}>How it works</a></p></div>
+  </div>
+
+  <section class="scifi reveal" id="ai" aria-labelledby="ai-title">
+    <p class="sf-kicker">Optional · AI</p>
+    <h2 class="sf-glitch" id="ai-title">AI that asks first</h2>
+    <p class="sf-lead">Search in plain words on your own computer, and a gate that lets an AI assistant see only the folders you choose and change nothing without your approval. Both off until you turn them on.</p>
+    <div class="sf-grid2">
+      <div class="hud">
+        <p class="hud-label">Plain-language search</p>
+        <AiQuery />
+      </div>
+      <div class="hud">
+        <p class="hud-label">AI assistant gate · steward mcp</p>
+        <AiGate log={false} />
+      </div>
+    </div>
+    <div class="sf-actions">
+      <a class="sf-button" href={u("ai/")}>Explore the AI features</a>
+      <a class="sf-button ghost" href={u("docs/assistants/")}>Read the guide</a>
+    </div>
+  </section>
 
   <div class="section-head reveal">
     <p class="kicker">Keyboard</p>
@@ -188,9 +221,11 @@ const faq = [
     {faq.map(([q, a]) => <details class="reveal"><summary>{q}</summary><p>{a}</p></details>)}
   </div>
 
+  <Reviews />
+
   <section class="closing card reveal">
     <h2>Ready when you are</h2>
     <p>Free software for Ubuntu. No account, no telemetry.</p>
-    <p class="actions"><a class="button" href={u("download/")}>Download Steward</a> <a class="button plain" href={u("docs/")}>Read the guide</a></p>
+    <p class="actions"><a class="button magnet" href={u("download/")}>Download Steward</a> <a class="button plain" href={u("docs/")}>Read the guide</a></p>
   </section>
 </Base>

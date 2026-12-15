@@ -139,6 +139,19 @@ FocusScope {
                     PillButton { text: p.t("Start Indexing"); primary: true; onClicked: p.activate("win.start-indexer", "") }
                 }
 
+                // Plain-language search (P13-T04): what the query was read as.
+                Text {
+                    id: understoodLine
+                    visible: (root.model.understood || []).length > 0
+                    width: column.width - 40
+                    wrapMode: Text.WordWrap
+                    color: Theme.muted
+                    font.pixelSize: 13
+                    text: p.t("Understood as:") + " " + (root.model.understood || []).join(" · ")
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
+                }
+
                 Flow {
                     width: column.width - 40
                     spacing: 8

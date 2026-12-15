@@ -1,0 +1,126 @@
+---
+// The optional AI features (P13-T09): plain-language search and the safe
+// gate for AI assistants. Both are off until turned on in Preferences ›
+// Optional; the page says what is built and what is still coming.
+import Base from "../layouts/Base.astro";
+import AiGate from "../components/AiGate.astro";
+import AiQuery from "../components/AiQuery.astro";
+import { u } from "../lib/url";
+
+const langs = [
+  "pdf from last week bigger than 1 MB",
+  "pdf von letzter Woche größer als 1 MB",
+  "pdf de la semana pasada más de 1 MB",
+  "pdf de la semaine dernière plus de 1 Mo",
+  "先週のpdf 1MB以上",
+  "上周的pdf 大于1MB",
+];
+const config = `{
+  "mcpServers": {
+    "steward": {
+      "command": "steward",
+      "args": ["mcp"]
+    }
+  }
+}`;
+---
+<Base title="AI, on your terms" description="Steward's optional AI features: search in plain words on your own computer, and a gate that lets an AI assistant see only the folders you choose and change nothing without your approval." wide>
+  <section class="scifi sf-hero">
+    <p class="sf-kicker">Optional · off until you say so</p>
+    <h1 class="sf-glitch">AI that asks first</h1>
+    <p class="sf-lead">Two optional features for people who want them, and nothing at all for people who don’t. Both run on your computer, and both stay switched off until you turn them on in <b>Preferences › Optional</b>.</p>
+    <ul class="sf-status" aria-label="Status">
+      <li>Plain-language search · in 1.6</li>
+      <li>AI assistant gate · in 1.6</li>
+      <li class="dev">Meaning model · in development</li>
+    </ul>
+
+    <div class="sf-section">
+      <p class="sf-kicker">Plain-language search</p>
+      <h2>Search the way you would ask</h2>
+      <div class="sf-grid2">
+        <div class="hud">
+          <p class="hud-label">See it work</p>
+          <AiQuery />
+        </div>
+        <div class="hud">
+          <p class="hud-label">How it works</p>
+          <p>Type what you remember. Steward picks out the kind of file, the dates and the sizes, turns them into filters, and searches the rest as words. The search box shows what it understood, so there are no surprises.</p>
+          <ul class="sf-rules">
+            <li><b>Local.</b>No model and no network: a reader built into Steward.</li>
+            <li><b>Six languages.</b>English, German, Spanish, French, Japanese and Chinese, all at once.</li>
+            <li><b>Predictable.</b>“report 2024” stays a name; “in 2024” is a date.</li>
+          </ul>
+          <div class="sf-langs" aria-label="The same search in each language">
+            <ul>{langs.map((l) => <li lang={["en", "de", "es", "fr", "ja", "zh"][langs.indexOf(l)]}>{l}</li>)}</ul>
+          </div>
+        </div>
+      </div>
+      <div class="hud" style="margin-top: 1.2rem">
+        <p class="hud-label">Next · in development</p>
+        <h3>A small model that understands meaning</h3>
+        <p>A second, optional step: a model that finds “rental contract” in a file called “Lease agreement.pdf”, or “Rechnung” when you typed “invoice”. It runs on your processor, with no cloud and no account. It is downloaded only after you agree, with its size and source shown, and deleted when you turn it off.</p>
+        <dl class="sf-specs">
+          <dt>Model</dt><dd>multilingual-e5-small (MIT licence)</dd>
+          <dt>Size</dt><dd>about 120 MB, downloaded only with your consent</dd>
+          <dt>Runs on</dt><dd>your CPU, in the background, at the lowest priority</dd>
+          <dt>Removed</dt><dd>the moment you turn it off, with everything it made</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="sf-section">
+      <p class="sf-kicker">AI assistant gate</p>
+      <h2>A safe gate for AI assistants</h2>
+      <p class="sf-lead">Assistants that speak the Model Context Protocol (MCP) can work with your files through Steward instead of touching the disk themselves. Steward checks every request against your rules, shows every change to you first, and writes everything down.</p>
+      <div class="hud" style="margin-top: 1.2rem">
+        <p class="hud-label">See it work</p>
+        <AiGate />
+      </div>
+      <div class="sf-grid3">
+        <div class="hud">
+          <p class="hud-label">Scope</p>
+          <ul class="sf-rules">
+            <li>Only the folders you add.</li>
+            <li>Each one read-only, unless you tick <b>May change</b>.</li>
+          </ul>
+        </div>
+        <div class="hud">
+          <p class="hud-label">Approval</p>
+          <ul class="sf-rules">
+            <li>Every change arrives as a plan in Steward’s window.</li>
+            <li>Nothing moves until you press <b>Approve</b>.</li>
+            <li>One assistant session is one Undo.</li>
+          </ul>
+        </div>
+        <div class="hud">
+          <p class="hud-label">Never</p>
+          <ul class="sf-rules">
+            <li class="never">Permanent deletion: the Trash at most.</li>
+            <li class="never">Secrets: .ssh, keyrings, .env, private keys.</li>
+            <li class="never">Anything outside your list.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="sf-grid2">
+        <div class="hud">
+          <p class="hud-label">Connect</p>
+          <p>Turn on <b>AI assistant gate</b> in Preferences › Optional, add a folder, then point your assistant at <code>steward mcp</code>. Many assistants take a setting like this:</p>
+          <pre class="sf-code">{config}</pre>
+          <p>The <b>Activity</b> page lists every request, allowed or refused, and why.</p>
+        </div>
+        <div class="hud sf-warn">
+          <p class="hud-label">Honest limit</p>
+          <h3>Steward guards its own door</h3>
+          <p>If an assistant has another way to your disk, such as a terminal or its own file tools, Steward can’t stop it. For this protection, give the assistant <code>steward mcp</code> and nothing else. Preferences says so too.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="sf-actions">
+      <a class="sf-button" href={u("download/")}>Get Steward</a>
+      <a class="sf-button ghost" href={u("docs/assistants/")}>Guide: AI assistants</a>
+      <a class="sf-button ghost" href={u("docs/search/")}>Guide: search</a>
+    </div>
+  </section>
+</Base>

@@ -49,6 +49,7 @@ pub const USAGE: &str = "Usage:
   steward add-link URL             Save a link to Bookmarks
   steward free-up-space            Open Free Up Space
   steward shelf                    Open or close the Shelf
+  steward mcp                      The door for AI assistants (turn it on in Preferences)
   steward --help | --version";
 
 /// Reads a command line (without the program name). `absolute` turns a

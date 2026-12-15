@@ -16,6 +16,8 @@ use crate::controller;
 thread_local! {
     static CONNECTION: RefCell<Option<gio::DBusConnection>> = const { RefCell::new(None) };
     static PENDING_SHOTS: RefCell<HashMap<String, gio::DBusMethodInvocation>> = RefCell::new(HashMap::new());
+    /// An assistant's plan waiting for the user (P13-T07): one at a time.
+    static PENDING_PLAN: RefCell<Option<gio::DBusMethodInvocation>> = const { RefCell::new(None) };
 }
 
 /// Owns the bus name and exports everything. If another instance owns the
@@ -39,6 +41,8 @@ pub fn start(on_taken: impl Fn() + 'static) {
             }
             // Activities search (P8-T04).
             crate::search_provider::register(&connection);
+            // Plans from the assistant gate (P13-T07).
+            register_assistants(&connection);
             #[cfg(feature = "e2e")]
             register_test_interface(&connection);
             CONNECTION.with(|c| *c.borrow_mut() = Some(connection));
@@ -51,6 +55,54 @@ pub fn start(on_taken: impl Fn() + 'static) {
             }
         },
     );
+}
+
+/// `steward mcp` shows an assistant's plan here and waits for the answer.
+fn register_assistants(connection: &gio::DBusConnection) {
+    const XML: &str = r#"
+<node>
+  <interface name="io.github.m_umair_khan_dev.steward.Assistants1">
+    <method name="Propose">
+      <arg type="s" name="session" direction="in"/>
+      <arg type="s" name="plan" direction="in"/>
+      <arg type="s" name="answer" direction="out"/>
+    </method>
+  </interface>
+</node>"#;
+    let info = gio::DBusNodeInfo::for_xml(XML)
+        .expect("valid introspection XML")
+        .lookup_interface(steward_core::gate::PLAN_INTERFACE)
+        .expect("interface in XML");
+    let result = connection
+        .register_object(&format!("{APP_OBJECT_PATH}/Assistants1"), &info)
+        .method_call(|_, _, _, _, method, params, invocation| {
+            if method != "Propose" {
+                invocation.return_dbus_error("org.freedesktop.DBus.Error.UnknownMethod", method);
+                return;
+            }
+            let (session, plan): (String, String) = params.get().unwrap_or_default();
+            if PENDING_PLAN.with(|p| p.borrow().is_some()) {
+                invocation.return_value(Some(
+                    &(serde_json::json!({ "approved": false, "refused": "another plan is waiting" })
+                        .to_string(),)
+                        .to_variant(),
+                ));
+                return;
+            }
+            PENDING_PLAN.with(|p| *p.borrow_mut() = Some(invocation));
+            crate::controller::with(|c| c.assistant_plan(&session, &plan));
+        })
+        .build();
+    if let Err(error) = result {
+        glib::g_warning!("steward", "could not register Assistants1: {error}");
+    }
+}
+
+/// The user's answer to the waiting plan (or a refusal).
+pub fn plan_answer(answer: &serde_json::Value) {
+    if let Some(invocation) = PENDING_PLAN.with(|p| p.borrow_mut().take()) {
+        invocation.return_value(Some(&(answer.to_string(),).to_variant()));
+    }
 }
 
 /// QML finished a screenshot requested through Test1.

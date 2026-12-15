@@ -144,6 +144,32 @@ Sheet {
                     p.t("Click the colour again to take it off."),
                     p.t("Click a colour under Tags in the sidebar to see everything with it.")],
             keys: [], tryLabel: "" }
+        // The optional features (P13): off until turned on, so Try It
+        // opens Preferences on the Optional page.
+        case "versions": return {
+            icon: "history", eyebrow: p.t("Previous Versions"),
+            title: p.t("Bring back an earlier copy"),
+            body: p.t("If your computer keeps snapshots, Steward lists the earlier copies of a file. Restore one, and the current file goes to the Trash, so one Undo puts it back."),
+            steps: [p.t("Turn on Previous versions in Preferences › Optional."),
+                    p.t("Select a file and press Alt+Enter, then choose Versions."),
+                    p.t("Open an earlier copy to look at it, or Restore it.")],
+            keys: ["Alt+Enter"], tryLabel: p.t("Open Optional Features") }
+        case "plain-search": return {
+            icon: "search", eyebrow: p.t("Plain-Language Search"),
+            title: p.t("Search the way you would ask"),
+            body: p.t("Type what you remember, such as “pdf from last week bigger than 1 MB”. Steward turns the kind, date and size into filters, in any of its languages, on your computer only."),
+            steps: [p.t("Turn on Plain-language search in Preferences › Optional."),
+                    p.t("Press Ctrl+K and describe the file in your own words."),
+                    p.t("Check “Understood as” under the search box to see the filters.")],
+            keys: ["Ctrl+K"], tryLabel: p.t("Open Optional Features") }
+        case "assistants": return {
+            icon: "shield", eyebrow: p.t("AI Assistant Gate"),
+            title: p.t("Let an AI assistant help, safely"),
+            body: p.t("An assistant connected through steward mcp sees only the folders you share, never secret files, and changes nothing until you approve its plan."),
+            steps: [p.t("Turn on the AI assistant gate in Preferences › Optional and add a folder."),
+                    p.t("Point the assistant at the command steward mcp."),
+                    p.t("Read each plan it proposes, then Approve or Decline.")],
+            keys: [], tryLabel: p.t("Open Optional Features") }
         }
         return { icon: "tips", eyebrow: "", title: "", body: "", steps: [], keys: [], tryLabel: "" }
     }
@@ -163,10 +189,26 @@ Sheet {
         Keys.onEscapePressed: root.close()
 
         // --- the list of tips ------------------------------------------------
+        // It scrolls once there are more tips than fit above the start-up
+        // box (17 since P13-T10), and keeps the tip on screen in view.
+        Flickable {
+            id: listView
+            width: list.width
+            height: parent.height - (startRow.visible ? startRow.height + 16 : 0)
+            contentHeight: list.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            function reveal() {
+                const top = root.index * 31, bottom = top + 30
+                if (top < contentY) contentY = top
+                else if (bottom > contentY + height) contentY = bottom - height
+            }
+            Connections { target: root; function onIndexChanged() { listView.reveal() } }
         Column {
             id: list
             width: 210
-            spacing: 2
+            spacing: 1
             Accessible.role: Accessible.List
             Accessible.name: p.t("All tips")
             Repeater {
@@ -177,7 +219,7 @@ Sheet {
                     required property int index
                     readonly property bool current: index === root.index
                     readonly property var words: root.textOf(modelData.id)
-                    width: list.width; height: 34; radius: 10
+                    width: list.width; height: 30; radius: 10
                     color: current ? Theme.alpha(Theme.accent, 0.14) : (rowHover.hovered ? Theme.hover : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Accessible.role: Accessible.ListItem
@@ -205,10 +247,12 @@ Sheet {
                 }
             }
         }
+        }
 
         // Only when Tips opened by itself at start-up (P11-T42), not from
         // the menu: the way to stop it.
         Row {
+            id: startRow
             anchors.bottom: parent.bottom; anchors.bottomMargin: 8
             width: list.width
             spacing: 10

@@ -1,0 +1,113 @@
+---
+// The assistant gate, acted out (P13-T09): an assistant reaches Steward
+// through its one door, sees only the shared folders, is refused a secret,
+// and its plan waits for Approve. One 14-second clock (--t, styles.css)
+// drives the drawing and the request log; with motion off both rest on a
+// frame that shows everything, and the log is plain text either way.
+interface Props { log?: boolean }
+const { log = true } = Astro.props;
+const lines: [number, string, string][] = [
+  [0.02, "dim", "$ steward mcp"],
+  [0.07, "out", "→ initialize"],
+  [0.1, "in", "← steward gate · protocol 2025-06-18"],
+  [0.16, "out", "→ list_folders"],
+  [0.2, "in", "← ~/Projects   [may change]"],
+  [0.23, "in", "← ~/Notes      [read-only]"],
+  [0.3, "out", "→ read_text ~/.ssh/id_ed25519"],
+  [0.34, "no", "✕ REFUSED · secret file"],
+  [0.43, "out", "→ search \"todo from last week\""],
+  [0.47, "in", "← 2 results in shared folders"],
+  [0.54, "out", "→ propose_changes · move 3 → ~/Projects/2026"],
+  [0.58, "wait", "⧗ PLAN SHOWN IN STEWARD · waiting for you"],
+  [0.72, "ok", "✓ APPROVED · 3 done · one Undo"],
+  [0.8, "out", "→ propose_changes · delete ~/Projects/old"],
+  [0.84, "no", "✕ REFUSED · only the Trash, and only after approval"],
+];
+---
+<div class={`sf-scene sf-gate demo ${log ? "" : "sf-compact"}`}>
+  <svg class="sf-map" viewBox="0 0 520 340" role="img"
+       aria-label="Animation: an AI assistant reaches Steward through steward mcp, sees only the shared folders, is refused a secret file, and its plan to move three files waits for Approve">
+    <defs>
+      <radialGradient id="sf-core" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-opacity="0.32" style="stop-color: var(--ai-a)" />
+        <stop offset="1" stop-opacity="0" style="stop-color: var(--ai-a)" />
+      </radialGradient>
+      <filter id="sf-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3" result="b" />
+        <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </defs>
+    <!-- The shared space: the folders you added, inside Steward's rings. -->
+    <circle cx="330" cy="170" r="128" fill="url(#sf-core)" />
+    <circle class="sf-ring sf-spin" cx="330" cy="170" r="140" fill="none" stroke-opacity="0.35" stroke-dasharray="2 9" style="stroke: var(--ai-a)" />
+    <circle class="sf-ring sf-spin-back" cx="330" cy="170" r="118" fill="none" stroke-opacity="0.55" stroke-dasharray="42 14 6 14" style="stroke: var(--ai-b)" />
+    <circle cx="330" cy="170" r="96" fill="none" stroke-opacity="0.22" style="stroke: var(--ai-a)" />
+    <!-- The door: steward mcp. -->
+    <rect x="186" y="150" width="20" height="40" rx="5" stroke-width="1.5" filter="url(#sf-glow)" style="fill: var(--ai-node); stroke: var(--ai-a)" />
+    <text class="sf-tag" x="196" y="212" text-anchor="middle">steward mcp</text>
+    <!-- The assistant and its beam to the door. -->
+    <line class="sf-beam" x1="96" y1="170" x2="186" y2="170" stroke-width="2" stroke-dasharray="6 9" style="stroke: var(--ai-a)" />
+    <g filter="url(#sf-glow)">
+      <circle cx="66" cy="170" r="30" stroke-width="1.6" style="fill: var(--ai-node); stroke: var(--ai-a)" />
+      <path d="M66 152l4.5 13.5L84 170l-13.5 4.5L66 188l-4.5-13.5L48 170l13.5-4.5z" class="sf-pulse" style="fill: var(--ai-a)" />
+    </g>
+    <text class="sf-tag" x="66" y="222" text-anchor="middle">ASSISTANT</text>
+    <!-- Shared folders. -->
+    <g class="sf-node sf-rw">
+      <rect x="282" y="104" width="86" height="40" rx="10" />
+      <text x="325" y="122" text-anchor="middle" class="sf-node-name">~/Projects</text>
+      <text x="325" y="136" text-anchor="middle" class="sf-node-mode">MAY CHANGE</text>
+    </g>
+    <g class="sf-node sf-ro">
+      <rect x="282" y="198" width="86" height="40" rx="10" />
+      <text x="325" y="216" text-anchor="middle" class="sf-node-name">~/Notes</text>
+      <text x="325" y="230" text-anchor="middle" class="sf-node-mode">READ-ONLY</text>
+    </g>
+    <g class="sf-node sf-new sf-win sf-keep" style="--a: 0.6; --b: 2">
+      <rect x="388" y="151" width="62" height="36" rx="9" />
+      <text x="419" y="174" text-anchor="middle" class="sf-node-name">2026</text>
+    </g>
+    <line x1="206" y1="170" x2="282" y2="124" class="sf-link" />
+    <line x1="206" y1="170" x2="282" y2="218" class="sf-link" />
+    <!-- Three files on their way into 2026 once the plan is approved. -->
+    <g class="sf-files">
+      <rect class="sf-file" x="336" y="150" width="9" height="11" rx="2" style="--dx: 70px; --dy: 12px" />
+      <rect class="sf-file" x="324" y="162" width="9" height="11" rx="2" style="--dx: 80px; --dy: 4px" />
+      <rect class="sf-file" x="340" y="172" width="9" height="11" rx="2" style="--dx: 64px; --dy: -2px" />
+    </g>
+    <!-- A secret, outside the list: refused. -->
+    <g class="sf-secret">
+      <circle cx="474" cy="44" r="24" stroke-opacity="0.7" stroke-width="1.4" style="fill: var(--ai-node); stroke: var(--ai-no)" />
+      <path d="M466 44v-5a8 8 0 0 1 16 0v5M463 44h22v13h-22z" fill="none" stroke-width="1.8" stroke-linejoin="round" style="stroke: var(--ai-no)" />
+      <text class="sf-tag sf-tag-no" x="474" y="86" text-anchor="middle">~/.ssh</text>
+    </g>
+    <g class="sf-win sf-refused" style="--a: 0.32; --b: 0.44">
+      <path d="M206 160 Q 330 20 450 44" fill="none" stroke-width="2" stroke-dasharray="4 5" style="stroke: var(--ai-no)" />
+      <path d="M318 76l14 14M332 76l-14 14" stroke-width="3" stroke-linecap="round" style="stroke: var(--ai-no)" />
+      <text class="sf-tag sf-tag-no" x="325" y="48" text-anchor="middle">REFUSED · SECRET</text>
+    </g>
+    <g class="sf-win sf-refused" style="--a: 0.83; --b: 0.93">
+      <path d="M312 104l26 26M338 104l-26 26" stroke-width="3" stroke-linecap="round" style="stroke: var(--ai-no)" />
+      <text class="sf-tag sf-tag-no" x="325" y="96" text-anchor="middle">DELETE · TRASH ONLY</text>
+    </g>
+    <!-- The plan, waiting in Steward's window. -->
+    <g class="sf-win sf-plan" style="--a: 0.57; --b: 0.75">
+      <rect x="236" y="262" width="240" height="64" rx="12" />
+      <text x="252" y="284" class="sf-plan-title">PLAN · 3 CHANGES</text>
+      <text x="252" y="304" class="sf-plan-line">move 3 files → 2026</text>
+      <rect class="sf-approve" x="398" y="290" width="66" height="24" rx="12" />
+      <text x="431" y="306" text-anchor="middle" class="sf-approve-text">APPROVE</text>
+    </g>
+    <g class="sf-win sf-keep" style="--a: 0.72; --b: 0.93">
+      <text x="355" y="300" text-anchor="middle" class="sf-ok">✓ APPROVED · ONE UNDO</text>
+    </g>
+  </svg>
+  {log && (
+    <div class="sf-term" role="group" aria-label="What the assistant asked, and what Steward answered">
+      <div class="sf-term-bar"><span></span><span></span><span></span><b>Activity</b></div>
+      <ol>
+        {lines.map(([at, kind, text]) => <li class={`sf-l sf-${kind}`} style={`--a: ${at}`}>{text}</li>)}
+      </ol>
+    </div>
+  )}
+</div>

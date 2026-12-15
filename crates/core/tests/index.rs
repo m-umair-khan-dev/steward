@@ -342,3 +342,53 @@ fn e3_10_a_million_entries_answer_within_50_ms() {
         "95th percentile {p95:.1} ms is over 50 ms ({report})"
     );
 }
+
+#[test]
+fn e13_06_plain_language_filters() {
+    use steward_core::plain::Plain;
+    let fixture = Fixture::new("plain");
+    let index = fixture.crawl();
+    let all_pdfs: Vec<_> = index
+        .search_plain(
+            &Plain {
+                kind: Some(steward_core::Kind::Pdfs),
+                understood: vec![steward_core::plain::Understood::Kind(
+                    steward_core::Kind::Pdfs,
+                )],
+                ..Plain::default()
+            },
+            10_000,
+        )
+        .into_iter()
+        .collect();
+    assert!(!all_pdfs.is_empty());
+    assert!(all_pdfs.iter().all(|h| h.kind == "pdfs" && !h.is_dir));
+    // Newest first when there are no words.
+    assert!(all_pdfs.windows(2).all(|w| w[0].mtime >= w[1].mtime));
+    // A size floor leaves out the small ones.
+    let floor = all_pdfs.iter().map(|h| h.size).max().unwrap();
+    let big = index.search_plain(
+        &Plain {
+            kind: Some(steward_core::Kind::Pdfs),
+            min_size: Some(floor),
+            understood: vec![steward_core::plain::Understood::AtLeast(floor)],
+            ..Plain::default()
+        },
+        100,
+    );
+    assert!(!big.is_empty() && big.iter().all(|h| h.size >= floor));
+    // Words narrow by name, filters still apply.
+    let named = index.search_plain(
+        &Plain {
+            words: "invo".into(),
+            kind: Some(steward_core::Kind::Folder),
+            understood: vec![steward_core::plain::Understood::Kind(
+                steward_core::Kind::Folder,
+            )],
+            ..Plain::default()
+        },
+        100,
+    );
+    assert!(named.iter().any(|h| h.name == "Invoices"));
+    assert!(named.iter().all(|h| h.is_dir));
+}

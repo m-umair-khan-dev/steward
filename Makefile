@@ -52,7 +52,7 @@ CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNT
 CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
-.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots flatpak site site-test site-preview store-images
+.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -148,6 +148,9 @@ site-preview: site ## Serve the built website at http://127.0.0.1:4321/steward/
 
 shots: images ## Light and dark screenshots for the site and AppStream (artifacts/shots/)
 	$(RUN) -e E2E_MARK=shots e2e
+
+demo: images ## The site's click-through demo, captured from the app (site/public/demo/)
+	$(RUN) e2e docker/scripts/run-e2e python3 tests/tools/capture_demo.py
 
 perf: images ## Performance pass (DESIGN.md §8.4): optimised build, timings in artifacts/perf/
 	$(RUN) e2e bash -c 'export CARGO_TARGET_DIR=$$CARGO_TARGET_DIR/perf && \

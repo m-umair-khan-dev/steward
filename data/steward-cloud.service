@@ -16,12 +16,15 @@ IOSchedulingPriority=7
 Restart=on-failure
 RestartSec=30
 # The daemon needs only the user's files and the network.
+# No setting that drops capabilities (ProtectKernelModules, ProtectClock,
+# ProtectKernelLogs, PrivateDevices, CapabilityBoundingSet): a user manager
+# cannot drop them, and on Ubuntu 26.10 (systemd 261) the service then fails
+# to start (status 218/CAPABILITIES) and is restarted every 30 s.
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ReadWritePaths=%h
 ProtectKernelTunables=yes
-ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictRealtime=yes
 RestrictSUIDSGID=yes

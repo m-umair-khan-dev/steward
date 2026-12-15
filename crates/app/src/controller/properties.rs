@@ -10,9 +10,10 @@ use gio::prelude::*;
 use serde_json::json;
 
 use steward_core::ops::Request;
+use steward_core::versions::{self, Found};
 
-use super::{Controller, Event};
-use crate::{format, paths};
+use super::{Controller, Event, later};
+use crate::{format, paths, settings};
 
 #[derive(Default)]
 pub struct PropertiesState {
@@ -20,6 +21,10 @@ pub struct PropertiesState {
     path: Option<PathBuf>,
     content_type: String,
     apps: Vec<gio::AppInfo>,
+    /// Previous versions (P13-T03): the last lookup, for `path`.
+    versions: Option<(PathBuf, Found)>,
+    versions_ticket: u64,
+    versions_looking: bool,
 }
 
 const ATTRIBUTES: &str = "standard::display-name,standard::type,standard::size,\
@@ -133,7 +138,128 @@ impl Controller {
         });
         self.properties.content_type = content_type;
         self.properties.apps = apps;
+        self.look_for_versions(&path);
         true
+    }
+
+    /// Starts reading the snapshots for `path` (off the main thread: a
+    /// ZFS snapshot is mounted on first access). Off unless turned on in
+    /// Preferences › Optional Features.
+    fn look_for_versions(&mut self, path: &std::path::Path) {
+        if !settings::get().boolean("versions-enabled") {
+            self.dialog_data["versions"] = serde_json::Value::Null;
+            return;
+        }
+        if self
+            .properties
+            .versions
+            .as_ref()
+            .is_some_and(|(p, _)| p != path)
+        {
+            self.properties.versions = None;
+        }
+        self.properties.versions_ticket += 1;
+        self.properties.versions_looking = true;
+        self.dialog_data["versions"] = self.versions_json();
+        let ticket = self.properties.versions_ticket;
+        let path = path.to_path_buf();
+        std::thread::spawn(move || {
+            let found = versions::find(&path);
+            glib::MainContext::default().invoke(move || {
+                later(move |c| {
+                    if c.properties.versions_ticket != ticket {
+                        return;
+                    }
+                    c.properties.versions_looking = false;
+                    c.properties.versions = Some((path, found));
+                    if c.dialog == "properties" {
+                        c.dialog_data["versions"] = c.versions_json();
+                        c.show_dialog("properties");
+                    }
+                })
+            });
+        });
+    }
+
+    /// The Versions section's data.
+    fn versions_json(&self) -> serde_json::Value {
+        let found = self.properties.versions.as_ref().map(|(_, f)| f);
+        let list: Vec<serde_json::Value> = found
+            .map(|f| {
+                f.versions
+                    .iter()
+                    .map(|v| {
+                        json!({
+                            "modified": format::date(v.modified),
+                            "taken": v.taken.map(format::date).unwrap_or_default(),
+                            "size": if v.is_dir { String::new() } else { format::size(v.size) },
+                            "source": v.source.id(),
+                            "snapshot": v.snapshot,
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let filesystem = found.map(|f| f.filesystem.as_str()).unwrap_or_default();
+        json!({
+            "looking": self.properties.versions_looking,
+            "kept": found.is_some_and(|f| f.kept),
+            "list": list,
+            "help": snapshot_help(filesystem),
+            "locked": found.and_then(|f| f.locked.clone()).unwrap_or_default(),
+        })
+    }
+
+    /// "Open" in Versions: the earlier copy, read-only, in its own app (a
+    /// folder opens in Steward, inside the snapshot).
+    pub fn version_open(&mut self, index: usize) {
+        let Some(version) = self.version_at(index) else {
+            return;
+        };
+        if version.is_dir {
+            self.close_dialog();
+            self.navigate(&gio::File::for_path(&version.path), true);
+            return;
+        }
+        let uri = gio::File::for_path(&version.path).uri();
+        if let Err(error) = gio::AppInfo::launch_default_for_uri(&uri, gio::AppLaunchContext::NONE)
+        {
+            glib::g_warning!("steward", "could not open a version: {error}");
+            self.emit(Event::Toast(gettext("Could not open that copy"), false));
+        }
+    }
+
+    /// "Restore" in Versions: the current item goes to the Trash and the
+    /// earlier copy comes back in its place. One Undo reverses both.
+    pub fn version_restore(&mut self, index: usize) {
+        let (Some(version), Some(target)) = (self.version_at(index), self.properties.path.clone())
+        else {
+            return;
+        };
+        let summary = format!(
+            "{} “{}” · {}",
+            gettext("Restore an earlier copy of"),
+            target
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default(),
+            format::date(version.modified)
+        );
+        self.submit_request(
+            Request::RestoreVersion {
+                version: version.path,
+                target,
+            },
+            summary,
+        );
+    }
+
+    fn version_at(&self, index: usize) -> Option<versions::Version> {
+        let (path, found) = self.properties.versions.as_ref()?;
+        if Some(path) != self.properties.path.as_ref() {
+            return None;
+        }
+        found.versions.get(index).cloned()
     }
 
     /// A permissions change finished (or was undone): show it.
@@ -189,5 +315,20 @@ impl Controller {
                 ));
             }
         }
+    }
+}
+
+/// How to turn snapshots on, for the disk's filesystem.
+fn snapshot_help(filesystem: &str) -> String {
+    match filesystem {
+        "zfs" => gettext(
+            "This disk uses ZFS but keeps no snapshots. Install “zfs-auto-snapshot” to keep them automatically.",
+        ),
+        "btrfs" => gettext(
+            "This disk uses btrfs but keeps no snapshots. Install Snapper or Timeshift and turn on scheduled snapshots.",
+        ),
+        _ => gettext(
+            "This disk keeps no snapshots. Timeshift can keep copies of the system; for your own files, turn on Backups in Settings, or install Ubuntu on ZFS or btrfs.",
+        ),
     }
 }

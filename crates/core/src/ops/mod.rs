@@ -96,8 +96,44 @@ pub enum Request {
     Delete {
         sources: Vec<PathBuf>,
     },
+    /// Brings back an earlier copy from a filesystem snapshot (P13-T03):
+    /// the current item, if any, goes to the Trash and `version` is copied
+    /// to `target`. One Undo reverses both. The snapshot is only read.
+    RestoreVersion {
+        version: PathBuf,
+        target: PathBuf,
+    },
+    /// An assistant's plan, approved by the user (P13-T07). Every plan of
+    /// one assistant session joins the same journal batch while nothing else
+    /// happened in between, so one Undo reverses the whole session.
+    /// Deleting is never possible here: only the Trash.
+    Assist {
+        session: String,
+        changes: Vec<Change>,
+    },
     Undo,
     Redo,
+}
+
+/// One change in an assistant's plan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Change {
+    /// Into `folder`, keeping its name (a free one if taken).
+    Move {
+        from: PathBuf,
+        folder: PathBuf,
+    },
+    /// A new name in the same folder; refused if taken.
+    Rename {
+        path: PathBuf,
+        name: String,
+    },
+    Trash {
+        path: PathBuf,
+    },
+    NewFolder {
+        path: PathBuf,
+    },
 }
 
 impl Request {
@@ -118,6 +154,8 @@ impl Request {
             Request::NewFile { .. } => "new-file",
             Request::SetMode { .. } => "permissions",
             Request::Delete { .. } => "delete",
+            Request::RestoreVersion { .. } => "restore-version",
+            Request::Assist { .. } => "assistant",
             Request::Undo => "undo",
             Request::Redo => "redo",
         }
@@ -140,6 +178,15 @@ impl Request {
             | Request::Delete { sources }
             | Request::Trash { sources } => sources.clone(),
             Request::Extract { archive } => vec![archive.clone()],
+            Request::RestoreVersion { version, .. } => vec![version.clone()],
+            Request::Assist { changes, .. } => changes
+                .iter()
+                .filter_map(|c| match c {
+                    Change::Move { from, .. } => Some(from.clone()),
+                    Change::Trash { path } => Some(path.clone()),
+                    _ => None,
+                })
+                .collect(),
             Request::Apply { moves, .. } => moves.iter().map(|(from, _)| from.clone()).collect(),
             _ => Vec::new(),
         }

@@ -31,6 +31,10 @@ pub const TIPS: &[(&str, &str, &str)] = &[
     ("select", "win.select-matching-ask", ""),
     ("archives", "", ""),
     ("tags", "", ""),
+    // The optional features (P13): Try It opens Preferences › Optional.
+    ("versions", "win.optional-preferences", ""),
+    ("plain-search", "win.optional-preferences", ""),
+    ("assistants", "win.optional-preferences", ""),
 ];
 
 impl Controller {

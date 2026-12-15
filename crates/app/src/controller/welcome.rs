@@ -10,6 +10,13 @@ use serde_json::{Value, json};
 use super::{Controller, dirty};
 use crate::settings;
 
+/// The website, opened once in the browser on the very first start (P6-T16).
+pub const SITE: &str = "https://m-umair-khan-dev.github.io/steward/";
+
+/// Test builds count the openings instead of starting a browser.
+#[cfg(feature = "e2e")]
+static SITE_OPENS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// This version's release notes (site/src/content/changelog/<version>.md).
 /// A release without notes does not build.
 const NOTES: &str = include_str!(concat!(
@@ -129,6 +136,12 @@ impl Controller {
             opens
         };
         if !s.boolean("welcome-shown") {
+            // The first time the window opens, the website opens beside it,
+            // once: never again, and not when started hidden at login.
+            if !background && !s.boolean("site-opened") {
+                let _ = s.set_boolean("site-opened", true);
+                open_site();
+            }
             self.welcome = WelcomeState::default();
             self.welcome_dialog();
         } else if newer(current, &s.string("last-version")) {
@@ -198,8 +211,30 @@ impl Controller {
             "step": STEPS[self.welcome.step], "sorted": self.welcome.sorted,
             "shown": s.boolean("welcome-shown"), "last_version": s.string("last-version").as_str(),
             "notes": parse_notes(NOTES).1.len(),
+            "site_opens": SITE_OPENS.load(std::sync::atomic::Ordering::Relaxed),
+            "site_opened": s.boolean("site-opened"),
+            "site": SITE,
         })
     }
+}
+
+/// Opens the website in the browser, once the window is up, so the window
+/// is not left behind a browser that started first.
+fn open_site() {
+    #[cfg(feature = "e2e")]
+    {
+        SITE_OPENS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+    #[cfg(not(feature = "e2e"))]
+    glib::timeout_add_local_once(std::time::Duration::from_millis(1200), || {
+        glib::spawn_future_local(async {
+            if let Err(error) =
+                gio::AppInfo::launch_default_for_uri_future(SITE, gio::AppLaunchContext::NONE).await
+            {
+                glib::g_warning!("steward", "could not open the website: {error}");
+            }
+        });
+    });
 }
 
 #[cfg(test)]

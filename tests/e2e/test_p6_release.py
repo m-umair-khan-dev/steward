@@ -43,6 +43,22 @@ def test_E6_01_welcome_shows_once(app_factory):
     assert dialog(again) is None, "the second start goes straight to the window"
 
 
+def test_E6_11_the_website_opens_once_on_the_first_run(app_factory):
+    """P6-T16: the first start opens the website in the browser (test builds
+    count it instead), and no later start does, even if the welcome was not
+    finished."""
+    app = app_factory(extra_env={"STEWARD_NO_WELCOME": ""})
+    app.wait_for(lambda: dialog(app) == "welcome", "the welcome")
+    assert app.state()["welcome"]["site_opens"] == 1
+    assert app.state()["welcome"]["site_opened"]
+    assert app.state()["welcome"]["site"] == "https://m-umair-khan-dev.github.io/steward/"
+    quit_app(app)
+
+    again = app_factory(extra_env={"STEWARD_NO_WELCOME": ""})
+    again.wait_idle()
+    assert again.state()["welcome"]["site_opens"] == 0, "the website opens only on the very first start"
+
+
 def test_E6_02_whats_new_once_after_an_update(home, app_factory):
     # An earlier version ran before (settings in a key file the test can write).
     keyfile = home / ".config" / "glib-2.0" / "settings" / "keyfile"
