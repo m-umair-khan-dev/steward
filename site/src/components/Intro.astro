@@ -1,0 +1,54 @@
+---
+// The welcome (P6-T24): before the home page, "Steward" arrives as a jumble
+// of letters in mixed typefaces and colours and sorts itself into the name,
+// in the icon's colours (aubergine, orange, amber on warm cream), while the
+// icon's three layers settle underneath. Then it lifts away like a lid.
+// Shown once per visit, only with motion on, never without JavaScript; any
+// key, click or the Skip button ends it. The page underneath is already
+// loaded and unchanged.
+const word = "Steward".split("");
+// Where each letter starts: scattered, turned, as if tipped out of a folder.
+const start = [
+  [-38, -26, -24], [22, 34, 18], [-14, 40, -12], [30, -34, 26],
+  [-26, 30, 14], [36, 22, -20], [-8, -40, 10],
+];
+// The colour each letter settles in: aubergine through orange to amber.
+const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", "#f6a31b"];
+---
+<div id="intro" role="dialog" aria-label="Welcome to Steward">
+  <div class="intro-stage" aria-hidden="true">
+    <div class="intro-icon">
+      <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="76" height="76" />
+    </div>
+    <p class="intro-word">
+      {word.map((ch, i) => (
+        <span style={`--i:${i};--x:${start[i][0]}vw;--y:${start[i][1]}vh;--r:${start[i][2]}deg;--c:${tone[i]}`}>{ch}</span>
+      ))}
+    </p>
+    <div class="intro-layers"><i></i><i></i><i></i></div>
+    <p class="intro-line">The file manager that keeps folders tidy</p>
+  </div>
+  <button class="intro-skip" type="button">Skip intro</button>
+</div>
+<script is:inline>
+  (function () {
+    var root = document.documentElement, box = document.getElementById("intro");
+    if (!root.classList.contains("intro")) { box.remove(); return; }
+    var done = false;
+    function end() {
+      if (done) return;
+      done = true;
+      try { sessionStorage.setItem("intro-seen", "1"); } catch (e) { /* private mode */ }
+      root.classList.remove("intro");
+      box.remove();
+      document.removeEventListener("keydown", key);
+    }
+    function key(e) { if (e.key !== "Tab" && e.key !== "Shift") { e.preventDefault(); end(); } }
+    box.addEventListener("animationend", function (e) { if (e.target === box) end(); });
+    box.addEventListener("click", end);
+    document.addEventListener("keydown", key);
+    document.addEventListener("motionchange", end);
+    setTimeout(end, 5000); // whatever happens, the page is never held back
+    box.querySelector(".intro-skip").focus({ preventScroll: true });
+  })();
+</script>

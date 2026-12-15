@@ -3,10 +3,12 @@
 // shapes drifting underneath, the page, then the footer. No third-party
 // requests: system fonts, local scripts, no analytics.
 import Ambient from "../components/Ambient.astro";
+import Intro from "../components/Intro.astro";
 import { u, REPO, COFFEE } from "../lib/url";
 interface Props { title: string; description: string; wide?: boolean }
 const { title, description, wide = false } = Astro.props;
 const path = Astro.url.pathname;
+const home = path === u() || path === u("index.html");
 const nav = [
   { href: u("docs/"), label: "Guide" },
   { href: u("ai/"), label: "AI" },
@@ -37,11 +39,22 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
     <link rel="stylesheet" href={u("styles.css")} />
     <link rel="stylesheet" href={u("demos.css")} />
     <script is:inline src={u("theme.js")}></script>
+    {home && (
+      <script is:inline>
+        // The welcome plays once per visit, with motion on, for people (not test robots unless asked).
+        (function () {
+          var r = document.documentElement, q = location.search.indexOf("intro") !== -1, seen = false;
+          try { seen = sessionStorage.getItem("intro-seen") === "1"; } catch (e) {}
+          if (r.dataset.motion === "on" && (q || (!seen && !navigator.webdriver))) r.classList.add("intro");
+        })();
+      </script>
+    )}
     <script is:inline defer src={u("motion.js")}></script>
     <script is:inline defer src={u("tabs.js")}></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    {home && <Intro />}
     <Ambient />
     <div class="scroll-line" aria-hidden="true"></div>
     <header class="top">

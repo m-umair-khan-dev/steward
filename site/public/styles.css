@@ -1039,3 +1039,64 @@ main .section-head { margin-top: 4.5rem; }
 }
 .cl-more { border: 0; padding: 0; margin: 0; background: none; box-shadow: none; }
 .cl-changes b kbd { margin-left: 0.45rem; font-size: 0.72rem; font-weight: 500; vertical-align: 0.1em; }
+
+/* --- The welcome (P6-T24): "Steward" sorts itself out, then lifts away. ---
+   Only transform, opacity and clip-path move; the typeface and colour
+   changes happen to seven letters inside a box that keeps its work to itself. */
+#intro { display: none; }
+.intro { overflow: hidden; }
+.intro #intro {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  background: radial-gradient(120% 90% at 50% 45%, var(--pane), var(--bg) 70%);
+  contain: strict; cursor: pointer;
+  animation: intro-lift 0.75s cubic-bezier(0.7, 0, 0.2, 1) 2.55s forwards;
+}
+.intro-stage { display: grid; justify-items: center; gap: 0.9rem; }
+.intro-icon { animation: intro-icon 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.2) both; }
+.intro-icon img { display: block; filter: drop-shadow(0 10px 22px rgba(119, 33, 111, 0.28)); }
+.intro-word { margin: 0; display: flex; font-size: clamp(3.4rem, 12vw, 8rem); line-height: 1; letter-spacing: -0.03em; }
+.intro-word span {
+  display: inline-block; color: var(--c); font-family: var(--font); font-weight: 800;
+  animation: intro-sort 1.55s cubic-bezier(0.25, 0.9, 0.3, 1) calc(0.25s + var(--i) * 0.07s) both,
+             intro-face 1.55s steps(1, end) calc(0.25s + var(--i) * 0.07s) both;
+}
+/* Every letter ends in the one gradient: the name as the site writes it. */
+.intro-word span { background: linear-gradient(100deg, var(--accent) 10%, var(--orange) 55%, var(--amber) 95%);
+  background-size: 700% 100%; background-position: calc(var(--i) * 16.66%) 0; -webkit-background-clip: text; background-clip: text; }
+.intro-layers { display: grid; gap: 5px; width: min(15rem, 52vw); }
+.intro-layers i { display: block; height: 7px; border-radius: 4px; transform-origin: left;
+  animation: intro-layer 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.intro-layers i:nth-child(1) { background: #77216f; animation-delay: 1.15s; }
+.intro-layers i:nth-child(2) { background: #e95420; animation-delay: 1.27s; width: 86%; }
+.intro-layers i:nth-child(3) { background: #f6a31b; animation-delay: 1.39s; width: 72%; }
+.intro-line { margin: 0.2rem 0 0; color: var(--muted); font-size: clamp(0.95rem, 2.2vw, 1.15rem);
+  animation: intro-fade 0.6s ease 1.6s both; }
+.intro-skip { position: absolute; right: 1.2rem; bottom: 1.2rem; font: inherit; font-size: 0.9rem; cursor: pointer;
+  border: 1px solid var(--line); background: var(--pane); color: var(--ink); border-radius: 999px; padding: 0.4rem 1rem;
+  animation: intro-fade 0.4s ease 0.4s both; }
+.intro-skip:hover { border-color: var(--accent); }
+
+@keyframes intro-icon { from { opacity: 0; transform: translateY(18px) scale(0.6) rotate(-8deg); } }
+/* Tipped out of the folder, tumbling, then each letter finds its place. */
+@keyframes intro-sort {
+  0% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(0.55); }
+  15% { opacity: 1; }
+  62% { transform: translate(calc(var(--x) * 0.12), calc(var(--y) * 0.12)) rotate(calc(var(--r) * -0.3)) scale(1.06); }
+  82% { transform: translateY(-0.06em) scale(1.02); }
+  100% { opacity: 1; transform: none; }
+}
+/* On the way, each letter tries on typefaces and the icon's colours. */
+@keyframes intro-face {
+  0% { font-family: Georgia, "DejaVu Serif", serif; font-style: italic; font-weight: 400; -webkit-text-fill-color: #f6a31b; }
+  22% { font-family: var(--mono); font-style: normal; font-weight: 700; -webkit-text-fill-color: #e95420; }
+  42% { font-family: Georgia, "DejaVu Serif", serif; font-style: normal; font-weight: 300; -webkit-text-fill-color: var(--accent); }
+  60% { font-family: var(--font); font-style: italic; font-weight: 500; -webkit-text-fill-color: var(--c); }
+  78%, 100% { font-family: var(--font); font-style: normal; font-weight: 800; -webkit-text-fill-color: transparent; }
+}
+@keyframes intro-layer { from { opacity: 0; transform: translateX(-30px) scaleX(0.2); } }
+@keyframes intro-fade { from { opacity: 0; transform: translateY(8px); } }
+/* The lid lifts: the welcome slides up and away, its bottom edge in the icon's colours. */
+@keyframes intro-lift { to { clip-path: inset(0 0 100% 0); transform: translateY(-4vh); opacity: 0.6; } }
+.intro #intro::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: linear-gradient(90deg, #77216f, #e95420, #f6a31b); }
+[data-theme="dark"] .intro-icon img { filter: drop-shadow(0 10px 26px rgba(233, 84, 32, 0.3)); }
