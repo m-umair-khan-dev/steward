@@ -41,11 +41,11 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
     <script is:inline src={u("theme.js")}></script>
     {home && (
       <script is:inline>
-        // The welcome plays once per visit, with motion on, for people (not test robots unless asked).
+        // The welcome plays on every load of the home page, with motion on,
+        // for people (not test robots unless asked).
         (function () {
-          var r = document.documentElement, q = location.search.indexOf("intro") !== -1, seen = false;
-          try { seen = sessionStorage.getItem("intro-seen") === "1"; } catch (e) {}
-          if (r.dataset.motion === "on" && (q || (!seen && !navigator.webdriver))) r.classList.add("intro");
+          var r = document.documentElement, q = location.search.indexOf("intro") !== -1;
+          if (r.dataset.motion === "on" && (q || !navigator.webdriver)) r.classList.add("intro");
         })();
       </script>
     )}

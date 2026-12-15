@@ -3,7 +3,8 @@
 // of letters in mixed typefaces and colours and sorts itself into the name,
 // in the icon's colours (aubergine, orange, amber on warm cream), while the
 // icon's three layers settle underneath. Then it lifts away like a lid.
-// Shown once per visit, only with motion on, never without JavaScript; any
+// Shown on every load of the home page, only with motion on, never without
+// JavaScript; any
 // key, click or the Skip button ends it. The page underneath is already
 // loaded and unchanged.
 const word = "Steward".split("");
@@ -38,7 +39,6 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
     function end() {
       if (done) return;
       done = true;
-      try { sessionStorage.setItem("intro-seen", "1"); } catch (e) { /* private mode */ }
       root.classList.remove("intro");
       box.remove();
       document.removeEventListener("keydown", key);
