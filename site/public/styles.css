@@ -692,8 +692,6 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 .distro-strip li.more { width: auto; padding: 0 0.7rem; color: var(--faint); font-size: 0.82rem; }
 .distro-families { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; margin: 0.8rem 0 0.4rem; }
 .distro-family { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem 1rem; background: color-mix(in srgb, var(--card) 85%, transparent); }
-.distro-family h3 { margin: 0 0 0.6rem; font-size: 1rem; }
-.distro-family h3 small { color: var(--faint); font-weight: 400; font-size: 0.82rem; }
 .distro-family ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
 .distro-family li { display: flex; gap: 0.7rem; align-items: flex-start; }
 .distro-family li > div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
@@ -706,3 +704,123 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 .steps .distro-family li { counter-increment: none; padding-left: 0; margin: 0; }
 .steps .distro-family li::before { content: none; }
 .distro-family pre.cmd { padding-right: 4.4rem; white-space: pre-wrap; overflow-wrap: normal; word-break: normal; }
+
+/* --- Shorter pages (P6-T19): tabs fold long sections; with no script every
+   panel shows, one after another, as before. ------------------------------- */
+[data-tabs]:not(.tabs-on) [role="tablist"] { display: none; }
+[role="tabpanel"][hidden] { display: none !important; }
+#features.section-head, .spot, .promises, .scifi#optional, .duo { scroll-margin-top: 5rem; }
+main .section-head { margin-top: 4.5rem; }
+
+/* The feature tour: names on the left, the feature at work on the right. */
+.tour.tabs-on { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.tour-list { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--pane) 80%, transparent); backdrop-filter: blur(6px); }
+.tour-list [role="tab"], .pills [role="tab"] { font: inherit; color: var(--muted); background: none; border: 0; cursor: pointer; }
+.tour-list [role="tab"] { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; text-align: left;
+  padding: 0.42rem 0.75rem; border-radius: 10px; font-size: 0.95rem; }
+.tour-list [role="tab"] kbd { font-size: 0.7rem; color: var(--faint); }
+.tour-list [role="tab"]:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); color: var(--ink); }
+.tour-list [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--on-accent, #fff); font-weight: 600; }
+.tour-list [role="tab"][aria-selected="true"] kbd { color: inherit; opacity: 0.85; border-color: color-mix(in srgb, currentColor 40%, transparent); background: transparent; }
+.tour.tabs-on .tour-stage { display: block; }
+.tour.tabs-on .tour-stage > .card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding: 1.2rem 1.4rem 1.4rem; }
+.tour.tabs-on .tour-text { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.2rem; align-items: baseline; }
+.tour.tabs-on .tour-text h3 { margin: 0; font-size: 1.4rem; }
+.tour.tabs-on .tour-text p { font-size: 1.02rem; margin: 0; }
+.tour.tabs-on .tour-stage > .card:not([hidden]) { animation: tour-in 0.35s ease-out; }
+@keyframes tour-in { from { opacity: 0; transform: translateY(6px); } }
+[data-motion="off"] .tour-stage > .card { animation: none !important; }
+@media (max-width: 980px) {
+  .tour.tabs-on { grid-template-columns: minmax(0, 1fr); }
+  .tour-list { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
+  .tour-list [role="tab"] { flex: none; }
+  .tour.tabs-on .tour-text { grid-template-columns: minmax(0, 1fr); gap: 0.4rem; }
+}
+
+/* Up close: Tidy, Free Up Space, colours and the screenshots, as pills. */
+.spot { margin-top: 4.5rem; }
+.spot-head { text-align: center; margin-bottom: 1.6rem; }
+.spot-head h2 { font-size: clamp(1.8rem, 3.6vw, 2.6rem); margin: 0.4rem 0 1rem; }
+.pills { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; padding: 0.3rem; border: 1px solid var(--line);
+  border-radius: 999px; background: color-mix(in srgb, var(--pane) 80%, transparent); max-width: 100%; }
+.pills [role="tab"] { padding: 0.45rem 1rem; border-radius: 999px; }
+.pills [role="tab"]:hover { color: var(--ink); }
+.pills [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--on-accent, #fff); font-weight: 600; }
+.spot .feature { margin: 0; }
+.spot .feature h3 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); margin: 0.3rem 0 0.6rem; }
+.spot:not(.tabs-on) [role="tabpanel"] + [role="tabpanel"] { margin-top: 4rem; }
+.spot-note { text-align: center; color: var(--muted); margin: 0 0 1rem; }
+
+/* Promises: one slim band. */
+.promises { margin-top: 4.5rem; }
+.promises-head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1rem; }
+.promises-head h2 { margin: 0.3rem 0 0; font-size: clamp(1.6rem, 3vw, 2.1rem); }
+.promises .pillars .card { display: flex; gap: 0.8rem; align-items: flex-start; padding: 1rem 1.1rem; }
+.promises .pillars h3 { margin: 0 0 0.2rem; font-size: 1rem; }
+.promises .pillars p { font-size: 0.88rem; }
+.promises .badge { flex: none; }
+#optional .sf-grid3 > .hud:nth-child(2) { display: flex; flex-direction: column; }
+#optional .sf-grid3 > .hud:nth-child(2) > :last-child { flex: 1; display: grid; align-content: center; }
+
+/* Optional: the two AI features and Previous versions in one band. */
+.scifi#optional { margin-top: 4.5rem; }
+@media (min-width: 1101px) { #optional .sf-grid3 { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) minmax(0, 0.8fr); } }
+.hud.versions h3 { margin: 0.6rem 0 0.2rem; }
+.hud.versions .hud-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 1100px) and (min-width: 861px) { #optional .sf-grid3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } #optional .hud.versions { grid-column: 1 / -1; } }
+
+/* Keys and questions side by side. */
+.duo { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 2.4rem; margin-top: 4.5rem; align-items: start; }
+.duo h2 { margin: 0.3rem 0 1rem; font-size: clamp(1.6rem, 3vw, 2.1rem); }
+.duo .keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.duo .keys div { padding: 0.55rem 0.8rem; }
+.duo .faq { max-width: none; }
+@media (max-width: 900px) { .duo { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 460px) { .duo .keys { grid-template-columns: minmax(0, 1fr); } }
+
+/* Download: three Ubuntu cards in a row, then the snap and the Flatpak. */
+.downloads { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.downloads .dl-wide { grid-column: span 2; }
+@media (max-width: 900px) { .downloads { grid-template-columns: repeat(2, minmax(0, 1fr)); } .downloads .dl-wide { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .downloads { grid-template-columns: minmax(0, 1fr); } }
+.store { margin: 1.6rem 0; }
+
+/* How to install: one tab per kind of file. */
+.install { margin-top: 2.6rem; scroll-margin-top: 5rem; }
+.install-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.4rem; margin-bottom: 1rem; }
+.install-head h2 { margin: 0; }
+.install-panel { padding: 1.2rem 1.6rem 1.4rem; }
+.install-panel h3 { margin: 0.2rem 0 0.4rem; font-size: 1.2rem; scroll-margin-top: 6rem; }
+.install:not(.tabs-on) .install-panel + .install-panel { margin-top: 1.2rem; }
+
+/* The Flatpak's distro picker: logos to choose from, the chosen one's command below. */
+.distro-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; margin: 0.7rem 0 0.8rem; }
+.distro-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.distro-fam { flex-basis: 100%; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.distro-tabs [role="tab"] { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; cursor: pointer; border-radius: 12px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--pane) 80%, transparent); transition: transform 0.15s, border-color 0.15s; }
+.distro-tabs [role="tab"] span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.distro-tabs [role="tab"]:hover { transform: translateY(-2px); border-color: var(--accent); }
+.distro-tabs [role="tab"][aria-selected="true"] { border: 2px solid var(--accent); background: var(--accent-soft); }
+.distro-pick.tabs-on .distro-families { display: block; margin: 0; }
+.distro-pick.tabs-on .distro-family { border: 0; padding: 0; background: none; }
+.distro-pick.tabs-on .distro-family h4 { display: none; }
+.distro-pick.tabs-on .distro-family li { padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: color-mix(in srgb, var(--card) 85%, transparent); }
+.distro-fam-inline { display: none; color: var(--faint); font-weight: 400; }
+.distro-pick.tabs-on .distro-fam-inline { display: inline; }
+.distro-family h4 { margin: 0 0 0.6rem; font-size: 1rem; }
+.distro-family h4 small { color: var(--faint); font-weight: 400; font-size: 0.82rem; }
+
+/* The rest, as four cards: check, update, other ways, remove. */
+.ref-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 2rem 0; }
+.ref-grid > .card { padding: 1.1rem 1.4rem; }
+.ref-grid h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+.ref-grid p { font-size: 0.95rem; }
+.ref-grid table { font-size: 0.92rem; }
+@media (max-width: 860px) { .ref-grid { grid-template-columns: minmax(0, 1fr); } }
+.dl-page { max-width: 1060px; margin: 0 auto; padding-top: 2.5rem; }
+.dl-page > .lead, .dl-page > .hint { max-width: 760px; }
+.store { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 2rem; align-items: center; }
+.store .store-side > p:first-child { margin-top: 0; }
+@media (max-width: 860px) { .store { grid-template-columns: minmax(0, 1fr); } }

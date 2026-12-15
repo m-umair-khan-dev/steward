@@ -39,7 +39,8 @@ const logo = (d: { name: string; hex: string; dark: boolean; path: string }) =>
 const STRIP = ["fedora", "opensuse", "rockylinux", "almalinux", "archlinux", "manjaro", "debian", "linuxmint", "popos", "elementary"];
 const strip = STRIP.map((slug) => FAMILIES.flatMap((f) => f.distros).find((d) => d.slug === slug)!);
 ---
-<Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10, and as a Flatpak for Fedora, openSUSE, Arch and other Linux.`}>
+<Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10, and as a Flatpak for Fedora, openSUSE, Arch and other Linux.`} wide>
+  <div class="dl-page">
   <h1>Download Steward</h1>
   <p class="lead">Version {version}, released {released}. Free software for Ubuntu on 64-bit PCs: no account, no telemetry.</p>
 
@@ -76,89 +77,117 @@ const strip = STRIP.map((slug) => FAMILIES.flatMap((f) => f.distros).find((d) =>
   <p class="hint">Not sure which Ubuntu you have? Open <strong>Settings › System › About</strong>, or run <code>lsb_release -r</code> in a terminal.</p>
 
   <section class="card store dl" id="app-center" style="--i:5">
-    <div>
+    <div class="store-main">
       <h2>Or get it from the Ubuntu App Center</h2>
       <p>One click, and the App Center keeps Steward up to date for you. Works on every Ubuntu from 22.04.</p>
       <div class="cta">
         <a class="button" href="snap://steward">Open in App Center</a>
         <a class="button plain" href="https://snapcraft.io/steward" target="_blank" rel="noopener">View on the Snap Store</a>
       </div>
+    </div>
+    <div class="store-side">
       <p>Or in a terminal:</p>
       <pre class="cmd"><code>sudo snap install steward</code></pre>
       <p class="hint">The App Center still has 1.3.2 while the Snap Store reviews the newer versions; the .deb and the snap file above are {version}.</p>
     </div>
   </section>
 
-  <section class="reveal">
-  <h2 id="deb">Install the .deb</h2>
-  <ol class="steps">
-    <li>Open a terminal in the folder you downloaded to (in Steward: right-click the background, <strong>Open in Terminal</strong>).</li>
-    <li>Install the file with apt, which also fetches anything it needs:
-      <pre class="cmd"><code>sudo apt install ./steward_*_amd64.deb</code></pre></li>
-    <li>Open Steward from the Activities overview.</li>
-  </ol>
+  <section class="install reveal" data-tabs aria-labelledby="install-title">
+    <div class="install-head">
+      <h2 id="install-title">How to install</h2>
+      <div class="pills" role="tablist" aria-label="How to install">
+        <button type="button" role="tab" id="in-deb-tab" aria-controls="in-deb" aria-selected="true">.deb · Ubuntu 24.04 and newer</button>
+        <button type="button" role="tab" id="in-snap-tab" aria-controls="in-snap" aria-selected="false">Snap file · Ubuntu 22.04</button>
+        {has(flatpak) && <button type="button" role="tab" id="in-flatpak-tab" aria-controls="in-flatpak" aria-selected="false">Flatpak · other Linux</button>}
+      </div>
+    </div>
 
-  </section>
-  <section class="reveal">
-  <h2 id="snap-file">Ubuntu 22.04: install the snap file</h2>
-  <p>Download it and install it in a terminal. A snap installed by hand connects only its basic permissions, so the last line gives it drives, system information and OneDrive:</p>
-  <pre class="cmd"><code>{`wget ${files}/${snap}
+    <div class="card install-panel" role="tabpanel" id="in-deb" aria-labelledby="in-deb-tab">
+      <h3 id="deb">Install the .deb</h3>
+      <ol class="steps">
+        <li>Open a terminal in the folder you downloaded to (in Steward: right-click the background, <strong>Open in Terminal</strong>).</li>
+        <li>Install the file with apt, which also fetches anything it needs:
+          <pre class="cmd"><code>sudo apt install ./steward_*_amd64.deb</code></pre></li>
+        <li>Open Steward from the Activities overview.</li>
+      </ol>
+    </div>
+
+    <div class="card install-panel" role="tabpanel" id="in-snap" aria-labelledby="in-snap-tab">
+      <h3 id="snap-file">Ubuntu 22.04: install the snap file</h3>
+      <p>Download it and install it in a terminal. A snap installed by hand connects only its basic permissions, so the last line gives it drives, system information and OneDrive:</p>
+      <pre class="cmd"><code>{`wget ${files}/${snap}
 sudo snap install --dangerous ./${snap}
 for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
-  <p>A snap installed this way does not update itself. Once the App Center has {version}, switch to it with <code>sudo snap remove steward && sudo snap install steward</code>; your settings stay.</p>
+      <p>A snap installed this way does not update itself. Once the App Center has {version}, switch to it with <code>sudo snap remove steward && sudo snap install steward</code>; your settings stay.</p>
+    </div>
 
-  </section>
-  {has(flatpak) && (
-  <section class="reveal">
-  <h2 id="flatpak">Fedora, openSUSE, Arch and other Linux: install the Flatpak</h2>
-  <ol class="steps">
-    <li>Install Flatpak, if your system doesn’t have it yet. Pick yours:
-      <div class="distro-families">
-        {FAMILIES.map((f) => (
-          <div class="distro-family" id={`flatpak-${f.id}`}>
-            <h3>{f.title}{f.sub && <small> · {f.sub}</small>}</h3>
-            <ul>
-              {f.distros.map((d) => (
-                <li>
-                  <Fragment set:html={logo(d)} />
-                  <div>
-                    <b>{d.name}</b>
-                    {d.note && <span>{d.note}</span>}
-                    {d.cmd && <pre class="cmd"><code>{d.cmd}</code></pre>}
-                  </div>
-                </li>
+    {has(flatpak) && (
+    <div class="card install-panel" role="tabpanel" id="in-flatpak" aria-labelledby="in-flatpak-tab">
+      <h3 id="flatpak">Fedora, openSUSE, Arch and other Linux: install the Flatpak</h3>
+      <ol class="steps">
+        <li>Install Flatpak, if your system doesn’t have it yet. Pick yours:
+          <div class="distro-pick" data-tabs>
+            <div class="distro-tabs" role="tablist" aria-label="Your Linux">
+              {FAMILIES.map((f) => (
+                <div class="distro-group" role="presentation">
+                  <span class="distro-fam" aria-hidden="true">{f.title}</span>
+                  {f.distros.map((d) => (
+                    <button type="button" role="tab" id={`fp-${d.slug}-tab`} aria-controls={`fp-${d.slug}`} aria-selected={d.slug === "fedora" ? "true" : "false"} title={d.name}>
+                      <Fragment set:html={logo(d)} /><span>{d.name}</span>
+                    </button>
+                  ))}
+                </div>
               ))}
-            </ul>
+            </div>
+            <div class="distro-families">
+              {FAMILIES.map((f) => (
+                <div class="distro-family" id={`flatpak-${f.id}`}>
+                  <h4>{f.title}{f.sub && <small> · {f.sub}</small>}</h4>
+                  <ul>
+                    {f.distros.map((d) => (
+                      <li role="tabpanel" id={`fp-${d.slug}`} aria-labelledby={`fp-${d.slug}-tab`}>
+                        <Fragment set:html={logo(d)} />
+                        <div>
+                          <b>{d.name} <small class="distro-fam-inline">· {f.title}</small></b>
+                          {d.note && <span>{d.note}</span>}
+                          {d.cmd && <pre class="cmd"><code>{d.cmd}</code></pre>}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
-      </div>
-      <p class="hint">There’s no .rpm package: on Fedora, openSUSE, Rocky, AlmaLinux and other RPM-based systems, the Flatpak is the way to install Steward.</p></li>
-    <li>Add Flathub, where the KDE runtime Steward runs on comes from. It’s safe to run even if it’s already there:
-      <pre class="cmd"><code>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</code></pre></li>
-    <li>Install the file you downloaded. The first time, Flatpak also fetches the KDE runtime, a few hundred megabytes:
-      <pre class="cmd"><code>{`flatpak install --user ./${flatpak}`}</code></pre></li>
-    <li>Open Steward from your applications menu, or run:
-      <pre class="cmd"><code>{`flatpak run ${appId}`}</code></pre></li>
-  </ol>
-  <p>A Flatpak runs in a sandbox, so a few things that need the rest of the system are not there, and say so: the Installed page, the Free Up Space checks that read the system’s package lists, and the commands that need an administrator. OneDrive syncs whole folders, but files kept online until you open them need the .deb. Everything you do with your own files works the same. The Flatpak file does not update itself: install the newer one the same way when a release comes out. Steward on Flathub, with automatic updates, is planned.</p>
-  <p class="hint distro-credit">Distribution names and logos are trademarks of their owners, shown only to say where the Flatpak runs; they don’t mean those projects endorse Steward. Logo shapes from <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a>; the Debian, Rocky Linux, NixOS and Gentoo logos are under the Creative Commons licences their projects give.</p>
-
+          <p class="hint">There’s no .rpm package: on Fedora, openSUSE, Rocky, AlmaLinux and other RPM-based systems, the Flatpak is the way to install Steward.</p></li>
+        <li>Add Flathub, where the KDE runtime Steward runs on comes from. It’s safe to run even if it’s already there:
+          <pre class="cmd"><code>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</code></pre></li>
+        <li>Install the file you downloaded. The first time, Flatpak also fetches the KDE runtime, a few hundred megabytes:
+          <pre class="cmd"><code>{`flatpak install --user ./${flatpak}`}</code></pre></li>
+        <li>Open Steward from your applications menu, or run:
+          <pre class="cmd"><code>{`flatpak run ${appId}`}</code></pre></li>
+      </ol>
+      <p>A Flatpak runs in a sandbox, so a few things that need the rest of the system are not there, and say so: the Installed page, the Free Up Space checks that read the system’s package lists, and the commands that need an administrator. OneDrive syncs whole folders, but files kept online until you open them need the .deb. Everything you do with your own files works the same. The Flatpak file does not update itself: install the newer one the same way when a release comes out. Steward on Flathub, with automatic updates, is planned.</p>
+      <p class="hint distro-credit">Distribution names and logos are trademarks of their owners, shown only to say where the Flatpak runs; they don’t mean those projects endorse Steward. Logo shapes from <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a>; the Debian, Rocky Linux, NixOS and Gentoo logos are under the Creative Commons licences their projects give.</p>
+    </div>
+    )}
   </section>
-  )}
-  <section class="reveal">
-  <h2>Check the download</h2>
+
+  <div class="ref-grid">
+    <section class="card reveal">
+  <h2 id="check">Check the download</h2>
   <p>Every file has a checksum on the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>. For a .deb, download <code>SHA256SUMS</code> next to it and run:</p>
   <pre class="cmd"><code>sha256sum -c SHA256SUMS --ignore-missing</code></pre>
   <p>For the snap file, download <code>{snap}.sha256</code> and run <code>sha256sum -c {snap}.sha256</code>{has(flatpak) && <>; for the Flatpak, <code>{flatpak}.sha256</code> and <code>sha256sum -c {flatpak}.sha256</code></>}.</p>
 
-  </section>
-  <section class="reveal">
-  <h2>Updating</h2>
+    </section>
+    <section class="card reveal">
+  <h2 id="updating">Updating</h2>
   <p>From the App Center, updates come on their own. For a .deb, download the newer one and install it the same way; your settings, tags and workspaces stay. What changed in each release is on <a href={u("changelog/")}>What’s new</a>, and every file on the <a href={`${REPO}/releases`}>releases page</a>.</p>
 
-  </section>
-  <section class="reveal">
-  <h2>Other ways</h2>
+    </section>
+    <section class="card reveal">
+  <h2 id="other-ways">Other ways</h2>
   <table>
     <thead><tr><th>Channel</th><th>Status</th></tr></thead>
     <tbody>
@@ -168,14 +197,16 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
     </tbody>
   </table>
 
-  </section>
-  <section class="reveal">
-  <h2>Removing Steward</h2>
+    </section>
+    <section class="card reveal">
+  <h2 id="removing">Removing Steward</h2>
   <pre class="cmd"><code>sudo apt remove steward</code></pre>
   <p>Or, for the snap: <code>sudo snap remove steward</code>{has(flatpak) && <>; for the Flatpak: <code>{`flatpak uninstall ${appId}`}</code></>}. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
 
-  </section>
+    </section>
+  </div>
   <Coffee compact />
+  </div>
 
   <script is:inline>
     // A Copy button on every command, so nobody has to select it by hand.
