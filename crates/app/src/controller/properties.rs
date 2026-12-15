@@ -206,6 +206,7 @@ impl Controller {
             "kept": found.is_some_and(|f| f.kept),
             "list": list,
             "help": snapshot_help(filesystem),
+            "locked": found.and_then(|f| f.locked.clone()).unwrap_or_default(),
         })
     }
 

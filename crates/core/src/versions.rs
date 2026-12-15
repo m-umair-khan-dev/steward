@@ -7,10 +7,16 @@
 //! Where snapshots are looked for:
 //! - ZFS: `<mount>/.zfs/snapshot/<name>/<path inside the mount>`
 //! - btrfs with Snapper: `<mount>/.snapshots/<n>/snapshot/<path>`, the time
-//!   from `<mount>/.snapshots/<n>/info.xml`
+//!   from `<mount>/.snapshots/<n>/info.xml`. Snapper's folder is readable
+//!   by root only until the config allows the user (ADR 0021); then
+//!   `Found::locked` holds the command that does it.
 //! - Timeshift, rsync mode: `<root>/snapshots/<date>/localhost/<full path>`,
-//!   where root is `/timeshift` or `/run/timeshift/backup/timeshift`
-//! - Timeshift, btrfs mode: `<root>/snapshots/<date>/@/<path>` and `@home`
+//!   where root is `timeshift/` on any mounted local disk: `/timeshift` when
+//!   Timeshift saves to the system disk, `/run/timeshift/<pid>/backup/…`
+//!   while Timeshift runs, or a backup disk the user has opened
+//! - Timeshift, btrfs mode: `<root>/snapshots/<date>/@/<path>` and `@home`,
+//!   where root is `timeshift-btrfs/` on a mounted disk (only while
+//!   Timeshift has the top of the volume mounted)
 //!
 //! For tests, `STEWARD_SNAPSHOTS` replaces the system's list:
 //! `zfs:<mount>;snapper:<mount>;timeshift:<root>`.
@@ -63,6 +69,9 @@ pub struct Found {
     pub kept: bool,
     /// The filesystem type the item is on ("ext4", "btrfs", "zfs"…).
     pub filesystem: String,
+    /// Snapper keeps snapshots here but only root can read them: the
+    /// command that lets this user read them (ADR 0021).
+    pub locked: Option<String>,
 }
 
 /// A place that holds snapshots.
@@ -85,21 +94,32 @@ pub fn find(path: &Path) -> Found {
         Ok(spec) if !spec.trim().is_empty() => parse_spec(&spec),
         _ => system_stores(&mounts, path),
     };
-    if in_snapshot(path, &stores) {
+    find_in_stores(path, &stores, filesystem)
+}
+
+fn find_in_stores(path: &Path, stores: &[Store], filesystem: String) -> Found {
+    if in_snapshot(path, stores) {
         return Found {
             filesystem,
             ..Found::default()
         };
     }
     let mut kept = false;
+    let mut locked = None;
     let mut versions = Vec::new();
-    for store in &stores {
+    for store in stores {
         if !path.starts_with(store_scope(store)) {
             continue;
         }
         let candidates = candidates(store, path);
         if candidates.is_some() {
             kept = true;
+        } else if store.source == Source::Snapper && locked_out(&store.root.join(".snapshots")) {
+            kept = true;
+            locked = Some(snapper_grant(
+                Path::new("/etc/snapper/configs"),
+                &store.root,
+            ));
         }
         versions.extend(candidates.unwrap_or_default());
     }
@@ -107,6 +127,52 @@ pub fn find(path: &Path) -> Found {
         versions: tidy(path, versions),
         kept,
         filesystem,
+        locked,
+    }
+}
+
+/// True if `dir` exists but this user may not list it.
+fn locked_out(dir: &Path) -> bool {
+    matches!(std::fs::read_dir(dir), Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied)
+}
+
+/// The command that lets this user read Snapper's snapshots of `mount`:
+/// Snapper's own ALLOW_USERS, with SYNC_ACL so the folder's ACL follows.
+fn snapper_grant(configs: &Path, mount: &Path) -> String {
+    let user = std::env::var("USER")
+        .ok()
+        .filter(|u| !u.is_empty() && u.chars().all(|c| c.is_alphanumeric() || "._-".contains(c)))
+        .unwrap_or_else(|| "$USER".to_string());
+    format!(
+        "sudo snapper -c {} set-config ALLOW_USERS={user} SYNC_ACL=yes",
+        snapper_config(configs, mount)
+    )
+}
+
+/// The name of the Snapper config whose SUBVOLUME is `mount` (the files in
+/// /etc/snapper/configs); "root" for / and "home" for /home if unreadable.
+fn snapper_config(configs: &Path, mount: &Path) -> String {
+    if let Ok(entries) = std::fs::read_dir(configs) {
+        for entry in entries.flatten() {
+            let Ok(text) = std::fs::read_to_string(entry.path()) else {
+                continue;
+            };
+            let subvolume = text.lines().find_map(|line| {
+                let value = line.trim().strip_prefix("SUBVOLUME=")?;
+                Some(value.trim_matches(['"', '\'']).to_string())
+            });
+            if subvolume.is_some_and(|v| Path::new(&v) == mount) {
+                return entry.file_name().to_string_lossy().into_owned();
+            }
+        }
+    }
+    if mount == Path::new("/") {
+        "root".to_string()
+    } else {
+        mount
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "root".to_string())
     }
 }
 
@@ -280,21 +346,32 @@ fn system_stores(mounts: &[Mount], path: &Path) -> Vec<Store> {
             });
         }
     }
-    for root in ["/timeshift", "/run/timeshift/backup/timeshift"] {
-        let root = PathBuf::from(root);
-        if root.join("snapshots").is_dir() {
-            stores.push(Store {
-                source: Source::Timeshift,
-                root,
-            });
+    stores.extend(timeshift_stores(mounts));
+    stores
+}
+
+/// Local filesystems Timeshift can save to. Network and automounted ones
+/// are never looked into: looking would wake them.
+const LOCAL_FILESYSTEMS: &[&str] = &["ext2", "ext3", "ext4", "btrfs", "xfs", "f2fs", "jfs"];
+
+/// Timeshift's folders on every mounted local disk (ADR 0021): the system
+/// disk, Timeshift's own mount while it runs, or a backup disk the user has
+/// opened.
+fn timeshift_stores(mounts: &[Mount]) -> Vec<Store> {
+    let mut stores: Vec<Store> = Vec::new();
+    for m in mounts
+        .iter()
+        .filter(|m| LOCAL_FILESYSTEMS.contains(&m.fstype.as_str()))
+    {
+        for name in ["timeshift", "timeshift-btrfs"] {
+            let root = m.point.join(name);
+            if !stores.iter().any(|s| s.root == root) && root.join("snapshots").is_dir() {
+                stores.push(Store {
+                    source: Source::Timeshift,
+                    root,
+                });
+            }
         }
-    }
-    let btrfs = PathBuf::from("/run/timeshift/backup/timeshift-btrfs");
-    if btrfs.join("snapshots").is_dir() {
-        stores.push(Store {
-            source: Source::Timeshift,
-            root: btrfs,
-        });
     }
     stores
 }
@@ -567,6 +644,90 @@ mod tests {
         assert_eq!(m.fstype, "zfs");
         let m = mount_of(&mounts, Path::new("/home/me/b")).unwrap();
         assert_eq!(m.fstype, "ext4");
+    }
+
+    #[test]
+    fn timeshift_on_any_mounted_local_disk() {
+        let disk = temp_dir("ts-disk");
+        let home = temp_dir("ts-home");
+        let file = home.join("notes.md");
+        write_at(&file, "now", 9_000);
+        let full = file.strip_prefix("/").unwrap();
+        write_at(
+            &disk
+                .join("timeshift/snapshots/2026-12-01_10-00-01/localhost")
+                .join(full),
+            "old",
+            1_000,
+        );
+        let mounts = vec![
+            Mount {
+                point: disk.clone(),
+                fstype: "ext4".into(),
+            },
+            // The same folder seen again through a network mount: ignored.
+            Mount {
+                point: disk.clone(),
+                fstype: "nfs4".into(),
+            },
+        ];
+        let stores = timeshift_stores(&mounts);
+        assert_eq!(stores.len(), 1);
+        assert_eq!(stores[0].root, disk.join("timeshift"));
+        let found = find_in_stores(&file, &stores, "ext4".into());
+        assert!(found.kept);
+        assert_eq!(found.versions.len(), 1);
+        assert_eq!(found.versions[0].snapshot, "2026-12-01_10-00-01");
+        let nfs = vec![Mount {
+            point: disk,
+            fstype: "nfs4".into(),
+        }];
+        assert!(timeshift_stores(&nfs).is_empty());
+    }
+
+    #[test]
+    fn snapper_config_by_subvolume() {
+        let configs = temp_dir("snapper-configs");
+        fs::write(configs.join("root"), "SUBVOLUME=\"/\"\nFSTYPE=\"btrfs\"\n").unwrap();
+        fs::write(configs.join("data"), "# x\nSUBVOLUME=\"/srv/data\"\n").unwrap();
+        assert_eq!(snapper_config(&configs, Path::new("/")), "root");
+        assert_eq!(snapper_config(&configs, Path::new("/srv/data")), "data");
+        // No config says so (or none can be read): the usual names.
+        assert_eq!(snapper_config(&configs, Path::new("/home")), "home");
+        assert_eq!(
+            snapper_config(Path::new("/no/such/dir"), Path::new("/")),
+            "root"
+        );
+        assert!(
+            snapper_grant(&configs, Path::new("/srv/data"))
+                .starts_with("sudo snapper -c data set-config ALLOW_USERS=")
+        );
+    }
+
+    #[test]
+    fn snapper_readable_by_root_only_says_how_to_allow() {
+        use std::os::unix::fs::PermissionsExt;
+        let m = temp_dir("snapper-locked");
+        let file = m.join("notes.md");
+        write_at(&file, "now", 9_000);
+        write_at(&m.join(".snapshots/1/snapshot/notes.md"), "old", 1_000);
+        let snaps = m.join(".snapshots");
+        fs::set_permissions(&snaps, fs::Permissions::from_mode(0o000)).unwrap();
+        let stores = vec![Store {
+            source: Source::Snapper,
+            root: m.clone(),
+        }];
+        let readable = fs::read_dir(&snaps).is_ok(); // true when the tests run as root
+        let found = find_in_stores(&file, &stores, "btrfs".into());
+        fs::set_permissions(&snaps, fs::Permissions::from_mode(0o755)).unwrap();
+        if readable {
+            return;
+        }
+        assert!(found.kept, "snapshots are there, just not readable");
+        assert!(found.versions.is_empty());
+        let command = found.locked.expect("the command that allows this user");
+        assert!(command.contains("set-config ALLOW_USERS="), "{command}");
+        assert!(command.contains("SYNC_ACL=yes"), "{command}");
     }
 
     #[test]

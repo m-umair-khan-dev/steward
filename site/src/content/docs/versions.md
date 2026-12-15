@@ -18,6 +18,11 @@ Select a file or folder, open **Properties** (<kbd>Alt+Enter</kbd>) and choose *
 
 One <kbd>Ctrl+Z</kbd> reverses a restore: the restored copy goes to the Trash and the file you had comes back from it.
 
+## Snapper and Timeshift
+
+- **Snapper** keeps its snapshots readable by the administrator only, until it is told otherwise. If that is the case, the Versions tab says so and shows the one command to run in a terminal, such as `sudo snapper -c home set-config ALLOW_USERS=you SYNC_ACL=yes`. After that, your earlier copies appear.
+- **Timeshift** copies appear while the disk that holds them is mounted. That is always true when Timeshift saves to the system disk. A separate backup disk counts once you open it in Steward. By default Timeshift leaves out the contents of home folders, so for your own files include them in Timeshift's settings, or use Snapper or ZFS.
+
 ## No snapshots?
 
 If the disk keeps none, the Versions tab says so and explains how to turn them on for the kind of disk you have. Making snapshots is the system's job; Steward only reads them.
