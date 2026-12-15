@@ -1,0 +1,52 @@
+---
+// What people say (P6-T17): the reviews written on GitHub, read when the
+// site is built, the average, and the repository's stars. Then the coffee.
+import Coffee from "./Coffee.astro";
+import { getReviews } from "../lib/reviews";
+import { REPO } from "../lib/url";
+interface Props { limit?: number; heading?: string }
+const { limit = 6, heading = "What people say" } = Astro.props;
+const data = await getReviews();
+const shown = [...data.reviews].sort((a, b) => b.upvotes - a.upvotes || b.date.localeCompare(a.date)).slice(0, limit);
+const avg = data.average;
+const stars = (n: number) => "★★★★★".slice(0, Math.round(n)) + "☆☆☆☆☆".slice(0, 5 - Math.round(n));
+const initials = (login: string) => login.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?";
+const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+---
+<section class="reviews reveal" id="reviews" aria-labelledby="reviews-title">
+  <div class="reviews-head">
+    <div>
+      <h2 id="reviews-title">{heading}</h2>
+      {avg !== null ? (
+        <p class="reviews-score">
+          <span class="stars" aria-hidden="true">{stars(avg)}</span>
+          <b>{avg.toFixed(1)} out of 5</b>
+          <span>from {data.reviews.length} {data.reviews.length === 1 ? "review" : "reviews"} on GitHub</span>
+        </p>
+      ) : (
+        <p class="reviews-score"><span>No reviews yet. Yours could be the first.</span></p>
+      )}
+    </div>
+    <p class="reviews-actions">
+      <a class="button magnet" href={data.writeUrl} rel="noopener">Write a review</a>
+      <a class="button plain magnet" href={REPO} rel="noopener"><span aria-hidden="true">☆</span> Star on GitHub{data.stars && data.stars >= 25 ? ` · ${data.stars}` : ""}</a>
+    </p>
+  </div>
+  {shown.length > 0 && (
+    <ul class="review-list">
+      {shown.map((r) => (
+        <li class="review">
+          <p class="stars" aria-label={`${r.rating} out of 5 stars`}>{stars(r.rating)}</p>
+          {r.title && <h3>{r.title}</h3>}
+          <p class="review-text">{r.text.length > 420 ? r.text.slice(0, 400).trimEnd() + "…" : r.text}</p>
+          <p class="review-by">
+            <span class="avatar" aria-hidden="true">{initials(r.author)}</span>
+            <span><b>{r.author}</b>{r.ubuntu && ` · Ubuntu ${r.ubuntu}`}<br /><a href={r.url} rel="noopener">{date(r.date)}</a></span>
+          </p>
+        </li>
+      ))}
+    </ul>
+  )}
+  {data.reviews.length > limit && <p class="reviews-more"><a href={data.listUrl} rel="noopener">All {data.reviews.length} reviews on GitHub →</a></p>}
+  <Coffee stars={data.stars} />
+</section>

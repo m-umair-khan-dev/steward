@@ -1,0 +1,45 @@
+---
+// The coffee card (P6-T17). Placed where people have just seen what
+// Steward does for them (after the reviews, after a download). It says
+// plainly where the money goes, offers a free way to help as well, and is
+// one click to a plain link: no widget, no script, no tracking.
+import { COFFEE, REPO, u } from "../lib/url";
+interface Props { compact?: boolean; stars?: number | null }
+const { compact = false, stars = null } = Astro.props;
+---
+<aside class={`coffee ${compact ? "compact" : ""}`} aria-labelledby="coffee-title">
+  <div class="coffee-cup" aria-hidden="true">
+    <svg viewBox="0 0 64 64">
+      <path class="steam s1" d="M24 18c-3-4 3-6 0-10" />
+      <path class="steam s2" d="M32 18c-3-4 3-6 0-10" />
+      <path class="steam s3" d="M40 18c-3-4 3-6 0-10" />
+      <path class="cup" d="M14 24h36v14a16 16 0 0 1-16 16h-4a16 16 0 0 1-16-16z" />
+      <path class="handle" d="M50 28h3a7 7 0 0 1 0 14h-4" />
+      <path class="sleeve" d="M15 32h34v8H15z" />
+    </svg>
+  </div>
+  <div class="coffee-body">
+    <h2 id="coffee-title">Steward is free. Keeping it that way takes time.</h2>
+    {!compact && (
+      <p>No ads, no account, no tracking, no paid version waiting behind a button. One developer builds Steward in the evenings and tests every change on three Ubuntu releases before it reaches you.</p>
+    )}
+    <p>If Steward tidied a Downloads folder for you, or gave you back a few gigabytes, a coffee is a fair trade for the minutes it saved.</p>
+    {!compact && (
+      <ul class="coffee-pays">
+        <li><b>Fixes</b>evenings spent on the bugs you report</li>
+        <li><b>Testing</b>every release on 24.04, 26.04 and 26.10</li>
+        <li><b>New features</b>like the local search model, next on the list</li>
+      </ul>
+    )}
+    <p class="coffee-actions">
+      <a class="coffee-button" href={COFFEE} rel="noopener">
+        <span aria-hidden="true">☕</span> Buy me a coffee
+      </a>
+      <span class="coffee-free">No coffee money? <a href={REPO} rel="noopener">A star on GitHub</a>{stars && stars >= 25 ? ` (${stars} so far)` : ""} or a review helps just as much.</span>
+    </p>
+  </div>
+  <a class="coffee-qr" href={COFFEE} rel="noopener">
+    <img src={u("coffee-qr.png")} width="240" height="240" alt="QR code for Buy me a coffee" loading="lazy" decoding="async" />
+    <span>Scan with your phone</span>
+  </a>
+</aside>

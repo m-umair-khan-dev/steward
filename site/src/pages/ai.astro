@@ -36,20 +36,20 @@ const config = `{
     </ul>
 
     <div class="sf-section">
-      <p class="sf-kicker">Module 01</p>
+      <p class="sf-kicker">Plain-language search</p>
       <h2>Search the way you would ask</h2>
       <div class="sf-grid2">
         <div class="hud">
-          <p class="hud-label">Live</p>
+          <p class="hud-label">See it work</p>
           <AiQuery />
         </div>
         <div class="hud">
           <p class="hud-label">How it works</p>
           <p>Type what you remember. Steward picks out the kind of file, the dates and the sizes, turns them into filters, and searches the rest as words. The search box shows what it understood, so there are no surprises.</p>
           <ul class="sf-rules">
-            <li><b>LOCAL</b>No model and no network: a reader built into Steward.</li>
-            <li><b>SIX LANGUAGES</b>English, German, Spanish, French, Japanese and Chinese, all at once.</li>
-            <li><b>PREDICTABLE</b>“report 2024” stays a name; “in 2024” is a date.</li>
+            <li><b>Local.</b>No model and no network: a reader built into Steward.</li>
+            <li><b>Six languages.</b>English, German, Spanish, French, Japanese and Chinese, all at once.</li>
+            <li><b>Predictable.</b>“report 2024” stays a name; “in 2024” is a date.</li>
           </ul>
           <div class="sf-langs" aria-label="The same search in each language">
             <ul>{langs.map((l) => <li lang={["en", "de", "es", "fr", "ja", "zh"][langs.indexOf(l)]}>{l}</li>)}</ul>
@@ -70,11 +70,11 @@ const config = `{
     </div>
 
     <div class="sf-section">
-      <p class="sf-kicker">Module 02</p>
+      <p class="sf-kicker">AI assistant gate</p>
       <h2>A safe gate for AI assistants</h2>
       <p class="sf-lead">Assistants that speak the Model Context Protocol (MCP) can work with your files through Steward instead of touching the disk themselves. Steward checks every request against your rules, shows every change to you first, and writes everything down.</p>
       <div class="hud" style="margin-top: 1.2rem">
-        <p class="hud-label">Live</p>
+        <p class="hud-label">See it work</p>
         <AiGate />
       </div>
       <div class="sf-grid3">
@@ -82,14 +82,14 @@ const config = `{
           <p class="hud-label">Scope</p>
           <ul class="sf-rules">
             <li>Only the folders you add.</li>
-            <li>Each one read-only, unless you tick <b>MAY CHANGE</b>.</li>
+            <li>Each one read-only, unless you tick <b>May change</b>.</li>
           </ul>
         </div>
         <div class="hud">
           <p class="hud-label">Approval</p>
           <ul class="sf-rules">
             <li>Every change arrives as a plan in Steward’s window.</li>
-            <li>Nothing moves until you press <b>APPROVE</b>.</li>
+            <li>Nothing moves until you press <b>Approve</b>.</li>
             <li>One assistant session is one Undo.</li>
           </ul>
         </div>

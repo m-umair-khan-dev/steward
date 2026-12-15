@@ -4,6 +4,7 @@ import Shot from "../components/Shot.astro";
 import HeroDemo from "../components/HeroDemo.astro";
 import FeatureDemo from "../components/FeatureDemo.astro";
 import AiGate from "../components/AiGate.astro";
+import Reviews from "../components/Reviews.astro";
 import AiQuery from "../components/AiQuery.astro";
 import { getCollection } from "astro:content";
 import { u } from "../lib/url";
@@ -85,7 +86,7 @@ const faq = [
     <p class="lead reveal" style="--delay: .1s">Steward is the file manager for Ubuntu that tidies the mess, shows you the plan before anything moves, and puts everything back with one Undo.</p>
     <p class="actions reveal" style="--delay: .15s">
       <a class="button magnet" href={u("download/")}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>Download for Ubuntu</a>
-      <a class="button plain magnet" href="#features">See what it does</a>
+      <a class="button plain magnet" href={u("try/")}>Try it in your browser</a>
     </p>
     <p class="fine reveal" style="--delay: .2s">Free software · Ubuntu 24.04, 26.04 and 26.10 · No account, no telemetry</p>
     <HeroDemo />
@@ -219,6 +220,8 @@ const faq = [
   <div class="faq">
     {faq.map(([q, a]) => <details class="reveal"><summary>{q}</summary><p>{a}</p></details>)}
   </div>
+
+  <Reviews />
 
   <section class="closing card reveal">
     <h2>Ready when you are</h2>

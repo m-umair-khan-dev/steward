@@ -1,0 +1,9 @@
+---
+// Reviews (P6-T17): every review from GitHub, and how to write one.
+import Base from "../layouts/Base.astro";
+import Reviews from "../components/Reviews.astro";
+---
+<Base title="Reviews" description="What people say about Steward, the file manager for Ubuntu, and how to write your own review on GitHub." wide>
+  <Reviews limit={60} heading="Reviews" />
+  <p class="try-note">Reviews are written on GitHub, so each one comes from a real account, and you can reply to them there. The site reads them when it is built, so your browser never contacts GitHub here.</p>
+</Base>

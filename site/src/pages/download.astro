@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import Base from "../layouts/Base.astro";
+import Coffee from "../components/Coffee.astro";
 import { u, REPO } from "../lib/url";
 
 // The newest release, read from the app's own metainfo when the site is
@@ -111,6 +112,8 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
   <p>Or, for the snap: <code>sudo snap remove steward</code>. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
 
   </section>
+  <Coffee compact />
+
   <script is:inline>
     // A Copy button on every command, so nobody has to select it by hand.
     document.querySelectorAll("pre.cmd").forEach(function (pre) {
