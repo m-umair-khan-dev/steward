@@ -189,10 +189,26 @@ Sheet {
         Keys.onEscapePressed: root.close()
 
         // --- the list of tips ------------------------------------------------
+        // It scrolls once there are more tips than fit above the start-up
+        // box (17 since P13-T10), and keeps the tip on screen in view.
+        Flickable {
+            id: listView
+            width: list.width
+            height: parent.height - (startRow.visible ? startRow.height + 16 : 0)
+            contentHeight: list.height
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
+            function reveal() {
+                const top = root.index * 31, bottom = top + 30
+                if (top < contentY) contentY = top
+                else if (bottom > contentY + height) contentY = bottom - height
+            }
+            Connections { target: root; function onIndexChanged() { listView.reveal() } }
         Column {
             id: list
             width: 210
-            spacing: 2
+            spacing: 1
             Accessible.role: Accessible.List
             Accessible.name: p.t("All tips")
             Repeater {
@@ -203,7 +219,7 @@ Sheet {
                     required property int index
                     readonly property bool current: index === root.index
                     readonly property var words: root.textOf(modelData.id)
-                    width: list.width; height: 34; radius: 10
+                    width: list.width; height: 30; radius: 10
                     color: current ? Theme.alpha(Theme.accent, 0.14) : (rowHover.hovered ? Theme.hover : "transparent")
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Accessible.role: Accessible.ListItem
@@ -231,10 +247,12 @@ Sheet {
                 }
             }
         }
+        }
 
         // Only when Tips opened by itself at start-up (P11-T42), not from
         // the menu: the way to stop it.
         Row {
+            id: startRow
             anchors.bottom: parent.bottom; anchors.bottomMargin: 8
             width: list.width
             spacing: 10
