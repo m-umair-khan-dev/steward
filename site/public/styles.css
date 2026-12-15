@@ -733,8 +733,6 @@ main .section-head { margin-top: 4.5rem; }
 .tour.tabs-on .tour-text { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.2rem; align-items: baseline; }
 .tour.tabs-on .tour-text h3 { margin: 0; font-size: 1.4rem; }
 .tour.tabs-on .tour-text p { font-size: 1.02rem; margin: 0; }
-.tour.tabs-on .tour-stage > .card:not([hidden]) { animation: tour-in 0.35s ease-out; }
-@keyframes tour-in { from { opacity: 0; transform: translateY(6px); } }
 [data-motion="off"] .tour-stage > .card { animation: none !important; }
 @media (max-width: 980px) {
   .tour.tabs-on { grid-template-columns: minmax(0, 1fr); }
@@ -834,3 +832,22 @@ main .section-head { margin-top: 4.5rem; }
    Each animated scene keeps its layout and painting to itself, so a moving
    part inside it never makes the browser re-check the rest of the page. */
 .mini, .sf-scene { contain: layout paint style; }
+
+/* The tour on its own (P6-T21): a highlight glides to the next feature, and
+   a bar on it fills over the feature's demo, stopping whenever the demo does. */
+.tour-list { position: relative; }
+.tour-list [role="tab"] { position: relative; z-index: 1; }
+.tour-pill { display: none; }
+.tour.tabs-on .tour-pill { display: block; position: absolute; left: 0; top: 0; border-radius: 10px; background: var(--accent); z-index: 0;
+  transition: transform 0.5s cubic-bezier(0.3, 0.8, 0.2, 1); pointer-events: none; }
+.tour.tabs-on .tour-list [role="tab"][aria-selected="true"] { background: transparent; }
+[data-motion="off"] .tour-pill { transition: none; }
+.tour.autoplay .tour-list [role="tab"].timing::after { content: ""; position: absolute; left: 0.75rem; right: 0.75rem; bottom: 4px; height: 2px;
+  border-radius: 2px; background: currentColor; opacity: 0.55; transform-origin: 0 50%; transform: scaleX(0);
+  animation: tour-progress var(--loop, 7s) linear forwards; }
+.tour.autoplay:has(.tour-stage > :not([hidden]) .demo:not(.is-playing)) .tour-list [role="tab"].timing::after,
+[data-motion="off"] .tour.autoplay .tour-list [role="tab"].timing::after { animation-play-state: paused; }
+@keyframes tour-progress { to { transform: scaleX(1); } }
+/* The next feature slides in. */
+@keyframes tour-in { from { opacity: 0; transform: translateX(28px) scale(0.985); } }
+.tour.tabs-on .tour-stage > .card:not([hidden]) { animation: tour-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1); }

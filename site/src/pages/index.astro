@@ -95,9 +95,9 @@ const faq = [
   <div class="section-head reveal" id="features">
     <p class="kicker">Features</p>
     <h2>Everything you do with files, a little calmer</h2>
-    <p>Pick a feature to see it at work. The tour moves on by itself until you choose; the pause button at the top stops it.</p>
+    <p>Each feature plays once, then the tour moves on to the next. Pick one to stay on it; the pause button at the top stops it.</p>
   </div>
-  <div class="tour reveal" data-tabs data-autoplay="7000">
+  <div class="tour reveal" data-tabs data-autoplay>
     <div class="tour-list" role="tablist" aria-label="Features" aria-orientation="vertical">
       {features.map((f, i) => (
         <button type="button" role="tab" id={`ft-${f.kind}-tab`} aria-controls={`ft-${f.kind}`} aria-selected={i === 0 ? "true" : "false"}>

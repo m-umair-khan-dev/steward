@@ -156,6 +156,29 @@ test("a feature animation plays only while it is on screen and its tab is chosen
   await expect(last).not.toHaveClass(/is-playing/);
 });
 
+test("the tour plays each feature once, then moves on; picking one ends it (P6-T21)", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("./");
+  const tour = page.getByRole("tablist", { name: "Features" });
+  await tour.scrollIntoViewIfNeeded();
+  const first = tour.getByRole("tab", { name: /^Tabs/ });
+  // The bar runs for the demo's own loop (Tabs: 10 s), not a fixed time.
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  const loop = await first.evaluate((t) => parseFloat(getComputedStyle(t).getPropertyValue("--loop")));
+  const demo = await page.locator("#ft-tabs").evaluate((p) => Math.max(...p.getAnimations({ subtree: true })
+    .map((a) => a.effect!.getComputedTiming()).filter((t) => t.iterations === Infinity).map((t) => Number(t.duration))));
+  expect(loop).toBe(demo);
+  await expect(tour.getByRole("tab", { name: /^Column view/ })).toHaveAttribute("aria-selected", "true", { timeout: loop + 4000 });
+  // The new feature starts from the beginning of its demo.
+  const time = await page.locator("#ft-columns").evaluate((p) => Math.max(...p.getAnimations({ subtree: true }).map((a) => Number(a.currentTime))));
+  expect(time).toBeLessThan(3000);
+  // Picking a feature ends the tour.
+  await tour.getByRole("tab", { name: /^Peek/ }).click();
+  await expect(page.locator(".tour")).not.toHaveClass(/autoplay/);
+});
+
 test("without JavaScript every section is there, one after another (P6-T19)", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
