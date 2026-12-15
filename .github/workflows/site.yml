@@ -1,10 +1,10 @@
-# Website: its own checks, apart from the app's CI (ci.yml): build it as
+# Website checks: the website's own checks, apart from the app's CI (ci.yml): build it as
 # GitHub Pages will, index it for search, check every link, then E6-08 in
 # headless Chromium on a phone, a laptop and a monitor (P6-T10, ADR 0018).
 # It starts for every push and pull request, but its tests run only when
 # the website changed; "website gate" always reports, and main requires it,
 # so a red website blocks a merge and an app-only change isn't kept waiting.
-name: Website
+name: Website checks
 
 on:
   push:

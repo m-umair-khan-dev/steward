@@ -37,7 +37,25 @@ jobs:
       run:
         working-directory: site
     steps:
+      # A push publishes what was pushed. Anything else (a review, the daily
+      # refresh, a release, a run by hand) runs this file from main, but
+      # publishes the newest site: the "website" branch while it exists,
+      # which is ahead of main; otherwise it would roll the site back to
+      # main's older pages.
+      - id: ref
+        working-directory: .
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSHED: ${{ github.ref }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          ref="$PUSHED"
+          if [ "$EVENT" != push ] && git ls-remote --exit-code --heads "$REPO_URL" website >/dev/null; then ref=refs/heads/website; fi
+          echo "publishing $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
