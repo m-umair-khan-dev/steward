@@ -129,6 +129,10 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      # Rebuild the website once the release is out (its download page lists
+      # only published files); a release made with this token starts no
+      # other workflow by itself.
+      actions: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
       GH_TOKEN: ${{ github.token }}
@@ -157,6 +161,8 @@ jobs:
         run: |
           gh release create "v$VERSION" out/*.deb out/SHA256SUMS \
             --target "$GITHUB_SHA" --title "Steward $VERSION" --notes-file notes.md
+      - name: Rebuild the website with the new download links
+        run: gh workflow run pages.yml --ref main
 
   snap:
     name: snap
