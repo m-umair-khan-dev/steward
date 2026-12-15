@@ -200,8 +200,7 @@ details p { color: var(--muted); margin-bottom: 0.2rem; }
 /* (the guide's layout is under "The guide", P6-T22) */
 
 /* --- changelog, download, search ------------------------------------------------ */
-.release { border-left: 3px solid var(--accent); padding-left: 1.2rem; margin: 2rem 0; }
-.release time { color: var(--faint); }
+/* (What’s new is under "What’s new", P6-T23) */
 .pick-title { margin-top: 2rem; }
 .downloads { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin: 1rem 0 0.6rem; }
 .downloads .dl-wide { grid-column: 1 / -1; }
@@ -974,3 +973,69 @@ main .section-head { margin-top: 4.5rem; }
 .docs > .g-toc-empty { display: none; }
 .prose { max-width: 46rem; }
 @media (max-width: 800px) { .docs:has(> .g-toc-empty) { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- What's new (P6-T23): a timeline, newest first. ----------------------- */
+.cl-page { max-width: 1120px; margin: 0 auto; padding: 2.5rem 0 1rem; }
+.cl-hero-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.7rem; margin-top: 0.4rem; }
+.cl-latest { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.95rem; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--pane); color: var(--muted); text-decoration: none; font-size: 0.92rem; }
+.cl-latest b { color: var(--ink); }
+.cl-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tag-green, #2f8f4e); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tag-green, #2f8f4e) 22%, transparent); }
+.cl-hint { color: var(--faint); font-size: 0.85rem; margin: 0.9rem 0 0; }
+.cl-layout { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 2rem; margin-top: 2.6rem; align-items: start; }
+.cl-rail { position: sticky; top: 5rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.cl-rail h4 { color: var(--faint); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.08em; margin: 0 0 0.5rem; }
+.cl-rail a { display: flex; justify-content: space-between; gap: 0.6rem; padding: 0.35rem 0.7rem; border-radius: 9px; text-decoration: none; color: var(--muted); font-size: 0.92rem; }
+.cl-rail a:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); color: var(--ink); }
+.cl-rail a.on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.cl-rail-d { color: var(--faint); font-weight: 400; font-size: 0.82rem; }
+.cl-timeline { list-style: none; margin: 0; padding: 0; position: relative; }
+.cl-timeline::before { content: ""; position: absolute; left: 7.4rem; top: 0.6rem; bottom: 0; width: 2px;
+  background: linear-gradient(var(--accent), color-mix(in srgb, var(--accent) 25%, transparent) 30%, var(--line)); }
+.cl-entry { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 1.4rem; margin-bottom: 1.6rem; scroll-margin-top: 5rem; }
+.cl-when { position: relative; text-align: right; padding: 1.25rem 1.3rem 0 0; color: var(--muted); font-size: 0.88rem; }
+.cl-when time { display: block; line-height: 1.3; }
+.cl-node { position: absolute; right: -0.55rem; top: 1.35rem; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 3px solid var(--accent); }
+.cl-entry:first-child .cl-node { background: var(--accent); box-shadow: 0 0 0 5px var(--accent-soft); }
+.cl-card { padding: 1.3rem 1.5rem 1.2rem; }
+.cl-card.is-latest { border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: radial-gradient(ellipse 60% 80% at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%), color-mix(in srgb, var(--card) 92%, transparent); }
+.cl-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.cl-tags span { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.2rem 0.6rem; border-radius: 999px; }
+.cl-ver { background: var(--sunken); color: var(--ink); font-family: var(--mono, ui-monospace, monospace); }
+.cl-kind { background: var(--accent-soft); color: var(--accent-text); }
+.cl-kind.fix { background: color-mix(in srgb, var(--amber) 18%, transparent); color: color-mix(in srgb, var(--amber) 55%, var(--ink)); }
+.cl-new { background: var(--accent); color: var(--on-accent, #fff); }
+.cl-card h2 { margin: 0; font-size: 1.45rem; }
+.cl-summary { margin: 0.35rem 0 1rem; color: var(--muted); font-size: 1.05rem; }
+.cl-changes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.cl-changes li { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.85rem 0.95rem; border-radius: 12px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--pane) 70%, transparent); }
+.cl-changes b { display: block; margin-bottom: 0.15rem; }
+.cl-changes p { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.55; }
+.cl-changes code { font-size: 0.85em; background: var(--sunken); padding: 0.05em 0.35em; border-radius: 5px; }
+.cl-more > summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.9rem; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--pane); color: var(--accent-text); font-weight: 600; font-size: 0.9rem; }
+.cl-more > summary::-webkit-details-marker { display: none; }
+.cl-more > summary::before { content: "+"; font-weight: 700; }
+.cl-more[open] > summary::before { content: "−"; }
+.cl-more[open] > summary { margin-bottom: 0.8rem; }
+.cl-more > summary:hover { border-color: var(--accent); }
+.cl-links { margin: 0.9rem 0 0; font-size: 0.85rem; }
+.cl-links a { color: var(--muted); }
+@media (max-width: 900px) {
+  .cl-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .cl-rail { position: static; flex-direction: row; overflow-x: auto; gap: 0.4rem; scrollbar-width: none; }
+  .cl-rail h4 { display: none; }
+  .cl-rail a { flex: none; border: 1px solid var(--line); background: var(--pane); }
+  .cl-changes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .cl-timeline::before { left: 0.45rem; }
+  .cl-entry { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; padding-left: 1.6rem; }
+  .cl-when { text-align: left; padding: 0; }
+  .cl-node { right: auto; left: -1.55rem; top: 0.15rem; }
+  .cl-card { padding: 1.1rem 1.1rem 1rem; }
+}
+.cl-more { border: 0; padding: 0; margin: 0; background: none; box-shadow: none; }
+.cl-changes b kbd { margin-left: 0.45rem; font-size: 0.72rem; font-weight: 500; vertical-align: 0.1em; }

@@ -244,6 +244,27 @@ test("the guide: cards to choose from, and pages with a list, \"On this page\" a
   expect(errors).toEqual([]);
 });
 
+test("what's new: a timeline, newest first, with every change and older releases on request (P6-T23)", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("changelog/");
+  const entries = page.locator(".cl-entry");
+  const ids = await entries.evaluateAll((els) => els.map((e) => e.id));
+  expect(ids[0]).toBe(await page.locator(".cl-latest b").textContent().then((v) => `v${v}`));
+  // Same day, higher version first.
+  expect(ids.indexOf("v1.3.2")).toBeLessThan(ids.indexOf("v1.3.1"));
+  await expect(page.locator(".cl-entry").first().getByText("Latest", { exact: true })).toBeVisible();
+  // An older release shows its summary, and its changes when asked.
+  const old = page.locator("#v1\\.0\\.0");
+  await expect(old.getByText("The first release of a file manager")).toBeVisible();
+  await expect(old.getByText("Folder sizes")).toBeHidden();
+  await old.getByText(/Show the \d+ changes/).click();
+  await expect(old.getByText("Folder sizes")).toBeVisible();
+  // A link to a release opens it, and the side list follows.
+  await page.goto("changelog/#v1.3.1");
+  await expect(page.locator("#v1\\.3\\.1 details")).toHaveAttribute("open", "");
+  await expect(page.getByRole("navigation", { name: "Versions" }).locator("a.on")).toContainText("1.3.1");
+});
+
 test("search finds the guide page for a known word", async ({ page }) => {
   await page.goto("search/?q=tidy");
   await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
