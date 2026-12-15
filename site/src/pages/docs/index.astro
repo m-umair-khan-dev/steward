@@ -1,21 +1,66 @@
 ---
 import Base from "../../layouts/Base.astro";
+import Shot from "../../components/Shot.astro";
 import { getCollection } from "astro:content";
 import { u } from "../../lib/url";
+import { SECTIONS, START_HERE, SHOTS, iconFor, svg } from "../../lib/guide";
 const pages = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
-const sections = ["Start", "Everyday", "Tools", "Reference"];
+const start = START_HERE.map((id) => pages.find((p) => p.id === id)!).filter(Boolean);
 ---
-<Base title="Guide" description="How to use Steward, from the first start to every tool.">
-  <h1>Steward guide</h1>
-  <p class="lead">Everything Steward does, one short page at a time.</p>
-  {sections.map((section) => (
-    <section>
-      <h2>{section}</h2>
-      <ul>
-        {pages.filter((p) => p.data.section === section).map((p) => (
-          <li><a href={u(`docs/${p.id}/`)}>{p.data.title}</a> — {p.data.description}</li>
+<Base title="Guide" description="How to use Steward, from the first start to every tool." wide>
+  <div class="guide-home">
+    <header class="g-hero">
+      <p class="kicker">Guide</p>
+      <h1>Steward guide</h1>
+      <p class="lead">Everything Steward does, one short page at a time.</p>
+      <form class="g-search" action={u("search/")} method="get" role="search">
+        <Fragment set:html={svg(iconFor("search"), "g-ic")} />
+        <label class="visually-hidden" for="g-q">Search the guide</label>
+        <input id="g-q" name="q" type="search" placeholder="Search the guide, for example “tidy” or “tags”" autocomplete="off" />
+        <button class="button" type="submit">Search</button>
+      </form>
+      <p class="g-count">{pages.length} pages in {SECTIONS.length} sections</p>
+    </header>
+
+    <section class="g-start" aria-labelledby="g-start-title">
+      <h2 id="g-start-title">Start here</h2>
+      <div class="g-start-grid">
+        {start.map((p) => (
+          <a class="card g-feature" href={u(`docs/${p.id}/`)}>
+            <div class="g-feature-shot">
+              {SHOTS[p.id] ? <Shot {...SHOTS[p.id]} class="g-thumb" /> : <div class="g-feature-art"><Fragment set:html={svg(iconFor(p.id), "g-ic g-ic-xl")} /></div>}
+            </div>
+            <div class="g-feature-text">
+              <span class="g-badge"><Fragment set:html={svg(iconFor(p.id))} /></span>
+              <b>{p.data.title}</b>
+              <span>{p.data.description}</span>
+            </div>
+          </a>
         ))}
-      </ul>
+      </div>
     </section>
-  ))}
+
+    {SECTIONS.map((section) => (
+      <section class="g-section" aria-labelledby={`g-${section.name}`}>
+        <div class="g-section-head">
+          <span class="g-badge g-badge-lg"><Fragment set:html={svg(section.icon)} /></span>
+          <div>
+            <h2 id={`g-${section.name}`}>{section.name}</h2>
+            <p>{section.blurb}</p>
+          </div>
+        </div>
+        <ul class="g-cards">
+          {pages.filter((p) => p.data.section === section.name).map((p) => (
+            <li>
+              <a class="card g-card" href={u(`docs/${p.id}/`)}>
+                <span class="g-badge"><Fragment set:html={svg(iconFor(p.id))} /></span>
+                <span class="g-card-text"><b>{p.data.title}</b><span>{p.data.description}</span></span>
+                <span class="g-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
 </Base>

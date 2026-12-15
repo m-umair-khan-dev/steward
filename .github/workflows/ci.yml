@@ -4,16 +4,29 @@
 #   test   unit and integration tests (26.10)
 #   e2e    every end-to-end scenario, in four parts on four machines (26.10)
 #   deb    the .deb for each Ubuntu release, installed in a clean Ubuntu
-#   site   the website: build, link check and the browser tests (E6-08)
-#   gate   green only when all of the above passed; main requires it, so a
-#          pull request cannot be merged while anything is red
+#   gate   green only when all of the above passed (one check to look at;
+#          not required by main, since this workflow doesn't start for a
+#          change to the website alone)
 # Fork pull requests run with a read-only token and no secrets.
 name: CI
 
+# Only for the app's files: a change to the website alone doesn't start it
+# (the website has "Website checks", site.yml). The release notes in
+# site/src/content/changelog are the app's too: the app's What's New, the
+# .deb's changelog and an app test read them.
 on:
   push:
     branches: [main]
+    paths: &app-files
+      - "**"
+      - "!site/**"
+      - "site/src/content/changelog/**"
+      - "!docs/PROGRESS.md"
+      - "!.github/workflows/site.yml"
+      - "!.github/workflows/pages.yml"
+      - "!.github/workflows/shots.yml"
   pull_request:
+    paths: *app-files
 
 permissions:
   contents: read
@@ -200,43 +213,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The website (P6-T10, ADR 0018): build it as GitHub Pages will, check every
-  # link, then E6-08 in headless Chromium on a phone, a laptop and a monitor.
-  site:
-    name: site
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: site
-    env:
-      ASTRO_TELEMETRY_DISABLED: "1"
-      BASE_PATH: /steward/
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - run: npm ci --no-audit --no-fund
-      - name: Build, index for search, check every link
-        run: npm run check
-      - name: Browser for the tests
-        run: npx playwright install --with-deps chromium
-      - name: E6-08
-        run: npx playwright test
-      - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: site-test-results
-          path: site/test-results/
-          if-no-files-found: ignore
-          retention-days: 14
-
   gate:
     name: gate
-    needs: [lint, test, e2e, deb, site]
+    needs: [lint, test, e2e, deb]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -1,17 +1,136 @@
 ---
+// What's new (P6-T23): a timeline, newest first. Each change in a release
+// note ("- **Name**: what it does") becomes a card with an icon; older
+// releases open on request. The notes themselves are unchanged: they are
+// also the in-app What's New and the Debian changelog.
 import Base from "../layouts/Base.astro";
 import { getCollection, render } from "astro:content";
-const releases = (await getCollection("changelog")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
-const rendered = await Promise.all(releases.map(async (r) => ({ release: r, Content: (await render(r)).Content })));
+import { u, REPO } from "../lib/url";
+import { ICONS, svg } from "../lib/guide";
+
+// Newest first; on the same day, the higher version first.
+const ver = (v: string) => v.split(".").map(Number).reduce((n, x) => n * 1000 + x, 0);
+const releases = (await getCollection("changelog")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf() || ver(b.data.version) - ver(a.data.version));
+const OPEN = 3; // the newest few are open; the rest show their summary first
+
+const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const inline = (t: string) => esc(t)
+  .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+  .replace(/`(.+?)`/g, "<code>$1</code>")
+  .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, "$1<em>$2</em>");
+// "- **Name**: text" → { name, text }; anything else keeps the plain note.
+function changes(body: string) {
+  const lines = body.split("\n").filter((l) => l.trim());
+  // A shortcut written after the name, "(Ctrl+3)", goes beside it as a key.
+  const items = lines.map((l) => l.match(/^- \*\*(.+?)\*\*\s*(?:\(([^)]*)\))?:?\s*(.*)$/));
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  return items.every(Boolean) ? items.map((m) => ({ name: m![1], keys: m![2], text: cap(m![3]) })) : null;
+}
+const SPARK = "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z";
+const CLOUD = "M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z";
+const RULES: [RegExp, string][] = [
+  [/look inside/i, ICONS.archives], [/select/i, ICONS.browse], [/tidy|smart downloads/i, ICONS.tidy], [/search|find/i, ICONS.search], [/tag/i, ICONS.tags], [/tab/i, ICONS.tabs],
+  [/dual|pane/i, ICONS["dual-pane"]], [/workspace/i, ICONS.workspaces], [/free up|space|clean/i, ICONS["free-up-space"]],
+  [/installed|package/i, ICONS.installed], [/about this|computer|battery/i, ICONS["about-this-computer"]], [/version|snapshot/i, ICONS.versions],
+  [/assistant|\bai\b|mcp/i, ICONS.assistants], [/tip/i, ICONS.tips], [/drag|copy|move/i, ICONS["copy-move"]], [/archive|zip/i, ICONS.archives],
+  [/peek|preview/i, ICONS.peek], [/palette|command/i, ICONS.palette], [/column|view|browse/i, ICONS.browse], [/onedrive|cloud/i, CLOUD],
+  [/folder|label|icon|symbol/i, ICONS["folder-symbols"]], [/undo|trash|rename/i, ICONS["rename-trash-undo"]], [/menu|right-click|button/i, ICONS.window],
+  [/shortcut|key/i, ICONS.shortcuts], [/preference|setting|colour|theme|palette/i, ICONS.preferences], [/admin/i, ICONS.admin],
+  [/sidebar|drive/i, ICONS.sidebar], [/app center|snap|install/i, ICONS.install],
+];
+const iconOf = (name: string) => (RULES.find(([re]) => re.test(name)) ?? [, SPARK])[1];
+const day = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const short = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const kind = (v: string) => (/\.0$/.test(v) ? (v.endsWith(".0.0") ? "First release" : "Feature release") : "Fix release");
+
+const rendered = await Promise.all(releases.map(async (r, i) => ({
+  r, i, Content: (await render(r)).Content, list: changes(r.body ?? ""),
+})));
+const latest = releases[0];
 ---
-<Base title="What’s new" description="What changed in each release of Steward.">
-  <h1>What’s new</h1>
-  <p class="lead">These notes are also what Steward shows once after an update.</p>
-  {rendered.map(({ release, Content }) => (
-    <section class="release" id={`v${release.data.version}`}>
-      <h2>{release.data.title}</h2>
-      <p><time datetime={release.data.date.toISOString().slice(0, 10)}>{release.data.date.toISOString().slice(0, 10)}</time> · version {release.data.version}</p>
-      <Content />
-    </section>
-  ))}
+<Base title="What’s new" description="What changed in each release of Steward." wide>
+  <div class="cl-page">
+    <header class="g-hero cl-hero">
+      <p class="kicker">What’s new</p>
+      <h1>What’s new in Steward</h1>
+      <p class="lead">Every release, newest first. These notes are also what Steward shows once after an update.</p>
+      <div class="cl-hero-row">
+        <a class="cl-latest" href={`#v${latest.data.version}`}><span class="cl-dot" aria-hidden="true"></span>Latest: <b>{latest.data.version}</b> · {day(latest.data.date)}</a>
+        <a class="button" href={u("download/")}>Download {latest.data.version}</a>
+        <a class="button plain" href={`${REPO}/releases`} target="_blank" rel="noopener">Get notified on GitHub</a>
+      </div>
+      <p class="cl-hint">On GitHub, <b>Watch › Custom › Releases</b> sends you an email for every new version.</p>
+    </header>
+
+    <div class="cl-layout">
+      <nav class="cl-rail" aria-label="Versions">
+        <h4>Versions</h4>
+        {releases.map((r, i) => (
+          <a href={`#v${r.data.version}`} class={i === 0 ? "on" : undefined}>
+            <span class="cl-rail-v">{r.data.version}</span><span class="cl-rail-d">{short(r.data.date)}</span>
+          </a>
+        ))}
+      </nav>
+
+      <ol class="cl-timeline">
+        {rendered.map(({ r, i, Content, list }) => (
+          <li class="cl-entry" id={`v${r.data.version}`}>
+            <div class="cl-when">
+              <span class="cl-node" aria-hidden="true"></span>
+              <time datetime={r.data.date.toISOString().slice(0, 10)}>{day(r.data.date)}</time>
+            </div>
+            <article class={`card cl-card${i === 0 ? " is-latest" : ""}`} aria-labelledby={`t-${r.data.version}`}>
+              <div class="cl-tags">
+                <span class="cl-ver">v{r.data.version}</span>
+                <span class={`cl-kind ${kind(r.data.version) === "Fix release" ? "fix" : ""}`}>{kind(r.data.version)}</span>
+                {i === 0 && <span class="cl-new">Latest</span>}
+              </div>
+              <h2 id={`t-${r.data.version}`}>{r.data.title}</h2>
+              <p class="cl-summary">{r.data.summary}</p>
+              {list ? (
+                i < OPEN ? (
+                  <ul class="cl-changes">
+                    {list.map((c) => (
+                      <li><span class="g-badge"><Fragment set:html={svg(iconOf(c.name))} /></span><div><b><Fragment set:html={inline(c.name)} />{c.keys && <kbd>{c.keys}</kbd>}</b><p set:html={inline(c.text)} /></div></li>
+                    ))}
+                  </ul>
+                ) : (
+                  <details class="cl-more">
+                    <summary>Show the {list.length} changes</summary>
+                    <ul class="cl-changes">
+                      {list.map((c) => (
+                        <li><span class="g-badge"><Fragment set:html={svg(iconOf(c.name))} /></span><div><b><Fragment set:html={inline(c.name)} />{c.keys && <kbd>{c.keys}</kbd>}</b><p set:html={inline(c.text)} /></div></li>
+                      ))}
+                    </ul>
+                  </details>
+                )
+              ) : <div class="prose"><Content /></div>}
+              <p class="cl-links"><a href={`${REPO}/releases/tag/v${r.data.version}`} target="_blank" rel="noopener">Files and checksums for {r.data.version}</a></p>
+            </article>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+
+  <script is:inline>
+    // A link to an older release opens it; the list on the side follows the reading.
+    (function () {
+      function open() {
+        var el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        var more = el && el.querySelector("details.cl-more");
+        if (more) more.open = true;
+      }
+      window.addEventListener("hashchange", open); open();
+      var links = [].slice.call(document.querySelectorAll(".cl-rail a"));
+      var entries = [].slice.call(document.querySelectorAll(".cl-entry"));
+      if (!("IntersectionObserver" in window) || !entries.length) return;
+      function mark() {
+        var current = entries.filter(function (e) { return e.getBoundingClientRect().top < window.innerHeight * 0.4; }).pop() || entries[0];
+        links.forEach(function (l) { l.classList.toggle("on", l.hash === "#" + current.id); });
+      }
+      var io = new IntersectionObserver(mark, { rootMargin: "0px 0px -55% 0px" });
+      entries.forEach(function (e) { io.observe(e); });
+    })();
+  </script>
 </Base>

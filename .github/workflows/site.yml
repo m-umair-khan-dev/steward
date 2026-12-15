@@ -1,0 +1,53 @@
+# Website checks: the website's own checks, apart from the app's CI
+# (ci.yml): build it as GitHub Pages will, index it for search, check every
+# link, then E6-08 in headless Chromium on a phone, a laptop and a monitor
+# (P6-T10, ADR 0018). Starts only when the website changes.
+name: Website checks
+
+on:
+  push:
+    branches: [main, website]
+    paths: &site-files ["site/**", ".github/workflows/site.yml"]
+  pull_request:
+    paths: *site-files
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  site:
+    name: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: site
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      BASE_PATH: /steward/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Build, index for search, check every link
+        run: npm run check
+      - name: Browser for the tests
+        run: npx playwright install --with-deps chromium
+      - name: E6-08
+        run: npx playwright test
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-test-results
+          path: site/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+

@@ -32,13 +32,13 @@ const { compact = false, stars = null } = Astro.props;
       </ul>
     )}
     <p class="coffee-actions">
-      <a class="coffee-button" href={COFFEE} rel="noopener">
+      <a class="coffee-button" href={COFFEE} target="_blank" rel="noopener">
         <span aria-hidden="true">☕</span> Buy me a coffee
       </a>
-      <span class="coffee-free">No coffee money? <a href={REPO} rel="noopener">A star on GitHub</a>{stars && stars >= 25 ? ` (${stars} so far)` : ""} or a review helps just as much.</span>
+      <span class="coffee-free">No coffee money? <a href={REPO} target="_blank" rel="noopener">A star on GitHub</a>{stars && stars >= 25 ? ` (${stars} so far)` : ""} or a review helps just as much.</span>
     </p>
   </div>
-  <a class="coffee-qr" href={COFFEE} rel="noopener">
+  <a class="coffee-qr" href={COFFEE} target="_blank" rel="noopener">
     <img src={u("coffee-qr.png")} width="240" height="240" alt="QR code for Buy me a coffee" loading="lazy" decoding="async" />
     <span>Scan with your phone</span>
   </a>

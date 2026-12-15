@@ -4,7 +4,9 @@
 # version publishes it and every other merge does nothing here:
 #   - the .deb for each Ubuntu release, built and installed in a clean Ubuntu
 #   - the tag vX.Y.Z and a GitHub Release with the .debs and SHA256SUMS
+#   - the Flatpak bundle, attached to the release (P9-T03)
 #   - the snap, uploaded to the Snap Store's edge channel (stable stays manual)
+#   - then the website is rebuilt, so its download page has the new files
 # The pull request already passed the full gate (ci.yml) against an
 # up-to-date main, so the end-to-end suite is not run again here.
 # The snap upload needs the secret SNAPCRAFT_STORE_CREDENTIALS (docs/snap.md);
@@ -158,6 +160,57 @@ jobs:
           gh release create "v$VERSION" out/*.deb out/SHA256SUMS \
             --target "$GITHUB_SHA" --title "Steward $VERSION" --notes-file notes.md
 
+  flatpak:
+    name: Flatpak
+    # Built after the GitHub Release exists, then attached to it (P9-T03):
+    # one file for Fedora, openSUSE, Arch and any other Linux.
+    needs: [version, release]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      # OneDrive's application id, as for the .deb (compiled in).
+      STEWARD_ONEDRIVE_CLIENT_ID: ${{ vars.STEWARD_ONEDRIVE_CLIENT_ID }}
+      STEWARD_ONEDRIVE_TENANT: ${{ vars.STEWARD_ONEDRIVE_TENANT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Room for the KDE SDK (about 4 GB) and the build
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Allow unprivileged user namespaces (bwrap)
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: The crates for the offline build, from this Cargo.lock
+        run: python3 packaging/flatpak/cargo-sources.py Cargo.lock > packaging/flatpak/cargo-sources.json
+      - name: Build the Flatpak bundle
+        run: make flatpak
+      - name: Name it, sum it and attach it to the release
+        run: |
+          name="steward_${VERSION}_x86_64.flatpak"
+          mv dist/flatpak/steward.flatpak "dist/flatpak/$name"
+          (cd dist/flatpak && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
+          gh release upload "v$VERSION" "dist/flatpak/$name" "dist/flatpak/$name.sha256" --clobber
+
+  website:
+    name: website with the new downloads
+    # The download page lists only files a published release has; a release
+    # made with this token starts no workflow by itself, so start the
+    # website's build here, once the Flatpak is attached (or failed).
+    needs: [version, release, flatpak, snap-edge]
+    if: always() && needs.release.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
+
   snap:
     name: snap
     needs: version
@@ -189,16 +242,29 @@ jobs:
   snap-edge:
     name: snap to edge
     # Only after the GitHub Release went out, so a failed .deb ships nothing.
-    needs: [snap, release]
+    needs: [version, snap, release]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: snap
           path: snap-out
+      # The snap file on the release too, for Ubuntu 22.04 (the download
+      # page offers it there while the Snap Store reviews new versions).
+      - name: Attach the snap to the release
+        run: |
+          cd snap-out
+          name="steward_${VERSION}_amd64.snap"
+          [ -f "$name" ] || mv -- ./*.snap "$name"
+          sha256sum -- "$name" > "$name.sha256"
+          gh release upload "v$VERSION" "$name" "$name.sha256" --clobber --repo "$GITHUB_REPOSITORY"
       - name: Upload to the edge channel
         if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
         run: |

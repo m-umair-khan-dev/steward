@@ -11,12 +11,11 @@ on:
     # github-pages, once main has the site.
     branches: [main, website]
     paths: ["site/**", "docs/screenshots/**", ".github/workflows/pages.yml"]
-  # Reviews are discussions (P6-T17): a new or changed review rebuilds the
-  # site so it shows there within minutes; once a day refreshes the stars.
-  discussion:
-    types: [created, edited, deleted, category_changed]
+  # Reviews are discussions (P6-T17). Posting one used to rebuild the site,
+  # which made a deploy in the reviewer's name; now only the owner deploys.
+  # New reviews and the star count are picked up every three hours.
   schedule:
-    - cron: "17 4 * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -37,7 +36,25 @@ jobs:
       run:
         working-directory: site
     steps:
+      # A push publishes what was pushed. Anything else (the refresh every
+      # three hours, a release, a run by hand) runs this file from main, but
+      # publishes the newest site: the "website" branch while it exists,
+      # which is ahead of main; otherwise it would roll the site back to
+      # main's older pages.
+      - id: ref
+        working-directory: .
+        env:
+          EVENT: ${{ github.event_name }}
+          PUSHED: ${{ github.ref }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          ref="$PUSHED"
+          if [ "$EVENT" != push ] && git ls-remote --exit-code --heads "$REPO_URL" website >/dev/null; then ref=refs/heads/website; fi
+          echo "publishing $ref"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.ref.outputs.ref }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -60,6 +77,10 @@ jobs:
   deploy:
     name: publish
     needs: build
+    # Only the owner publishes: their pushes and runs by hand, the schedule
+    # (it runs as the owner) and the release workflow. Anyone else's run
+    # stops here, before it reaches GitHub Pages.
+    if: github.actor == github.repository_owner || github.actor == 'github-actions[bot]'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

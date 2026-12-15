@@ -73,6 +73,9 @@ test("reviews invite one, and the coffee is a plain link with a free alternative
     .toHaveAttribute("href", "https://github.com/m-umair-khan-dev/steward/discussions/new?category=reviews");
   const coffee = reviews.getByRole("link", { name: "Buy me a coffee", exact: true });
   await expect(coffee).toHaveAttribute("href", "https://buymeacoffee.com/umairkhandev");
+  // Leaving for GitHub or Buy Me a Coffee keeps the site open in its tab.
+  await expect(reviews.getByRole("link", { name: "Write a review" })).toHaveAttribute("target", "_blank");
+  await expect(coffee).toHaveAttribute("target", "_blank");
   // On a computer, the QR code is there to pay from a phone; it leads to the same page.
   await expect(reviews.getByRole("link", { name: /^QR code for Buy me a coffee/ }))
     .toHaveAttribute("href", "https://buymeacoffee.com/umairkhandev");
@@ -129,16 +132,167 @@ test("with reduced motion the page starts still and every section is there", asy
   expect(hidden).toBe(0);
 });
 
-test("a feature animation plays only while it is on screen", async ({ page }) => {
+test("a feature animation plays only while it is on screen and its tab is chosen", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("./");
-  const last = page.locator(".bento .demo").last();
-  await expect(last).not.toHaveClass(/is-playing/);
-  await last.scrollIntoViewIfNeeded();
+  const tour = page.getByRole("tablist", { name: "Features" });
+  const first = page.locator(".tour-stage .demo").first();
+  const last = page.locator(".tour-stage .demo").last();
+  await expect(first).not.toHaveClass(/is-playing/);
+  await tour.scrollIntoViewIfNeeded();
+  await tour.getByRole("tab", { name: /^Tabs/ }).click();
+  await expect(first).toHaveClass(/is-playing/);
+  await expect(last).toBeHidden();
+  // Picking another feature shows it at work, and the first one rests.
+  await tour.getByRole("tab", { name: /^Make it yours/ }).click();
   await expect(last).toHaveClass(/is-playing/);
+  await expect(first).toBeHidden();
+  await expect(first).not.toHaveClass(/is-playing/);
+  // The arrow keys move along the list.
+  await page.keyboard.press("ArrowUp");
+  await expect(tour.getByRole("tab", { name: /^Peek/ })).toHaveAttribute("aria-selected", "true");
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(last).not.toHaveClass(/is-playing/);
+});
+
+test("the tour plays each feature once, then moves on; picking one ends it (P6-T21)", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("./");
+  const tour = page.getByRole("tablist", { name: "Features" });
+  await tour.scrollIntoViewIfNeeded();
+  const first = tour.getByRole("tab", { name: /^Tabs/ });
+  // The bar runs for the demo's own loop (Tabs: 10 s), not a fixed time.
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  const loop = await first.evaluate((t) => parseFloat(getComputedStyle(t).getPropertyValue("--loop")));
+  const demo = await page.locator("#ft-tabs").evaluate((p) => Math.max(...p.getAnimations({ subtree: true })
+    .map((a) => a.effect!.getComputedTiming()).filter((t) => t.iterations === Infinity).map((t) => Number(t.duration))));
+  expect(loop).toBe(demo);
+  await expect(tour.getByRole("tab", { name: /^Column view/ })).toHaveAttribute("aria-selected", "true", { timeout: loop + 4000 });
+  // The new feature starts from the beginning of its demo.
+  const time = await page.locator("#ft-columns").evaluate((p) => Math.max(...p.getAnimations({ subtree: true }).map((a) => Number(a.currentTime))));
+  expect(time).toBeLessThan(3000);
+  // Picking a feature ends the tour.
+  await tour.getByRole("tab", { name: /^Peek/ }).click();
+  await expect(page.locator(".tour")).not.toHaveClass(/autoplay/);
+});
+
+test("without JavaScript every section is there, one after another (P6-T19)", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("./");
+  for (const text of ["Keep several folders open in one window", "Turn off the features you don’t use",
+    "A messy Downloads, sorted in one breath", "Gigabytes back, and you know why", "Light or dark, in your colours"]) {
+    await expect(page.getByText(text).first()).toBeVisible();
+  }
+  await expect(page.getByRole("region", { name: "Screenshots" })).toBeVisible();
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+  await page.goto("download/");
+  for (const name of ["Install the .deb", "Ubuntu 22.04: install the snap file", /install the Flatpak/]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  await expect(page.getByText("sudo zypper install flatpak", { exact: true })).toBeVisible();
+  await context.close();
+});
+
+test("scrolling keeps its work small: no page-wide restyle, no live blur on cards (P6-T20)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./");
+  await page.mouse.wheel(0, 1600);
+  // The parallax moves each background layer itself; a variable on the root
+  // once made the browser restyle the whole page on every frame.
+  await expect.poll(() => page.locator(".ambient .layer").first().evaluate((e) => e.style.transform)).toMatch(/translate3d\(0(px)?, -[0-9.]+px/);
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--scroll"))).toBe("");
+  // Live blur only on the header: under the moving background, every blurred card was redrawn each frame.
+  const blurred = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => getComputedStyle(e).backdropFilter !== "none").map((e) => e.tagName.toLowerCase() + "." + e.className));
+  expect(blurred).toEqual(["header.top"]);
+  // Each animated scene keeps its layout to itself.
+  for (const contain of await page.locator(".mini, .sf-scene").evaluateAll((els) => els.map((e) => getComputedStyle(e).contain))) {
+    expect(contain).toMatch(/layout|content|strict/);
+  }
+});
+
+test("the guide: cards to choose from, and pages with a list, \"On this page\" and a way on (P6-T22)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("docs/");
+  await expect(page.getByRole("heading", { level: 1, name: "Steward guide" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start here" })).toBeVisible();
+  for (const section of ["Start", "Everyday", "Tools", "Reference"]) await expect(page.getByRole("heading", { level: 2, name: section, exact: true })).toBeVisible();
+  // Every page has a card.
+  const cards = await page.locator(".g-cards a").count();
+  expect(cards).toBe(26);
+  // Searching from the guide lands on the search page with the words.
+  await page.getByRole("searchbox", { name: "Search the guide" }).fill("tidy");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/search\/\?q=tidy/);
+  // A page: where it sits, its parts, and the next page.
+  await page.goto("docs/assistants/");
+  await expect(page.getByRole("navigation", { name: "Guide" }).getByRole("link", { name: "AI assistants, safely" })).toHaveAttribute("aria-current", "page");
+  const toc = page.getByRole("complementary", { name: "On this page" });
+  await expect(toc.getByRole("link", { name: "Approve the changes" })).toBeVisible();
+  await toc.getByRole("link", { name: "The honest limit" }).click();
+  await expect(page).toHaveURL(/#the-honest-limit$/);
+  await expect(toc.getByRole("link", { name: "The honest limit" })).toHaveClass(/on/);
+  // The jump marks where it went even where that section can't reach the top of the window.
+  await toc.getByRole("link", { name: "Approve the changes" }).click();
+  await expect(toc.getByRole("link", { name: "Approve the changes" })).toHaveClass(/on/);
+  await expect(toc.locator("a.on")).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "More of the guide" }).getByRole("link", { name: /Next/ })).toBeVisible();
+  // A page about something you can see shows it.
+  await page.goto("docs/tidy/");
+  await expect(page.locator(".g-shot img")).toHaveAttribute("alt", /Tidy plan/);
+  expect(errors).toEqual([]);
+});
+
+test("what's new: a timeline, newest first, with every change and older releases on request (P6-T23)", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("changelog/");
+  const entries = page.locator(".cl-entry");
+  const ids = await entries.evaluateAll((els) => els.map((e) => e.id));
+  expect(ids[0]).toBe(await page.locator(".cl-latest b").textContent().then((v) => `v${v}`));
+  // Same day, higher version first.
+  expect(ids.indexOf("v1.3.2")).toBeLessThan(ids.indexOf("v1.3.1"));
+  await expect(page.locator(".cl-entry").first().getByText("Latest", { exact: true })).toBeVisible();
+  // An older release shows its summary, and its changes when asked.
+  const old = page.locator("#v1\\.0\\.0");
+  await expect(old.getByText("The first release of a file manager")).toBeVisible();
+  await expect(old.getByText("Folder sizes")).toBeHidden();
+  await old.getByText(/Show the \d+ changes/).click();
+  await expect(old.getByText("Folder sizes")).toBeVisible();
+  // A link to a release opens it, and the side list follows.
+  await page.goto("changelog/#v1.3.1");
+  await expect(page.locator("#v1\\.3\\.1 details")).toHaveAttribute("open", "");
+  await expect(page.getByRole("navigation", { name: "Versions" }).locator("a.on")).toContainText("1.3.1");
+});
+
+test("the welcome: Steward sorts itself out on every load of the home page; a key or Skip ends it (P6-T24)", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // Test robots don't see it unless asked, so the other tests start on the page itself.
+  await page.goto("./");
+  await expect(page.locator("#intro")).toHaveCount(0);
+  // Asked for, it plays, then lifts away by itself.
+  await page.goto("./?intro");
+  const intro = page.getByRole("dialog", { name: "Welcome to Steward" });
+  await expect(intro).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip intro" })).toBeFocused();
+  await expect(intro).toHaveCount(0, { timeout: 6000 });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // It plays again on every load, a refresh included.
+  await page.reload();
+  await expect(intro).toBeVisible();
+  // Skip ends it at once.
+  await page.goto("./?intro");
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await expect(intro).toHaveCount(0);
+  // With motion off it never plays.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => localStorage.removeItem("motion"));
+  await page.goto("./?intro");
+  await expect(page.locator("#intro")).toHaveCount(0);
 });
 
 test("search finds the guide page for a known word", async ({ page }) => {
@@ -148,12 +302,16 @@ test("search finds the guide page for a known word", async ({ page }) => {
   expect(titles.join(" ")).toMatch(/Tidy/);
 });
 
-test("the download page offers a .deb for each Ubuntu release, a snap for 22.04 and the App Center", async ({ page }) => {
+test("the download page offers a .deb for each Ubuntu release, a snap for 22.04, a Flatpak for other Linux and the App Center", async ({ page }) => {
   await page.goto("download/");
   // Each button is the file itself, of the newest release (one click).
   const links = await page.getByRole("link", { name: "Download .deb" }).evaluateAll((els) =>
     els.map((e) => [e.getAttribute("data-ubuntu"), e.getAttribute("href")]));
   expect(links.map(([ubuntu]) => ubuntu)).toEqual(["26.10", "26.04", "24.04"]);
+  // A download opens in a new tab, so the install steps stay on screen.
+  for (const target of await page.getByRole("link", { name: /^Download (\.deb|snap|Flatpak)$/ }).evaluateAll((els) => els.map((e) => e.getAttribute("target")))) {
+    expect(target).toBe("_blank");
+  }
   for (const [ubuntu, href] of links) {
     expect(href).toMatch(new RegExp(`github\\.com/m-umair-khan-dev/steward/releases/download/v[0-9.]+/steward_[0-9.]+-1\\.ubuntu${ubuntu.replace(".", "\\.")}_amd64\\.deb$`));
     await expect(page.getByText(href!.split("/").pop()!, { exact: true })).toBeVisible();
@@ -161,7 +319,33 @@ test("the download page offers a .deb for each Ubuntu release, a snap for 22.04 
   const snap = page.getByRole("link", { name: "Download snap" });
   await expect(snap).toHaveAttribute("href", /releases\/download\/v[0-9.]+\/steward_[0-9.]+_amd64\.snap$/);
   await expect(page.getByRole("link", { name: "Open in App Center" })).toHaveAttribute("href", "snap://steward");
+  // How to install: one tab per kind of file, and "how to install" opens the right one.
+  const install = page.getByRole("tablist", { name: "How to install" });
+  await expect(install.getByRole("tab", { name: /^\.deb/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("sudo apt install ./steward_*_amd64.deb")).toBeVisible();
+  await page.locator(".dl").filter({ hasText: "Ubuntu 22.04 LTS" }).getByRole("link", { name: "how to install" }).click();
+  await expect(install.getByRole("tab", { name: /^Snap file/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("sudo snap install --dangerous")).toBeVisible();
+  // Any other Linux: the Flatpak file, and how to install it.
+  const flatpak = page.getByRole("link", { name: "Download Flatpak" });
+  await expect(flatpak).toHaveAttribute("href", /releases\/download\/v[0-9.]+\/steward_[0-9.]+_x86_64\.flatpak$/);
+  await page.locator(".dl-wide").getByRole("link", { name: "how to install" }).click();
+  await expect(install.getByRole("tab", { name: /^Flatpak/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: /install the Flatpak/ })).toBeVisible();
+  await expect(page.getByText(/^flatpak install --user \.\/steward_[0-9.]+_x86_64\.flatpak$/)).toBeVisible();
+  // Where it runs (P9-T04): logos on the card, and a picker with each distribution's way to get Flatpak.
+  const runsOn = page.getByRole("list", { name: "Runs on" });
+  for (const name of ["Fedora", "openSUSE", "Arch Linux", "Debian", "Linux Mint"]) await expect(runsOn.getByText(name)).toBeAttached();
+  const pick = page.getByRole("tablist", { name: "Your Linux" });
+  await expect(pick.getByRole("tab", { name: "Fedora" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Fedora" }).getByText("Flatpak is already installed.")).toBeVisible();
+  for (const [name, cmd] of [["openSUSE", "sudo zypper install flatpak"], ["Rocky Linux", "sudo dnf install flatpak"],
+    ["Arch Linux", "sudo pacman -S flatpak"], ["Debian", "sudo apt install flatpak"], ["Gentoo", "sudo emerge --ask sys-apps/flatpak"]]) {
+    await pick.getByRole("tab", { name }).click();
+    await expect(page.getByRole("tabpanel", { name }).getByText(cmd, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText(/There’s no \.rpm package/)).toBeVisible();
+  await expect(page.getByText(/trademarks of their owners/)).toBeVisible();
 });
 
 // The same page on a phone, a laptop and a large monitor.
@@ -186,10 +370,11 @@ for (const screen of screens) {
     for (const name of ["Guide", "AI", "Try it", "Download", "What’s new", "Contribute", "Search"]) {
       await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name })).toBeAttached();
     }
-    // The feature cards: one column on a phone, three of the small ones a row on bigger screens.
-    const xs = await page.locator(".bento > .card:not(.wide)").evaluateAll((els) =>
-      [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
-    expect(xs.length).toBe(screen.columns);
+    // The feature tour: the list beside the feature on bigger screens, above it on a phone.
+    const list = (await page.getByRole("tablist", { name: "Features" }).boundingBox())!;
+    const shown = (await page.locator(".tour-stage > .card:not([hidden])").boundingBox())!;
+    if (screen.columns === 1) expect(shown.y).toBeGreaterThan(list.y + list.height - 1);
+    else expect(shown.x).toBeGreaterThan(list.x + list.width - 1);
     // The hero window fits the screen and is big enough to follow.
     const hero = await page.locator(".win").boundingBox();
     expect(hero!.x).toBeGreaterThanOrEqual(0);

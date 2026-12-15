@@ -2,14 +2,15 @@
   "name": "steward-site",
   "private": true,
   "type": "module",
-  "description": "Steward's website and guide (DESIGN.md §6.2, P6-T10)",
+  "description": "Steward's website and guide (DESIGN.md \u00a76.2, P6-T10)",
   "scripts": {
     "prebuild": "node scripts/copy-shots.mjs",
     "dev": "node scripts/copy-shots.mjs && astro dev --host 0.0.0.0 --port 4321",
     "build": "astro build && pagefind --site dist",
     "check": "npm run build && node scripts/check-links.mjs dist",
     "preview": "astro preview --host 0.0.0.0 --port 4321",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "perf": "node scripts/perf.mjs"
   },
   "dependencies": {
     "astro": "7.4.5"
