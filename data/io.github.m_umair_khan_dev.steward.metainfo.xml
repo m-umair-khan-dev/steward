@@ -69,6 +69,17 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.6.0" date="2026-12-15">
+      <description>
+        <p>Three optional features, each off until you turn it on in Preferences › Optional: earlier copies from snapshots, plain-language search, and a safe gate for AI assistants.</p>
+        <ul>
+          <li>Previous versions: earlier copies of a file from the system’s ZFS, Snapper or Timeshift snapshots, in Properties; restore one, and one Undo reverses it</li>
+          <li>Plain-language search: “pdf from last week bigger than 1 MB” becomes filters for kind, date and size, in all six languages, on your computer only</li>
+          <li>AI assistant gate: steward mcp shows an assistant only the folders you share and never secret files; every change waits for your approval, and an activity page lists every request</li>
+          <li>Tips for the three new features</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.5.0" date="2026-12-13">
       <description>
         <p>Tabs, a column view, colour tags, a command palette and Tips that show you around.</p>

@@ -3,6 +3,8 @@ import Base from "../layouts/Base.astro";
 import Shot from "../components/Shot.astro";
 import HeroDemo from "../components/HeroDemo.astro";
 import FeatureDemo from "../components/FeatureDemo.astro";
+import AiGate from "../components/AiGate.astro";
+import AiQuery from "../components/AiQuery.astro";
 import { getCollection } from "astro:content";
 import { u } from "../lib/url";
 
@@ -175,16 +177,32 @@ const faq = [
   <div class="section-head reveal" id="optional">
     <p class="kicker">Optional</p>
     <h2>Off until you turn them on</h2>
-    <p>Three extras in Preferences › Optional. None of them runs, reads or downloads anything until you say so.</p>
+    <p>Three extras in Preferences › Optional: earlier copies of your files, and two AI features. None of them runs, reads or downloads anything until you say so.</p>
   </div>
   <div class="pillars optional">
     <div class="card reveal"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      <h3>Previous versions</h3><p>Earlier copies from the snapshots your system already keeps. Restore one, and one Undo takes it back.</p><p><a href={u("docs/versions/")}>How it works</a></p></div>
-    <div class="card reveal" style="--delay: .08s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
-      <h3>Plain-language search</h3><p>Type “pdf from last week bigger than 1 MB” and get just that, in six languages, on your computer only.</p><p><a href={u("docs/search/")}>How it works</a></p></div>
-    <div class="card reveal" style="--delay: .16s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 11V8a7 7 0 0 1 14 0v3M4 11h16v10H4zM12 15v2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      <h3>A gate for AI assistants</h3><p>An assistant sees only the folders you pick, never secrets, and changes nothing until you approve the plan.</p><p><a href={u("docs/assistants/")}>How it works</a></p></div>
+      <h3>Previous versions</h3><p>Earlier copies of a file from the snapshots your system already keeps (ZFS, Snapper or Timeshift). Restore one, and one Undo takes it back.</p><p><a href={u("docs/versions/")}>How it works</a></p></div>
   </div>
+
+  <section class="scifi reveal" id="ai" aria-labelledby="ai-title">
+    <p class="sf-kicker">Optional · AI</p>
+    <h2 class="sf-glitch" id="ai-title">AI that asks first</h2>
+    <p class="sf-lead">Search in plain words on your own computer, and a gate that lets an AI assistant see only the folders you choose and change nothing without your approval. Both off until you turn them on.</p>
+    <div class="sf-grid2">
+      <div class="hud">
+        <p class="hud-label">Plain-language search</p>
+        <AiQuery />
+      </div>
+      <div class="hud">
+        <p class="hud-label">AI assistant gate · steward mcp</p>
+        <AiGate log={false} />
+      </div>
+    </div>
+    <div class="sf-actions">
+      <a class="sf-button" href={u("ai/")}>Explore the AI features</a>
+      <a class="sf-button ghost" href={u("docs/assistants/")}>Read the guide</a>
+    </div>
+  </section>
 
   <div class="section-head reveal">
     <p class="kicker">Keyboard</p>

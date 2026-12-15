@@ -526,6 +526,12 @@ impl Controller {
         self.show_dialog("preferences");
     }
 
+    /// Preferences, open on the Optional page (Try It on the P13 tips).
+    pub fn optional_preferences(&mut self) {
+        self.dialog_data = json!({ "page": "optional" });
+        self.show_dialog("preferences");
+    }
+
     /// The account dialog for an account still to be set up.
     pub fn cloud_setup_ask(&mut self, id: &str) {
         self.dialog_data = json!({ "account": id });

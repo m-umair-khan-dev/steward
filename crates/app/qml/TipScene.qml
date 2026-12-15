@@ -14,7 +14,8 @@ Item {
     readonly property var stills: ({ "tabs": 0.42, "dual-pane": 0.7, "find": 0.5, "tidy": 0.66,
                                      "peek": 0.56, "undo": 0.44, "starred": 0.78, "clean": 0.8,
                                      "palette": 0.42, "columns": 0.7, "select": 0.56, "archives": 0.66,
-                                     "tags": 0.8, "shelf": 0.7 })
+                                     "tags": 0.8, "shelf": 0.7, "versions": 0.7,
+                                     "plain-search": 0.76, "assistants": 0.8 })
 
     // --- timing helpers ------------------------------------------------------
     function seg(a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))) }
@@ -896,6 +897,204 @@ Item {
                         }
                     }
                 }
+
+                // ---- Previous versions (P13) ----------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "versions"
+                    sourceComponent: Item {
+                        id: verScene
+                        anchors.fill: parent
+                        readonly property real open: root.e(0.1, 0.18) * (1 - root.e(0.9, 0.96))
+                        // 0 on General, 1 on Versions.
+                        readonly property real tab: root.e(0.24, 0.28)
+                        readonly property real restored: root.e(0.54, 0.6)
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index]
+                                             selected: index === 7 && root.t > 0.04 }
+                        }
+                        Rectangle { anchors.fill: parent; color: Theme.scrim(0.25 * verScene.open) }
+                        Rectangle {
+                            width: 226; height: 150; radius: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 14 - 8 * (1 - verScene.open)
+                            opacity: verScene.open
+                            scale: 0.94 + 0.06 * verScene.open
+                            color: Theme.card; border.color: Theme.line
+                            // General | Versions
+                            Rectangle {
+                                x: 48; y: 10; width: 130; height: 18; radius: 6; color: Theme.sunken
+                                Rectangle { x: 2 + 63 * verScene.tab; y: 2; width: 63; height: 14; radius: 5; color: Theme.card
+                                            border.color: Theme.alpha(Theme.accent, 0.4 * verScene.tab) }
+                                Rectangle { x: 18; y: 7; width: 30; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.3) }
+                                Rectangle { x: 82; y: 7; width: 32; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.3 + 0.2 * verScene.tab) }
+                            }
+                            // The earlier copies, newest first.
+                            Repeater {
+                                model: 3
+                                delegate: Rectangle {
+                                    required property int index
+                                    x: 10; y: 38 + index * 34; width: parent.width - 20; height: 28; radius: 7
+                                    opacity: root.e(0.3 + index * 0.04, 0.36 + index * 0.04)
+                                    color: index === 1 ? Theme.alpha(Theme.accent, 0.18 * verScene.restored) : Theme.sunken
+                                    Icon { x: 7; anchors.verticalCenter: parent.verticalCenter; name: "history"; size: 11; color: Theme.faint }
+                                    Rectangle { x: 26; y: 8; width: [74, 62, 80][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.4) }
+                                    Rectangle { x: 26; y: 16; width: [40, 46, 36][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.18) }
+                                    // Restore
+                                    Rectangle {
+                                        anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
+                                        width: 44; height: 16; radius: 8
+                                        color: index === 1 && verScene.restored > 0 ? Theme.alpha(Theme.accent, 0.3 + 0.5 * verScene.restored) : Theme.alpha(Theme.ink, 0.08)
+                                        Icon { anchors.centerIn: parent; name: index === 1 && verScene.restored > 0.5 ? "check" : "undo"; size: 9
+                                               color: index === 1 && verScene.restored > 0.5 ? Theme.accentText : Theme.faint }
+                                    }
+                                }
+                            }
+                        }
+                        Pointer {
+                            x: root.t < 0.3 ? root.mix(260, 182, root.e(0.18, 0.24)) : root.mix(182, 236, root.e(0.42, 0.5))
+                            y: root.t < 0.3 ? root.mix(150, 30, root.e(0.18, 0.24)) : root.mix(30, 92, root.e(0.42, 0.5))
+                            press: root.pulse(0.24, 0.26, 0.27, 0.29) + root.pulse(0.52, 0.54, 0.55, 0.57)
+                            opacity: root.e(0.14, 0.18) * (1 - root.e(0.72, 0.78))
+                        }
+                    }
+                }
+
+                // ---- Plain-language search (P13) -------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "plain-search"
+                    sourceComponent: Item {
+                        id: plainScene
+                        anchors.fill: parent
+                        readonly property real open: root.e(0.08, 0.16) * (1 - root.e(0.86, 0.94))
+                        readonly property string query: p.t("pdf from last week over 1 MB")
+                        Repeater {
+                            model: 10
+                            delegate: Tile { required property int index; x: root.gx(index); y: root.gy(index); tint: root.kinds[index] }
+                        }
+                        Rectangle { anchors.fill: parent; color: Theme.scrim(0.25 * plainScene.open) }
+                        Rectangle {
+                            width: 250; height: 146; radius: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 12 - 8 * (1 - plainScene.open)
+                            opacity: plainScene.open
+                            scale: 0.94 + 0.06 * plainScene.open
+                            color: Theme.card; border.color: Theme.line
+                            Rectangle {
+                                x: 10; y: 10; width: parent.width - 20; height: 24; radius: 7
+                                color: Theme.sunken; clip: true
+                                Icon { x: 7; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 11; color: Theme.faint }
+                                Text {
+                                    id: plainTyped
+                                    x: 24; anchors.verticalCenter: parent.verticalCenter
+                                    text: plainScene.query.substring(0, Math.round(root.seg(0.18, 0.42) * plainScene.query.length))
+                                    color: Theme.ink; font.pixelSize: 11
+                                }
+                                Rectangle { x: plainTyped.x + plainTyped.implicitWidth + 1; anchors.verticalCenter: parent.verticalCenter
+                                            width: 1.2; height: 12; color: Theme.accent
+                                            visible: Math.floor(root.t * 40) % 2 === 0 }
+                            }
+                            // What was understood: kind, date, size.
+                            Row {
+                                x: 10; y: 42; spacing: 6
+                                Repeater {
+                                    model: ["pdf", "history", "gauge"]
+                                    delegate: Rectangle {
+                                        required property string modelData
+                                        required property int index
+                                        width: 46; height: 18; radius: 9
+                                        color: Theme.alpha(Theme.accent, 0.2); border.color: Theme.alpha(Theme.accent, 0.45)
+                                        scale: root.pop(0.46 + index * 0.05, 0.54 + index * 0.05)
+                                        Icon { x: 6; anchors.verticalCenter: parent.verticalCenter; name: parent.modelData; size: 9; color: Theme.accentText }
+                                        Rectangle { x: 19; y: 7; width: 20; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.35) }
+                                    }
+                                }
+                            }
+                            Repeater {
+                                model: 3
+                                delegate: Rectangle {
+                                    required property int index
+                                    x: 10; y: 68 + index * 24; width: parent.width - 20; height: 20; radius: 6
+                                    opacity: root.e(0.62 + index * 0.04, 0.68 + index * 0.04)
+                                    color: index === 0 ? Theme.alpha(Theme.accent, 0.16) : "transparent"
+                                    Rectangle { x: 6; y: 4; width: 12; height: 12; radius: 3; color: Theme.kindBase.pdfs }
+                                    Rectangle { x: 24; y: 5; width: [96, 78, 88][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.4) }
+                                    Rectangle { x: 24; y: 12; width: [50, 58, 44][index]; height: 3; radius: 1.5; color: Theme.alpha(Theme.ink, 0.18) }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---- AI assistant gate (P13) -----------------------------------
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "assistants"
+                    sourceComponent: Item {
+                        id: gateScene
+                        anchors.fill: parent
+                        readonly property real reach: root.e(0.08, 0.2)
+                        readonly property real refused: root.pulse(0.22, 0.25, 0.3, 0.34)
+                        readonly property real plan: root.e(0.36, 0.42) * (1 - root.e(0.58, 0.62))
+                        readonly property real moved: root.e(0.64, 0.76) * (1 - root.e(0.92, 0.97))
+                        // The assistant, outside the folders.
+                        Rectangle {
+                            x: 14; y: 64; width: 38; height: 38; radius: 19
+                            color: Theme.alpha(Theme.accent, 0.18); border.color: Theme.alpha(Theme.accent, 0.5)
+                            scale: 1 + 0.08 * root.pulse(0.04, 0.08, 0.1, 0.14)
+                            Icon { anchors.centerIn: parent; name: "agent"; size: 18; color: Theme.accentText }
+                        }
+                        // Its one door: a line to the shared folder.
+                        Rectangle { x: 54; y: 82; height: 2; radius: 1; width: 86 * gateScene.reach; color: Theme.alpha(Theme.accent, 0.6) }
+                        // The shared folder, with an accent ring.
+                        Rectangle { x: 136; y: 46; width: 64; height: 70; radius: 10; color: "transparent"
+                                    border.color: Theme.alpha(Theme.accent, 0.6 * gateScene.reach); border.width: 2 }
+                        Tile { x: 148; y: 58; folder: true; tint: Theme.folderDeep; scale: 1 + 0.12 * root.pulse(0.72, 0.75, 0.78, 0.82) }
+                        // A secret folder: locked, and it shakes when asked for.
+                        Tile { x: 230; y: 20; folder: true; tint: Theme.alpha(Theme.ink, 0.25)
+                               transform: Translate { x: 3 * Math.sin(root.t * 260) * gateScene.refused } }
+                        Icon { x: 244; y: 36; name: "lock"; size: 12; color: Theme.faint }
+                        Tile { x: 230; y: 100; tint: root.kinds[0]; opacity: 1 - gateScene.moved
+                               visible: gateScene.moved < 0.99 }
+                        // The file on its way into the shared folder.
+                        Tile { x: root.mix(230, 150, gateScene.moved); y: root.mix(100, 62, gateScene.moved)
+                               scale: 1 - 0.5 * gateScene.moved; tint: root.kinds[0]
+                               visible: gateScene.moved > 0.01 && gateScene.moved < 0.97 }
+                        // The plan, waiting for Approve.
+                        Rectangle { anchors.fill: parent; color: Theme.scrim(0.25 * gateScene.plan) }
+                        Rectangle {
+                            width: 190; height: 104; radius: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 34 - 8 * (1 - gateScene.plan)
+                            opacity: gateScene.plan
+                            scale: 0.94 + 0.06 * gateScene.plan
+                            visible: gateScene.plan > 0.01
+                            color: Theme.card; border.color: Theme.line
+                            Icon { x: 12; y: 12; name: "shield"; size: 12; color: Theme.accentText }
+                            Rectangle { x: 30; y: 15; width: 90; height: 5; radius: 2.5; color: Theme.alpha(Theme.ink, 0.45) }
+                            Repeater {
+                                model: 2
+                                delegate: Rectangle {
+                                    required property int index
+                                    x: 12; y: 34 + index * 16; width: [130, 110][index]; height: 4; radius: 2; color: Theme.alpha(Theme.ink, 0.25)
+                                }
+                            }
+                            Rectangle { x: 54; y: 74; width: 56; height: 20; radius: 10; color: Theme.alpha(Theme.ink, 0.08) }
+                            Rectangle {
+                                x: 118; y: 74; width: 60; height: 20; radius: 10
+                                color: Theme.alpha(Theme.accent, 0.5 + 0.4 * root.pulse(0.54, 0.55, 0.57, 0.6))
+                                Icon { anchors.centerIn: parent; name: "check"; size: 10; color: Theme.accentText }
+                            }
+                        }
+                        Pointer {
+                            x: root.mix(280, 200, root.e(0.42, 0.52)); y: root.mix(170, 118, root.e(0.42, 0.52))
+                            press: root.pulse(0.53, 0.55, 0.56, 0.58)
+                            opacity: root.e(0.4, 0.43) * (1 - root.e(0.62, 0.66))
+                        }
+                    }
+                }
             }
 
             // The Undo scene's file, on its way to the Trash and back (it
@@ -976,5 +1175,9 @@ Item {
                   visible: root.tip === "select" && show > 0.01; keys: ["Ctrl", "Shift", "S"]; show: root.pulse(0.02, 0.06, 0.12, 0.16) }
         KeyHint { anchors.horizontalCenter: parent.horizontalCenter
                   visible: root.tip === "select" && show > 0.01; keys: ["Ctrl", "Shift", "I"]; show: root.pulse(0.62, 0.66, 0.76, 0.8) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "versions" && show > 0.01; keys: ["Alt", "Enter"]; show: root.pulse(0.02, 0.06, 0.12, 0.16) }
+        KeyHint { anchors.horizontalCenter: parent.horizontalCenter
+                  visible: root.tip === "plain-search" && show > 0.01; keys: ["Ctrl", "K"]; show: root.pulse(0.02, 0.06, 0.12, 0.16) }
     }
 }

@@ -287,7 +287,8 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     wait_for(lambda: tip(app) == "tabs", "Tips on the first tip")
     ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
     assert ids == ["tabs", "dual-pane", "find", "shelf", "tidy", "peek", "undo", "starred", "clean",
-                   "palette", "columns", "select", "archives", "tags"]
+                   "palette", "columns", "select", "archives", "tags",
+                   "versions", "plain-search", "assistants"]
     goes_nowhere(app, "Previous tip", "tabs")  # nothing before the first
     # Opened from the menu: no "Don't show at start-up" box.
     assert not app.state()["dialog_data"]["atStart"]
@@ -337,7 +338,10 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.mouse_click("Colour Tags", role="list item", within="Tips")
     wait_for(lambda: tip(app) == "tags", "the Colour Tags tip")
     assert "Mark files with a colour" in app.a11y_names()
-    goes_nowhere(app, "Next tip", "tags")  # nothing after the last
+    # The optional features' tips (P13) come last.
+    app.mouse_click("AI Assistant Gate", role="list item", within="Tips")
+    wait_for(lambda: tip(app) == "assistants", "the last tip")
+    goes_nowhere(app, "Next tip", "assistants")  # nothing after the last
     app.action("win.tips", s("columns"))
     wait_for(lambda: tip(app) == "columns", "the Column View tip")
     app.mouse_click("Show Columns", role="button", within="Tips")

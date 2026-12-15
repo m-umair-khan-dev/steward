@@ -20,6 +20,26 @@ test("the landing page loads cleanly with every feature animation named", async 
   expect(errors).toEqual([]);
 });
 
+test("the AI page shows both optional features, honestly, and its scenes rest when paused", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("ai/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI that asks first");
+  await expect(page.getByText("Meaning model · in development")).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Animation: an AI assistant reaches Steward/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Animation: typing “pdf from last week/ })).toBeVisible();
+  // With motion off the log is all there to read.
+  await expect(page.getByText("✕ REFUSED · secret file")).toBeVisible();
+  await expect(page.getByText("Steward guards its own door")).toBeVisible();
+  expect(errors).toEqual([]);
+  // The home page's band leads here.
+  await page.goto("./");
+  await page.getByRole("link", { name: "Explore the AI features" }).click();
+  await expect(page).toHaveURL(/\/ai\/$/);
+});
+
 test("the theme switches and is remembered", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
@@ -105,7 +125,7 @@ for (const screen of screens) {
   test(`the layout fits a ${screen.name} (${screen.width}x${screen.height})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: screen.width, height: screen.height });
-    for (const path of ["./", "download/", "docs/", "docs/tabs/", "changelog/", "search/"]) {
+    for (const path of ["./", "ai/", "download/", "docs/", "docs/tabs/", "changelog/", "search/"]) {
       await page.goto(path);
       const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(wider, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
@@ -114,7 +134,7 @@ for (const screen of screens) {
     // A compact header, with every link reachable (on a phone, by swiping the row).
     const header = await page.locator("header.top").boundingBox();
     expect(header!.height).toBeLessThanOrEqual(110);
-    for (const name of ["Guide", "Download", "What’s new", "Contribute", "Search"]) {
+    for (const name of ["Guide", "AI", "Download", "What’s new", "Contribute", "Search"]) {
       await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name })).toBeAttached();
     }
     // The feature cards: one column on a phone, three of the small ones a row on bigger screens.

@@ -181,6 +181,7 @@ Sheet {
             readonly property var list: root.versions ? (root.versions.list || []) : []
             readonly property bool looking: !!(root.versions && root.versions.looking)
             readonly property bool kept: !!(root.versions && root.versions.kept)
+            readonly property string locked: root.versions ? (root.versions.locked || "") : ""
 
             Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
                    visible: versionsPage.looking && versionsPage.list.length === 0
@@ -194,8 +195,23 @@ Sheet {
                    visible: !versionsPage.looking && !versionsPage.kept
                    text: root.versions ? (root.versions.help || "") : "" }
             Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
-                   visible: !versionsPage.looking && versionsPage.kept && versionsPage.list.length === 0
+                   visible: !versionsPage.looking && versionsPage.kept && versionsPage.list.length === 0 && !versionsPage.locked
                    text: p.t("No earlier copies: every snapshot holds this item as it is now.") }
+            // Snapper keeps snapshots here, readable by root only (ADR 0021):
+            // the one command that lets this user read them.
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+                   font.weight: Font.DemiBold
+                   visible: !versionsPage.looking && versionsPage.locked !== "" && versionsPage.list.length === 0
+                   text: p.t("Only the administrator can read these snapshots")
+                   Accessible.role: Accessible.Heading; Accessible.name: text }
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+                   visible: !versionsPage.looking && versionsPage.locked !== "" && versionsPage.list.length === 0
+                   text: p.t("Snapper keeps snapshots of this disk, but only for the administrator. To see your earlier copies here, run this once in a terminal:") }
+            TextEdit { width: parent.width; wrapMode: TextEdit.WrapAnywhere; readOnly: true; selectByMouse: true
+                       color: Theme.ink; font.family: "monospace"; font.pixelSize: 12
+                       visible: !versionsPage.looking && versionsPage.locked !== "" && versionsPage.list.length === 0
+                       text: versionsPage.locked
+                       Accessible.role: Accessible.StaticText; Accessible.name: text }
 
             ListView {
                 id: versionList
