@@ -1,32 +1,96 @@
 ---
 import Base from "../../layouts/Base.astro";
+import Shot from "../../components/Shot.astro";
 import { getCollection, render } from "astro:content";
-import { u } from "../../lib/url";
+import { u, REPO } from "../../lib/url";
+import { SECTIONS, SHOTS, iconFor, svg } from "../../lib/guide";
 
 export async function getStaticPaths() {
   const pages = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
   return pages.map((page) => ({ params: { slug: page.id }, props: { page, pages } }));
 }
 const { page, pages } = Astro.props;
-const { Content } = await render(page);
-const sections = ["Start", "Everyday", "Tools", "Reference"];
+const { Content, headings } = await render(page);
+// The reading order is the guide's: section by section, as in the side list.
+const ordered = SECTIONS.flatMap((s) => pages.filter((p) => p.data.section === s.name));
+const index = ordered.findIndex((p) => p.id === page.id);
+const prev = index > 0 ? ordered[index - 1] : undefined;
+const next = index < ordered.length - 1 ? ordered[index + 1] : undefined;
+const section = SECTIONS.find((s) => s.name === page.data.section);
+const words = (page.body ?? "").split(/\s+/).filter(Boolean).length;
+const minutes = Math.max(1, Math.round(words / 200));
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const shot = SHOTS[page.id];
 ---
 <Base title={page.data.title} description={page.data.description} wide>
   <div class="docs">
-    <nav aria-label="Guide">
-      {sections.map((section) => (
-        <>
-          <h4>{section}</h4>
-          {pages.filter((p) => p.data.section === section).map((p) => (
-            <a href={u(`docs/${p.id}/`)} aria-current={p.id === page.id ? "page" : undefined}>{p.data.title}</a>
+    <nav class="g-nav" aria-label="Guide">
+      <a class="g-nav-home" href={u("docs/")}>← All guide pages</a>
+      {SECTIONS.map((s) => (
+        <div class="g-nav-group">
+          <h4><Fragment set:html={svg(s.icon, "g-ic g-ic-sm")} />{s.name}</h4>
+          {pages.filter((p) => p.data.section === s.name).map((p) => (
+            <a href={u(`docs/${p.id}/`)} aria-current={p.id === page.id ? "page" : undefined}><Fragment set:html={svg(iconFor(p.id), "g-ic g-ic-sm")} />{p.data.title}</a>
           ))}
-        </>
+        </div>
       ))}
     </nav>
-    <article>
-      <h1>{page.data.title}</h1>
+
+    <article class="g-article">
+      <p class="g-crumbs"><a href={u("docs/")}>Guide</a> <span aria-hidden="true">›</span> {page.data.section}</p>
+      <header class="g-title">
+        <span class="g-badge g-badge-lg"><Fragment set:html={svg(iconFor(page.id))} /></span>
+        <div>
+          <h1>{page.data.title}</h1>
+          <p class="g-meta">{minutes} min read{section && <> · {section.name}</>}</p>
+        </div>
+      </header>
       <p class="lead">{page.data.description}</p>
-      <Content />
+      {shot && <figure class="g-shot"><Shot {...shot} class="shot" /></figure>}
+      <div class="prose">
+        <Content />
+      </div>
+
+      <nav class="g-pager" aria-label="More of the guide">
+        {prev ? <a class="card g-pager-link" href={u(`docs/${prev.id}/`)} rel="prev"><small>← Previous</small><b>{prev.data.title}</b></a> : <span />}
+        {next ? <a class="card g-pager-link next" href={u(`docs/${next.id}/`)} rel="next"><small>Next →</small><b>{next.data.title}</b></a> : <span />}
+      </nav>
+      <p class="g-edit"><a href={`${REPO}/edit/main/site/src/content/docs/${page.id}.md`} target="_blank" rel="noopener">Edit this page on GitHub</a> · <a href={`${REPO}/issues/new`} target="_blank" rel="noopener">Something unclear? Tell us</a></p>
     </article>
+
+    {toc.length > 1 ? (
+      <aside class="g-toc" aria-label="On this page">
+        <h4>On this page</h4>
+        <a href="#main" class="g-toc-top">{page.data.title}</a>
+        {toc.map((h) => <a href={`#${h.slug}`} class={`d${h.depth}`}>{h.text}</a>)}
+      </aside>
+    ) : <aside class="g-toc g-toc-empty" aria-hidden="true" />}
   </div>
+
+  <script is:inline>
+    // Headings link to themselves, and "On this page" follows the reading.
+    (function () {
+      // The side list shows the current page (down the list, or along it on a phone).
+      var nav = document.querySelector(".g-nav"), here = nav && nav.querySelector("[aria-current=page]");
+      if (here) { nav.scrollTop = here.offsetTop - nav.clientHeight / 2; nav.scrollLeft = here.offsetLeft - nav.clientWidth / 2; }
+      document.querySelectorAll(".prose h2[id], .prose h3[id]").forEach(function (h) {
+        var a = document.createElement("a");
+        a.className = "g-anchor"; a.href = "#" + h.id; a.textContent = "#";
+        a.setAttribute("aria-label", "Link to " + h.textContent);
+        h.appendChild(a);
+      });
+      var links = [].slice.call(document.querySelectorAll(".g-toc a[href^='#']:not(.g-toc-top)"));
+      if (!links.length || !("IntersectionObserver" in window)) return;
+      var byId = {}; links.forEach(function (l) { byId[decodeURIComponent(l.hash.slice(1))] = l; });
+      var heads = Object.keys(byId).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+      function mark() {
+        // The last heading above the top third of the screen is where you are.
+        var current = heads.filter(function (h) { return h.getBoundingClientRect().top < window.innerHeight * 0.35; }).pop() || heads[0];
+        links.forEach(function (l) { l.classList.toggle("on", byId[current.id] === l); });
+      }
+      var io = new IntersectionObserver(mark, { rootMargin: "0px 0px -60% 0px" });
+      heads.forEach(function (h) { io.observe(h); });
+      mark();
+    })();
+  </script>
 </Base>

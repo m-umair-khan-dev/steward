@@ -214,6 +214,36 @@ test("scrolling keeps its work small: no page-wide restyle, no live blur on card
   }
 });
 
+test("the guide: cards to choose from, and pages with a list, \"On this page\" and a way on (P6-T22)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("docs/");
+  await expect(page.getByRole("heading", { level: 1, name: "Steward guide" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start here" })).toBeVisible();
+  for (const section of ["Start", "Everyday", "Tools", "Reference"]) await expect(page.getByRole("heading", { level: 2, name: section, exact: true })).toBeVisible();
+  // Every page has a card.
+  const cards = await page.locator(".g-cards a").count();
+  expect(cards).toBe(26);
+  // Searching from the guide lands on the search page with the words.
+  await page.getByRole("searchbox", { name: "Search the guide" }).fill("tidy");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/search\/\?q=tidy/);
+  // A page: where it sits, its parts, and the next page.
+  await page.goto("docs/assistants/");
+  await expect(page.getByRole("navigation", { name: "Guide" }).getByRole("link", { name: "AI assistants, safely" })).toHaveAttribute("aria-current", "page");
+  const toc = page.getByRole("complementary", { name: "On this page" });
+  await expect(toc.getByRole("link", { name: "Approve the changes" })).toBeVisible();
+  await toc.getByRole("link", { name: "The honest limit" }).click();
+  await expect(page).toHaveURL(/#the-honest-limit$/);
+  await expect(toc.getByRole("link", { name: "The honest limit" })).toHaveClass(/on/);
+  await expect(page.getByRole("navigation", { name: "More of the guide" }).getByRole("link", { name: /Next/ })).toBeVisible();
+  // A page about something you can see shows it.
+  await page.goto("docs/tidy/");
+  await expect(page.locator(".g-shot img")).toHaveAttribute("alt", /Tidy plan/);
+  expect(errors).toEqual([]);
+});
+
 test("search finds the guide page for a known word", async ({ page }) => {
   await page.goto("search/?q=tidy");
   await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
