@@ -132,16 +132,46 @@ test("with reduced motion the page starts still and every section is there", asy
   expect(hidden).toBe(0);
 });
 
-test("a feature animation plays only while it is on screen", async ({ page }) => {
+test("a feature animation plays only while it is on screen and its tab is chosen", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("./");
-  const last = page.locator(".bento .demo").last();
-  await expect(last).not.toHaveClass(/is-playing/);
-  await last.scrollIntoViewIfNeeded();
+  const tour = page.getByRole("tablist", { name: "Features" });
+  const first = page.locator(".tour-stage .demo").first();
+  const last = page.locator(".tour-stage .demo").last();
+  await expect(first).not.toHaveClass(/is-playing/);
+  await tour.scrollIntoViewIfNeeded();
+  await tour.getByRole("tab", { name: /^Tabs/ }).click();
+  await expect(first).toHaveClass(/is-playing/);
+  await expect(last).toBeHidden();
+  // Picking another feature shows it at work, and the first one rests.
+  await tour.getByRole("tab", { name: /^Make it yours/ }).click();
   await expect(last).toHaveClass(/is-playing/);
+  await expect(first).toBeHidden();
+  await expect(first).not.toHaveClass(/is-playing/);
+  // The arrow keys move along the list.
+  await page.keyboard.press("ArrowUp");
+  await expect(tour.getByRole("tab", { name: /^Peek/ })).toHaveAttribute("aria-selected", "true");
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(last).not.toHaveClass(/is-playing/);
+});
+
+test("without JavaScript every section is there, one after another (P6-T19)", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("./");
+  for (const text of ["Keep several folders open in one window", "Turn off the features you don’t use",
+    "A messy Downloads, sorted in one breath", "Gigabytes back, and you know why", "Light or dark, in your colours"]) {
+    await expect(page.getByText(text).first()).toBeVisible();
+  }
+  await expect(page.getByRole("region", { name: "Screenshots" })).toBeVisible();
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+  await page.goto("download/");
+  for (const name of ["Install the .deb", "Ubuntu 22.04: install the snap file", /install the Flatpak/]) {
+    await expect(page.getByRole("heading", { name })).toBeVisible();
+  }
+  await expect(page.getByText("sudo zypper install flatpak", { exact: true })).toBeVisible();
+  await context.close();
 });
 
 test("search finds the guide page for a known word", async ({ page }) => {
@@ -168,12 +198,33 @@ test("the download page offers a .deb for each Ubuntu release, a snap for 22.04,
   const snap = page.getByRole("link", { name: "Download snap" });
   await expect(snap).toHaveAttribute("href", /releases\/download\/v[0-9.]+\/steward_[0-9.]+_amd64\.snap$/);
   await expect(page.getByRole("link", { name: "Open in App Center" })).toHaveAttribute("href", "snap://steward");
+  // How to install: one tab per kind of file, and "how to install" opens the right one.
+  const install = page.getByRole("tablist", { name: "How to install" });
+  await expect(install.getByRole("tab", { name: /^\.deb/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("sudo apt install ./steward_*_amd64.deb")).toBeVisible();
+  await page.locator(".dl").filter({ hasText: "Ubuntu 22.04 LTS" }).getByRole("link", { name: "how to install" }).click();
+  await expect(install.getByRole("tab", { name: /^Snap file/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("sudo snap install --dangerous")).toBeVisible();
   // Any other Linux: the Flatpak file, and how to install it.
   const flatpak = page.getByRole("link", { name: "Download Flatpak" });
   await expect(flatpak).toHaveAttribute("href", /releases\/download\/v[0-9.]+\/steward_[0-9.]+_x86_64\.flatpak$/);
+  await page.locator(".dl-wide").getByRole("link", { name: "how to install" }).click();
+  await expect(install.getByRole("tab", { name: /^Flatpak/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: /install the Flatpak/ })).toBeVisible();
   await expect(page.getByText(/^flatpak install --user \.\/steward_[0-9.]+_x86_64\.flatpak$/)).toBeVisible();
+  // Where it runs (P9-T04): logos on the card, and a picker with each distribution's way to get Flatpak.
+  const runsOn = page.getByRole("list", { name: "Runs on" });
+  for (const name of ["Fedora", "openSUSE", "Arch Linux", "Debian", "Linux Mint"]) await expect(runsOn.getByText(name)).toBeAttached();
+  const pick = page.getByRole("tablist", { name: "Your Linux" });
+  await expect(pick.getByRole("tab", { name: "Fedora" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Fedora" }).getByText("Flatpak is already installed.")).toBeVisible();
+  for (const [name, cmd] of [["openSUSE", "sudo zypper install flatpak"], ["Rocky Linux", "sudo dnf install flatpak"],
+    ["Arch Linux", "sudo pacman -S flatpak"], ["Debian", "sudo apt install flatpak"], ["Gentoo", "sudo emerge --ask sys-apps/flatpak"]]) {
+    await pick.getByRole("tab", { name }).click();
+    await expect(page.getByRole("tabpanel", { name }).getByText(cmd, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText(/There’s no \.rpm package/)).toBeVisible();
+  await expect(page.getByText(/trademarks of their owners/)).toBeVisible();
 });
 
 // The same page on a phone, a laptop and a large monitor.
@@ -198,10 +249,11 @@ for (const screen of screens) {
     for (const name of ["Guide", "AI", "Try it", "Download", "What’s new", "Contribute", "Search"]) {
       await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name })).toBeAttached();
     }
-    // The feature cards: one column on a phone, three of the small ones a row on bigger screens.
-    const xs = await page.locator(".bento > .card:not(.wide)").evaluateAll((els) =>
-      [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
-    expect(xs.length).toBe(screen.columns);
+    // The feature tour: the list beside the feature on bigger screens, above it on a phone.
+    const list = (await page.getByRole("tablist", { name: "Features" }).boundingBox())!;
+    const shown = (await page.locator(".tour-stage > .card:not([hidden])").boundingBox())!;
+    if (screen.columns === 1) expect(shown.y).toBeGreaterThan(list.y + list.height - 1);
+    else expect(shown.x).toBeGreaterThan(list.x + list.width - 1);
     // The hero window fits the screen and is big enough to follow.
     const hero = await page.locator(".win").boundingBox();
     expect(hero!.x).toBeGreaterThanOrEqual(0);

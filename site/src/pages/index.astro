@@ -95,101 +95,113 @@ const faq = [
   <div class="section-head reveal" id="features">
     <p class="kicker">Features</p>
     <h2>Everything you do with files, a little calmer</h2>
-    <p>Each card shows its feature at work, on a loop. The pause button at the top stops them.</p>
+    <p>Pick a feature to see it at work. The tour moves on by itself until you choose; the pause button at the top stops it.</p>
   </div>
-  <div class="bento">
-    {features.map((f, i) => (
-      <article class={`card reveal ${f.size ?? ""}`} style={`--delay: ${(i % 3) * 0.08}s`}>
-        <FeatureDemo kind={f.kind} label={f.label} />
-        <h3>{f.title}{f.keys && <kbd>{f.keys}</kbd>}</h3>
-        <p>{f.text}</p>
-      </article>
-    ))}
-  </div>
-
-  <section class="feature reveal">
-    <div class="text">
-      <p class="kicker">Tidy</p>
-      <h2>A messy Downloads, sorted in one breath</h2>
-      <p>Tidy shows exactly where each file will go, leaves anything still downloading alone, and moves nothing until you say so.</p>
-      <ul>
-        <li>Images, documents, archives and installers, each in its own folder</li>
-        <li>One Undo restores every file and removes the folders it made</li>
-        <li><kbd>Ctrl+Shift+O</kbd> from any folder</li>
-      </ul>
+  <div class="tour reveal" data-tabs data-autoplay="7000">
+    <div class="tour-list" role="tablist" aria-label="Features" aria-orientation="vertical">
+      {features.map((f, i) => (
+        <button type="button" role="tab" id={`ft-${f.kind}-tab`} aria-controls={`ft-${f.kind}`} aria-selected={i === 0 ? "true" : "false"}>
+          <span>{f.title}</span>{f.keys && <kbd>{f.keys}</kbd>}
+        </button>
+      ))}
     </div>
-    <Shot light="tidy-light.png" alt="The Tidy plan: files grouped under the folders they will move into" />
-  </section>
-  <section class="feature flip reveal">
-    <div class="text">
-      <p class="kicker">Free Up Space</p>
-      <h2>Gigabytes back, and you know why</h2>
-      <p>Developer caches, duplicate photos, installers for apps you already have and old build output, each with a reason. Clearly spare things are ticked; the rest is your call.</p>
-      <ul>
-        <li>Everything goes to the Trash, never straight to deletion</li>
-        <li>Commands that need an administrator are shown to copy, never run</li>
-      </ul>
+    <div class="bento tour-stage">
+      {features.map((f) => (
+        <article class={`card ${f.size ?? ""}`} role="tabpanel" id={`ft-${f.kind}`} aria-labelledby={`ft-${f.kind}-tab`}>
+          <FeatureDemo kind={f.kind} label={f.label} />
+          <div class="tour-text">
+            <h3>{f.title}{f.keys && <kbd>{f.keys}</kbd>}</h3>
+            <p>{f.text}</p>
+          </div>
+        </article>
+      ))}
     </div>
-    <Shot light="free-up-space-light.png" alt="Free Up Space: a disk ring and suggestions in two groups, Safe to clear and Your call" />
-  </section>
-  <section class="feature reveal">
-    <div class="text">
-      <p class="kicker">At home on Ubuntu</p>
-      <h2>Light or dark, in your colours</h2>
-      <p>Steward follows Ubuntu’s style and accent colour, or wears its own aubergine and cream. It works alongside Files, shows up in Activities search, and speaks six languages.</p>
-      <ul>
-        <li>Drag and drop, copy and paste with Files, both ways</li>
-        <li>A tray icon and start at login, if you want them</li>
-        <li>English, German, Spanish, French, Japanese and Simplified Chinese</li>
-      </ul>
+  </div>
+
+  <section class="spot reveal" data-tabs aria-labelledby="spot-title">
+    <div class="spot-head">
+      <p class="kicker">Up close</p>
+      <h2 id="spot-title">The big three, and the real thing</h2>
+      <div class="pills" role="tablist" aria-label="Up close">
+        <button type="button" role="tab" id="sp-tidy-tab" aria-controls="sp-tidy" aria-selected="true">Tidy</button>
+        <button type="button" role="tab" id="sp-space-tab" aria-controls="sp-space" aria-selected="false">Free Up Space</button>
+        <button type="button" role="tab" id="sp-colours-tab" aria-controls="sp-colours" aria-selected="false">Your colours</button>
+        <button type="button" role="tab" id="sp-shots-tab" aria-controls="sp-shots" aria-selected="false">Screenshots</button>
+      </div>
     </div>
-    <Shot light="folder-light.png" dark="folder-dark.png" alt="A folder shown as cards with tinted folders, in your light or dark style" />
+    <div class="feature" role="tabpanel" id="sp-tidy" aria-labelledby="sp-tidy-tab">
+      <div class="text">
+        <p class="kicker">Tidy</p>
+        <h3>A messy Downloads, sorted in one breath</h3>
+        <p>Tidy shows exactly where each file will go, leaves anything still downloading alone, and moves nothing until you say so.</p>
+        <ul>
+          <li>Images, documents, archives and installers, each in its own folder</li>
+          <li>One Undo restores every file and removes the folders it made</li>
+          <li><kbd>Ctrl+Shift+O</kbd> from any folder</li>
+        </ul>
+      </div>
+      <Shot light="tidy-light.png" alt="The Tidy plan: files grouped under the folders they will move into" />
+    </div>
+    <div class="feature" role="tabpanel" id="sp-space" aria-labelledby="sp-space-tab">
+      <div class="text">
+        <p class="kicker">Free Up Space</p>
+        <h3>Gigabytes back, and you know why</h3>
+        <p>Developer caches, duplicate photos, installers for apps you already have and old build output, each with a reason. Clearly spare things are ticked; the rest is your call.</p>
+        <ul>
+          <li>Everything goes to the Trash, never straight to deletion</li>
+          <li>Commands that need an administrator are shown to copy, never run</li>
+        </ul>
+      </div>
+      <Shot light="free-up-space-light.png" alt="Free Up Space: a disk ring and suggestions in two groups, Safe to clear and Your call" />
+    </div>
+    <div class="feature" role="tabpanel" id="sp-colours" aria-labelledby="sp-colours-tab">
+      <div class="text">
+        <p class="kicker">At home on Ubuntu</p>
+        <h3>Light or dark, in your colours</h3>
+        <p>Steward follows Ubuntu’s style and accent colour, or wears its own aubergine and cream. It works alongside Files, shows up in Activities search, and speaks six languages.</p>
+        <ul>
+          <li>Drag and drop, copy and paste with Files, both ways</li>
+          <li>A tray icon and start at login, if you want them</li>
+          <li>English, German, Spanish, French, Japanese and Simplified Chinese</li>
+        </ul>
+      </div>
+      <Shot light="folder-light.png" dark="folder-dark.png" alt="A folder shown as cards with tinted folders, in your light or dark style" />
+    </div>
+    <div role="tabpanel" id="sp-shots" aria-labelledby="sp-shots-tab">
+      <p class="spot-note">The real thing. Swipe or scroll sideways.</p>
+      <div class="gallery" tabindex="0" role="region" aria-label="Screenshots">
+        {gallery.map((g) => (
+          <figure>
+            <Shot light={g.file} alt={g.alt} width={g.width ?? 1280} height={g.height ?? 800} />
+            <figcaption>{g.caption}</figcaption>
+          </figure>
+        ))}
+      </div>
+    </div>
   </section>
 
-  <div class="section-head reveal">
-    <p class="kicker">Screenshots</p>
-    <h2>The real thing</h2>
-    <p>Swipe or scroll sideways.</p>
-  </div>
-  <div class="gallery reveal" tabindex="0" role="region" aria-label="Screenshots">
-    {gallery.map((g) => (
-      <figure>
-        <Shot light={g.file} alt={g.alt} width={g.width ?? 1280} height={g.height ?? 800} />
-        <figcaption>{g.caption}</figcaption>
-      </figure>
-    ))}
-  </div>
+  <section class="promises reveal" aria-labelledby="promises-title">
+    <div class="promises-head">
+      <p class="kicker">Promises</p>
+      <h2 id="promises-title">Calm by design</h2>
+    </div>
+    <div class="pillars">
+      <div class="card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 6h16M4 12h10M4 18h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
+        <div><h3>The plan first</h3><p>Tidy and Free Up Space show what they will do and wait for you.</p></div></div>
+      <div class="card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+        <div><h3>Undo for everything</h3><p>Every move, rename and trip to the Trash can be taken back.</p></div></div>
+      <div class="card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></span>
+        <div><h3>Private</h3><p>No accounts, no telemetry. Your files never leave your computer.</p></div></div>
+      <div class="card"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></span>
+        <div><h3>Free software</h3><p>GPL 3.0 or later. Read the code, change it, share it.</p></div></div>
+    </div>
+  </section>
 
-  <div class="section-head reveal">
-    <p class="kicker">Promises</p>
-    <h2>Calm by design</h2>
-  </div>
-  <div class="pillars">
-    <div class="card reveal"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4 6h16M4 12h10M4 18h7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg></span>
-      <h3>The plan first</h3><p>Tidy and Free Up Space show what they will do and wait for you.</p></div>
-    <div class="card reveal" style="--delay: .08s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      <h3>Undo for everything</h3><p>Every move, rename and trip to the Trash can be taken back.</p></div>
-    <div class="card reveal" style="--delay: .16s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></span>
-      <h3>Private</h3><p>No accounts, no telemetry. Your files never leave your computer.</p></div>
-    <div class="card reveal" style="--delay: .24s"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" /></svg></span>
-      <h3>Free software</h3><p>GPL 3.0 or later. Read the code, change it, share it.</p></div>
-  </div>
-
-  <div class="section-head reveal" id="optional">
-    <p class="kicker">Optional</p>
-    <h2>Off until you turn them on</h2>
-    <p>Three extras in Preferences › Optional: earlier copies of your files, and two AI features. None of them runs, reads or downloads anything until you say so.</p>
-  </div>
-  <div class="pillars optional">
-    <div class="card reveal"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      <h3>Previous versions</h3><p>Earlier copies of a file from the snapshots your system already keeps (ZFS, Snapper or Timeshift). Restore one, and one Undo takes it back.</p><p><a href={u("docs/versions/")}>How it works</a></p></div>
-  </div>
-
-  <section class="scifi reveal" id="ai" aria-labelledby="ai-title">
-    <p class="sf-kicker">Optional · AI</p>
+  <section class="scifi reveal" id="optional" aria-labelledby="ai-title">
+    <p class="sf-kicker">Optional · off until you turn them on</p>
     <h2 class="sf-glitch" id="ai-title">AI that asks first</h2>
-    <p class="sf-lead">Search in plain words on your own computer, and a gate that lets an AI assistant see only the folders you choose and change nothing without your approval. Both off until you turn them on.</p>
-    <div class="sf-grid2">
+    <p class="sf-lead">Three extras in Preferences › Optional: earlier copies of your files, and two AI features. None of them runs, reads or downloads anything until you say so.</p>
+    <div class="sf-grid3">
       <div class="hud">
         <p class="hud-label">Plain-language search</p>
         <AiQuery />
@@ -198,27 +210,35 @@ const faq = [
         <p class="hud-label">AI assistant gate · steward mcp</p>
         <AiGate log={false} />
       </div>
+      <div class="hud versions">
+        <p class="hud-label">Previous versions</p>
+        <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+        <h3>Previous versions</h3>
+        <p>Earlier copies of a file from the snapshots your system already keeps (ZFS, Snapper or Timeshift). Restore one, and one Undo takes it back.</p>
+        <p><a href={u("docs/versions/")}>How it works</a></p>
+      </div>
     </div>
-    <div class="sf-actions">
+    <div class="sf-actions" id="ai">
       <a class="sf-button" href={u("ai/")}>Explore the AI features</a>
       <a class="sf-button ghost" href={u("docs/assistants/")}>Read the guide</a>
     </div>
   </section>
 
-  <div class="section-head reveal">
-    <p class="kicker">Keyboard</p>
-    <h2>Keys worth knowing</h2>
-  </div>
-  <div class="keys">
-    {keys.map(([key, what], i) => <div class="card reveal" style={`--delay: ${(i % 4) * 0.05}s`}><span>{what}</span><kbd>{key}</kbd></div>)}
-  </div>
-
-  <div class="section-head reveal">
-    <p class="kicker">Questions</p>
-    <h2>Good to know</h2>
-  </div>
-  <div class="faq">
-    {faq.map(([q, a]) => <details class="reveal"><summary>{q}</summary><p>{a}</p></details>)}
+  <div class="duo">
+    <section class="reveal" aria-labelledby="keys-title">
+      <p class="kicker">Keyboard</p>
+      <h2 id="keys-title">Keys worth knowing</h2>
+      <div class="keys">
+        {keys.map(([key, what]) => <div class="card"><span>{what}</span><kbd>{key}</kbd></div>)}
+      </div>
+    </section>
+    <section class="reveal" aria-labelledby="faq-title" id="faq">
+      <p class="kicker">Questions</p>
+      <h2 id="faq-title">Good to know</h2>
+      <div class="faq">
+        {faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}
+      </div>
+    </section>
   </div>
 
   <Reviews />

@@ -19,6 +19,7 @@ import os
 import subprocess
 import sys
 import time
+from collections import deque
 
 import gi
 
@@ -178,15 +179,19 @@ def locate(app, name: str, role: str | None, within: str | None) -> dict | None:
     this name and role, with a size, inside the showing node named `within`)
     but without reading the whole tree: a window that is animating answers
     each call only between frames, and a full dump can then take a minute."""
-    def walk(node, pick):
-        if node.get_state_set().contains(Atspi.StateType.SHOWING) and pick(node):
-            return node
-        for index in range(node.get_child_count()):
-            child = node.get_child_at_index(index)
-            if child is not None:
-                found = walk(child, pick)
-                if found is not None:
-                    return found
+    def walk(root, pick):
+        # Breadth first: a dialog and its buttons sit a few levels down, while a
+        # depth-first walk would first visit every row of the main window and
+        # every moving part of an animation, each answered only between frames.
+        queue = deque([root])
+        while queue:
+            node = queue.popleft()
+            if node.get_state_set().contains(Atspi.StateType.SHOWING) and pick(node):
+                return node
+            for index in range(node.get_child_count()):
+                child = node.get_child_at_index(index)
+                if child is not None:
+                    queue.append(child)
         return None
 
     scope = walk(app, lambda n: n.get_name() == within) if within else app
