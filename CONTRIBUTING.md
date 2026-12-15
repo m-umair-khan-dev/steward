@@ -22,9 +22,71 @@ make app
 
 - Work on one task from the current phase in [DESIGN.md §10](DESIGN.md#10-implementation-plan-phases-and-end-to-end-tests).
 - One task per commit; put the task ID first in the message, e.g. `P1-T03: grid and list views`.
+  No `feat:`/`chore:`-style prefixes.
 - Write or update the end-to-end scenario for the task in the same change.
-- Run `make check` before opening a pull request. CI runs `make check-all`
-  (both supported Ubuntu releases).
+- Run `make check` before opening a pull request if you can. CI runs the
+  full gate on GitHub either way.
+
+## Branches and pull requests
+
+Nobody pushes to `main`. Every change, however small, goes through a branch
+and a pull request, and is merged only after it is approved. GitHub enforces
+this: a direct push to `main` is refused.
+
+1. **Start from the latest `main`.**
+
+   ```sh
+   git switch main
+   git pull
+   git switch -c yourname/short-topic     # e.g. sanan/fix-tab-crash
+   ```
+
+   One branch per task or fix. Keep it small: a pull request that does one
+   thing is reviewed faster.
+
+2. **Commit and push your branch.** Commit messages follow the rule above
+   (`P11-T07: …`). Push only your own branch:
+
+   ```sh
+   git push -u origin yourname/short-topic
+   ```
+
+3. **Open a pull request into `main`.** Fill in the template: what changed,
+   why, how you tested it, and screenshots for anything you can see. Open it
+   as a draft while you are still working on it.
+
+4. **Wait for the checks.** CI runs the app's lint, tests, end-to-end
+   scenarios and .deb builds when app files change; "Website checks" runs
+   when `site/` changes. Fix anything red before asking for a review. When an
+   end-to-end test fails, read its artifacts (screenshot, accessibility tree,
+   app log) first.
+
+5. **Review.** The maintainer (@m-umair-khan-dev) reviews every pull request
+   (see [CODEOWNERS](.github/CODEOWNERS)). One approval is required. Answer
+   every comment and resolve the conversation; all conversations must be
+   resolved before merging. Pushing new commits after an approval cancels it,
+   and the pull request needs approving again.
+
+6. **Keep it up to date.** If `main` moves on, update your branch
+   (`git pull origin main`, or GitHub's "Update branch") and fix any conflicts
+   on your branch, never on `main`.
+
+7. **Merge.** Once it is approved and the checks are green, merge it with
+   **Create a merge commit** (it keeps one commit per task), then delete the
+   branch.
+
+### Also
+
+- Never commit secrets: `.env`, keys, tokens, credentials. If you do by
+  mistake, tell the maintainer at once; removing the commit is not enough.
+- Releases, version numbers, the Snap Store and publishing the website are
+  the maintainer's. Don't change `Cargo.toml` versions, `.github/workflows/`
+  or the Pages settings without agreeing it in an issue first.
+- Discuss anything big in an issue before writing it.
+- The rules in [AGENTS.md](AGENTS.md) apply to you too: everything through
+  `make` in Docker, never a real home folder, file changes only through
+  `steward-core::ops`, tests written with the feature and never weakened, and
+  nothing copied from `fileosmac/`.
 
 ## Decisions
 
