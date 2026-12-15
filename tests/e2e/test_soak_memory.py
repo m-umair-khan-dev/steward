@@ -106,3 +106,36 @@ def test_soak_memory(app, home):
     out.write_text(json.dumps(samples, indent=1))
     first, last = samples[min(20, len(samples) - 1)], samples[-1]
     print(f"RSS after cycle {first['cycle']}: {first['VmRSS']} kB; after {last['cycle']}: {last['VmRSS']} kB")
+
+
+def cpu_seconds(pid: int) -> float:
+    fields = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+    return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+
+
+def idle_cpu(app, seconds: float = 4.0) -> float:
+    """The app's CPU use while nothing happens, as a share of one core."""
+    import time
+    before, start = cpu_seconds(app.process.pid), time.monotonic()
+    app.wait_for(lambda: time.monotonic() - start >= seconds, "a quiet moment", timeout=seconds + 2)
+    return (cpu_seconds(app.process.pid) - before) / (time.monotonic() - start)
+
+
+def test_soak_idle_cpu(app, home):
+    """At rest the app should use next to no CPU, also after the steps that
+    left the soak's main loop busy (dual pane off, then a sidebar page)."""
+    app.open_folder(home / "Documents")
+    app.wait_idle()
+    report = {"rest": idle_cpu(app)}
+    app.action("win.dual-pane")
+    app.wait_idle()
+    report["dual pane on"] = idle_cpu(app)
+    app.action("win.dual-pane")
+    report["dual pane off"] = idle_cpu(app)
+    app.action("win.tool-open", s("starred"))
+    report["starred page"] = idle_cpu(app)
+    app.action("win.tool-close")
+    report["page closed"] = idle_cpu(app)
+    Path("artifacts/e2e").mkdir(parents=True, exist_ok=True)
+    Path("artifacts/e2e/soak-idle-cpu.json").write_text(json.dumps(report, indent=1))
+    print(report)
