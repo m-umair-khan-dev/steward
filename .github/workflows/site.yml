@@ -1,0 +1,96 @@
+# Website: its own checks, apart from the app's CI (ci.yml): build it as
+# GitHub Pages will, index it for search, check every link, then E6-08 in
+# headless Chromium on a phone, a laptop and a monitor (P6-T10, ADR 0018).
+# It starts for every push and pull request, but its tests run only when
+# the website changed; "website gate" always reports, and main requires it,
+# so a red website blocks a merge and an app-only change isn't kept waiting.
+name: Website
+
+on:
+  push:
+    branches: [main, website]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: website changed?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      site: ${{ steps.diff.outputs.site }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          site=true
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE...$HEAD")
+            if [ -n "$files" ] && ! echo "$files" | grep -qE '^(site/|\.github/workflows/site\.yml$)'; then site=false; fi
+          fi
+          echo "website's tests run: $site"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+
+  site:
+    name: site
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: site
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      BASE_PATH: /steward/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Build, index for search, check every link
+        run: npm run check
+      - name: Browser for the tests
+        run: npx playwright install --with-deps chromium
+      - name: E6-08
+        run: npx playwright test
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-test-results
+          path: site/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  gate:
+    name: website gate
+    needs: [changes, site]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The website passed (or did not change)
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SITE: ${{ needs.site.result }}
+          CHANGED: ${{ needs.changes.outputs.site }}
+        run: |
+          echo "what changed: $CHANGES, website changed: $CHANGED, site: $SITE"
+          [ "$CHANGES" = success ] || { echo "could not tell what changed"; exit 1; }
+          [ "$SITE" = success ] && exit 0
+          [ "$SITE" = skipped ] && [ "$CHANGED" = false ] && exit 0
+          echo "the website's checks did not pass"; exit 1
