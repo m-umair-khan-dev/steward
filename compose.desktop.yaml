@@ -153,6 +153,10 @@ services:
       HOME: /flatpak/home
       HOST_UID: ${HOST_UID:-1000}
       HOST_GID: ${HOST_GID:-1000}
+      # OneDrive's application id, as for the .deb (P12-T09): set in the
+      # environment or .env, never written into a committed file.
+      STEWARD_ONEDRIVE_CLIENT_ID: ${STEWARD_ONEDRIVE_CLIENT_ID:-}
+      STEWARD_ONEDRIVE_TENANT: ${STEWARD_ONEDRIVE_TENANT:-}
     volumes:
       - .:/workspace
       - flatpak-home:/flatpak/home   # the KDE runtime and SDK, about 4 GB
