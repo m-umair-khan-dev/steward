@@ -1,16 +1,15 @@
-# Website: its own checks, apart from the app's CI (ci.yml). Runs when the
-# website changes: build it as GitHub Pages will, index it for search, check
-# every link, then E6-08 in headless Chromium on a phone, a laptop and a
-# monitor (P6-T10, ADR 0018). A change to the website alone runs only this;
-# the app's lint, tests, end-to-end suite and .deb builds don't run for it.
+# Website: its own checks, apart from the app's CI (ci.yml): build it as
+# GitHub Pages will, index it for search, check every link, then E6-08 in
+# headless Chromium on a phone, a laptop and a monitor (P6-T10, ADR 0018).
+# It starts for every push and pull request, but its tests run only when
+# the website changed; "website gate" always reports, and main requires it,
+# so a red website blocks a merge and an app-only change isn't kept waiting.
 name: Website
 
 on:
   push:
     branches: [main, website]
-    paths: ["site/**", ".github/workflows/site.yml"]
   pull_request:
-    paths: ["site/**", ".github/workflows/site.yml"]
 
 permissions:
   contents: read
@@ -20,8 +19,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: website changed?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      site: ${{ steps.diff.outputs.site }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          site=true
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE...$HEAD")
+            if [ -n "$files" ] && ! echo "$files" | grep -qE '^(site/|\.github/workflows/site\.yml$)'; then site=false; fi
+          fi
+          echo "website's tests run: $site"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+
   site:
     name: site
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
@@ -52,3 +76,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  gate:
+    name: website gate
+    needs: [changes, site]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: The website passed (or did not change)
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          SITE: ${{ needs.site.result }}
+          CHANGED: ${{ needs.changes.outputs.site }}
+        run: |
+          echo "what changed: $CHANGES, website changed: $CHANGED, site: $SITE"
+          [ "$CHANGES" = success ] || { echo "could not tell what changed"; exit 1; }
+          [ "$SITE" = success ] && exit 0
+          [ "$SITE" = skipped ] && [ "$CHANGED" = false ] && exit 0
+          echo "the website's checks did not pass"; exit 1
