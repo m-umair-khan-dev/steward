@@ -237,6 +237,10 @@ test("the guide: cards to choose from, and pages with a list, \"On this page\" a
   await toc.getByRole("link", { name: "The honest limit" }).click();
   await expect(page).toHaveURL(/#the-honest-limit$/);
   await expect(toc.getByRole("link", { name: "The honest limit" })).toHaveClass(/on/);
+  // The jump marks where it went even where that section can't reach the top of the window.
+  await toc.getByRole("link", { name: "Approve the changes" }).click();
+  await expect(toc.getByRole("link", { name: "Approve the changes" })).toHaveClass(/on/);
+  await expect(toc.locator("a.on")).toHaveCount(1);
   await expect(page.getByRole("navigation", { name: "More of the guide" }).getByRole("link", { name: /Next/ })).toBeVisible();
   // A page about something you can see shows it.
   await page.goto("docs/tidy/");

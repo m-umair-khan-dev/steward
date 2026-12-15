@@ -86,8 +86,24 @@ const shot = SHOTS[page.id];
       function mark() {
         // The last heading above the top third of the screen is where you are.
         var current = heads.filter(function (h) { return h.getBoundingClientRect().top < window.innerHeight * 0.35; }).pop() || heads[0];
+        // A jump (the list, a # link) marks where it went while that heading
+        // is on screen, until you scroll yourself: near the end of a page the
+        // last sections can't reach the top third.
+        var top = pinned && pinned.getBoundingClientRect().top;
+        if (pinned && top >= 0 && top < window.innerHeight) current = pinned;
+        else if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) current = heads[heads.length - 1];
         links.forEach(function (l) { l.classList.toggle("on", byId[current.id] === l); });
       }
+      var pinned = null;
+      function pin() {
+        var t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        pinned = t && byId[t.id] ? t : null;
+        mark();
+      }
+      window.addEventListener("hashchange", pin);
+      window.addEventListener("scrollend", mark);
+      ["wheel", "touchmove", "keydown"].forEach(function (e) { window.addEventListener(e, function () { pinned = null; }, { passive: true }); });
+      if (location.hash) pin();
       var io = new IntersectionObserver(mark, { rootMargin: "0px 0px -60% 0px" });
       heads.forEach(function (h) { io.observe(h); });
       mark();
