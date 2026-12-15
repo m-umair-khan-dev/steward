@@ -71,8 +71,11 @@ test("reviews invite one, and the coffee is a plain link with a free alternative
   await expect(reviews.getByRole("heading", { name: "What people say" })).toBeVisible();
   await expect(reviews.getByRole("link", { name: "Write a review" }))
     .toHaveAttribute("href", "https://github.com/m-umair-khan-dev/steward/discussions/new?category=reviews");
-  const coffee = reviews.getByRole("link", { name: /Buy me a coffee/ });
+  const coffee = reviews.getByRole("link", { name: "Buy me a coffee", exact: true });
   await expect(coffee).toHaveAttribute("href", "https://buymeacoffee.com/umairkhandev");
+  // On a computer, the QR code is there to pay from a phone; it leads to the same page.
+  await expect(reviews.getByRole("link", { name: /^QR code for Buy me a coffee/ }))
+    .toHaveAttribute("href", "https://buymeacoffee.com/umairkhandev");
   await expect(reviews.getByText(/A star on GitHub/)).toBeVisible();
   // On every page, in the footer; and after a download.
   await expect(page.locator("footer").getByRole("link", { name: /Buy me a coffee/ })).toBeVisible();
