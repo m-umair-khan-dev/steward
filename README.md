@@ -28,20 +28,14 @@
     <a href="#install"><strong>Install</strong></a> ·
     <a href="#features">Features</a> ·
     <a href="#new-in-16-off-until-you-turn-them-on">New in 1.6</a> ·
+    <a href="#highlights">Highlights</a> ·
     <a href="#screenshots">Screenshots</a> ·
     <a href="#build-from-source">Build from source</a> ·
     <a href="#contributing">Contribute</a>
   </p>
 </div>
 
-<p align="center">
-  <a href="https://m-umair-khan-dev.github.io/steward/try/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tidy-demo-dark.gif">
-      <img alt="Steward tidying a messy Downloads: the plan first, sorted in one click, and Ctrl+Z puts everything back" src="docs/screenshots/tidy-demo-light.gif" width="900">
-    </picture>
-  </a>
-</p>
+![Steward, the calm file manager for Ubuntu: tidy in one click, undo anything, no accounts and no telemetry](docs/screenshots/overview.png)
 
 <div align="center">
 
@@ -142,15 +136,6 @@ generated test home folder.
 
 ## Features
 
-| | |
-|---|---|
-| 🔎 **Find anything** as you type, inside documents too, and every command by name (`Ctrl+P`) | 🗂️ **Browse your way**: tabs, cards, lists, a column view and colour tags |
-| 🧹 **Tidy** a messy folder in one click, after showing you the plan | 💾 **Free up space** safely: caches, old installers and duplicates, each with a reason |
-| 🛠️ **For developers and writers**: terminal, editor, Markdown preview, a command line | 🟠 **At home on Ubuntu**: its style and accent, Activities search, six languages |
-
-<details>
-<summary><strong>All features</strong></summary>
-
 <table>
 <tr>
 <td width="50%" valign="top">
@@ -237,8 +222,6 @@ generated test home folder.
 </tr>
 </table>
 
-</details>
-
 ## New in 1.6: off until you turn them on
 
 Three optional features, each off by default. Turn them on in
@@ -252,19 +235,15 @@ Three optional features, each off by default. Turn them on in
 
 More on the [AI features page](https://m-umair-khan-dev.github.io/steward/ai/).
 
-## Screenshots
+## Highlights
 
-In your style, light or dark (this one follows GitHub's theme):
-
-![Steward showing a folder as cards, in the dark style](docs/screenshots/folder-dark.png#gh-dark-mode-only)
-![Steward showing a folder as cards, in the light style](docs/screenshots/folder-light.png#gh-light-mode-only)
-
-<details>
-<summary><strong>More screenshots</strong>: the highlights, Tidy, the command palette, columns, tabs, tags, archives, search, dual pane, Free Up Space and Installed</summary>
-
-<br>
-
-![Steward, the calm file manager for Ubuntu: tidy in one click, undo anything, no accounts and no telemetry](docs/screenshots/overview.png)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tidy-demo-dark.gif">
+    <img alt="Steward tidying a messy Downloads: the plan first, sorted in one click, and Ctrl+Z puts everything back" src="docs/screenshots/tidy-demo-light.gif" width="900">
+  </picture>
+  <br><sub>Tidy in action, in the real app: the plan first, sorted in one click, and Ctrl+Z puts everything back.</sub>
+</p>
 
 | | |
 |---|---|
@@ -274,6 +253,16 @@ In your style, light or dark (this one follows GitHub's theme):
 | **Colour tags and Look Inside**: tag anything, browse archives | **Free Up Space**: gigabytes back, safely |
 | ![Aqua Splash, the colour of the year 2027, with six palettes](docs/screenshots/aqua-splash.png) | ![Everything in one calm app](docs/screenshots/everything.png) |
 | **Aqua Splash**: the colour of 2027, six palettes, free | **And more**: search, two panes, Workspaces, OneDrive |
+
+## Screenshots
+
+In your style, light or dark (this one follows GitHub's theme):
+
+![Steward showing a folder as cards, in the dark style](docs/screenshots/folder-dark.png#gh-dark-mode-only)
+![Steward showing a folder as cards, in the light style](docs/screenshots/folder-light.png#gh-light-mode-only)
+
+<details>
+<summary><strong>More screenshots</strong>: Tidy, the command palette, columns, tabs, tags, archives, search, dual pane, Free Up Space and Installed</summary>
 
 <br>
 
@@ -355,19 +344,6 @@ into fixes, testing and new features.
 </td>
 </tr>
 </table>
-
-## Community
-
-Thanks to everyone who has reported a bug, suggested an idea, translated, reviewed or sent a pull request.
-
-<a href="https://github.com/m-umair-khan-dev/steward/graphs/contributors"><img alt="Contributors" src="https://contrib.rocks/image?repo=m-umair-khan-dev/steward"></a>
-
-<a href="https://star-history.com/#m-umair-khan-dev/steward&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=m-umair-khan-dev/steward&type=Date&theme=dark">
-    <img alt="Star history of Steward" src="https://api.star-history.com/svg?repos=m-umair-khan-dev/steward&type=Date" width="600">
-  </picture>
-</a>
 
 ## Licence
 
