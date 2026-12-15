@@ -1047,12 +1047,22 @@ main .section-head { margin-top: 4.5rem; }
 .intro { overflow: hidden; }
 .intro #intro {
   position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
-  background: radial-gradient(120% 90% at 50% 45%, var(--pane), var(--bg) 70%);
   contain: strict; cursor: pointer;
-  animation: intro-lift 0.75s cubic-bezier(0.7, 0, 0.2, 1) 2.55s forwards;
+  animation: intro-done 0.01s linear 3.45s both;
 }
-.intro-stage { display: grid; justify-items: center; gap: 0.9rem; }
+.intro-bg, .intro-bands i { position: absolute; inset: 0; will-change: transform; }
+.intro-bg { background: radial-gradient(120% 90% at 50% 45%, var(--pane), var(--bg) 70%);
+  animation: intro-up 0.6s cubic-bezier(0.7, 0, 0.25, 1) 2.5s both; }
+/* The icon's layers sweep up behind the welcome, the way its layers sit. */
+.intro-bands i { animation: intro-up 0.6s cubic-bezier(0.7, 0, 0.25, 1) both; }
+.intro-bands i:nth-child(1) { background: #f6a31b; animation-delay: 2.71s; }
+.intro-bands i:nth-child(2) { background: #e95420; animation-delay: 2.64s; }
+.intro-bands i:nth-child(3) { background: #77216f; animation-delay: 2.57s; }
+.intro-stage { position: relative; display: grid; justify-items: center; gap: 0.9rem; }
 .intro-icon { animation: intro-icon 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.2) both; }
+.intro-icon img, .intro-word { transform-origin: 0 0;
+  animation: intro-fly 0.9s cubic-bezier(0.65, 0, 0.25, 1) 2.55s both; }
+.intro-nofly .intro-icon img, .intro-nofly .intro-word { animation: intro-out 0.4s ease 2.6s both; }
 .intro-icon img { display: block; filter: drop-shadow(0 10px 22px rgba(119, 33, 111, 0.28)); }
 .intro-word { margin: 0; display: flex; font-size: clamp(3.4rem, 12vw, 8rem); line-height: 1; letter-spacing: -0.03em; }
 .intro-word span {
@@ -1070,10 +1080,11 @@ main .section-head { margin-top: 4.5rem; }
 .intro-layers i:nth-child(2) { background: #e95420; animation-delay: 1.27s; width: 86%; }
 .intro-layers i:nth-child(3) { background: #f6a31b; animation-delay: 1.39s; width: 72%; }
 .intro-line { margin: 0.2rem 0 0; color: var(--muted); font-size: clamp(0.95rem, 2.2vw, 1.15rem);
-  animation: intro-fade 0.6s ease 1.6s both; }
+  animation: intro-fade 0.6s ease 1.6s both, intro-out 0.3s ease 2.45s forwards; }
+.intro-layers { animation: intro-out 0.3s ease 2.45s forwards; }
 .intro-skip { position: absolute; right: 1.2rem; bottom: 1.2rem; font: inherit; font-size: 0.9rem; cursor: pointer;
   border: 1px solid var(--line); background: var(--pane); color: var(--ink); border-radius: 999px; padding: 0.4rem 1rem;
-  animation: intro-fade 0.4s ease 0.4s both; }
+  animation: intro-fade 0.4s ease 0.4s both, intro-out 0.3s ease 2.45s forwards; }
 .intro-skip:hover { border-color: var(--accent); }
 
 @keyframes intro-icon { from { opacity: 0; transform: translateY(18px) scale(0.6) rotate(-8deg); } }
@@ -1095,8 +1106,18 @@ main .section-head { margin-top: 4.5rem; }
 }
 @keyframes intro-layer { from { opacity: 0; transform: translateX(-30px) scaleX(0.2); } }
 @keyframes intro-fade { from { opacity: 0; transform: translateY(8px); } }
-/* The lid lifts: the welcome slides up and away, its bottom edge in the icon's colours. */
-@keyframes intro-lift { to { clip-path: inset(0 0 100% 0); transform: translateY(-4vh); opacity: 0.6; } }
-.intro #intro::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
-  background: linear-gradient(90deg, #77216f, #e95420, #f6a31b); }
+/* The way out: the welcome lifts, the bands follow, the logo lands in the header. */
+@keyframes intro-up { to { transform: translateY(-101%); } }
+@keyframes intro-fly {
+  0% { transform: none; opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translate(var(--fx, 0), var(--fy, 0)) scale(var(--fs, 1)); opacity: 0; }
+}
+@keyframes intro-out { to { opacity: 0; transform: translateY(-10px); } }
+@keyframes intro-done { to { visibility: visible; } }
 [data-theme="dark"] .intro-icon img { filter: drop-shadow(0 10px 26px rgba(233, 84, 32, 0.3)); }
+/* The logo has landed: the header's own logo takes over with a small pop. */
+.brand.landed img { animation: brand-pop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
+.brand.landed { animation: brand-glow 0.9s ease-out; }
+@keyframes brand-pop { 0% { transform: scale(1.25); } 100% { transform: none; } }
+@keyframes brand-glow { 0% { text-shadow: 0 0 14px rgba(233, 84, 32, 0.55); } 100% { text-shadow: none; } }
