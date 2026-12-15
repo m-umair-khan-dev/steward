@@ -596,6 +596,37 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
             controller::with(|c| c.set_default_app(i));
         }
     });
+    // Plans from assistants (P13-T07).
+    simple(&win, "assistant-approve", || {
+        controller::with(|c| c.assistant_approve())
+    });
+    simple(&win, "assistant-decline", || {
+        controller::with(|c| c.assistant_decline())
+    });
+    simple(&win, "assistant-activity", || {
+        controller::with(|c| c.assistant_activity())
+    });
+    // The assistant gate's folders (P13-T06).
+    with_string(&win, "agent-folder-add", |path| {
+        controller::with(|c| c.agent_folder_add(path))
+    });
+    with_string(&win, "agent-folder-remove", |path| {
+        controller::with(|c| c.agent_folder_remove(path))
+    });
+    with_string(&win, "agent-folder-access", |arg| {
+        controller::with(|c| c.agent_folder_access(arg))
+    });
+    // Previous versions (P13-T03): the index in Properties › Versions.
+    with_string(&win, "version-open", |i| {
+        if let Ok(i) = i.parse() {
+            controller::with(|c| c.version_open(i));
+        }
+    });
+    with_string(&win, "version-restore", |i| {
+        if let Ok(i) = i.parse() {
+            controller::with(|c| c.version_restore(i));
+        }
+    });
     simple(&win, "delete-ask", || controller::with(|c| c.delete_ask()));
     simple(&win, "delete-confirm", || {
         controller::with(|c| c.confirm_delete())

@@ -13,6 +13,7 @@ use serde_json::{Value, json};
 
 use steward_core::Kind;
 use steward_core::index::Hit;
+use steward_core::plain::{self, Period, Understood};
 
 use super::{Controller, Event, dirty, later};
 use crate::{format, paths, tint};
@@ -37,6 +38,8 @@ pub struct SearchState {
     pub contents: bool,
     /// For results found by their text: the line, and where the word is.
     lines: HashMap<PathBuf, (String, std::ops::Range<usize>)>,
+    /// Plain-language search (P13-T04): what the last query was read as.
+    understood: Vec<String>,
 }
 
 fn section_of(hit: &Hit) -> usize {
@@ -72,6 +75,35 @@ fn cached_thumbnail(path: &std::path::Path) -> Option<String> {
         .map(|size| cache.join(size).join(format!("{md5}.png")))
         .find(|p| p.exists())
         .map(|p| p.display().to_string())
+}
+
+/// How one understood part reads in the "Understood as" line.
+fn understood_label(part: Understood) -> String {
+    let month = |year: i32, month: u32| {
+        glib::DateTime::from_local(year, month as i32, 1, 0, 0, 0.0)
+            .and_then(|t| t.format("%B %Y"))
+            .map(|s| s.to_string())
+            .unwrap_or_default()
+    };
+    match part {
+        Understood::Kind(kind) => format::kind(kind),
+        Understood::Period(period) => match period {
+            Period::Today => gettext("Changed today"),
+            Period::Yesterday => gettext("Changed yesterday"),
+            Period::ThisWeek => gettext("Changed this week"),
+            Period::LastWeek => gettext("Changed in the last 7 days"),
+            Period::ThisMonth => gettext("Changed this month"),
+            Period::LastMonth => gettext("Changed last month"),
+            Period::ThisYear => gettext("Changed this year"),
+            Period::LastYear => gettext("Changed last year"),
+        },
+        Understood::Month(year, m) => format!("{} {}", gettext("Changed in"), month(year, m)),
+        Understood::Year(year) => format!("{} {year}", gettext("Changed in")),
+        Understood::Since(year, 0) => format!("{} {year}", gettext("Changed since")),
+        Understood::Since(year, m) => format!("{} {}", gettext("Changed since"), month(year, m)),
+        Understood::AtLeast(bytes) => format!("{} {}", gettext("At least"), format::size(bytes)),
+        Understood::AtMost(bytes) => format!("{} {}", gettext("At most"), format::size(bytes)),
+    }
 }
 
 impl Controller {
@@ -128,13 +160,36 @@ impl Controller {
     fn run_search(&mut self) {
         let query = self.search.query.clone();
         let mut lines = HashMap::new();
+        // Plain-language search, when turned on: "pdf from last week" is
+        // read as filters, on this computer.
+        let plain = crate::settings::get()
+            .boolean("smart-search")
+            .then(|| glib::DateTime::now_local().ok())
+            .flatten()
+            .map(|now| plain::read(&query, &now))
+            .filter(|p| p.filters());
+        self.search.understood = plain
+            .as_ref()
+            .map(|p| p.understood.iter().map(|u| understood_label(*u)).collect())
+            .unwrap_or_default();
         let hits = if self.index.running {
             self.index
                 .reader()
                 .map(|r| {
-                    let mut hits = r.search(&query, LIMIT);
-                    if self.search.contents {
-                        for found in r.search_content(&query, LIMIT) {
+                    let words = plain.as_ref().map_or(query.as_str(), |p| p.words.as_str());
+                    let mut hits = match &plain {
+                        Some(p) => r.search_plain(p, LIMIT),
+                        None => r.search(&query, LIMIT),
+                    };
+                    if self.search.contents && !words.trim().is_empty() {
+                        for found in r.search_content(words, LIMIT) {
+                            let h = &found.hit;
+                            if plain
+                                .as_ref()
+                                .is_some_and(|p| !p.accepts(&h.kind, h.is_dir, h.size, h.mtime))
+                            {
+                                continue;
+                            }
                             if !hits.iter().any(|h| h.path == found.hit.path) {
                                 hits.push(found.hit.clone());
                             }
@@ -315,6 +370,7 @@ impl Controller {
         json!({
             "open": self.search.open,
             "query": self.search.query,
+            "understood": self.search.understood,
             "ran": self.search.ran,
             "contents": self.search.contents,
             "running": self.index.running,
@@ -339,6 +395,7 @@ impl Controller {
             "query": self.search.query,
             "ran": self.search.ran,
             "contents": self.search.contents,
+            "understood": self.search.understood,
             "results": shown.iter().map(|h| {
                 let line = self.search.lines.get(&h.path);
                 json!({

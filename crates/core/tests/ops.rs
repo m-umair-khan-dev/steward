@@ -1246,3 +1246,166 @@ fn an_archive_is_listed_walked_and_one_file_unpacked() {
     }
     assert!(archive::list(&place.write("not.zip", "nope")).is_err());
 }
+
+#[test]
+fn restore_version_trashes_the_current_item_and_one_undo_reverses_it() {
+    let place = Place::new("e13-03");
+    let worker = place.worker();
+    let current = place.write("Documents/plan.txt", "new text");
+    let old = place.root.join("snap/Documents/plan.txt");
+    std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+    std::fs::write(&old, "old text").unwrap();
+    let before = place.snapshot();
+
+    let report = run(
+        &worker,
+        Request::RestoreVersion {
+            version: old.clone(),
+            target: current.clone(),
+        },
+    );
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert_eq!(report.done, 2);
+    assert_eq!(std::fs::read_to_string(&current).unwrap(), "old text");
+    // The snapshot is only read.
+    assert_eq!(std::fs::read_to_string(&old).unwrap(), "old text");
+    // The newer text waits in the Trash.
+    let trashed = place.trash().list();
+    assert_eq!(trashed.len(), 1);
+
+    run(&worker, Request::Undo);
+    assert_eq!(place.snapshot(), before);
+    assert_eq!(std::fs::read_to_string(&current).unwrap(), "new text");
+
+    let redo = run(&worker, Request::Redo);
+    assert_eq!(redo.outcome, Outcome::Redo);
+    assert_eq!(std::fs::read_to_string(&current).unwrap(), "old text");
+}
+
+#[test]
+fn restore_version_of_a_deleted_item_just_copies_it_back() {
+    let place = Place::new("e13-03b");
+    let worker = place.worker();
+    std::fs::create_dir_all(place.path("Documents")).unwrap();
+    let target = place.path("Documents/gone.txt");
+    let old = place.root.join("snap/gone.txt");
+    std::fs::create_dir_all(old.parent().unwrap()).unwrap();
+    std::fs::write(&old, "kept").unwrap();
+
+    let report = run(
+        &worker,
+        Request::RestoreVersion {
+            version: old,
+            target: target.clone(),
+        },
+    );
+    assert_eq!(report.done, 1);
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "kept");
+    run(&worker, Request::Undo);
+    assert!(!target.exists());
+}
+
+fn assist(session: &str, changes: Vec<steward_core::ops::Change>) -> Request {
+    Request::Assist {
+        session: session.into(),
+        changes,
+    }
+}
+
+#[test]
+fn e13_13_two_plans_of_one_session_undo_together() {
+    use steward_core::ops::Change;
+    let place = Place::new("e13-13");
+    let worker = place.worker();
+    let a = place.write("Inbox/a.txt", "A");
+    let b = place.write("Inbox/b.txt", "B");
+    std::fs::create_dir_all(place.path("Sorted")).unwrap();
+    let before = place.snapshot();
+
+    let first = run(
+        &worker,
+        assist(
+            "s1",
+            vec![
+                Change::NewFolder {
+                    path: place.path("Sorted/Text"),
+                },
+                Change::Move {
+                    from: a.clone(),
+                    folder: place.path("Sorted/Text"),
+                },
+            ],
+        ),
+    );
+    assert!(first.failed.is_empty(), "{:?}", first.failed);
+    let second = run(
+        &worker,
+        assist(
+            "s1",
+            vec![
+                Change::Rename {
+                    path: b.clone(),
+                    name: "b-renamed.txt".into(),
+                },
+                Change::Trash {
+                    path: place.path("Inbox/b-renamed.txt"),
+                },
+            ],
+        ),
+    );
+    assert!(second.failed.is_empty(), "{:?}", second.failed);
+    assert_eq!(first.batch, second.batch, "one batch for the session");
+    assert!(place.path("Sorted/Text/a.txt").exists());
+    assert!(!place.path("Inbox/b-renamed.txt").exists());
+
+    let undo = run(&worker, Request::Undo);
+    assert_eq!(undo.outcome, Outcome::Undo);
+    assert_eq!(place.snapshot(), before, "one Undo reverses both plans");
+}
+
+#[test]
+fn another_action_between_plans_starts_a_new_batch() {
+    use steward_core::ops::Change;
+    let place = Place::new("e13-13b");
+    let worker = place.worker();
+    let a = place.write("x/a.txt", "A");
+    place.write("x/b.txt", "B");
+    let one = run(
+        &worker,
+        assist(
+            "s2",
+            vec![Change::Rename {
+                path: a,
+                name: "a2.txt".into(),
+            }],
+        ),
+    );
+    run(
+        &worker,
+        Request::NewFolder {
+            parent: place.path("x"),
+            name: "mine".into(),
+        },
+    );
+    let two = run(
+        &worker,
+        assist(
+            "s2",
+            vec![Change::Trash {
+                path: place.path("x/b.txt"),
+            }],
+        ),
+    );
+    assert_ne!(one.batch, two.batch);
+    // A different session never joins either.
+    let three = run(
+        &worker,
+        assist(
+            "s3",
+            vec![Change::NewFolder {
+                path: place.path("x/n"),
+            }],
+        ),
+    );
+    assert_ne!(two.batch, three.batch);
+}

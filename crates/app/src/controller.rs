@@ -22,6 +22,7 @@ mod about;
 mod admin;
 mod agents;
 mod archive;
+mod assistants;
 mod bookmarks;
 mod clean;
 mod cloud;
@@ -858,6 +859,8 @@ impl Controller {
                 actions::set_state("toggle-sidebar", &settings.boolean(key).to_variant())
             }
             "bookmark-view" | "bookmark-fetch" => self.mark(dirty::TOOLS),
+            "versions-enabled" => self.properties_changed(),
+            "smart-search" => self.search_again(),
             "tray-icon" => crate::tray::show(settings.boolean(key)),
             "open-at-login" => crate::desktop::apply_open_at_login(),
             "shelf-shortcut-enabled" | "shelf-shortcut" => {
@@ -1194,6 +1197,11 @@ impl Controller {
     }
 
     pub fn close_dialog(&mut self) {
+        if self.dialog == "assistant-plan" {
+            // Escape or the close button: the plan is declined.
+            self.dialog.clear();
+            self.assistant_decline();
+        }
         // The welcome and What's New show once, however they are closed.
         let s = settings::get();
         match self.dialog.as_str() {
@@ -1211,6 +1219,11 @@ impl Controller {
     }
 
     pub fn dialog_shown(&mut self, kind: &str) {
+        if self.dialog == "assistant-plan" && kind != "assistant-plan" {
+            self.dialog = kind.to_string();
+            self.assistant_decline();
+            return;
+        }
         self.dialog = kind.to_string();
     }
 
@@ -2297,6 +2310,11 @@ impl Controller {
             "home": paths::display_path(&glib::home_dir()),
             "defaultFileManager": s.boolean("default-file-manager"),
             "bookmarkFetch": s.boolean("bookmark-fetch"),
+            // Optional features (P13-T01): all off until turned on.
+            "versionsEnabled": s.boolean("versions-enabled"),
+            "smartSearch": s.boolean("smart-search"),
+            "agentsEnabled": s.boolean("agents-enabled"),
+            "agentFolders": self.agent_folders_json(),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),
             "shelfShortcut": s.string("shelf-shortcut").to_string(),
             "trayIcon": s.boolean("tray-icon"),

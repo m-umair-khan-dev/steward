@@ -728,6 +728,7 @@ impl Controller {
     }
 
     fn finished(&mut self, job: JobId, report: Report) {
+        self.assistant_finished(job, &report);
         if let Some(at) = self.ops.renames.iter().position(|(j, _)| *j == job) {
             let (_, old) = self.ops.renames.remove(at);
             if report.outcome == Outcome::Forward && report.created.len() == 1 {
@@ -782,7 +783,7 @@ impl Controller {
         if report.kind == "empty-trash" || self.in_trash() {
             self.reload();
         }
-        if report.kind == "permissions" {
+        if matches!(report.kind.as_str(), "permissions" | "restore-version") {
             self.properties_changed();
         }
         self.refresh_suggestions();
@@ -871,6 +872,18 @@ impl Controller {
                             .unwrap_or_default()
                     ),
                     "permissions" => gettext("Permissions changed"),
+                    k if k.starts_with("assistant:") => {
+                        format!("{} {n}", gettext("Done as the assistant proposed:"))
+                    }
+                    "restore-version" => format!(
+                        "{} “{}”",
+                        gettext("Brought back an earlier copy of"),
+                        report
+                            .created
+                            .first()
+                            .map(|p| display_name(p))
+                            .unwrap_or_default()
+                    ),
                     "tidy" => {
                         let mut folders: Vec<_> =
                             report.created.iter().filter_map(|p| p.parent()).collect();

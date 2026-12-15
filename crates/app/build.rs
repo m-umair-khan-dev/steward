@@ -35,6 +35,8 @@ const QML_FILES: &[&str] = &[
     "qml/TagDots.qml",
     "qml/CompressDialog.qml",
     "qml/PropertiesDialog.qml",
+    "qml/AssistantPlanDialog.qml",
+    "qml/AssistantActivityDialog.qml",
     "qml/DeleteDialog.qml",
     "qml/FileListPage.qml",
     "qml/RenameField.qml",
