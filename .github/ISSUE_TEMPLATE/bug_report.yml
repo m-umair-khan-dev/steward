@@ -1,0 +1,66 @@
+# Bug reports (P6-T28). Steward's main menu › Report a Bug opens a blank
+# issue with the version and system filled in; this form is the same
+# report for people who start here.
+name: Bug report
+description: Something in Steward doesn't work as it should
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting it. The quickest way is Steward's own **main menu (☰) › Report a Bug**, which fills in your version and system.
+        For a security problem, please don't open a public issue: see [SECURITY.md](https://github.com/m-umair-khan-dev/steward/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        I clicked Tidy on Downloads…
+        I expected…
+        Instead…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Open…
+        2. Click…
+        3. See…
+  - type: input
+    id: version
+    attributes:
+      label: Steward version
+      description: The main menu (☰) › About Steward shows it.
+      placeholder: "1.6.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Ubuntu 26.10
+        - Ubuntu 26.04 LTS
+        - Ubuntu 24.04 LTS
+        - Ubuntu 22.04 LTS (snap)
+        - Fedora, openSUSE, RHEL or another RPM-based system (Flatpak)
+        - Another Linux (Flatpak)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed from
+      options:
+        - .deb from the release page
+        - Snap
+        - Flatpak
+        - Built from source
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots and log
+      description: Drag screenshots here. The log is in the main menu (☰) › Report a Bug › Show Log; attach steward.log if you can.

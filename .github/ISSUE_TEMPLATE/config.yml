@@ -1,0 +1,17 @@
+# The "New issue" page (P6-T28): issues are for bugs. Ideas, questions and
+# reviews go to Discussions. Blank issues stay allowed, because Steward's
+# main menu › Report a Bug opens one with the version and system filled in.
+blank_issues_enabled: true
+contact_links:
+  - name: 💡 Request a feature
+    url: https://github.com/m-umair-khan-dev/steward/discussions/new?category=feature-requests
+    about: Ideas for Steward are discussed and voted on in Discussions.
+  - name: 🙏 Ask a question
+    url: https://github.com/m-umair-khan-dev/steward/discussions/new?category=q-a
+    about: Help with using Steward.
+  - name: ⭐ Write a review
+    url: https://github.com/m-umair-khan-dev/steward/discussions/new?category=reviews
+    about: Tell others what you think. Reviews appear on the website.
+  - name: 🔒 Report a security problem
+    url: https://github.com/m-umair-khan-dev/steward/blob/main/SECURITY.md
+    about: Privately, please, not in a public issue.
