@@ -67,19 +67,57 @@
   });
   reveal();
 
-  // The feature tour moves on by itself while it is on screen, until someone
-  // picks a tab; motion off keeps it still.
+  // The feature tour (P6-T21): each feature plays its demo once, from the
+  // start, then the tour glides on to the next. A bar on the chosen name
+  // fills over the demo's own loop and stops whenever the demo stops (off
+  // screen, or motion off). Picking a feature ends the tour.
   var tour = document.querySelector("[data-tabs][data-autoplay]");
-  if (tour && tour.selectTab && "IntersectionObserver" in window) {
-    var seen = false, current = 0, every = Number(tour.dataset.autoplay) || 7000;
-    tour.addEventListener("tabchange", function (e) { current = e.detail; });
-    new IntersectionObserver(function (entries) { seen = entries[0].isIntersecting; }, { threshold: 0.5 }).observe(tour);
-    tour.addEventListener("pointerenter", function () { tour.dataset.hover = "1"; });
-    tour.addEventListener("pointerleave", function () { delete tour.dataset.hover; });
-    setInterval(function () {
-      if (!seen || tour.dataset.touched || tour.dataset.hover || document.documentElement.dataset.motion !== "on") return;
-      if (tour.contains(document.activeElement)) return;
+  if (tour && tour.selectTab) {
+    var tourList = tour.querySelector('[role="tablist"]');
+    var tourTabs = [].slice.call(tourList.querySelectorAll('[role="tab"]'));
+    var current = 0;
+    // A highlight that glides to the chosen name.
+    var pill = document.createElement("span");
+    pill.className = "tour-pill";
+    pill.setAttribute("aria-hidden", "true");
+    tourList.insertBefore(pill, tourList.firstChild);
+    function place() {
+      var tab = tourTabs[current];
+      pill.style.width = tab.offsetWidth + "px";
+      pill.style.height = tab.offsetHeight + "px";
+      pill.style.transform = "translate(" + tab.offsetLeft + "px," + tab.offsetTop + "px)";
+    }
+    function loopOf(panel) {
+      var ms = 0;
+      panel.getAnimations({ subtree: true }).forEach(function (a) {
+        var t = a.effect && a.effect.getComputedTiming();
+        if (t && t.iterations === Infinity) ms = Math.max(ms, Number(t.duration) || 0);
+      });
+      return ms || 7000;
+    }
+    function start(index) {
+      var panel = tour.tabPanels[index];
+      // From the beginning: a demo that was hidden paused wherever it was.
+      panel.getAnimations({ subtree: true }).forEach(function (a) { try { a.currentTime = 0; } catch (e) { /* a finished one */ } });
+      var tab = tourTabs[index];
+      tab.style.setProperty("--loop", loopOf(panel) + "ms");
+      tourTabs.forEach(function (t) { t.classList.remove("timing"); });
+      void tab.offsetWidth; // restart the bar
+      if (tour.classList.contains("autoplay")) tab.classList.add("timing");
+    }
+    tour.classList.add("autoplay");
+    tour.addEventListener("tabchange", function (e) {
+      current = e.detail;
+      place();
+      if (tour.dataset.touched) tour.classList.remove("autoplay");
+      start(current);
+    });
+    tourList.addEventListener("animationend", function (e) {
+      if (e.animationName !== "tour-progress" || !tour.classList.contains("autoplay")) return;
       tour.selectTab((current + 1) % tour.tabCount);
-    }, every);
+    });
+    window.addEventListener("resize", place);
+    place();
+    start(current);
   }
 })();

@@ -156,6 +156,29 @@ test("a feature animation plays only while it is on screen and its tab is chosen
   await expect(last).not.toHaveClass(/is-playing/);
 });
 
+test("the tour plays each feature once, then moves on; picking one ends it (P6-T21)", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("./");
+  const tour = page.getByRole("tablist", { name: "Features" });
+  await tour.scrollIntoViewIfNeeded();
+  const first = tour.getByRole("tab", { name: /^Tabs/ });
+  // The bar runs for the demo's own loop (Tabs: 10 s), not a fixed time.
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  const loop = await first.evaluate((t) => parseFloat(getComputedStyle(t).getPropertyValue("--loop")));
+  const demo = await page.locator("#ft-tabs").evaluate((p) => Math.max(...p.getAnimations({ subtree: true })
+    .map((a) => a.effect!.getComputedTiming()).filter((t) => t.iterations === Infinity).map((t) => Number(t.duration))));
+  expect(loop).toBe(demo);
+  await expect(tour.getByRole("tab", { name: /^Column view/ })).toHaveAttribute("aria-selected", "true", { timeout: loop + 4000 });
+  // The new feature starts from the beginning of its demo.
+  const time = await page.locator("#ft-columns").evaluate((p) => Math.max(...p.getAnimations({ subtree: true }).map((a) => Number(a.currentTime))));
+  expect(time).toBeLessThan(3000);
+  // Picking a feature ends the tour.
+  await tour.getByRole("tab", { name: /^Peek/ }).click();
+  await expect(page.locator(".tour")).not.toHaveClass(/autoplay/);
+});
+
 test("without JavaScript every section is there, one after another (P6-T19)", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -172,6 +195,102 @@ test("without JavaScript every section is there, one after another (P6-T19)", as
   }
   await expect(page.getByText("sudo zypper install flatpak", { exact: true })).toBeVisible();
   await context.close();
+});
+
+test("scrolling keeps its work small: no page-wide restyle, no live blur on cards (P6-T20)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("./");
+  await page.mouse.wheel(0, 1600);
+  // The parallax moves each background layer itself; a variable on the root
+  // once made the browser restyle the whole page on every frame.
+  await expect.poll(() => page.locator(".ambient .layer").first().evaluate((e) => e.style.transform)).toMatch(/translate3d\(0(px)?, -[0-9.]+px/);
+  expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--scroll"))).toBe("");
+  // Live blur only on the header: under the moving background, every blurred card was redrawn each frame.
+  const blurred = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => getComputedStyle(e).backdropFilter !== "none").map((e) => e.tagName.toLowerCase() + "." + e.className));
+  expect(blurred).toEqual(["header.top"]);
+  // Each animated scene keeps its layout to itself.
+  for (const contain of await page.locator(".mini, .sf-scene").evaluateAll((els) => els.map((e) => getComputedStyle(e).contain))) {
+    expect(contain).toMatch(/layout|content|strict/);
+  }
+});
+
+test("the guide: cards to choose from, and pages with a list, \"On this page\" and a way on (P6-T22)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("docs/");
+  await expect(page.getByRole("heading", { level: 1, name: "Steward guide" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Start here" })).toBeVisible();
+  for (const section of ["Start", "Everyday", "Tools", "Reference"]) await expect(page.getByRole("heading", { level: 2, name: section, exact: true })).toBeVisible();
+  // Every page has a card.
+  const cards = await page.locator(".g-cards a").count();
+  expect(cards).toBe(26);
+  // Searching from the guide lands on the search page with the words.
+  await page.getByRole("searchbox", { name: "Search the guide" }).fill("tidy");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/search\/\?q=tidy/);
+  // A page: where it sits, its parts, and the next page.
+  await page.goto("docs/assistants/");
+  await expect(page.getByRole("navigation", { name: "Guide" }).getByRole("link", { name: "AI assistants, safely" })).toHaveAttribute("aria-current", "page");
+  const toc = page.getByRole("complementary", { name: "On this page" });
+  await expect(toc.getByRole("link", { name: "Approve the changes" })).toBeVisible();
+  await toc.getByRole("link", { name: "The honest limit" }).click();
+  await expect(page).toHaveURL(/#the-honest-limit$/);
+  await expect(toc.getByRole("link", { name: "The honest limit" })).toHaveClass(/on/);
+  // The jump marks where it went even where that section can't reach the top of the window.
+  await toc.getByRole("link", { name: "Approve the changes" }).click();
+  await expect(toc.getByRole("link", { name: "Approve the changes" })).toHaveClass(/on/);
+  await expect(toc.locator("a.on")).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "More of the guide" }).getByRole("link", { name: /Next/ })).toBeVisible();
+  // A page about something you can see shows it.
+  await page.goto("docs/tidy/");
+  await expect(page.locator(".g-shot img")).toHaveAttribute("alt", /Tidy plan/);
+  expect(errors).toEqual([]);
+});
+
+test("what's new: a timeline, newest first, with every change and older releases on request (P6-T23)", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("changelog/");
+  const entries = page.locator(".cl-entry");
+  const ids = await entries.evaluateAll((els) => els.map((e) => e.id));
+  expect(ids[0]).toBe(await page.locator(".cl-latest b").textContent().then((v) => `v${v}`));
+  // Same day, higher version first.
+  expect(ids.indexOf("v1.3.2")).toBeLessThan(ids.indexOf("v1.3.1"));
+  await expect(page.locator(".cl-entry").first().getByText("Latest", { exact: true })).toBeVisible();
+  // An older release shows its summary, and its changes when asked.
+  const old = page.locator("#v1\\.0\\.0");
+  await expect(old.getByText("The first release of a file manager")).toBeVisible();
+  await expect(old.getByText("Folder sizes")).toBeHidden();
+  await old.getByText(/Show the \d+ changes/).click();
+  await expect(old.getByText("Folder sizes")).toBeVisible();
+  // A link to a release opens it, and the side list follows.
+  await page.goto("changelog/#v1.3.1");
+  await expect(page.locator("#v1\\.3\\.1 details")).toHaveAttribute("open", "");
+  await expect(page.getByRole("navigation", { name: "Versions" }).locator("a.on")).toContainText("1.3.1");
+});
+
+test("the welcome: Steward sorts itself out once, then the home page; a key or Skip ends it (P6-T24)", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  // Test robots don't see it unless asked, so the other tests start on the page itself.
+  await page.goto("./");
+  await expect(page.locator("#intro")).toHaveCount(0);
+  // Asked for, it plays, then lifts away by itself and is not shown again this visit.
+  await page.goto("./?intro");
+  const intro = page.getByRole("dialog", { name: "Welcome to Steward" });
+  await expect(intro).toBeVisible();
+  await expect(page.getByRole("button", { name: "Skip intro" })).toBeFocused();
+  await expect(intro).toHaveCount(0, { timeout: 6000 });
+  expect(await page.evaluate(() => sessionStorage.getItem("intro-seen"))).toBe("1");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // Skip ends it at once.
+  await page.goto("./?intro");
+  await page.getByRole("button", { name: "Skip intro" }).click();
+  await expect(intro).toHaveCount(0);
+  // With motion off it never plays.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => localStorage.removeItem("motion"));
+  await page.goto("./?intro");
+  await expect(page.locator("#intro")).toHaveCount(0);
 });
 
 test("search finds the guide page for a known word", async ({ page }) => {
