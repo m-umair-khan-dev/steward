@@ -174,6 +174,17 @@ test("the download page offers a .deb for each Ubuntu release, a snap for 22.04,
   await expect(flatpak).toHaveAttribute("href", /releases\/download\/v[0-9.]+\/steward_[0-9.]+_x86_64\.flatpak$/);
   await expect(page.getByRole("heading", { name: /install the Flatpak/ })).toBeVisible();
   await expect(page.getByText(/^flatpak install --user \.\/steward_[0-9.]+_x86_64\.flatpak$/)).toBeVisible();
+  // Where it runs (P9-T04): logos on the card, and each family's way to get Flatpak.
+  const runsOn = page.getByRole("list", { name: "Runs on" });
+  for (const name of ["Fedora", "openSUSE", "Arch Linux", "Debian", "Linux Mint"]) await expect(runsOn.getByText(name)).toBeAttached();
+  for (const family of ["RPM-based", "Arch-based", "Debian-based", "Others"]) {
+    await expect(page.getByRole("heading", { name: new RegExp(`^${family}`) })).toBeVisible();
+  }
+  for (const cmd of ["sudo zypper install flatpak", "sudo dnf install flatpak", "sudo pacman -S flatpak", "sudo apt install flatpak"]) {
+    await expect(page.getByText(cmd, { exact: true }).first()).toBeVisible();
+  }
+  await expect(page.getByText(/There’s no \.rpm package/)).toBeVisible();
+  await expect(page.getByText(/trademarks of their owners/)).toBeVisible();
 });
 
 // The same page on a phone, a laptop and a large monitor.

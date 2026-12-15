@@ -33,6 +33,11 @@ const releases = [
 ];
 const ARROW = `<svg class="dl-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="dl-arrow" d="M12 4v11M7 10.5l5 5 5-5" /><path class="dl-tray" d="M5 19.5h14" /><path class="dl-tick" d="M6.5 12.5l3.8 3.8 7.2-8" /></svg>`;
 const plugs = "removable-media mount-observe system-observe hardware-observe upower-observe password-manager-service network-manager-observe";
+import { FAMILIES } from "../lib/distros";
+const logo = (d: { name: string; hex: string; dark: boolean; path: string }) =>
+  `<svg class="distro-logo${d.dark ? " dark-brand" : ""}" style="color:${d.hex}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="${d.path}"/></svg>`;
+const STRIP = ["fedora", "opensuse", "rockylinux", "almalinux", "archlinux", "manjaro", "debian", "linuxmint", "popos", "elementary"];
+const strip = STRIP.map((slug) => FAMILIES.flatMap((f) => f.distros).find((d) => d.slug === slug)!);
 ---
 <Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10, and as a Flatpak for Fedora, openSUSE, Arch and other Linux.`}>
   <h1>Download Steward</h1>
@@ -58,7 +63,11 @@ const plugs = "removable-media mount-observe system-observe hardware-observe upo
     </div>}
     {has(flatpak) && <div class="card dl dl-wide" style="--i:4">
       <b>Fedora, openSUSE, Arch and other Linux</b>
-      <span>As a Flatpak: one file for any 64-bit Linux</span>
+      <span>As a Flatpak: one file for any 64-bit Linux, including RPM-based systems</span>
+      <ul class="distro-strip" aria-label="Runs on">
+        {strip.map((d) => <li title={d.name}><Fragment set:html={logo(d)} /><span class="visually-hidden">{d.name}</span></li>)}
+        <li class="more">and more</li>
+      </ul>
       <code>{flatpak}</code>
       <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${flatpak}`} data-ubuntu="flatpak"><Fragment set:html={ARROW} /><span class="dl-label">Download Flatpak</span></a>
       <small><a href="#flatpak">how to install</a></small>
@@ -103,7 +112,28 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
   <section class="reveal">
   <h2 id="flatpak">Fedora, openSUSE, Arch and other Linux: install the Flatpak</h2>
   <ol class="steps">
-    <li>Make sure Flatpak and Flathub are set up. Fedora has both already. Elsewhere, install <code>flatpak</code> with your package manager (<code>sudo dnf install flatpak</code>, <code>sudo zypper install flatpak</code> or <code>sudo pacman -S flatpak</code>), then add Flathub, where the KDE runtime Steward runs on comes from:
+    <li>Install Flatpak, if your system doesn’t have it yet. Pick yours:
+      <div class="distro-families">
+        {FAMILIES.map((f) => (
+          <div class="distro-family" id={`flatpak-${f.id}`}>
+            <h3>{f.title}{f.sub && <small> · {f.sub}</small>}</h3>
+            <ul>
+              {f.distros.map((d) => (
+                <li>
+                  <Fragment set:html={logo(d)} />
+                  <div>
+                    <b>{d.name}</b>
+                    {d.note && <span>{d.note}</span>}
+                    {d.cmd && <pre class="cmd"><code>{d.cmd}</code></pre>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="hint">There’s no .rpm package: on Fedora, openSUSE, Rocky, AlmaLinux and other RPM-based systems, the Flatpak is the way to install Steward.</p></li>
+    <li>Add Flathub, where the KDE runtime Steward runs on comes from. It’s safe to run even if it’s already there:
       <pre class="cmd"><code>flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo</code></pre></li>
     <li>Install the file you downloaded. The first time, Flatpak also fetches the KDE runtime, a few hundred megabytes:
       <pre class="cmd"><code>{`flatpak install --user ./${flatpak}`}</code></pre></li>
@@ -111,6 +141,7 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
       <pre class="cmd"><code>{`flatpak run ${appId}`}</code></pre></li>
   </ol>
   <p>A Flatpak runs in a sandbox, so a few things that need the rest of the system are not there, and say so: the Installed page, the Free Up Space checks that read the system’s package lists, and the commands that need an administrator. OneDrive syncs whole folders, but files kept online until you open them need the .deb. Everything you do with your own files works the same. The Flatpak file does not update itself: install the newer one the same way when a release comes out. Steward on Flathub, with automatic updates, is planned.</p>
+  <p class="hint distro-credit">Distribution names and logos are trademarks of their owners, shown only to say where the Flatpak runs; they don’t mean those projects endorse Steward. Logo shapes from <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a>; the Debian, Rocky Linux, NixOS and Gentoo logos are under the Creative Commons licences their projects give.</p>
 
   </section>
   )}

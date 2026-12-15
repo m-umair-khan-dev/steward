@@ -682,3 +682,27 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 /* Scanning makes no sense on the phone itself. */
 @media (max-width: 860px) { .coffee { grid-template-columns: auto minmax(0, 1fr); } .coffee-qr { display: none; } }
 @media (max-width: 560px) { .coffee { grid-template-columns: 1fr; } }
+
+/* --- Flatpak: where it runs (P9-T04) ------------------------------------------- */
+.distro-logo { width: 1.6rem; height: 1.6rem; flex: none; }
+[data-theme="dark"] .distro-logo.dark-brand { color: var(--ink) !important; }
+.distro-strip { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem 0.7rem; margin: 0.5rem 0 0.2rem; padding: 0; }
+.distro-strip li { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 12px;
+  background: color-mix(in srgb, var(--pane) 80%, transparent); border: 1px solid var(--line); }
+.distro-strip li.more { width: auto; padding: 0 0.7rem; color: var(--faint); font-size: 0.82rem; }
+.distro-families { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem; margin: 0.8rem 0 0.4rem; }
+.distro-family { border: 1px solid var(--line); border-radius: var(--radius); padding: 0.9rem 1rem; background: color-mix(in srgb, var(--card) 85%, transparent); }
+.distro-family h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.distro-family h3 small { color: var(--faint); font-weight: 400; font-size: 0.82rem; }
+.distro-family ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.7rem; }
+.distro-family li { display: flex; gap: 0.7rem; align-items: flex-start; }
+.distro-family li > div { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1; }
+.distro-family li span { color: var(--muted); font-size: 0.86rem; }
+.distro-family pre.cmd { margin: 0.25rem 0 0; font-size: 0.82rem; padding-top: 0.45rem; padding-bottom: 0.45rem; }
+.distro-family pre.cmd .copy { top: 0.3rem; padding: 0.2rem 0.6rem; }
+.distro-credit { font-size: 0.8rem; color: var(--faint); }
+@media (max-width: 860px) { .distro-families { grid-template-columns: minmax(0, 1fr); } }
+/* The distro list sits inside a numbered step: its items are not steps. */
+.steps .distro-family li { counter-increment: none; padding-left: 0; margin: 0; }
+.steps .distro-family li::before { content: none; }
+.distro-family pre.cmd { padding-right: 4.4rem; white-space: pre-wrap; overflow-wrap: normal; word-break: normal; }
