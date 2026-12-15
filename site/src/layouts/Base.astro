@@ -3,7 +3,7 @@
 // shapes drifting underneath, the page, then the footer. No third-party
 // requests: system fonts, local scripts, no analytics.
 import Ambient from "../components/Ambient.astro";
-import { u, REPO } from "../lib/url";
+import { u, REPO, COFFEE } from "../lib/url";
 interface Props { title: string; description: string; wide?: boolean }
 const { title, description, wide = false } = Astro.props;
 const path = Astro.url.pathname;
@@ -81,7 +81,7 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
     </script>
     <footer>
       <p>Steward is free software under the GPL 3.0 or later. It keeps no accounts, sends nothing, and tracks no one.</p>
-      <p><a href={u("privacy/")}>Privacy</a> · <a href={u("contribute/")}>Contribute</a> · <a href={u("changelog/")}>What’s new</a> · <a href={REPO}>Source code</a></p>
+      <p><a href={u("privacy/")}>Privacy</a> · <a href={u("contribute/")}>Contribute</a> · <a href={u("changelog/")}>What’s new</a> · <a href={u("reviews/")}>Reviews</a> · <a href={REPO}>Source code</a> · <a href={COFFEE} rel="noopener">☕ Buy me a coffee</a></p>
     </footer>
   </body>
 </html>

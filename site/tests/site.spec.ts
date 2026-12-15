@@ -65,6 +65,27 @@ test("the click-through demo is the real window and its controls lead somewhere"
   expect(errors).toEqual([]);
 });
 
+test("reviews invite one, and the coffee is a plain link with a free alternative", async ({ page }) => {
+  await page.goto("./");
+  const reviews = page.locator("#reviews");
+  await expect(reviews.getByRole("heading", { name: "What people say" })).toBeVisible();
+  await expect(reviews.getByRole("link", { name: "Write a review" }))
+    .toHaveAttribute("href", "https://github.com/m-umair-khan-dev/steward/discussions/new?category=reviews");
+  const coffee = reviews.getByRole("link", { name: /Buy me a coffee/ });
+  await expect(coffee).toHaveAttribute("href", "https://buymeacoffee.com/umairkhandev");
+  await expect(reviews.getByText(/A star on GitHub/)).toBeVisible();
+  // On every page, in the footer; and after a download.
+  await expect(page.locator("footer").getByRole("link", { name: /Buy me a coffee/ })).toBeVisible();
+  await page.goto("download/");
+  await expect(page.getByRole("link", { name: /Buy me a coffee/ }).first()).toBeVisible();
+  await page.goto("reviews/");
+  await expect(page.getByRole("heading", { level: 2, name: "Reviews" })).toBeVisible();
+  // The README's badge reads this.
+  const badge = await (await page.request.get("badge/rating.json")).json();
+  expect(badge.schemaVersion).toBe(1);
+  expect(badge.label).toBe("reviews");
+});
+
 test("the theme switches and is remembered", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
@@ -150,7 +171,7 @@ for (const screen of screens) {
   test(`the layout fits a ${screen.name} (${screen.width}x${screen.height})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: screen.width, height: screen.height });
-    for (const path of ["./", "ai/", "try/", "download/", "docs/", "docs/tabs/", "changelog/", "search/"]) {
+    for (const path of ["./", "ai/", "try/", "reviews/", "download/", "docs/", "docs/tabs/", "changelog/", "search/"]) {
       await page.goto(path);
       const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(wider, `${path} scrolls sideways`).toBeLessThanOrEqual(0);

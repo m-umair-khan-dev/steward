@@ -1,0 +1,40 @@
+# The review form (P6-T17). Discussions in the "Reviews" category use it;
+# the website reads them when it is built and shows the stars and the words.
+title: "Review: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking a minute. Your review appears here and on Steward's website.
+        For a bug, please [open an issue](https://github.com/m-umair-khan-dev/steward/issues/new) instead, so it gets fixed.
+  - type: dropdown
+    id: rating
+    attributes:
+      label: Rating
+      options:
+        - "★★★★★ 5: love it"
+        - "★★★★☆ 4: very good"
+        - "★★★☆☆ 3: it's fine"
+        - "★★☆☆☆ 2: not for me yet"
+        - "★☆☆☆☆ 1: disappointed"
+    validations:
+      required: true
+  - type: textarea
+    id: review
+    attributes:
+      label: Your review
+      description: What do you use Steward for, and what do you like or miss?
+    validations:
+      required: true
+  - type: dropdown
+    id: ubuntu
+    attributes:
+      label: Ubuntu version
+      options:
+        - "26.10"
+        - "26.04 LTS"
+        - "24.04 LTS"
+        - Other
+    validations:
+      required: false

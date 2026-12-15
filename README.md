@@ -8,6 +8,10 @@
   <img alt="Ubuntu 24.04, 26.04, 26.10" src="https://img.shields.io/badge/Ubuntu-24.04%20%7C%2026.04%20%7C%2026.10-e95420?logo=ubuntu&logoColor=white">
   <img alt="Built with Rust and Qt 6" src="https://img.shields.io/badge/built%20with-Rust%20%2B%20Qt%206-f6a31b">
   <img alt="Languages: 5" src="https://img.shields.io/badge/languages-5-77216f">
+  <br>
+  <a href="https://github.com/m-umair-khan-dev/steward/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/m-umair-khan-dev/steward?style=flat&logo=github&color=f6a31b"></a>
+  <a href="https://github.com/m-umair-khan-dev/steward/discussions/categories/reviews"><img alt="Reviews" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fm-umair-khan-dev.github.io%2Fsteward%2Fbadge%2Frating.json"></a>
+  <a href="https://buymeacoffee.com/umairkhandev"><img alt="Buy me a coffee" src="https://img.shields.io/badge/buy%20me%20a%20coffee-%E2%98%95-ffdd00?logo=buymeacoffee&logoColor=black"></a>
 
   <p>
     <a href="#install"><strong>Install</strong></a> ·
@@ -183,6 +187,19 @@ existing languages are especially welcome, since they are first drafts.
 
 Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues: see
 [SECURITY.md](SECURITY.md).
+
+## Reviews and support
+
+Used Steward for a while? [Write a review](https://github.com/m-umair-khan-dev/steward/discussions/new?category=reviews).
+It takes a minute, and it appears on the [website](https://m-umair-khan-dev.github.io/steward/#reviews)
+with the others. A ⭐ on this repository helps other people find Steward too.
+
+Steward is free, with no ads, no account and no tracking, and one developer builds and tests it on three
+Ubuntu releases. If it saved you time, you can
+[buy me a coffee](https://buymeacoffee.com/umairkhandev). It pays for the evenings that go into fixes,
+testing and new features.
+
+<a href="https://buymeacoffee.com/umairkhandev"><img alt="Buy me a coffee" src="https://img.shields.io/badge/%E2%98%95%20Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
 
 ## Licence
 

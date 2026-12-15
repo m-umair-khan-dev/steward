@@ -4,6 +4,7 @@ import Shot from "../components/Shot.astro";
 import HeroDemo from "../components/HeroDemo.astro";
 import FeatureDemo from "../components/FeatureDemo.astro";
 import AiGate from "../components/AiGate.astro";
+import Reviews from "../components/Reviews.astro";
 import AiQuery from "../components/AiQuery.astro";
 import { getCollection } from "astro:content";
 import { u } from "../lib/url";
@@ -219,6 +220,8 @@ const faq = [
   <div class="faq">
     {faq.map(([q, a]) => <details class="reveal"><summary>{q}</summary><p>{a}</p></details>)}
   </div>
+
+  <Reviews />
 
   <section class="closing card reveal">
     <h2>Ready when you are</h2>

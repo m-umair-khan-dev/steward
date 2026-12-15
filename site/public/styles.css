@@ -624,3 +624,53 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 @media (prefers-reduced-motion: reduce) { .ld-toast { transition: none; } }
 .ld-spots:focus { outline: none; }
 .ld-title span::before { content: "· "; }
+
+/* --- Reviews and the coffee (P6-T17) ---------------------------------------- */
+.reviews { margin: 4rem 0; }
+.reviews-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
+.reviews-head h2 { margin: 0 0 0.3rem; font-size: clamp(1.7rem, 3.6vw, 2.4rem); }
+.reviews-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.7rem; margin: 0; color: var(--muted); }
+.reviews-score b { color: var(--ink); }
+.reviews .stars { color: var(--amber); letter-spacing: 0.08em; font-size: 1.15rem; margin: 0; }
+.reviews-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0; }
+.review-list { list-style: none; padding: 0; margin: 1.6rem 0 0; display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+.review { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.3rem;
+  box-shadow: 0 14px 34px -26px rgba(60, 20, 55, 0.45); display: flex; flex-direction: column; gap: 0.5rem; }
+.review h3 { margin: 0; font-size: 1.05rem; }
+.review-text { margin: 0; color: var(--muted); white-space: pre-line; flex: 1; }
+.review-by { display: flex; align-items: center; gap: 0.6rem; margin: 0.4rem 0 0; font-size: 0.88rem; color: var(--faint); }
+.review-by b { color: var(--ink); }
+.avatar { width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; flex: none;
+  font-weight: 700; font-size: 0.78rem; color: #fff; background: linear-gradient(135deg, var(--accent), var(--orange)); }
+.reviews-more { margin: 1rem 0 0; }
+
+.coffee { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.4rem; align-items: start; margin-top: 2.2rem;
+  padding: clamp(1.2rem, 3vw, 2rem); border-radius: 24px; border: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse 60% 90% at 0% 0%, color-mix(in srgb, var(--amber) 18%, transparent), transparent 70%),
+    radial-gradient(ellipse 50% 80% at 100% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    var(--pane);
+  box-shadow: var(--shadow); }
+.coffee h2 { margin: 0 0 0.5rem; font-size: clamp(1.35rem, 2.8vw, 1.8rem); }
+.coffee p { margin: 0.4rem 0; color: var(--muted); max-width: 44rem; }
+.coffee-cup svg { width: clamp(3.4rem, 7vw, 4.6rem); height: auto; overflow: visible; }
+.coffee-cup .cup { fill: var(--card); stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
+.coffee-cup .handle { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; }
+.coffee-cup .sleeve { fill: var(--orange); opacity: 0.85; }
+.coffee-cup .steam { fill: none; stroke: var(--faint); stroke-width: 2; stroke-linecap: round; opacity: 0.6; }
+.coffee-pays { list-style: none; padding: 0; margin: 0.9rem 0 0.4rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.coffee-pays li { padding: 0.45rem 0.8rem; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 0.9rem; color: var(--muted); }
+.coffee-pays b { color: var(--ink); margin-right: 0.35rem; }
+.coffee-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1rem !important; }
+.coffee-button { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.4rem; border-radius: 999px; text-decoration: none;
+  font-weight: 700; color: #26191f !important; background: #ffdd00; border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 24px -12px rgba(160, 120, 0, 0.7); transition: transform 0.15s, box-shadow 0.15s; }
+.coffee-button:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -12px rgba(160, 120, 0, 0.8); }
+.coffee-free { font-size: 0.92rem; color: var(--faint); }
+.coffee.compact { margin: 3rem auto 1rem; max-width: 56rem; }
+@keyframes steam { 0% { translate: 0 4px; opacity: 0; } 30% { opacity: 0.6; } 100% { translate: 0 -6px; opacity: 0; } }
+.js[data-motion="on"] .coffee-cup .steam { animation: steam 2.6s ease-in-out infinite; }
+.js[data-motion="on"] .coffee-cup .s2 { animation-delay: 0.8s; }
+.js[data-motion="on"] .coffee-cup .s3 { animation-delay: 1.6s; }
+@media (max-width: 560px) { .coffee { grid-template-columns: 1fr; } }
