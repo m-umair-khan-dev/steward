@@ -1,6 +1,6 @@
 # ADR 0020: A small on-device model for meaning-based search (spike P13-S1)
 
-- Status: proposed; the speed measurement is a HUMAN item
+- Status: superseded in part by ADR 0022 (measured: candle too slow; ort with int8 chosen)
 - Phase: 13 (P13-S1, before P13-T05)
 
 ## Context
