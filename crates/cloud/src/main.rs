@@ -1915,6 +1915,27 @@ fn rustix_umask() {
 mod tests {
     use super::*;
 
+    /// A user manager cannot drop capabilities: with any of these the
+    /// service fails at start (218/CAPABILITIES) on systemd 261 and is
+    /// restarted every 30 s, for ever.
+    #[test]
+    fn the_user_service_drops_no_capabilities() {
+        let unit = include_str!("../../../data/steward-cloud.service");
+        for key in [
+            "ProtectKernelModules=",
+            "ProtectKernelLogs=",
+            "ProtectClock=",
+            "PrivateDevices=",
+            "CapabilityBoundingSet=",
+            "AmbientCapabilities=",
+        ] {
+            assert!(
+                !unit.lines().any(|l| l.trim_start().starts_with(key)),
+                "{key} in steward-cloud.service"
+            );
+        }
+    }
+
     #[test]
     fn ids_cannot_reach_other_graph_addresses() {
         assert!(plain_id("ABC123!105"));
