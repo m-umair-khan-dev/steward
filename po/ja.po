@@ -177,6 +177,10 @@ msgstr "名前に「/」は使えません"
 msgid "AI Agents"
 msgstr "AI エージェント"
 
+#: crates/app/qml/TipsDialog.qml:166
+msgid "AI Assistant Gate"
+msgstr "AI アシスタントの入り口"
+
 #: crates/app/src/actions.rs:336
 msgid "AI agents"
 msgstr "AI エージェント"
@@ -290,7 +294,7 @@ msgstr "追加しました:"
 msgid "Added to Starred"
 msgstr "スター付きに追加しました"
 
-#: crates/app/src/controller/cloud.rs:950
+#: crates/app/src/controller/cloud.rs:956
 msgid "Added to your OneDrive"
 msgstr "OneDrive に追加しました"
 
@@ -321,7 +325,7 @@ msgstr "すべてのバージョン"
 msgid "All suggestions"
 msgstr "すべての提案"
 
-#: crates/app/qml/TipsDialog.qml:171
+#: crates/app/qml/TipsDialog.qml:197
 msgid "All tips"
 msgstr "すべてのヒント"
 
@@ -354,11 +358,15 @@ msgstr "常にこのデバイスに保持"
 msgid "An assistant asks to make changes"
 msgstr "アシスタントが変更を求めています"
 
+#: crates/app/qml/TipsDialog.qml:168
+msgid "An assistant connected through steward mcp sees only the folders you share, never secret files, and changes nothing until you approve its plan."
+msgstr "steward mcp でつながったアシスタントは、共有したフォルダーだけを見られます。秘密のファイルは見えず、計画を承認するまで何も変更しません。"
+
 #: crates/app/src/controller/ops.rs:142
 msgid "An operation was interrupted:"
 msgstr "操作が中断されました:"
 
-#: crates/app/qml/TipsDialog.qml:253
+#: crates/app/qml/TipsDialog.qml:279
 msgid "Animation: "
 msgstr "アニメーション: "
 
@@ -547,6 +555,10 @@ msgstr "ブックマーク"
 msgid "Bright and playful, with a deep blue accent."
 msgstr "明るく遊び心のある配色に、深い青のアクセント。"
 
+#: crates/app/qml/TipsDialog.qml:151
+msgid "Bring back an earlier copy"
+msgstr "以前のコピーを取り戻す"
+
 #: crates/app/src/controller/ops.rs:880
 msgid "Brought back an earlier copy of"
 msgstr "以前のコピーに戻しました:"
@@ -599,7 +611,7 @@ msgstr "Cargo レジストリのキャッシュ"
 msgid "Caution"
 msgstr "注意"
 
-#: crates/app/src/controller/properties.rs:284
+#: crates/app/src/controller/properties.rs:285
 msgid "Change permissions of"
 msgstr "権限を変更:"
 
@@ -668,6 +680,10 @@ msgstr "ここでの変更はコンピュータ全体に影響します。ファ
 #: crates/app/qml/TipsDialog.qml:73
 msgid "Check the plan, then choose Tidy."
 msgstr "計画を確認して「整理」を選びます。"
+
+#: crates/app/qml/TipsDialog.qml:163
+msgid "Check “Understood as” under the search box to see the filters."
+msgstr "検索ボックスの下の「解釈」でフィルターを確認します。"
 
 #: crates/app/qml/PreferencesDialog.qml:821
 msgid "Choose Change, then press the keys you want."
@@ -888,7 +904,7 @@ msgstr "詳細をコピーしました"
 msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "削除コマンドをコピーしました。端末に貼り付けて実行してください。"
 
-#: crates/app/qml/PropertiesDialog.qml:261
+#: crates/app/qml/PropertiesDialog.qml:277
 msgid "Copies open read-only. Restore puts the current item in the Trash; Undo brings it back."
 msgstr "コピーは読み取り専用で開きます。復元すると現在の項目はゴミ箱に移り、元に戻すで戻せます。"
 
@@ -909,7 +925,7 @@ msgstr "リンクをコピー"
 msgid "Copy as Text"
 msgstr "テキストとしてコピー"
 
-#: crates/app/qml/PropertiesDialog.qml:220
+#: crates/app/qml/PropertiesDialog.qml:236
 msgid "Copy from"
 msgstr "コピーの日時:"
 
@@ -941,7 +957,7 @@ msgstr "コピー先: “"
 msgid "Cores"
 msgstr "コア"
 
-#: crates/app/src/controller/properties.rs:312
+#: crates/app/src/controller/properties.rs:313
 msgid "Could not change the default app"
 msgstr "既定のアプリを変更できませんでした"
 
@@ -971,7 +987,7 @@ msgstr "管理者として開けませんでした"
 msgid "Could not open it from the archive"
 msgstr "アーカイブから開けませんでした"
 
-#: crates/app/src/controller/properties.rs:227
+#: crates/app/src/controller/properties.rs:228
 msgid "Could not open that copy"
 msgstr "そのコピーを開けませんでした"
 
@@ -1150,7 +1166,7 @@ msgstr "ドキュメントとファイル"
 msgid "Done as the assistant proposed:"
 msgstr "アシスタントの提案どおりに完了:"
 
-#: crates/app/qml/TipsDialog.qml:221
+#: crates/app/qml/TipsDialog.qml:247
 msgid "Don’t show Tips at start-up"
 msgstr "起動時にヒントを表示しない"
 
@@ -1170,7 +1186,7 @@ msgstr "ダウンロード"
 msgid "Download limit"
 msgstr "ダウンロード制限"
 
-#: crates/app/src/controller/cloud.rs:924
+#: crates/app/src/controller/cloud.rs:930
 msgid "Downloading…"
 msgstr "ダウンロード中…"
 
@@ -1227,7 +1243,7 @@ msgstr "各フォルダは親フォルダの隣のカラムに開くので、深
 msgid "Each tab keeps its own folder, history and selection, so you can work in two places and pick up where you left off."
 msgstr "タブごとにフォルダー、履歴、選択が保たれるので、2 か所で作業して中断したところから再開できます。"
 
-#: crates/app/qml/PropertiesDialog.qml:210
+#: crates/app/qml/PropertiesDialog.qml:226
 msgid "Earlier copies"
 msgstr "以前のコピー"
 
@@ -1698,6 +1714,10 @@ msgstr "ファイルをどのように同期しますか？"
 msgid "How to register an app"
 msgstr "アプリの登録方法"
 
+#: crates/app/qml/TipsDialog.qml:152
+msgid "If your computer keeps snapshots, Steward lists the earlier copies of a file. Restore one, and the current file goes to the Trash, so one Undo puts it back."
+msgstr "コンピューターがスナップショットを保存していれば、Steward はファイルの以前のコピーを一覧にします。復元すると今のファイルはゴミ箱へ移り、元に戻す 1 回で戻せます。"
+
 #: crates/app/qml/WelcomeDialog.qml:26
 #: crates/app/src/controller/workspaces.rs:386 crates/core/src/kind.rs
 msgid "Images"
@@ -1839,7 +1859,7 @@ msgstr "お気に入りのファイルをワンクリックで"
 msgid "Kept"
 msgstr "残す"
 
-#: crates/app/src/controller/cloud.rs:827
+#: crates/app/src/controller/cloud.rs:833
 msgid "Kept on this device"
 msgstr "このデバイスに保持しました"
 
@@ -1902,6 +1922,10 @@ msgstr "除外"
 msgid "Left out"
 msgstr "除外中"
 
+#: crates/app/qml/TipsDialog.qml:167
+msgid "Let an AI assistant help, safely"
+msgstr "AI アシスタントに安全に手伝ってもらう"
+
 #: crates/app/qml/CloudLibrariesDialog.qml:18
 msgid "Libraries of the SharePoint sites you follow. Follow a site on the web to see it here."
 msgstr "フォロー中の SharePoint サイトのライブラリです。ここに表示するには Web でサイトをフォローしてください。"
@@ -1921,7 +1945,7 @@ msgid "Link address"
 msgstr "リンクのアドレス"
 
 #: crates/app/src/controller/bookmarks.rs:192
-#: crates/app/src/controller/cloud.rs:652
+#: crates/app/src/controller/cloud.rs:658
 msgid "Link copied"
 msgstr "リンクをコピーしました"
 
@@ -1998,7 +2022,7 @@ msgstr "開かずに中身を見る"
 msgid "Look through the suggestions and tick what can go."
 msgstr "提案を確認して、削除してよいものにチェックします。"
 
-#: crates/app/qml/PropertiesDialog.qml:187
+#: crates/app/qml/PropertiesDialog.qml:188
 msgid "Looking for earlier copies…"
 msgstr "以前のコピーを探しています…"
 
@@ -2051,7 +2075,7 @@ msgstr "アクセスの管理…"
 msgid "Many Deletions"
 msgstr "多数の削除"
 
-#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1089
+#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1095
 msgid "Many deletions are waiting for your answer"
 msgstr "多数の削除があなたの回答を待っています"
 
@@ -2213,7 +2237,7 @@ msgstr "名前とパターンをカンマ区切りで入力します。* は任�
 msgid "Needs administrator"
 msgstr "管理者が必要"
 
-#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1088
+#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1094
 msgid "Needs attention"
 msgstr "対応が必要です"
 
@@ -2278,7 +2302,7 @@ msgstr "次へ"
 msgid "Next tab"
 msgstr "次のタブ"
 
-#: crates/app/qml/TipsDialog.qml:384
+#: crates/app/qml/TipsDialog.qml:410
 msgid "Next tip"
 msgstr "次のヒント"
 
@@ -2318,7 +2342,7 @@ msgstr "ブラウザーが開きませんか？サインインページを自分
 msgid "No command matches."
 msgstr "一致するコマンドはありません。"
 
-#: crates/app/qml/PropertiesDialog.qml:198
+#: crates/app/qml/PropertiesDialog.qml:199
 msgid "No earlier copies: every snapshot holds this item as it is now."
 msgstr "以前のコピーはありません。どのスナップショットにも現在と同じ内容が保存されています。"
 
@@ -2366,7 +2390,7 @@ msgstr "コマンドの場所を覚える必要はありません。やりたい
 msgid "No projects are set up for coding agents yet."
 msgstr "コーディングエージェント用のプロジェクトはまだありません。"
 
-#: crates/app/qml/PropertiesDialog.qml:191
+#: crates/app/qml/PropertiesDialog.qml:192
 msgid "No snapshots on this disk"
 msgstr "このディスクにスナップショットはありません"
 
@@ -2517,7 +2541,7 @@ msgstr "オフ"
 msgid "Off: no tag dots in menus, on files or in the sidebar."
 msgstr "オフ: メニュー、ファイル、サイドバーにタグの点を表示しません。"
 
-#: crates/app/qml/CloudFlyout.qml:29 crates/app/src/controller/cloud.rs:1083
+#: crates/app/qml/CloudFlyout.qml:29 crates/app/src/controller/cloud.rs:1089
 msgid "Offline; changes will sync later"
 msgstr "オフライン。変更は後で同期されます"
 
@@ -2575,7 +2599,7 @@ msgstr "最近開いていない OneDrive のファイル"
 msgid "OneDrive is syncing"
 msgstr "OneDrive を同期中"
 
-#: crates/app/src/controller/cloud.rs:553
+#: crates/app/src/controller/cloud.rs:559
 msgid "OneDrive paused"
 msgstr "OneDrive を一時停止しました"
 
@@ -2599,6 +2623,10 @@ msgstr "オンラインのみ: 開くとダウンロードされます"
 msgid "Only places their tools rebuild by themselves. You lose nothing but time: the next build or install is slower."
 msgstr "ツール自身が再作成する場所だけです。失うのは時間だけで、次のビルドやインストールが遅くなります。"
 
+#: crates/app/qml/PropertiesDialog.qml:205
+msgid "Only the administrator can read these snapshots"
+msgstr "これらのスナップショットは管理者しか読めません"
+
 #: crates/app/qml/PropertiesDialog.qml:101
 msgid "Only the owner can change these."
 msgstr "これを変更できるのは所有者だけです。"
@@ -2608,7 +2636,7 @@ msgid "Only you can open it."
 msgstr "開けるのはあなただけです。"
 
 #: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:662
-#: crates/app/qml/PeekOverlay.qml:71 crates/app/qml/PropertiesDialog.qml:246
+#: crates/app/qml/PeekOverlay.qml:71 crates/app/qml/PropertiesDialog.qml:262
 msgid "Open"
 msgstr "開く"
 
@@ -2623,6 +2651,11 @@ msgstr "フォルダーを開く"
 #: crates/app/qml/ReportDialog.qml:56
 msgid "Open GitHub"
 msgstr "GitHub を開く"
+
+#: crates/app/qml/TipsDialog.qml:156 crates/app/qml/TipsDialog.qml:164
+#: crates/app/qml/TipsDialog.qml:172
+msgid "Open Optional Features"
+msgstr "オプション機能を開く"
 
 #: crates/app/qml/CloudAccountDialog.qml:42
 msgid "Open Sign-in Page"
@@ -2651,6 +2684,10 @@ msgstr "「ダウンロード」など、散らかったフォルダーを開き
 #: crates/app/qml/TipsDialog.qml:133
 msgid "Open an archive like a folder"
 msgstr "アーカイブをフォルダのように開く"
+
+#: crates/app/qml/TipsDialog.qml:155
+msgid "Open an earlier copy to look at it, or Restore it."
+msgstr "以前のコピーを開いて見るか、復元します。"
 
 #: crates/app/qml/Main.qml:666 crates/app/qml/Main.qml:737
 msgid "Open as Administrator"
@@ -2705,7 +2742,7 @@ msgstr "トップバーの Steward アイコンから開くか、設定 › シ�
 msgid "Open the Shelf with a key"
 msgstr "キーでシェルフを開く"
 
-#: crates/app/qml/PropertiesDialog.qml:247
+#: crates/app/qml/PropertiesDialog.qml:263
 msgid "Open the copy from"
 msgstr "次の日時のコピーを開く:"
 
@@ -2889,11 +2926,11 @@ msgstr "バッテリー駆動中は一時停止"
 msgid "Pause on metered connections"
 msgstr "従量制接続では一時停止"
 
-#: crates/app/qml/TipsDialog.qml:267
+#: crates/app/qml/TipsDialog.qml:293
 msgid "Pause the animation"
 msgstr "アニメーションを一時停止"
 
-#: crates/app/qml/CloudFlyout.qml:28 crates/app/src/controller/cloud.rs:1082
+#: crates/app/qml/CloudFlyout.qml:28 crates/app/src/controller/cloud.rs:1088
 msgid "Paused"
 msgstr "一時停止中"
 
@@ -2957,6 +2994,10 @@ msgstr "シェルフにピン留め"
 msgid "Pinned folders"
 msgstr "ピン留めしたフォルダ"
 
+#: crates/app/qml/TipsDialog.qml:158
+msgid "Plain-Language Search"
+msgstr "自然な言葉で検索"
+
 #: crates/app/qml/PreferencesDialog.qml:302
 #: crates/app/qml/PreferencesDialog.qml:309
 msgid "Plain-language search"
@@ -2974,9 +3015,13 @@ msgstr "予定されている変更"
 msgid "Play"
 msgstr "再生"
 
-#: crates/app/qml/TipsDialog.qml:267
+#: crates/app/qml/TipsDialog.qml:293
 msgid "Play the animation"
 msgstr "アニメーションを再生"
+
+#: crates/app/qml/TipsDialog.qml:170
+msgid "Point the assistant at the command steward mcp."
+msgstr "アシスタントにコマンド steward mcp を指定します。"
 
 #: crates/app/qml/PropertiesDialog.qml:78
 msgid "Points to"
@@ -3006,6 +3051,10 @@ msgstr "設定のページ"
 #: crates/app/qml/TipsDialog.qml:119
 msgid "Press Ctrl+3, or choose the middle view button."
 msgstr "Ctrl+3 を押すか、中央の表示ボタンを選びます。"
+
+#: crates/app/qml/TipsDialog.qml:162
+msgid "Press Ctrl+K and describe the file in your own words."
+msgstr "Ctrl+K を押して、ファイルを自分の言葉で説明します。"
 
 #: crates/app/qml/TipsDialog.qml:55
 msgid "Press Ctrl+K from anywhere in Steward."
@@ -3097,11 +3146,15 @@ msgstr "プレビュー"
 msgid "Preview pane"
 msgstr "プレビューペイン"
 
+#: crates/app/qml/TipsDialog.qml:150
+msgid "Previous Versions"
+msgstr "以前のバージョン"
+
 #: crates/app/src/actions.rs:99
 msgid "Previous tab"
 msgstr "前のタブ"
 
-#: crates/app/qml/TipsDialog.qml:378
+#: crates/app/qml/TipsDialog.qml:404
 msgid "Previous tip"
 msgstr "前のヒント"
 
@@ -3166,6 +3219,10 @@ msgstr "読み書き"
 #: crates/app/qml/PropertiesDialog.qml:126
 msgid "Read and write"
 msgstr "読み書き"
+
+#: crates/app/qml/TipsDialog.qml:171
+msgid "Read each plan it proposes, then Approve or Decline."
+msgstr "提案された計画を読み、承認か拒否を選びます。"
 
 #: crates/app/qml/PropertiesDialog.qml:125
 msgid "Read only"
@@ -3282,7 +3339,7 @@ msgid "Resize the Size column"
 msgstr "「サイズ」列の幅を変更"
 
 #: crates/app/qml/CloudVersionsDialog.qml:40
-#: crates/app/qml/PropertiesDialog.qml:251
+#: crates/app/qml/PropertiesDialog.qml:267
 msgid "Restore"
 msgstr "復元"
 
@@ -3298,11 +3355,11 @@ msgstr "サイドバーを元に戻す"
 msgid "Restore Them"
 msgstr "復元する"
 
-#: crates/app/src/controller/properties.rs:240
+#: crates/app/src/controller/properties.rs:241
 msgid "Restore an earlier copy of"
 msgstr "以前のコピーを復元:"
 
-#: crates/app/qml/PropertiesDialog.qml:252
+#: crates/app/qml/PropertiesDialog.qml:268
 msgid "Restore the copy from"
 msgstr "次の日時のコピーを復元:"
 
@@ -3384,7 +3441,7 @@ msgstr "Markdown ファイルを保存"
 msgid "Saved"
 msgstr "保存しました"
 
-#: crates/app/src/controller/cloud.rs:777
+#: crates/app/src/controller/cloud.rs:783
 msgid "Saved in Downloads:"
 msgstr "ダウンロードに保存しました:"
 
@@ -3419,6 +3476,10 @@ msgstr "「先週の pdf 1MB 以上」のような言葉を、Steward のどの�
 #: crates/app/qml/SearchOverlay.qml:114
 msgid "Search results"
 msgstr "検索結果"
+
+#: crates/app/qml/TipsDialog.qml:159
+msgid "Search the way you would ask"
+msgstr "たずねるように検索"
 
 #: crates/app/src/controller/about.rs:300
 msgid "Secure Boot"
@@ -3465,6 +3526,10 @@ msgstr "一致する項目を選択"
 #: crates/app/qml/Header.qml:226 crates/app/qml/Main.qml:741
 msgid "Select Matching…"
 msgstr "一致する項目を選択…"
+
+#: crates/app/qml/TipsDialog.qml:154
+msgid "Select a file and press Alt+Enter, then choose Versions."
+msgstr "ファイルを選んで Alt+Enter を押し、バージョンを選びます。"
 
 #: crates/app/qml/TipsDialog.qml:79
 msgid "Select a file."
@@ -3530,7 +3595,7 @@ msgstr "SharePoint ライブラリ"
 msgid "SharePoint Libraries…"
 msgstr "SharePoint ライブラリ…"
 
-#: crates/app/src/controller/cloud.rs:687
+#: crates/app/src/controller/cloud.rs:693
 msgid "Shared"
 msgstr "共有しました"
 
@@ -3560,7 +3625,7 @@ msgstr "シェルフとトレイ"
 msgid "Shell"
 msgstr "シェル"
 
-#: crates/app/qml/TipsDialog.qml:353
+#: crates/app/qml/TipsDialog.qml:379
 msgid "Shortcut: "
 msgstr "ショートカット: "
 
@@ -3669,7 +3734,7 @@ msgstr "ご自身のアプリ登録でサインイン中"
 msgid "Signed out of OneDrive"
 msgstr "OneDrive からサインアウトしました"
 
-#: crates/app/qml/CloudFlyout.qml:30 crates/app/src/controller/cloud.rs:1084
+#: crates/app/qml/CloudFlyout.qml:30 crates/app/src/controller/cloud.rs:1090
 msgid "Signed out: sign in again"
 msgstr "サインアウト済み: 再度サインインしてください"
 
@@ -3700,7 +3765,11 @@ msgstr "小"
 msgid "Smaller"
 msgstr "小さく"
 
-#: crates/app/qml/PropertiesDialog.qml:234
+#: crates/app/qml/PropertiesDialog.qml:209
+msgid "Snapper keeps snapshots of this disk, but only for the administrator. To see your earlier copies here, run this once in a terminal:"
+msgstr "Snapper はこのディスクのスナップショットを保存していますが、管理者専用です。以前のコピーをここに表示するには、端末で次を一度実行します:"
+
+#: crates/app/qml/PropertiesDialog.qml:250
 msgid "Snapshot"
 msgstr "スナップショット"
 
@@ -3712,7 +3781,7 @@ msgstr "ソフトウェア"
 msgid "Some"
 msgstr "やや高い"
 
-#: crates/app/src/controller/cloud.rs:1091
+#: crates/app/src/controller/cloud.rs:1097
 msgid "Some items could not sync"
 msgstr "一部の項目を同期できませんでした"
 
@@ -3740,7 +3809,7 @@ msgstr "並べ替えと大きさ"
 msgid "Sorted folder"
 msgstr "整理されたフォルダー"
 
-#: crates/app/src/controller/cloud.rs:825
+#: crates/app/src/controller/cloud.rs:831
 msgid "Space is freed in a moment"
 msgstr "まもなく容量が解放されます"
 
@@ -3929,11 +3998,11 @@ msgid "Sync Now"
 msgstr "今すぐ同期"
 
 #: crates/app/qml/CloudBadge.qml:16 crates/app/qml/CloudFlyout.qml:27
-#: crates/app/src/controller/cloud.rs:1079
+#: crates/app/src/controller/cloud.rs:1085
 msgid "Syncing"
 msgstr "同期中"
 
-#: crates/app/src/controller/cloud.rs:1077
+#: crates/app/src/controller/cloud.rs:1083
 msgid "Syncing, items left:"
 msgstr "同期中、残りの項目:"
 
@@ -4140,15 +4209,15 @@ msgstr "このコンピューター"
 msgid "This desktop has no custom shortcuts; open the Shelf with “steward shelf”"
 msgstr "このデスクトップにはカスタムショートカットがありません。「steward shelf」でシェルフを開いてください"
 
-#: crates/app/src/controller/properties.rs:329
+#: crates/app/src/controller/properties.rs:330
 msgid "This disk keeps no snapshots. Timeshift can keep copies of the system; for your own files, turn on Backups in Settings, or install Ubuntu on ZFS or btrfs."
 msgstr "このディスクはスナップショットを保存していません。Timeshift でシステムのコピーを保存できます。ご自分のファイルには、設定で「バックアップ」をオンにするか、ZFS または btrfs 上に Ubuntu をインストールしてください。"
 
-#: crates/app/src/controller/properties.rs:323
+#: crates/app/src/controller/properties.rs:324
 msgid "This disk uses ZFS but keeps no snapshots. Install “zfs-auto-snapshot” to keep them automatically."
 msgstr "このディスクは ZFS を使っていますが、スナップショットを保存していません。「zfs-auto-snapshot」をインストールすると自動で保存されます。"
 
-#: crates/app/src/controller/properties.rs:326
+#: crates/app/src/controller/properties.rs:327
 msgid "This disk uses btrfs but keeps no snapshots. Install Snapper or Timeshift and turn on scheduled snapshots."
 msgstr "このディスクは btrfs を使っていますが、スナップショットを保存していません。Snapper または Timeshift をインストールし、定期スナップショットをオンにしてください。"
 
@@ -4193,7 +4262,7 @@ msgstr "フォルダーを整理"
 msgid "Tidy a messy folder in one step"
 msgstr "散らかったフォルダーをワンステップで整理"
 
-#: crates/app/src/controller/cloud.rs:1052
+#: crates/app/src/controller/cloud.rs:1058
 msgid "Tidy is off in OneDrive folders, where its moves would sync everywhere. Grouped by kind instead."
 msgstr "OneDrive フォルダーでは、移動がすべての場所に同期されるため整理はオフです。代わりに種類別にグループ化しました。"
 
@@ -4268,6 +4337,18 @@ msgstr "再試行"
 msgid "Turn off what you don’t use. It leaves the sidebar; nothing is deleted."
 msgstr "使わないものはオフにできます。サイドバーから消えるだけで、何も削除されません。"
 
+#: crates/app/qml/TipsDialog.qml:161
+msgid "Turn on Plain-language search in Preferences › Optional."
+msgstr "設定 › オプションで「自然な言葉で検索」をオンにします。"
+
+#: crates/app/qml/TipsDialog.qml:153
+msgid "Turn on Previous versions in Preferences › Optional."
+msgstr "設定 › オプションで「以前のバージョン」をオンにします。"
+
+#: crates/app/qml/TipsDialog.qml:169
+msgid "Turn on the AI assistant gate in Preferences › Optional and add a folder."
+msgstr "設定 › オプションで「AI アシスタントの入り口」をオンにし、フォルダーを追加します。"
+
 #: crates/app/src/controller/welcome.rs:188
 msgid "Two folders side by side"
 msgstr "2 つのフォルダーを並べて"
@@ -4303,6 +4384,10 @@ msgstr "名前の一部か、ファイル内の語句を入力します。"
 #: crates/app/qml/TipsDialog.qml:54
 msgid "Type part of a name, or words from inside a document. Steward looks through your home folder as you type."
 msgstr "名前の一部や文書内の言葉を入力すると、Steward が入力に合わせてホームフォルダーを検索します。"
+
+#: crates/app/qml/TipsDialog.qml:160
+msgid "Type what you remember, such as “pdf from last week bigger than 1 MB”. Steward turns the kind, date and size into filters, in any of its languages, on your computer only."
+msgstr "覚えていることを入力します。たとえば「先週のpdf 1MB以上」。Steward は種類・日付・サイズをフィルターに変えます。どの言語でも、このコンピューターの中だけで動きます。"
 
 #: crates/app/qml/PreferencesDialog.qml:598
 msgid "Ubuntu’s accent colour, from Settings › Appearance"
@@ -4366,7 +4451,7 @@ msgstr "使われていない Docker イメージ"
 msgid "Up"
 msgstr "起動から"
 
-#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1093
+#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1099
 msgid "Up to date"
 msgstr "最新の状態"
 
@@ -4427,7 +4512,7 @@ msgstr "バージョン履歴"
 msgid "Version History…"
 msgstr "バージョン履歴…"
 
-#: crates/app/src/controller/cloud.rs:755
+#: crates/app/src/controller/cloud.rs:761
 msgid "Version restored; it syncs back in a moment"
 msgstr "バージョンを復元しました。まもなく同期されます"
 
@@ -4852,7 +4937,7 @@ msgstr "使用中でも最新でもないもの"
 msgid "not text"
 msgstr "テキストではありません"
 
-#: crates/app/src/controller/properties.rs:304
+#: crates/app/src/controller/properties.rs:305
 msgid "now opens files of this kind"
 msgstr "がこの種類のファイルを開くようになりました"
 
@@ -4893,6 +4978,10 @@ msgstr "256 MB 超"
 #: crates/app/src/controller/installed.rs:193
 msgid "packages"
 msgstr "パッケージ"
+
+#: crates/app/qml/TipScene.qml:972
+msgid "pdf from last week over 1 MB"
+msgstr "先週のpdf 1MB以上"
 
 #: crates/app/src/controller/assistants.rs:255
 msgid "permanent deletion"

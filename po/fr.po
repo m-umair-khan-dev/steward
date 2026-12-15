@@ -177,6 +177,10 @@ msgstr "Un nom ne peut pas contenir « / »"
 msgid "AI Agents"
 msgstr "Agents IA"
 
+#: crates/app/qml/TipsDialog.qml:166
+msgid "AI Assistant Gate"
+msgstr "Passerelle pour assistants IA"
+
 #: crates/app/src/actions.rs:336
 msgid "AI agents"
 msgstr "Agents IA"
@@ -290,7 +294,7 @@ msgstr "Ajouté :"
 msgid "Added to Starred"
 msgstr "Ajouté aux favoris étoilés"
 
-#: crates/app/src/controller/cloud.rs:950
+#: crates/app/src/controller/cloud.rs:956
 msgid "Added to your OneDrive"
 msgstr "Ajouté à votre OneDrive"
 
@@ -321,7 +325,7 @@ msgstr "Toutes les versions"
 msgid "All suggestions"
 msgstr "Toutes les suggestions"
 
-#: crates/app/qml/TipsDialog.qml:171
+#: crates/app/qml/TipsDialog.qml:197
 msgid "All tips"
 msgstr "Toutes les astuces"
 
@@ -354,11 +358,15 @@ msgstr "Toujours conservé sur cet appareil"
 msgid "An assistant asks to make changes"
 msgstr "Un assistant demande à faire des modifications"
 
+#: crates/app/qml/TipsDialog.qml:168
+msgid "An assistant connected through steward mcp sees only the folders you share, never secret files, and changes nothing until you approve its plan."
+msgstr "Un assistant connecté par steward mcp ne voit que les dossiers que vous partagez, jamais les fichiers secrets, et ne change rien avant que vous approuviez son plan."
+
 #: crates/app/src/controller/ops.rs:142
 msgid "An operation was interrupted:"
 msgstr "Une opération a été interrompue :"
 
-#: crates/app/qml/TipsDialog.qml:253
+#: crates/app/qml/TipsDialog.qml:279
 msgid "Animation: "
 msgstr "Animation : "
 
@@ -547,6 +555,10 @@ msgstr "Signets"
 msgid "Bright and playful, with a deep blue accent."
 msgstr "Vif et ludique, avec une touche bleu profond."
 
+#: crates/app/qml/TipsDialog.qml:151
+msgid "Bring back an earlier copy"
+msgstr "Retrouver une copie antérieure"
+
 #: crates/app/src/controller/ops.rs:880
 msgid "Brought back an earlier copy of"
 msgstr "Copie antérieure rétablie pour"
@@ -599,7 +611,7 @@ msgstr "Cache du registre Cargo"
 msgid "Caution"
 msgstr "Attention"
 
-#: crates/app/src/controller/properties.rs:284
+#: crates/app/src/controller/properties.rs:285
 msgid "Change permissions of"
 msgstr "Modifier les permissions de"
 
@@ -668,6 +680,10 @@ msgstr "Les modifications ici touchent tout l’ordinateur. Ouvrez des fichiers 
 #: crates/app/qml/TipsDialog.qml:73
 msgid "Check the plan, then choose Tidy."
 msgstr "Vérifiez le plan, puis choisissez Ranger."
+
+#: crates/app/qml/TipsDialog.qml:163
+msgid "Check “Understood as” under the search box to see the filters."
+msgstr "Sous le champ de recherche, « Compris comme » montre les filtres."
 
 #: crates/app/qml/PreferencesDialog.qml:821
 msgid "Choose Change, then press the keys you want."
@@ -888,7 +904,7 @@ msgstr "Détails copiés"
 msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "Commande de suppression copiée. Collez-la dans un terminal pour l’exécuter."
 
-#: crates/app/qml/PropertiesDialog.qml:261
+#: crates/app/qml/PropertiesDialog.qml:277
 msgid "Copies open read-only. Restore puts the current item in the Trash; Undo brings it back."
 msgstr "Les copies s’ouvrent en lecture seule. Restaurer place l’élément actuel dans la corbeille ; Annuler le rétablit."
 
@@ -909,7 +925,7 @@ msgstr "Copier le lien"
 msgid "Copy as Text"
 msgstr "Copier en texte"
 
-#: crates/app/qml/PropertiesDialog.qml:220
+#: crates/app/qml/PropertiesDialog.qml:236
 msgid "Copy from"
 msgstr "Copie du"
 
@@ -941,7 +957,7 @@ msgstr "Copier vers “"
 msgid "Cores"
 msgstr "Cœurs"
 
-#: crates/app/src/controller/properties.rs:312
+#: crates/app/src/controller/properties.rs:313
 msgid "Could not change the default app"
 msgstr "Impossible de changer l’application par défaut"
 
@@ -971,7 +987,7 @@ msgstr "Impossible de l’ouvrir en tant qu’administrateur"
 msgid "Could not open it from the archive"
 msgstr "Impossible de l’ouvrir depuis l’archive"
 
-#: crates/app/src/controller/properties.rs:227
+#: crates/app/src/controller/properties.rs:228
 msgid "Could not open that copy"
 msgstr "Impossible d’ouvrir cette copie"
 
@@ -1150,7 +1166,7 @@ msgstr "Documents et fichiers"
 msgid "Done as the assistant proposed:"
 msgstr "Fait comme l’assistant l’a proposé :"
 
-#: crates/app/qml/TipsDialog.qml:221
+#: crates/app/qml/TipsDialog.qml:247
 msgid "Don’t show Tips at start-up"
 msgstr "Ne pas afficher les astuces au démarrage"
 
@@ -1170,7 +1186,7 @@ msgstr "Télécharger"
 msgid "Download limit"
 msgstr "Limite de téléchargement"
 
-#: crates/app/src/controller/cloud.rs:924
+#: crates/app/src/controller/cloud.rs:930
 msgid "Downloading…"
 msgstr "Téléchargement…"
 
@@ -1227,7 +1243,7 @@ msgstr "Chaque dossier s’ouvre dans une colonne à côté de son dossier paren
 msgid "Each tab keeps its own folder, history and selection, so you can work in two places and pick up where you left off."
 msgstr "Chaque onglet garde son dossier, son historique et sa sélection : travaillez à deux endroits et reprenez là où vous en étiez."
 
-#: crates/app/qml/PropertiesDialog.qml:210
+#: crates/app/qml/PropertiesDialog.qml:226
 msgid "Earlier copies"
 msgstr "Copies antérieures"
 
@@ -1698,6 +1714,10 @@ msgstr "Comment vos fichiers doivent-ils se synchroniser ?"
 msgid "How to register an app"
 msgstr "Comment inscrire une application"
 
+#: crates/app/qml/TipsDialog.qml:152
+msgid "If your computer keeps snapshots, Steward lists the earlier copies of a file. Restore one, and the current file goes to the Trash, so one Undo puts it back."
+msgstr "Si votre ordinateur garde des instantanés, Steward liste les copies antérieures d’un fichier. Restaurez-en une : le fichier actuel va à la Corbeille, et une seule annulation le ramène."
+
 #: crates/app/qml/WelcomeDialog.qml:26
 #: crates/app/src/controller/workspaces.rs:386 crates/core/src/kind.rs
 msgid "Images"
@@ -1839,7 +1859,7 @@ msgstr "Vos fichiers préférés à portée de clic"
 msgid "Kept"
 msgstr "Gardé"
 
-#: crates/app/src/controller/cloud.rs:827
+#: crates/app/src/controller/cloud.rs:833
 msgid "Kept on this device"
 msgstr "Conservé sur cet appareil"
 
@@ -1902,6 +1922,10 @@ msgstr "Exclure"
 msgid "Left out"
 msgstr "Exclus"
 
+#: crates/app/qml/TipsDialog.qml:167
+msgid "Let an AI assistant help, safely"
+msgstr "Laisser un assistant IA aider, en sécurité"
+
 #: crates/app/qml/CloudLibrariesDialog.qml:18
 msgid "Libraries of the SharePoint sites you follow. Follow a site on the web to see it here."
 msgstr "Bibliothèques des sites SharePoint que vous suivez. Suivez un site sur le web pour le voir ici."
@@ -1921,7 +1945,7 @@ msgid "Link address"
 msgstr "Adresse du lien"
 
 #: crates/app/src/controller/bookmarks.rs:192
-#: crates/app/src/controller/cloud.rs:652
+#: crates/app/src/controller/cloud.rs:658
 msgid "Link copied"
 msgstr "Lien copié"
 
@@ -1998,7 +2022,7 @@ msgstr "Regardez à l’intérieur sans ouvrir"
 msgid "Look through the suggestions and tick what can go."
 msgstr "Parcourez les suggestions et cochez ce qui peut partir."
 
-#: crates/app/qml/PropertiesDialog.qml:187
+#: crates/app/qml/PropertiesDialog.qml:188
 msgid "Looking for earlier copies…"
 msgstr "Recherche de copies antérieures…"
 
@@ -2051,7 +2075,7 @@ msgstr "Gérer l’accès…"
 msgid "Many Deletions"
 msgstr "Nombreuses suppressions"
 
-#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1089
+#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1095
 msgid "Many deletions are waiting for your answer"
 msgstr "De nombreuses suppressions attendent votre réponse"
 
@@ -2213,7 +2237,7 @@ msgstr "Noms et motifs séparés par des virgules ; * correspond à tout."
 msgid "Needs administrator"
 msgstr "Nécessite un administrateur"
 
-#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1088
+#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1094
 msgid "Needs attention"
 msgstr "Demande votre attention"
 
@@ -2278,7 +2302,7 @@ msgstr "Suivant"
 msgid "Next tab"
 msgstr "Onglet suivant"
 
-#: crates/app/qml/TipsDialog.qml:384
+#: crates/app/qml/TipsDialog.qml:410
 msgid "Next tip"
 msgstr "Astuce suivante"
 
@@ -2318,7 +2342,7 @@ msgstr "Pas de fenêtre de navigateur ? Ouvrez vous-même la page de connexion."
 msgid "No command matches."
 msgstr "Aucune commande ne correspond."
 
-#: crates/app/qml/PropertiesDialog.qml:198
+#: crates/app/qml/PropertiesDialog.qml:199
 msgid "No earlier copies: every snapshot holds this item as it is now."
 msgstr "Aucune copie antérieure : chaque instantané contient cet élément tel qu’il est maintenant."
 
@@ -2366,7 +2390,7 @@ msgstr "Inutile de savoir où se trouve une commande. Tapez quelques lettres et 
 msgid "No projects are set up for coding agents yet."
 msgstr "Aucun projet n’est encore configuré pour des agents de code."
 
-#: crates/app/qml/PropertiesDialog.qml:191
+#: crates/app/qml/PropertiesDialog.qml:192
 msgid "No snapshots on this disk"
 msgstr "Aucun instantané sur ce disque"
 
@@ -2517,7 +2541,7 @@ msgstr "Désactivé"
 msgid "Off: no tag dots in menus, on files or in the sidebar."
 msgstr "Désactivé : aucune pastille d’étiquette dans les menus, sur les fichiers ou dans la barre latérale."
 
-#: crates/app/qml/CloudFlyout.qml:29 crates/app/src/controller/cloud.rs:1083
+#: crates/app/qml/CloudFlyout.qml:29 crates/app/src/controller/cloud.rs:1089
 msgid "Offline; changes will sync later"
 msgstr "Hors ligne ; les modifications seront synchronisées plus tard"
 
@@ -2575,7 +2599,7 @@ msgstr "Fichiers OneDrive que vous n’avez pas ouverts récemment"
 msgid "OneDrive is syncing"
 msgstr "OneDrive synchronise"
 
-#: crates/app/src/controller/cloud.rs:553
+#: crates/app/src/controller/cloud.rs:559
 msgid "OneDrive paused"
 msgstr "OneDrive en pause"
 
@@ -2599,6 +2623,10 @@ msgstr "En ligne uniquement : téléchargé à l’ouverture"
 msgid "Only places their tools rebuild by themselves. You lose nothing but time: the next build or install is slower."
 msgstr "Seulement les dossiers que leurs outils reconstruisent eux-mêmes. Vous ne perdez que du temps : la prochaine compilation ou installation sera plus lente."
 
+#: crates/app/qml/PropertiesDialog.qml:205
+msgid "Only the administrator can read these snapshots"
+msgstr "Seul l’administrateur peut lire ces instantanés"
+
 #: crates/app/qml/PropertiesDialog.qml:101
 msgid "Only the owner can change these."
 msgstr "Seul le propriétaire peut les modifier."
@@ -2608,7 +2636,7 @@ msgid "Only you can open it."
 msgstr "Vous seul pouvez l’ouvrir."
 
 #: crates/app/qml/AgentsPage.qml:231 crates/app/qml/Main.qml:662
-#: crates/app/qml/PeekOverlay.qml:71 crates/app/qml/PropertiesDialog.qml:246
+#: crates/app/qml/PeekOverlay.qml:71 crates/app/qml/PropertiesDialog.qml:262
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -2623,6 +2651,11 @@ msgstr "Ouvrir le dossier"
 #: crates/app/qml/ReportDialog.qml:56
 msgid "Open GitHub"
 msgstr "Ouvrir GitHub"
+
+#: crates/app/qml/TipsDialog.qml:156 crates/app/qml/TipsDialog.qml:164
+#: crates/app/qml/TipsDialog.qml:172
+msgid "Open Optional Features"
+msgstr "Ouvrir les fonctions facultatives"
 
 #: crates/app/qml/CloudAccountDialog.qml:42
 msgid "Open Sign-in Page"
@@ -2651,6 +2684,10 @@ msgstr "Ouvrez un dossier encombré, comme Téléchargements."
 #: crates/app/qml/TipsDialog.qml:133
 msgid "Open an archive like a folder"
 msgstr "Ouvrez une archive comme un dossier"
+
+#: crates/app/qml/TipsDialog.qml:155
+msgid "Open an earlier copy to look at it, or Restore it."
+msgstr "Ouvrez une copie antérieure pour la consulter, ou restaurez-la."
 
 #: crates/app/qml/Main.qml:666 crates/app/qml/Main.qml:737
 msgid "Open as Administrator"
@@ -2705,7 +2742,7 @@ msgstr "Ouvrez l’étagère depuis l’icône de Steward dans la barre du haut,
 msgid "Open the Shelf with a key"
 msgstr "Ouvrir l’étagère avec une touche"
 
-#: crates/app/qml/PropertiesDialog.qml:247
+#: crates/app/qml/PropertiesDialog.qml:263
 msgid "Open the copy from"
 msgstr "Ouvrir la copie du"
 
@@ -2889,11 +2926,11 @@ msgstr "Suspendre sur batterie"
 msgid "Pause on metered connections"
 msgstr "Mettre en pause sur les connexions limitées"
 
-#: crates/app/qml/TipsDialog.qml:267
+#: crates/app/qml/TipsDialog.qml:293
 msgid "Pause the animation"
 msgstr "Mettre l’animation en pause"
 
-#: crates/app/qml/CloudFlyout.qml:28 crates/app/src/controller/cloud.rs:1082
+#: crates/app/qml/CloudFlyout.qml:28 crates/app/src/controller/cloud.rs:1088
 msgid "Paused"
 msgstr "En pause"
 
@@ -2957,6 +2994,10 @@ msgstr "Épingler sur l’étagère"
 msgid "Pinned folders"
 msgstr "Dossiers épinglés"
 
+#: crates/app/qml/TipsDialog.qml:158
+msgid "Plain-Language Search"
+msgstr "Recherche en langage courant"
+
 #: crates/app/qml/PreferencesDialog.qml:302
 #: crates/app/qml/PreferencesDialog.qml:309
 msgid "Plain-language search"
@@ -2974,9 +3015,13 @@ msgstr "Modifications prévues"
 msgid "Play"
 msgstr "Lecture"
 
-#: crates/app/qml/TipsDialog.qml:267
+#: crates/app/qml/TipsDialog.qml:293
 msgid "Play the animation"
 msgstr "Lire l’animation"
+
+#: crates/app/qml/TipsDialog.qml:170
+msgid "Point the assistant at the command steward mcp."
+msgstr "Indiquez à l’assistant la commande steward mcp."
 
 #: crates/app/qml/PropertiesDialog.qml:78
 msgid "Points to"
@@ -3006,6 +3051,10 @@ msgstr "Pages des préférences"
 #: crates/app/qml/TipsDialog.qml:119
 msgid "Press Ctrl+3, or choose the middle view button."
 msgstr "Appuyez sur Ctrl+3 ou choisissez le bouton de vue du milieu."
+
+#: crates/app/qml/TipsDialog.qml:162
+msgid "Press Ctrl+K and describe the file in your own words."
+msgstr "Appuyez sur Ctrl+K et décrivez le fichier avec vos mots."
 
 #: crates/app/qml/TipsDialog.qml:55
 msgid "Press Ctrl+K from anywhere in Steward."
@@ -3097,11 +3146,15 @@ msgstr "Aperçu"
 msgid "Preview pane"
 msgstr "Volet d’aperçu"
 
+#: crates/app/qml/TipsDialog.qml:150
+msgid "Previous Versions"
+msgstr "Versions précédentes"
+
 #: crates/app/src/actions.rs:99
 msgid "Previous tab"
 msgstr "Onglet précédent"
 
-#: crates/app/qml/TipsDialog.qml:378
+#: crates/app/qml/TipsDialog.qml:404
 msgid "Previous tip"
 msgstr "Astuce précédente"
 
@@ -3166,6 +3219,10 @@ msgstr "Lecture et écriture"
 #: crates/app/qml/PropertiesDialog.qml:126
 msgid "Read and write"
 msgstr "Lecture et écriture"
+
+#: crates/app/qml/TipsDialog.qml:171
+msgid "Read each plan it proposes, then Approve or Decline."
+msgstr "Lisez chaque plan proposé, puis Approuver ou Refuser."
 
 #: crates/app/qml/PropertiesDialog.qml:125
 msgid "Read only"
@@ -3282,7 +3339,7 @@ msgid "Resize the Size column"
 msgstr "Redimensionner la colonne Taille"
 
 #: crates/app/qml/CloudVersionsDialog.qml:40
-#: crates/app/qml/PropertiesDialog.qml:251
+#: crates/app/qml/PropertiesDialog.qml:267
 msgid "Restore"
 msgstr "Restaurer"
 
@@ -3298,11 +3355,11 @@ msgstr "Rétablir la barre latérale"
 msgid "Restore Them"
 msgstr "Les restaurer"
 
-#: crates/app/src/controller/properties.rs:240
+#: crates/app/src/controller/properties.rs:241
 msgid "Restore an earlier copy of"
 msgstr "Restaurer une copie antérieure de"
 
-#: crates/app/qml/PropertiesDialog.qml:252
+#: crates/app/qml/PropertiesDialog.qml:268
 msgid "Restore the copy from"
 msgstr "Restaurer la copie du"
 
@@ -3384,7 +3441,7 @@ msgstr "Enregistrer le fichier Markdown"
 msgid "Saved"
 msgstr "Enregistré"
 
-#: crates/app/src/controller/cloud.rs:777
+#: crates/app/src/controller/cloud.rs:783
 msgid "Saved in Downloads:"
 msgstr "Enregistré dans Téléchargements :"
 
@@ -3419,6 +3476,10 @@ msgstr "La recherche lit des phrases comme « pdf de la semaine dernière plus d
 #: crates/app/qml/SearchOverlay.qml:114
 msgid "Search results"
 msgstr "Résultats de recherche"
+
+#: crates/app/qml/TipsDialog.qml:159
+msgid "Search the way you would ask"
+msgstr "Chercher comme vous le demanderiez"
 
 #: crates/app/src/controller/about.rs:300
 msgid "Secure Boot"
@@ -3465,6 +3526,10 @@ msgstr "Sélectionner selon un motif"
 #: crates/app/qml/Header.qml:226 crates/app/qml/Main.qml:741
 msgid "Select Matching…"
 msgstr "Sélectionner selon un motif…"
+
+#: crates/app/qml/TipsDialog.qml:154
+msgid "Select a file and press Alt+Enter, then choose Versions."
+msgstr "Sélectionnez un fichier, appuyez sur Alt+Entrée et choisissez Versions."
 
 #: crates/app/qml/TipsDialog.qml:79
 msgid "Select a file."
@@ -3530,7 +3595,7 @@ msgstr "Bibliothèques SharePoint"
 msgid "SharePoint Libraries…"
 msgstr "Bibliothèques SharePoint…"
 
-#: crates/app/src/controller/cloud.rs:687
+#: crates/app/src/controller/cloud.rs:693
 msgid "Shared"
 msgstr "Partagé"
 
@@ -3560,7 +3625,7 @@ msgstr "Étagère et zone de notification"
 msgid "Shell"
 msgstr "Shell"
 
-#: crates/app/qml/TipsDialog.qml:353
+#: crates/app/qml/TipsDialog.qml:379
 msgid "Shortcut: "
 msgstr "Raccourci : "
 
@@ -3669,7 +3734,7 @@ msgstr "Connecté avec votre propre inscription d’application"
 msgid "Signed out of OneDrive"
 msgstr "Déconnecté de OneDrive"
 
-#: crates/app/qml/CloudFlyout.qml:30 crates/app/src/controller/cloud.rs:1084
+#: crates/app/qml/CloudFlyout.qml:30 crates/app/src/controller/cloud.rs:1090
 msgid "Signed out: sign in again"
 msgstr "Déconnecté : reconnectez-vous"
 
@@ -3700,7 +3765,11 @@ msgstr "Petite"
 msgid "Smaller"
 msgstr "Plus petit"
 
-#: crates/app/qml/PropertiesDialog.qml:234
+#: crates/app/qml/PropertiesDialog.qml:209
+msgid "Snapper keeps snapshots of this disk, but only for the administrator. To see your earlier copies here, run this once in a terminal:"
+msgstr "Snapper garde des instantanés de ce disque, mais pour l’administrateur seulement. Pour voir ici vos copies antérieures, lancez ceci une fois dans un terminal :"
+
+#: crates/app/qml/PropertiesDialog.qml:250
 msgid "Snapshot"
 msgstr "Instantané"
 
@@ -3712,7 +3781,7 @@ msgstr "Logiciels"
 msgid "Some"
 msgstr "Moyenne"
 
-#: crates/app/src/controller/cloud.rs:1091
+#: crates/app/src/controller/cloud.rs:1097
 msgid "Some items could not sync"
 msgstr "Certains éléments n’ont pas pu être synchronisés"
 
@@ -3740,7 +3809,7 @@ msgstr "Tri et taille"
 msgid "Sorted folder"
 msgstr "Dossier rangé"
 
-#: crates/app/src/controller/cloud.rs:825
+#: crates/app/src/controller/cloud.rs:831
 msgid "Space is freed in a moment"
 msgstr "L’espace sera libéré dans un instant"
 
@@ -3929,11 +3998,11 @@ msgid "Sync Now"
 msgstr "Synchroniser maintenant"
 
 #: crates/app/qml/CloudBadge.qml:16 crates/app/qml/CloudFlyout.qml:27
-#: crates/app/src/controller/cloud.rs:1079
+#: crates/app/src/controller/cloud.rs:1085
 msgid "Syncing"
 msgstr "Synchronisation"
 
-#: crates/app/src/controller/cloud.rs:1077
+#: crates/app/src/controller/cloud.rs:1083
 msgid "Syncing, items left:"
 msgstr "Synchronisation, éléments restants :"
 
@@ -4140,15 +4209,15 @@ msgstr "Cet ordinateur"
 msgid "This desktop has no custom shortcuts; open the Shelf with “steward shelf”"
 msgstr "Ce bureau n’a pas de raccourcis personnalisés ; ouvrez l’étagère avec « steward shelf »"
 
-#: crates/app/src/controller/properties.rs:329
+#: crates/app/src/controller/properties.rs:330
 msgid "This disk keeps no snapshots. Timeshift can keep copies of the system; for your own files, turn on Backups in Settings, or install Ubuntu on ZFS or btrfs."
 msgstr "Ce disque ne conserve aucun instantané. Timeshift peut garder des copies du système ; pour vos propres fichiers, activez les Sauvegardes dans Paramètres, ou installez Ubuntu sur ZFS ou btrfs."
 
-#: crates/app/src/controller/properties.rs:323
+#: crates/app/src/controller/properties.rs:324
 msgid "This disk uses ZFS but keeps no snapshots. Install “zfs-auto-snapshot” to keep them automatically."
 msgstr "Ce disque utilise ZFS mais ne conserve aucun instantané. Installez « zfs-auto-snapshot » pour les créer automatiquement."
 
-#: crates/app/src/controller/properties.rs:326
+#: crates/app/src/controller/properties.rs:327
 msgid "This disk uses btrfs but keeps no snapshots. Install Snapper or Timeshift and turn on scheduled snapshots."
 msgstr "Ce disque utilise btrfs mais ne conserve aucun instantané. Installez Snapper ou Timeshift et activez les instantanés planifiés."
 
@@ -4193,7 +4262,7 @@ msgstr "Ranger un dossier"
 msgid "Tidy a messy folder in one step"
 msgstr "Rangez un dossier en désordre en une étape"
 
-#: crates/app/src/controller/cloud.rs:1052
+#: crates/app/src/controller/cloud.rs:1058
 msgid "Tidy is off in OneDrive folders, where its moves would sync everywhere. Grouped by kind instead."
 msgstr "Ranger est désactivé dans les dossiers OneDrive, où ses déplacements se synchroniseraient partout. Regroupé par type à la place."
 
@@ -4268,6 +4337,18 @@ msgstr "Réessayer"
 msgid "Turn off what you don’t use. It leaves the sidebar; nothing is deleted."
 msgstr "Désactivez ce que vous n’utilisez pas. Cela quitte la barre latérale ; rien n’est supprimé."
 
+#: crates/app/qml/TipsDialog.qml:161
+msgid "Turn on Plain-language search in Preferences › Optional."
+msgstr "Activez Recherche en langage courant dans Préférences › Options."
+
+#: crates/app/qml/TipsDialog.qml:153
+msgid "Turn on Previous versions in Preferences › Optional."
+msgstr "Activez Versions précédentes dans Préférences › Options."
+
+#: crates/app/qml/TipsDialog.qml:169
+msgid "Turn on the AI assistant gate in Preferences › Optional and add a folder."
+msgstr "Activez la passerelle pour assistants IA dans Préférences › Options et ajoutez un dossier."
+
 #: crates/app/src/controller/welcome.rs:188
 msgid "Two folders side by side"
 msgstr "Deux dossiers côte à côte"
@@ -4303,6 +4384,10 @@ msgstr "Tapez une partie du nom, ou une phrase du fichier."
 #: crates/app/qml/TipsDialog.qml:54
 msgid "Type part of a name, or words from inside a document. Steward looks through your home folder as you type."
 msgstr "Tapez une partie d’un nom, ou des mots contenus dans un document. Steward parcourt votre dossier personnel pendant la saisie."
+
+#: crates/app/qml/TipsDialog.qml:160
+msgid "Type what you remember, such as “pdf from last week bigger than 1 MB”. Steward turns the kind, date and size into filters, in any of its languages, on your computer only."
+msgstr "Tapez ce dont vous vous souvenez, par exemple « pdf de la semaine dernière plus de 1 Mo ». Steward transforme le type, la date et la taille en filtres, dans toutes ses langues, sur votre ordinateur uniquement."
 
 #: crates/app/qml/PreferencesDialog.qml:598
 msgid "Ubuntu’s accent colour, from Settings › Appearance"
@@ -4366,7 +4451,7 @@ msgstr "Images Docker inutilisées"
 msgid "Up"
 msgstr "Allumé depuis"
 
-#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1093
+#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1099
 msgid "Up to date"
 msgstr "À jour"
 
@@ -4427,7 +4512,7 @@ msgstr "Historique des versions"
 msgid "Version History…"
 msgstr "Historique des versions…"
 
-#: crates/app/src/controller/cloud.rs:755
+#: crates/app/src/controller/cloud.rs:761
 msgid "Version restored; it syncs back in a moment"
 msgstr "Version restaurée ; elle se synchronise dans un instant"
 
@@ -4852,7 +4937,7 @@ msgstr "ni en cours d’utilisation ni le plus récent"
 msgid "not text"
 msgstr "pas du texte"
 
-#: crates/app/src/controller/properties.rs:304
+#: crates/app/src/controller/properties.rs:305
 msgid "now opens files of this kind"
 msgstr "ouvre désormais les fichiers de ce type"
 
@@ -4893,6 +4978,10 @@ msgstr "de plus de 256 Mo"
 #: crates/app/src/controller/installed.rs:193
 msgid "packages"
 msgstr "paquets"
+
+#: crates/app/qml/TipScene.qml:972
+msgid "pdf from last week over 1 MB"
+msgstr "pdf de la semaine dernière plus de 1 Mo"
 
 #: crates/app/src/controller/assistants.rs:255
 msgid "permanent deletion"

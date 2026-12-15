@@ -855,6 +855,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "cloud-preferences", || {
         controller::with(|c| c.cloud_preferences())
     });
+    simple(&win, "optional-preferences", || {
+        controller::with(|c| c.optional_preferences())
+    });
     with_string(&win, "tips", |id| controller::with(|c| c.tips(id)));
     simple(&win, "palette", || controller::with(|c| c.palette()));
     with_string(&win, "tips-at-start", |on| {

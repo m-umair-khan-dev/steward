@@ -144,6 +144,32 @@ Sheet {
                     p.t("Click the colour again to take it off."),
                     p.t("Click a colour under Tags in the sidebar to see everything with it.")],
             keys: [], tryLabel: "" }
+        // The optional features (P13): off until turned on, so Try It
+        // opens Preferences on the Optional page.
+        case "versions": return {
+            icon: "history", eyebrow: p.t("Previous Versions"),
+            title: p.t("Bring back an earlier copy"),
+            body: p.t("If your computer keeps snapshots, Steward lists the earlier copies of a file. Restore one, and the current file goes to the Trash, so one Undo puts it back."),
+            steps: [p.t("Turn on Previous versions in Preferences › Optional."),
+                    p.t("Select a file and press Alt+Enter, then choose Versions."),
+                    p.t("Open an earlier copy to look at it, or Restore it.")],
+            keys: ["Alt+Enter"], tryLabel: p.t("Open Optional Features") }
+        case "plain-search": return {
+            icon: "search", eyebrow: p.t("Plain-Language Search"),
+            title: p.t("Search the way you would ask"),
+            body: p.t("Type what you remember, such as “pdf from last week bigger than 1 MB”. Steward turns the kind, date and size into filters, in any of its languages, on your computer only."),
+            steps: [p.t("Turn on Plain-language search in Preferences › Optional."),
+                    p.t("Press Ctrl+K and describe the file in your own words."),
+                    p.t("Check “Understood as” under the search box to see the filters.")],
+            keys: ["Ctrl+K"], tryLabel: p.t("Open Optional Features") }
+        case "assistants": return {
+            icon: "shield", eyebrow: p.t("AI Assistant Gate"),
+            title: p.t("Let an AI assistant help, safely"),
+            body: p.t("An assistant connected through steward mcp sees only the folders you share, never secret files, and changes nothing until you approve its plan."),
+            steps: [p.t("Turn on the AI assistant gate in Preferences › Optional and add a folder."),
+                    p.t("Point the assistant at the command steward mcp."),
+                    p.t("Read each plan it proposes, then Approve or Decline.")],
+            keys: [], tryLabel: p.t("Open Optional Features") }
         }
         return { icon: "tips", eyebrow: "", title: "", body: "", steps: [], keys: [], tryLabel: "" }
     }
