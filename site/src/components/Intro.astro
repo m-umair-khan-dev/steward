@@ -2,8 +2,11 @@
 // The welcome (P6-T24): before the home page, "Steward" arrives as a jumble
 // of letters in mixed typefaces and colours and sorts itself into the name,
 // in the icon's colours (aubergine, orange, amber on warm cream), while the
-// icon's three layers settle underneath. Then it lifts away like a lid.
-// Shown once per visit, only with motion on, never without JavaScript; any
+// icon's three layers settle underneath. Then the icon and the name fly up
+// into the header's logo while the welcome lifts away, followed by three
+// bands in the icon's colours, and the home page is there underneath.
+// Shown on every load of the home page, only with motion on, never without
+// JavaScript; any
 // key, click or the Skip button ends it. The page underneath is already
 // loaded and unchanged.
 const word = "Steward".split("");
@@ -16,6 +19,8 @@ const start = [
 const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", "#f6a31b"];
 ---
 <div id="intro" role="dialog" aria-label="Welcome to Steward">
+  <div class="intro-bands" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="intro-bg" aria-hidden="true"></div>
   <div class="intro-stage" aria-hidden="true">
     <div class="intro-icon">
       <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" width="76" height="76" />
@@ -34,21 +39,41 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
   (function () {
     var root = document.documentElement, box = document.getElementById("intro");
     if (!root.classList.contains("intro")) { box.remove(); return; }
-    var done = false;
+    var done = false, flew = false;
     function end() {
       if (done) return;
       done = true;
-      try { sessionStorage.setItem("intro-seen", "1"); } catch (e) { /* private mode */ }
       root.classList.remove("intro");
       box.remove();
+      var brand = document.querySelector("header.top .brand");
+      if (brand && flew) { brand.classList.add("landed"); setTimeout(function () { brand.classList.remove("landed"); }, 1000); }
       document.removeEventListener("keydown", key);
     }
+    box.addEventListener("animationend", function (e) { if (e.animationName === "intro-fly") flew = true; });
     function key(e) { if (e.key !== "Tab" && e.key !== "Shift") { e.preventDefault(); end(); } }
-    box.addEventListener("animationend", function (e) { if (e.target === box) end(); });
+    box.addEventListener("animationend", function (e) { if (e.animationName === "intro-done") end(); });
+    // Just before the way out, measure where the header's logo is, so the
+    // icon and the name land on it. Without a logo to land on they fade.
+    setTimeout(function () {
+      var brand = document.querySelector("header.top .brand"), img = brand && brand.querySelector("img");
+      var text = brand && [].filter.call(brand.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })[0];
+      if (!img || !text) { box.classList.add("intro-nofly"); return; }
+      var range = document.createRange(); range.selectNodeContents(text);
+      function fly(el, to, scale) {
+        var from = el.getBoundingClientRect(), s = scale || to.height / from.height;
+        el.style.setProperty("--fx", (to.left - from.left) + "px");
+        el.style.setProperty("--fy", (to.top + to.height / 2 - from.top - from.height * s / 2) + "px");
+        el.style.setProperty("--fs", s);
+      }
+      var word = box.querySelector(".intro-word"), icon = box.querySelector(".intro-icon img");
+      fly(icon, img.getBoundingClientRect());
+      fly(word, range.getBoundingClientRect(),
+        parseFloat(getComputedStyle(brand).fontSize) / parseFloat(getComputedStyle(word).fontSize));
+    }, 2350);
     box.addEventListener("click", end);
     document.addEventListener("keydown", key);
     document.addEventListener("motionchange", end);
-    setTimeout(end, 5000); // whatever happens, the page is never held back
+    setTimeout(end, 6000); // whatever happens, the page is never held back
     box.querySelector(".intro-skip").focus({ preventScroll: true });
   })();
 </script>

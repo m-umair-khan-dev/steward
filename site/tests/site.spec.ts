@@ -269,19 +269,21 @@ test("what's new: a timeline, newest first, with every change and older releases
   await expect(page.getByRole("navigation", { name: "Versions" }).locator("a.on")).toContainText("1.3.1");
 });
 
-test("the welcome: Steward sorts itself out once, then the home page; a key or Skip ends it (P6-T24)", async ({ page }) => {
+test("the welcome: Steward sorts itself out on every load of the home page; a key or Skip ends it (P6-T24)", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   // Test robots don't see it unless asked, so the other tests start on the page itself.
   await page.goto("./");
   await expect(page.locator("#intro")).toHaveCount(0);
-  // Asked for, it plays, then lifts away by itself and is not shown again this visit.
+  // Asked for, it plays, then lifts away by itself.
   await page.goto("./?intro");
   const intro = page.getByRole("dialog", { name: "Welcome to Steward" });
   await expect(intro).toBeVisible();
   await expect(page.getByRole("button", { name: "Skip intro" })).toBeFocused();
   await expect(intro).toHaveCount(0, { timeout: 6000 });
-  expect(await page.evaluate(() => sessionStorage.getItem("intro-seen"))).toBe("1");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  // It plays again on every load, a refresh included.
+  await page.reload();
+  await expect(intro).toBeVisible();
   // Skip ends it at once.
   await page.goto("./?intro");
   await page.getByRole("button", { name: "Skip intro" }).click();
