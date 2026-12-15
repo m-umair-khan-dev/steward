@@ -200,7 +200,7 @@ jobs:
     # The download page lists only files a published release has; a release
     # made with this token starts no workflow by itself, so start the
     # website's build here, once the Flatpak is attached (or failed).
-    needs: [version, release, flatpak]
+    needs: [version, release, flatpak, snap-edge]
     if: always() && needs.release.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -242,16 +242,29 @@ jobs:
   snap-edge:
     name: snap to edge
     # Only after the GitHub Release went out, so a failed .deb ships nothing.
-    needs: [snap, release]
+    needs: [version, snap, release]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: write
     env:
       SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: snap
           path: snap-out
+      # The snap file on the release too, for Ubuntu 22.04 (the download
+      # page offers it there while the Snap Store reviews new versions).
+      - name: Attach the snap to the release
+        run: |
+          cd snap-out
+          name="steward_${VERSION}_amd64.snap"
+          [ -f "$name" ] || mv -- ./*.snap "$name"
+          sha256sum -- "$name" > "$name.sha256"
+          gh release upload "v$VERSION" "$name" "$name.sha256" --clobber --repo "$GITHUB_REPOSITORY"
       - name: Upload to the edge channel
         if: env.SNAPCRAFT_STORE_CREDENTIALS != ''
         run: |
