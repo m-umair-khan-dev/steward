@@ -402,162 +402,177 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
   50% { transform: translateY(2px); box-shadow: none; background: var(--accent-soft); color: var(--accent-text); } }
 @keyframes shot-focus { 0%, 100% { transform: scale(0.9); opacity: 0.55; } 50% { transform: scale(1); opacity: 1; } }
 
-/* --- AI features: the sci-fi look (P13-T09) ---------------------------------
-   The optional AI features get their own world: deep space, a moving grid,
-   scanlines, glowing HUD frames. It stays dark in both themes. Two clocks
-   drive the scenes, as registered properties: --t (the gate, 14 s) and --q
-   (the search, 9 s). Without them, or with motion off, every scene rests on
-   a frame that shows everything. */
+/* --- AI features: Steward's look, with one quiet AI cue (P13-T12) ----------
+   The optional AI features wear the same clothes as the rest of the site:
+   Steward's aubergine and Ubuntu orange, warm cream or warm dark, glass
+   cards. What marks them as AI is a single cue, used sparingly: a thin
+   aubergine-to-orange outline that turns slowly around the live scenes
+   (a gradient edge, as current design systems mark AI, never a neon
+   world of its own). Two clocks drive the scenes, as registered
+   properties: --t (the gate, 14 s) and --q (the search, 9 s). Without
+   them, or with motion off, every scene rests on a frame that shows
+   everything. */
 @property --t { syntax: "<number>"; inherits: true; initial-value: 0.9; }
 @property --q { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --ai-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 @keyframes sf-clock { from { --t: 0; } to { --t: 1; } }
 @keyframes sf-qclock { from { --q: 0; } to { --q: 1; } }
 @keyframes sf-spin { to { rotate: 360deg; } }
 @keyframes sf-dash { to { stroke-dashoffset: -60; } }
-@keyframes sf-grid { to { background-position: 0 64px, 0 0; } }
-@keyframes sf-flicker { 0%, 90%, 100% { opacity: 1; } 91% { opacity: 0.55; } 92% { opacity: 1; } 95% { opacity: 0.8; } }
 @keyframes sf-blink { 50% { opacity: 0; } }
 @keyframes sf-breathe { 50% { opacity: 0.55; } }
-@keyframes sf-ticker { to { translate: -50% 0; } }
+@keyframes ai-turn { to { --ai-turn: 360deg; } }
 
 .scifi {
-  --sf-bg: #06050d; --sf-panel: rgba(13, 11, 29, 0.78); --sf-ink: #e9f4ff; --sf-dim: #9bb0c4;
-  --sf-cyan: #5ef2ff; --sf-violet: #b46cff; --sf-magenta: #ff4fd8; --sf-amber: #ffc857;
-  --sf-line: rgba(94, 242, 255, 0.28);
-  position: relative; isolation: isolate; overflow: hidden; color: var(--sf-ink);
+  --ai-a: var(--accent);            /* Steward's aubergine */
+  --ai-b: var(--orange);            /* Ubuntu orange */
+  --ai-no: var(--tag-red);
+  --ai-ok: var(--tag-green);
+  --ai-wait: var(--amber);
+  --ai-node: var(--card);
+  --ai-edge: conic-gradient(from var(--ai-turn), var(--accent), var(--orange), var(--amber), var(--accent-text), var(--accent));
+  --sf-panel: color-mix(in srgb, var(--card) 82%, transparent);
+  --sf-ink: var(--ink); --sf-dim: var(--muted); --sf-line: var(--line);
+  position: relative; isolation: isolate; color: var(--ink);
   background:
-    radial-gradient(ellipse 70% 60% at 12% 0%, rgba(180, 108, 255, 0.28), transparent 70%),
-    radial-gradient(ellipse 60% 55% at 95% 100%, rgba(94, 242, 255, 0.2), transparent 70%),
-    var(--sf-bg);
-  border: 1px solid rgba(94, 242, 255, 0.18); border-radius: 28px;
+    radial-gradient(ellipse 60% 70% at 8% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 60% at 100% 100%, color-mix(in srgb, var(--orange) 13%, transparent), transparent 70%),
+    var(--pane);
+  border: 1px solid var(--line); border-radius: 28px;
   padding: clamp(1.4rem, 4vw, 3.2rem); margin: 4rem 0;
-  box-shadow: 0 40px 120px -40px rgba(94, 242, 255, 0.35), inset 0 0 0 1px rgba(180, 108, 255, 0.08);
+  box-shadow: var(--shadow);
 }
-/* A floor of light, in perspective, sliding towards you. */
+/* A faint dot grid, like graph paper under the scenes. */
 .scifi::before {
-  content: ""; position: absolute; z-index: -1; left: -25%; right: -25%; bottom: -10%; height: 55%;
-  background-image:
-    linear-gradient(rgba(94, 242, 255, 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(180, 108, 255, 0.14) 1px, transparent 1px);
-  background-size: 64px 64px, 64px 64px;
-  transform: perspective(520px) rotateX(62deg); transform-origin: 50% 100%;
-  mask-image: linear-gradient(to top, black 10%, transparent 85%);
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black, transparent 85%);
 }
-/* Scanlines. */
-.scifi::after {
-  content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px);
-}
-.scifi a { color: var(--sf-cyan); }
-.scifi h1, .scifi h2, .scifi h3 { color: var(--sf-ink); letter-spacing: -0.01em; }
-.sf-kicker { font: 600 0.8rem/1.4 var(--mono); letter-spacing: 0.22em; text-transform: uppercase; color: var(--sf-cyan); margin: 0 0 0.6rem; }
-.sf-kicker::before { content: "// "; color: var(--sf-violet); }
-.sf-glitch { text-shadow: -1.5px 0 rgba(255, 79, 216, 0.65), 1.5px 0 rgba(94, 242, 255, 0.65), 0 0 28px rgba(94, 242, 255, 0.25); }
-.sf-lead { color: var(--sf-dim); max-width: 46rem; font-size: 1.08rem; }
+.scifi a { color: var(--accent-text); }
+.scifi h1, .scifi h2, .scifi h3 { color: var(--ink); letter-spacing: -0.015em; }
+.sf-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 600; font-size: 0.82rem; letter-spacing: 0.04em;
+  color: var(--accent-text); margin: 0 0 0.8rem; padding: 0.35rem 0.8rem 0.35rem 0.6rem; border-radius: 999px;
+  background: var(--accent-soft); }
+/* The AI mark: a four-point spark, always with words beside it. */
+.sf-kicker::before { content: ""; width: 0.85rem; height: 0.85rem; flex: none;
+  background: linear-gradient(135deg, var(--accent), var(--orange));
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.scifi .sf-glitch { width: fit-content; max-width: 100%; background: linear-gradient(100deg, var(--ink) 0 30%, var(--accent-text) 60%, var(--orange) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sf-lead { color: var(--muted); max-width: 46rem; font-size: 1.1rem; }
 .sf-status { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.2rem 0 0; padding: 0; list-style: none; }
-.sf-status li { font: 600 0.74rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; padding: 0.5rem 0.75rem;
-  border-radius: 999px; border: 1px solid var(--sf-line); background: rgba(94, 242, 255, 0.06); }
+.sf-status li { font-weight: 600; font-size: 0.85rem; padding: 0.45rem 0.8rem; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .sf-status li::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; margin-right: 0.5rem;
-  background: var(--sf-cyan); box-shadow: 0 0 10px var(--sf-cyan); vertical-align: 0.05em; }
-.sf-status li.dev { border-color: rgba(255, 200, 87, 0.4); background: rgba(255, 200, 87, 0.06); }
-.sf-status li.dev::before { background: var(--sf-amber); box-shadow: 0 0 10px var(--sf-amber); }
+  background: var(--tag-green); vertical-align: 0.05em; }
+.sf-status li.dev::before { background: var(--amber); }
 
-/* HUD panels: a thin glowing frame with bright corners. */
-.hud { position: relative; background: var(--sf-panel); border: 1px solid var(--sf-line); border-radius: 18px; padding: 1.4rem;
-  backdrop-filter: blur(6px); box-shadow: inset 0 0 40px rgba(94, 242, 255, 0.05); }
+/* Cards: glass over the section's glow, with the gradient edge. */
+.hud { position: relative; background: var(--sf-panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.4rem;
+  backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: 0 18px 40px -28px rgba(60, 20, 55, 0.45); }
 .hud::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none; padding: 1px;
-  background: conic-gradient(from 0deg, var(--sf-cyan) 0 6%, transparent 6% 44%, var(--sf-violet) 44% 56%, transparent 56% 94%, var(--sf-cyan) 94%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0.8; }
+  background: var(--ai-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  opacity: 0.35; }
+/* A card with a live scene in it gets the full edge and a soft glow. */
+.hud:has(.demo)::before { opacity: 0.9; }
+.hud:has(.demo)::after { content: ""; position: absolute; inset: 55% 12% -5%; z-index: -1; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--orange) 26%, transparent));
+  filter: blur(40px); opacity: 0.3; }
 .hud h3 { margin: 0 0 0.4rem; font-size: 1.25rem; }
-.hud p { color: var(--sf-dim); margin: 0.4rem 0; }
-.hud-label { font: 600 0.72rem/1.2 var(--mono); letter-spacing: 0.18em; text-transform: uppercase; color: var(--sf-violet); margin: 0 0 0.5rem; }
+.hud p { color: var(--muted); margin: 0.4rem 0; }
+.hud-label { font-weight: 700; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 0.5rem; }
 .sf-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.8rem; }
 .sf-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; }
 @media (max-width: 860px) { .sf-grid2, .sf-grid3 { grid-template-columns: 1fr; } }
 .sf-rules { list-style: none; margin: 0.8rem 0 0; padding: 0; display: grid; gap: 0.55rem; }
-.sf-rules li { padding-left: 1.6rem; position: relative; color: var(--sf-dim); }
-.sf-rules li b { color: var(--sf-ink); font-family: var(--mono); font-size: 0.8rem; letter-spacing: 0.14em; margin-right: 0.4rem; }
-.sf-rules li::before { content: "▸"; position: absolute; left: 0.2rem; color: var(--sf-cyan); }
-.sf-rules li.never::before { content: "✕"; color: var(--sf-magenta); }
+.sf-rules li { padding-left: 1.5rem; position: relative; color: var(--muted); }
+.sf-rules li b { color: var(--ink); }
+.sf-rules li > b:first-child { margin-right: 0.3rem; }
+.sf-rules li::before { content: ""; position: absolute; left: 0.2rem; top: 0.55em; width: 0.55rem; height: 0.55rem; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--orange)); }
+.sf-rules li.never::before { background: var(--tag-red); border-radius: 2px; rotate: 45deg; }
 .sf-specs { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 1rem; margin: 0.8rem 0 0; font-size: 0.95rem; }
-.sf-specs dt { font: 600 0.72rem/1.9 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--sf-violet); }
-.sf-specs dd { margin: 0; color: var(--sf-ink); }
-.sf-code { font: 0.86rem/1.6 var(--mono); background: rgba(0, 0, 0, 0.45); border: 1px solid var(--sf-line); border-radius: 12px;
-  padding: 0.9rem 1rem; color: var(--sf-cyan); overflow-x: auto; white-space: pre; margin: 0.8rem 0 0; }
-.sf-warn { border-color: rgba(255, 79, 216, 0.35); }
-.sf-warn .hud-label { color: var(--sf-magenta); }
+.sf-specs dt { font-weight: 600; font-size: 0.85rem; color: var(--faint); }
+.sf-specs dd { margin: 0; color: var(--ink); }
+.sf-code { font: 0.86rem/1.6 var(--mono); background: var(--sunken); border: 1px solid var(--line); border-radius: 12px;
+  padding: 0.9rem 1rem; color: var(--ink); overflow-x: auto; white-space: pre; margin: 0.8rem 0 0; }
+.sf-warn .hud-label { color: var(--tag-red); }
 .sf-actions { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-top: 1.6rem; }
-.sf-button { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.2rem; border-radius: 12px; text-decoration: none;
-  font: 600 0.85rem/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase;
-  color: #06050d !important; background: linear-gradient(90deg, var(--sf-cyan), #9ff8ff); box-shadow: 0 0 24px rgba(94, 242, 255, 0.45); }
-.sf-button.ghost { color: var(--sf-cyan) !important; background: transparent; border: 1px solid var(--sf-line); box-shadow: none; }
+.sf-button { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.3rem; border-radius: 999px; text-decoration: none;
+  font-weight: 600; color: #fff !important; background: var(--button);
+  box-shadow: 0 10px 26px -12px color-mix(in srgb, var(--accent) 80%, transparent); transition: background 0.15s; }
+.sf-button:hover { background: var(--button-hover); }
+.sf-button.ghost { color: var(--accent-text) !important; background: var(--card); border: 1px solid var(--line); box-shadow: none; }
 
 /* The gate scene. */
 .sf-gate { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 1.2rem; align-items: center; }
 .sf-gate.sf-compact { grid-template-columns: 1fr; }
 @media (max-width: 860px) { .sf-gate { grid-template-columns: 1fr; } }
 .sf-map { width: 100%; height: auto; display: block; overflow: visible; }
-.sf-map text { font-family: var(--mono); }
-.sf-tag { font-size: 10px; letter-spacing: 0.16em; fill: var(--sf-dim); }
-.sf-tag-no { fill: var(--sf-magenta); }
-.sf-node rect { fill: #0d0b1d; stroke-width: 1.4; }
-.sf-node-name { font-size: 11.5px; fill: var(--sf-ink); }
-.sf-node-mode { font-size: 8px; letter-spacing: 0.16em; }
-.sf-rw rect { stroke: var(--sf-cyan); filter: drop-shadow(0 0 6px rgba(94, 242, 255, 0.6)); }
-.sf-rw .sf-node-mode { fill: var(--sf-cyan); }
-.sf-ro rect { stroke: var(--sf-violet); }
-.sf-ro .sf-node-mode { fill: var(--sf-violet); }
-.sf-new rect { stroke: var(--sf-cyan); stroke-dasharray: 4 3; }
-.sf-link { stroke: var(--sf-cyan); stroke-opacity: 0.3; stroke-width: 1; }
-.sf-file { fill: var(--sf-ink); translate: var(--dx) var(--dy); }
-.sf-plan rect:first-child { fill: rgba(13, 11, 29, 0.95); stroke: var(--sf-amber); stroke-width: 1.4; filter: drop-shadow(0 0 10px rgba(255, 200, 87, 0.45)); }
-.sf-plan-title { font-size: 10px; letter-spacing: 0.18em; fill: var(--sf-amber); }
-.sf-plan-line { font-size: 10.5px; fill: var(--sf-ink); }
-.sf-approve { fill: var(--sf-cyan); filter: drop-shadow(0 0 8px rgba(94, 242, 255, 0.8)); }
-.sf-approve-text { font-size: 9px; letter-spacing: 0.14em; fill: #06050d; font-weight: 700; }
-.sf-ok { font-size: 11px; letter-spacing: 0.16em; fill: var(--sf-cyan); }
+.sf-map text { font-family: var(--font); }
+.sf-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; fill: var(--muted); }
+.sf-tag-no { fill: var(--tag-red); }
+.sf-node rect { fill: var(--card); stroke-width: 1.4; }
+.sf-node-name { font-size: 11.5px; font-weight: 600; fill: var(--ink); }
+.sf-node-mode { font-size: 8px; font-weight: 700; letter-spacing: 0.08em; }
+.sf-rw rect { stroke: var(--accent); }
+.sf-rw .sf-node-mode { fill: var(--accent-text); }
+.sf-ro rect { stroke: var(--faint); }
+.sf-ro .sf-node-mode { fill: var(--faint); }
+.sf-new rect { stroke: var(--orange); stroke-dasharray: 4 3; }
+.sf-link { stroke: var(--accent); stroke-opacity: 0.35; stroke-width: 1; }
+.sf-file { fill: var(--orange); translate: var(--dx) var(--dy); }
+.sf-plan rect:first-child { fill: var(--card); stroke: var(--orange); stroke-width: 1.4; filter: drop-shadow(0 8px 14px rgba(60, 20, 55, 0.25)); }
+.sf-plan-title { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; fill: var(--orange); }
+.sf-plan-line { font-size: 10.5px; fill: var(--ink); }
+.sf-approve { fill: var(--button); }
+.sf-approve-text { font-size: 9px; letter-spacing: 0.06em; fill: #fff; font-weight: 700; }
+.sf-ok { font-size: 11px; font-weight: 600; fill: var(--tag-green); }
 /* At rest, transient moments are hidden and lasting ones shown. */
 .sf-win { opacity: 0; }
 .sf-win.sf-keep { opacity: 1; }
 .sf-ring { transform-box: fill-box; transform-origin: center; }
 
-.sf-term { background: rgba(0, 0, 0, 0.5); border: 1px solid var(--sf-line); border-radius: 14px; overflow: hidden;
-  font: 0.8rem/1.65 var(--mono); box-shadow: 0 0 40px -10px rgba(94, 242, 255, 0.3); }
-.sf-term-bar { display: flex; align-items: center; gap: 6px; padding: 0.5rem 0.8rem; border-bottom: 1px solid var(--sf-line); background: rgba(94, 242, 255, 0.05); }
-.sf-term-bar span { width: 9px; height: 9px; border-radius: 50%; background: rgba(94, 242, 255, 0.35); }
-.sf-term-bar b { margin-left: auto; font-weight: 600; font-size: 0.7rem; letter-spacing: 0.18em; color: var(--sf-dim); text-transform: uppercase; }
+/* The gate's log: Steward's Activity page, not a terminal. */
+.sf-term { background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  font: 0.8rem/1.65 var(--mono); box-shadow: 0 14px 30px -22px rgba(60, 20, 55, 0.5); }
+.sf-term-bar { display: flex; align-items: center; gap: 6px; padding: 0.55rem 0.8rem; border-bottom: 1px solid var(--line); background: var(--sunken); }
+.sf-term-bar span { width: 9px; height: 9px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.sf-term-bar b { margin-left: auto; font: 600 0.75rem/1 var(--font); color: var(--muted); }
 .sf-term ol { list-style: none; margin: 0; padding: 0.7rem 0.9rem 0.9rem; }
 .sf-term li { white-space: pre-wrap; overflow-wrap: anywhere; }
-.sf-dim { color: var(--sf-dim); }
-.sf-out { color: #c9d8ff; }
-.sf-in { color: var(--sf-dim); }
-.sf-no { color: var(--sf-magenta); text-shadow: 0 0 10px rgba(255, 79, 216, 0.5); }
-.sf-wait { color: var(--sf-amber); }
-.sf-ok, .sf-term .sf-ok { color: var(--sf-cyan); text-shadow: 0 0 10px rgba(94, 242, 255, 0.5); }
+.sf-dim { color: var(--faint); }
+.sf-out { color: var(--ink); }
+.sf-in { color: var(--muted); }
+.sf-no { color: var(--tag-red); font-weight: 600; }
+.sf-wait { color: var(--orange); font-weight: 600; }
+.sf-term .sf-ok { color: var(--tag-green); font-weight: 600; }
 
-/* The search scene. */
+/* The search scene: Steward's own search box. */
 .sf-query { display: grid; gap: 0.7rem; }
-.sf-box { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 0.9rem; border-radius: 12px; background: rgba(0, 0, 0, 0.45);
-  border: 1px solid rgba(94, 242, 255, 0.45); box-shadow: 0 0 22px -6px rgba(94, 242, 255, 0.6); font: 0.92rem/1.2 var(--mono); min-width: 0; }
-.sf-box svg { width: 1.1rem; height: 1.1rem; color: var(--sf-cyan); flex: none; }
-.sf-typed { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 100%; }
-.sf-caret { width: 2px; height: 1.1em; background: var(--sf-cyan); flex: none; }
-.sf-understood { font: 600 0.7rem/1 var(--mono); letter-spacing: 0.2em; color: var(--sf-violet); margin: 0.3rem 0 0; }
+.sf-box { display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 1rem; border-radius: 999px; background: var(--card);
+  border: 1px solid var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); font-size: 0.98rem; min-width: 0; }
+.sf-box svg { width: 1.1rem; height: 1.1rem; color: var(--accent-text); flex: none; }
+.sf-typed { display: inline-block; overflow: hidden; white-space: nowrap; max-width: 100%; font-family: var(--mono); font-size: 0.92em; }
+.sf-caret { width: 2px; height: 1.1em; background: var(--accent); flex: none; }
+.sf-understood { font-weight: 700; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 0.3rem 0 0; }
 .sf-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-.sf-chip { font: 600 0.72rem/1 var(--mono); letter-spacing: 0.1em; padding: 0.5rem 0.7rem; border-radius: 999px;
-  color: var(--sf-cyan); border: 1px solid rgba(94, 242, 255, 0.5); background: rgba(94, 242, 255, 0.08); box-shadow: 0 0 14px -4px rgba(94, 242, 255, 0.7); }
+.sf-chip { font-weight: 600; font-size: 0.82rem; padding: 0.4rem 0.75rem; border-radius: 999px;
+  color: var(--accent-text); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent); }
 .sf-results { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
-.sf-results li { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0.6rem; border-radius: 10px; background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05); font-size: 0.92rem; }
-.sf-results i { width: 0.9rem; height: 1.1rem; border-radius: 3px; background: #e5484d; box-shadow: 0 0 10px rgba(229, 72, 77, 0.6); flex: none; }
-.sf-results em { margin-left: auto; font-style: normal; color: var(--sf-dim); font: 0.75rem/1 var(--mono); }
+.sf-results li { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: var(--card);
+  border: 1px solid var(--line); font-size: 0.92rem; }
+.sf-results i { width: 0.9rem; height: 1.1rem; border-radius: 3px; background: var(--tag-red); flex: none; }
+.sf-results em { margin-left: auto; font-style: normal; color: var(--faint); font-size: 0.8rem; }
 .sf-langs { overflow: hidden; mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent); margin-top: 0.9rem; }
-.sf-langs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; font: 0.8rem/1.6 var(--mono); color: var(--sf-dim); }
-.sf-langs li::before { content: "› "; color: var(--sf-violet); }
+.sf-langs ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; font-size: 0.88rem; color: var(--muted); }
+.sf-langs li::before { content: "› "; color: var(--orange); }
 
 /* Motion: only with motion on, and only while a scene is on screen. */
-.js[data-motion="on"] .scifi::before { animation: sf-grid 2.8s linear infinite; }
-.js[data-motion="on"] .sf-glitch { animation: sf-flicker 6s steps(1) infinite; }
+.js[data-motion="on"] .hud:has(.is-playing)::before { animation: ai-turn 8s linear infinite; }
 .js[data-motion="on"] .sf-gate.is-playing { animation: sf-clock 14s linear infinite; }
 .js[data-motion="on"] .sf-gate.is-playing .sf-spin { animation: sf-spin 48s linear infinite; }
 .js[data-motion="on"] .sf-gate.is-playing .sf-spin-back { animation: sf-spin 30s linear infinite reverse; }
@@ -581,12 +596,12 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 /* The AI page's hero. */
 .sf-hero h1 { font-size: clamp(2.3rem, 6vw, 4.2rem); line-height: 1.05; margin: 0.2rem 0 0.8rem; }
 .sf-section { margin-top: 2.6rem; }
+.sf-section > h2 { font-size: clamp(1.5rem, 3.2vw, 2.1rem); margin: 0 0 0.3rem; }
 @media (max-width: 520px) {
   .scifi { padding: 1.1rem 0.8rem; border-radius: 20px; }
   .hud { padding: 0.9rem 0.7rem; }
   .sf-term { font-size: 0.74rem; }
 }
-.sf-section > h2 { font-size: clamp(1.5rem, 3.2vw, 2.1rem); margin: 0 0 0.3rem; }
 
 /* The click-through demo (P6-T10) */
 .try-head { text-align: center; max-width: 46rem; margin: 2rem auto 1.2rem; }
