@@ -1,0 +1,32 @@
+# Questions (P6-T28): discussions in the "Q&A" category use this form.
+# The answer that helped can be marked, so the next person finds it.
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask anything about using Steward. The [guide](https://m-umair-khan-dev.github.io/steward/docs/) may already answer it.
+        If something is broken, please [report a bug](https://github.com/m-umair-khan-dev/steward/issues/new/choose) instead.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What you're trying to do, and what you've tried.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Steward version
+      description: The main menu (☰) › About Steward shows it.
+      placeholder: "1.6.0"
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Ubuntu 26.10
+        - Ubuntu 26.04 LTS
+        - Ubuntu 24.04 LTS
+        - Ubuntu 22.04 LTS (snap)
+        - Another Linux (Flatpak)
