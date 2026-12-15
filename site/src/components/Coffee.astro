@@ -3,7 +3,7 @@
 // Steward does for them (after the reviews, after a download). It says
 // plainly where the money goes, offers a free way to help as well, and is
 // one click to a plain link: no widget, no script, no tracking.
-import { COFFEE, REPO } from "../lib/url";
+import { COFFEE, REPO, u } from "../lib/url";
 interface Props { compact?: boolean; stars?: number | null }
 const { compact = false, stars = null } = Astro.props;
 ---
@@ -38,4 +38,8 @@ const { compact = false, stars = null } = Astro.props;
       <span class="coffee-free">No coffee money? <a href={REPO} rel="noopener">A star on GitHub</a>{stars && stars >= 25 ? ` (${stars} so far)` : ""} or a review helps just as much.</span>
     </p>
   </div>
+  <a class="coffee-qr" href={COFFEE} rel="noopener">
+    <img src={u("coffee-qr.png")} width="240" height="240" alt="QR code for Buy me a coffee" loading="lazy" decoding="async" />
+    <span>Scan with your phone</span>
+  </a>
 </aside>

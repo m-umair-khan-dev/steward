@@ -201,6 +201,8 @@ testing and new features.
 
 <a href="https://buymeacoffee.com/umairkhandev"><img alt="Buy me a coffee" src="https://img.shields.io/badge/%E2%98%95%20Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
 
+<a href="https://buymeacoffee.com/umairkhandev"><img alt="QR code for Buy me a coffee: scan with your phone" src="site/public/coffee-qr.png" width="160"></a>
+
 ## Licence
 
 Steward is free software under the [GNU GPL, version 3 or later](LICENSE).

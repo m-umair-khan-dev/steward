@@ -645,7 +645,7 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
   font-weight: 700; font-size: 0.78rem; color: #fff; background: linear-gradient(135deg, var(--accent), var(--orange)); }
 .reviews-more { margin: 1rem 0 0; }
 
-.coffee { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.4rem; align-items: start; margin-top: 2.2rem;
+.coffee { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.4rem; align-items: start; margin-top: 2.2rem;
   padding: clamp(1.2rem, 3vw, 2rem); border-radius: 24px; border: 1px solid var(--line);
   background:
     radial-gradient(ellipse 60% 90% at 0% 0%, color-mix(in srgb, var(--amber) 18%, transparent), transparent 70%),
@@ -673,4 +673,11 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 .js[data-motion="on"] .coffee-cup .steam { animation: steam 2.6s ease-in-out infinite; }
 .js[data-motion="on"] .coffee-cup .s2 { animation-delay: 0.8s; }
 .js[data-motion="on"] .coffee-cup .s3 { animation-delay: 1.6s; }
+.coffee-qr { display: grid; justify-items: center; gap: 0.4rem; align-self: center; text-decoration: none;
+  font-size: 0.82rem; color: var(--faint) !important; }
+.coffee-qr img { width: 9.5rem; height: 9.5rem; border-radius: 14px; background: #fff; padding: 0.45rem;
+  border: 1px solid var(--line); box-shadow: 0 12px 26px -18px rgba(60, 20, 55, 0.5); }
+.coffee.compact .coffee-qr img { width: 7.5rem; height: 7.5rem; }
+/* Scanning makes no sense on the phone itself. */
+@media (max-width: 860px) { .coffee { grid-template-columns: auto minmax(0, 1fr); } .coffee-qr { display: none; } }
 @media (max-width: 560px) { .coffee { grid-template-columns: 1fr; } }
