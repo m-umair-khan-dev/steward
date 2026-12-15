@@ -4,9 +4,12 @@
 #   test   unit and integration tests (26.10)
 #   e2e    every end-to-end scenario, in four parts on four machines (26.10)
 #   deb    the .deb for each Ubuntu release, installed in a clean Ubuntu
-#   site   the website: build, link check and the browser tests (E6-08)
 #   gate   green only when all of the above passed; main requires it, so a
 #          pull request cannot be merged while anything is red
+# The website has its own workflow (site.yml). A change that touches only the
+# website (site/, except the release notes in site/src/content/changelog,
+# which the app and the .deb read; docs/PROGRESS.md; the website's
+# workflows) skips the app's jobs here, and the gate passes without them.
 # Fork pull requests run with a read-only token and no secrets.
 name: CI
 
@@ -23,6 +26,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Which parts the change touches: the app's jobs run unless every changed
+  # file belongs to the website alone. When in doubt (a new branch, a base
+  # that can't be found) they run.
+  changes:
+    name: what changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          app=true
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE...$HEAD")
+            echo "changed:"; echo "$files" | awk '{ print "  " $0 }'
+            website_only='^(site/|docs/PROGRESS\.md$|\.github/workflows/(site|pages|shots)\.yml$)'
+            others=$(echo "$files" | grep -vE "$website_only" || true)
+            notes=$(echo "$files" | grep -E '^site/src/content/changelog/' || true)
+            if [ -n "$files" ] && [ -z "$others" ] && [ -z "$notes" ]; then app=false; fi
+          fi
+          echo "app's jobs run: $app"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
   # Lint, the unit and integration tests and the end-to-end suite run as
   # separate jobs at the same time, and the end-to-end suite is split over
   # four machines (E2E_SHARD, tests/e2e/conftest.py). The whole gate takes
@@ -31,6 +64,8 @@ jobs:
   # project is complete (ADR 0007). Their .deb builds run below.
   lint:
     name: lint (Ubuntu ${{ matrix.ubuntu }})
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -61,6 +96,8 @@ jobs:
 
   test:
     name: test (Ubuntu ${{ matrix.ubuntu }})
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -83,6 +120,8 @@ jobs:
 
   e2e:
     name: e2e ${{ matrix.shard }}/4 (Ubuntu ${{ matrix.ubuntu }})
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     # Each part is about 10 minutes of tests (tests/e2e/durations.json).
     timeout-minutes: 60
@@ -119,6 +158,8 @@ jobs:
 
   deb:
     name: deb (Ubuntu ${{ matrix.ubuntu }})
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -200,50 +241,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # The website (P6-T10, ADR 0018): build it as GitHub Pages will, check every
-  # link, then E6-08 in headless Chromium on a phone, a laptop and a monitor.
-  site:
-    name: site
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: site
-    env:
-      ASTRO_TELEMETRY_DISABLED: "1"
-      BASE_PATH: /steward/
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - run: npm ci --no-audit --no-fund
-      - name: Build, index for search, check every link
-        run: npm run check
-      - name: Browser for the tests
-        run: npx playwright install --with-deps chromium
-      - name: E6-08
-        run: npx playwright test
-      - if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: site-test-results
-          path: site/test-results/
-          if-no-files-found: ignore
-          retention-days: 14
-
   gate:
     name: gate
-    needs: [lint, test, e2e, deb, site]
+    needs: [changes, lint, test, e2e, deb]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Every job passed
+      - name: Every job passed (or was not needed for a website-only change)
         env:
+          CHANGES: ${{ needs.changes.result }}
+          APP: ${{ needs.changes.outputs.app }}
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
-          echo "results: $RESULTS"
-          for r in $RESULTS; do [ "$r" = success ] || { echo "a required job did not pass"; exit 1; }; done
+          echo "results: $RESULTS (app's jobs needed: $APP)"
+          [ "$CHANGES" = success ] || { echo "could not tell what changed"; exit 1; }
+          for r in $RESULTS; do
+            [ "$r" = success ] && continue
+            [ "$r" = skipped ] && [ "$APP" = false ] && continue
+            echo "a required job did not pass"; exit 1
+          done
