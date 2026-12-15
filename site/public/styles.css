@@ -1121,3 +1121,54 @@ main .section-head { margin-top: 4.5rem; }
 .brand.landed { animation: brand-glow 0.9s ease-out; }
 @keyframes brand-pop { 0% { transform: scale(1.25); } 100% { transform: none; } }
 @keyframes brand-glow { 0% { text-shadow: 0 0 14px rgba(233, 84, 32, 0.55); } 100% { text-shadow: none; } }
+
+/* --- Contribute (P6-T30): ways to help, issues to start with, five steps, house rules. --- */
+.contribute .c-actions { display: flex; gap: 0.7rem; justify-content: center; flex-wrap: wrap; margin: 0; }
+.c-ways { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.c-way { flex-direction: column; gap: 0.7rem; }
+.c-way .g-card-text b { font-size: 1.05rem; }
+.c-cta { margin-top: auto; padding-top: 0.5rem; font-style: normal; font-weight: 600; font-size: 0.88rem; color: var(--accent-text); }
+.c-way:hover .c-cta { text-decoration: underline; }
+.c-issues { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
+.c-issue { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.8rem; padding: 0.9rem 1.1rem; text-decoration: none; color: inherit; }
+.c-issue:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.c-num { color: var(--faint); font-family: var(--mono); font-size: 0.9rem; grid-row: span 2; }
+.c-labels { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.c-label { font-size: 0.75rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); }
+.c-empty { display: flex; gap: 1.2rem; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 1.1rem 1.3rem; }
+.c-empty p { margin: 0; flex: 1 1 22rem; color: var(--muted); }
+.c-empty b { color: var(--ink); }
+/* The five steps: numbered stops on one line, like a path. */
+.c-steps { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 0.9rem; }
+.c-steps::before { content: ""; position: absolute; left: 1.15rem; top: 1rem; bottom: 1rem; width: 2px;
+  background: linear-gradient(var(--accent), var(--orange), var(--amber)); opacity: 0.55; }
+.c-step { display: grid; grid-template-columns: 2.3rem minmax(0, 1fr); gap: 1rem; align-items: start; position: relative; }
+.c-step-n { display: grid; place-items: center; width: 2.3rem; height: 2.3rem; border-radius: 50%; font-weight: 700;
+  background: var(--accent); color: #fff; box-shadow: 0 0 0 5px var(--bg); position: relative; }
+.c-step:nth-child(3) .c-step-n { background: #b13a4a; }
+.c-step:nth-child(4) .c-step-n { background: var(--orange); }
+.c-step:nth-child(5) .c-step-n { background: var(--amber); color: #3b2200; }
+.c-step-body { padding: 1rem 1.2rem; min-width: 0; }
+.c-step-body h3 { margin: 0 0 0.25rem; font-size: 1.1rem; }
+.c-step-body p { margin: 0; color: var(--muted); }
+.c-term { position: relative; margin-top: 0.8rem; }
+.c-term pre { margin: 0; padding: 2.4rem 1rem 0.85rem; border-radius: 12px; background: #1d1519; color: #f3ede8; overflow-x: auto; font-size: 0.88rem; }
+.c-copy { position: absolute; top: 0.45rem; right: 0.5rem; font: inherit; font-size: 0.8rem; cursor: pointer; padding: 0.25rem 0.7rem;
+  border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.08); color: #f3ede8; }
+.c-copy:hover { background: rgba(255, 255, 255, 0.16); }
+.c-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.c-rules { padding: 1.3rem 1.4rem; }
+.c-rules h2 { margin: 0 0 0.3rem; font-size: 1.4rem; }
+.c-rules > p { margin: 0 0 0.8rem; color: var(--muted); }
+.c-rules ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.55rem; }
+.c-rules li { display: flex; gap: 0.6rem; align-items: flex-start; }
+.c-tick { color: #2f9e5b; margin-top: 0.2rem; }
+.c-side { display: grid; gap: 0.7rem; }
+.c-mini { display: flex; gap: 0.85rem; align-items: flex-start; padding: 0.9rem 1.1rem; text-decoration: none; color: inherit; }
+.c-mini > span:last-child { display: flex; flex-direction: column; gap: 0.1rem; }
+.c-mini > span:last-child > span { color: var(--muted); font-size: 0.9rem; }
+.c-mini:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+@media (max-width: 1000px) { .c-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); } .c-split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .c-ways, .c-issues { grid-template-columns: minmax(0, 1fr); } }
+.c-term::before { content: "Terminal"; position: absolute; top: 0.7rem; left: 1rem; font-size: 0.75rem; letter-spacing: 0.04em;
+  color: rgba(243, 237, 232, 0.55); font-family: var(--mono); }

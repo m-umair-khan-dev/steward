@@ -295,6 +295,25 @@ test("the welcome: Steward sorts itself out on every load of the home page; a ke
   await expect(page.locator("#intro")).toHaveCount(0);
 });
 
+test("contribute: ways to help, issues to start with, five steps and the house rules (P6-T30)", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await page.goto("contribute/");
+  await expect(page.getByRole("heading", { level: 1, name: "Help make Steward better" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Find a first issue/ })).toHaveAttribute("href", /\/contribute$/);
+  const ways = page.locator(".c-way");
+  await expect(ways).toHaveCount(8);
+  await expect(page.getByRole("link", { name: /Suggest a feature/ })).toHaveAttribute("href", /category=feature-requests/);
+  await expect(page.getByRole("link", { name: /Report a bug/ })).toHaveAttribute("href", /issues\/new\/choose/);
+  // Without a token the list is unknown, and the page sends people to GitHub's.
+  await expect(page.locator(".c-empty, .c-issues").first()).toBeVisible();
+  await expect(page.locator(".c-step")).toHaveCount(5);
+  await expect(page.getByRole("heading", { name: "Open a pull request into main" })).toBeVisible();
+  await expect(page.locator(".c-rules li")).toHaveCount(6);
+  expect(errors).toEqual([]);
+});
+
 test("search finds the guide page for a known word", async ({ page }) => {
   await page.goto("search/?q=tidy");
   await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
