@@ -1,0 +1,119 @@
+---
+// The click-through demo (P6-T10): the real Steward window, captured state
+// by state from the app itself (tests/tools/capture_demo.py). Every control
+// on screen is a button with the control's own name, placed where the
+// control is; the ones that lead somewhere in the demo go there, the others
+// say what they are. Escape goes back. Light or dark follows the page.
+import { u } from "../lib/url";
+---
+<div class="live-demo" data-demo={u("demo/")}>
+  <div class="ld-bar">
+    <p class="ld-title" aria-live="polite"><b>Loading the demo…</b> <span></span></p>
+    <div class="ld-tools">
+      <button type="button" class="ld-back" disabled>Back</button>
+      <button type="button" class="ld-restart">Start again</button>
+    </div>
+  </div>
+  <div class="ld-frame">
+    <img class="ld-shot" alt="" width="1280" height="800" />
+    <div class="ld-spots" tabindex="-1" role="group" aria-label="Steward's window: every control can be clicked"></div>
+    <p class="ld-toast" role="status"></p>
+  </div>
+  <noscript><p>The demo needs JavaScript. The screenshots below show the same window.</p></noscript>
+</div>
+
+<script>
+  type Spot = { name: string; role: string; box: [number, number, number, number]; enabled: boolean; to?: string };
+  type State = { title: string; hint: string; back: string | null; spots: Spot[] };
+  type Doc = { start: string; width: number; height: number; states: Record<string, State> };
+
+  for (const root of document.querySelectorAll<HTMLElement>(".live-demo")) {
+    const base = root.dataset.demo!;
+    const img = root.querySelector<HTMLImageElement>(".ld-shot")!;
+    const layer = root.querySelector<HTMLElement>(".ld-spots")!;
+    const title = root.querySelector<HTMLElement>(".ld-title")!;
+    const toast = root.querySelector<HTMLElement>(".ld-toast")!;
+    const backButton = root.querySelector<HTMLButtonElement>(".ld-back")!;
+    const restart = root.querySelector<HTMLButtonElement>(".ld-restart")!;
+    let doc: Doc, current = "", trail: string[] = [], toastTimer = 0;
+
+    const theme = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    const src = (id: string) => `${base}${id}-${theme()}.webp`;
+
+    function say(text: string) {
+      toast.textContent = text;
+      toast.classList.add("on");
+      clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toast.classList.remove("on"), 2600);
+    }
+
+    function show(id: string, push = true) {
+      const state = doc.states[id];
+      if (!state) return;
+      if (push && current) trail.push(current);
+      current = id;
+      // Swap the picture once the next one is loaded, so it never flashes.
+      const next = new Image();
+      next.onload = () => {
+        img.src = next.src;
+        // The old buttons go; keep the focus in the demo so Escape still works.
+        const hadFocus = root.contains(document.activeElement) || document.activeElement === document.body;
+        draw(state);
+        if (hadFocus && doc.start !== id) layer.focus({ preventScroll: true });
+      };
+      next.src = src(id);
+      title.innerHTML = "";
+      const b = document.createElement("b"); b.textContent = state.title;
+      const span = document.createElement("span"); span.textContent = state.hint;
+      title.append(b, " ", span);
+      backButton.disabled = trail.length === 0;
+    }
+
+    function draw(state: State) {
+      layer.textContent = "";
+      const { width, height } = doc;
+      for (const spot of state.spots) {
+        const [x, y, w, h] = spot.box;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ld-spot" + (spot.to ? " go" : "");
+        button.style.left = `${(x / width) * 100}%`;
+        button.style.top = `${(y / height) * 100}%`;
+        button.style.width = `${(w / width) * 100}%`;
+        button.style.height = `${(h / height) * 100}%`;
+        button.setAttribute("aria-label", spot.name + (spot.to ? "" : " (not in this demo)"));
+        button.title = spot.name;
+        button.addEventListener("click", () => {
+          if (spot.to) show(spot.to);
+          else say(`“${spot.name}” works in Steward itself. Download it to try everything.`);
+        });
+        layer.append(button);
+      }
+    }
+
+    function back() {
+      const prev = trail.pop() ?? doc.states[current]?.back;
+      if (prev) show(prev, false);
+      backButton.disabled = trail.length === 0;
+    }
+
+    backButton.addEventListener("click", back);
+    restart.addEventListener("click", () => { trail = []; show(doc.start, false); });
+    root.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); back(); }
+    });
+    // The page's theme button: the same state, in the other style.
+    new MutationObserver(() => { if (current) img.src = src(current); })
+      .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+    fetch(`${base}demo.json`).then((r) => r.json()).then((d: Doc) => {
+      doc = d;
+      img.width = d.width; img.height = d.height;
+      img.alt = "Steward's window";
+      show(d.start, false);
+      // Fetch the rest in the background so each click is instant.
+      const warm = () => Object.keys(d.states).forEach((id) => { new Image().src = src(id); });
+      ("requestIdleCallback" in window ? (window as any).requestIdleCallback : setTimeout)(warm);
+    }).catch(() => { title.textContent = "The demo could not be loaded."; });
+  }
+</script>

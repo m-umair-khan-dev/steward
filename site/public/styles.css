@@ -587,3 +587,25 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
   .sf-term { font-size: 0.74rem; }
 }
 .sf-section > h2 { font-size: clamp(1.5rem, 3.2vw, 2.1rem); margin: 0 0 0.3rem; }
+
+/* The click-through demo (P6-T10) */
+.try-head { text-align: center; max-width: 46rem; margin: 2rem auto 1.2rem; }
+.try-note { text-align: center; color: var(--muted, #666); margin: 1rem auto 3rem; max-width: 46rem; }
+.live-demo { max-width: 1280px; margin: 0 auto; }
+.ld-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+.ld-title { margin: 0; min-height: 1.5em; }
+.ld-title span { color: var(--muted, #666); }
+.ld-tools { display: flex; gap: 0.4rem; }
+.ld-tools button { font: inherit; padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer; }
+.ld-tools button:disabled { opacity: 0.4; cursor: default; }
+.ld-frame { position: relative; border-radius: 12px; overflow: hidden; box-shadow: 0 18px 50px rgb(0 0 0 / 0.25); background: #222; aspect-ratio: 1280 / 800; }
+.ld-shot { display: block; width: 100%; height: auto; }
+.ld-spots { position: absolute; inset: 0; }
+.ld-spot { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; border-radius: 6px; }
+.ld-spot:hover, .ld-spot:focus-visible { outline: 2px solid rgb(233 84 32 / 0.55); outline-offset: -1px; background: rgb(233 84 32 / 0.08); }
+.ld-spot.go:hover, .ld-spot.go:focus-visible { outline-color: #e95420; background: rgb(233 84 32 / 0.14); }
+.ld-toast { position: absolute; left: 50%; bottom: 1.2rem; transform: translate(-50%, 1rem); margin: 0; padding: 0.55rem 1rem; border-radius: 999px; background: rgb(20 20 20 / 0.88); color: #fff; font-size: 0.92rem; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; max-width: 90%; text-align: center; }
+.ld-toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .ld-toast { transition: none; } }
+.ld-spots:focus { outline: none; }
+.ld-title span::before { content: "· "; }

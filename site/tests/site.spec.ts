@@ -40,6 +40,31 @@ test("the AI page shows both optional features, honestly, and its scenes rest wh
   await expect(page).toHaveURL(/\/ai\/$/);
 });
 
+test("the click-through demo is the real window and its controls lead somewhere", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await page.goto("try/");
+  const demo = page.locator(".live-demo");
+  await expect(demo.locator(".ld-title b")).toHaveText("Your home folder");
+  await expect(demo.locator(".ld-shot")).toHaveAttribute("src", /home-(light|dark)\.webp$/);
+  // Every control in the picture is a button with its own name.
+  expect(await demo.locator(".ld-spot").count()).toBeGreaterThan(20);
+  // A folder in the sidebar opens it; Escape comes back.
+  await demo.getByRole("button", { name: "Documents", exact: true }).first().click();
+  await expect(demo.locator(".ld-title b")).toHaveText("A folder as cards");
+  await demo.getByRole("button", { name: "List", exact: true }).first().click();
+  await expect(demo.locator(".ld-title b")).toHaveText("List view");
+  await page.keyboard.press("Escape");
+  await expect(demo.locator(".ld-title b")).toHaveText("A folder as cards");
+  // A control the demo does not follow says so instead of doing nothing.
+  await demo.getByRole("button", { name: /^Minimize \(not in this demo\)$/ }).first().click();
+  await expect(demo.locator(".ld-toast")).toContainText("works in Steward itself");
+  await demo.getByRole("button", { name: "Start again" }).click();
+  await expect(demo.locator(".ld-title b")).toHaveText("Your home folder");
+  expect(errors).toEqual([]);
+});
+
 test("the theme switches and is remembered", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("./");
@@ -125,7 +150,7 @@ for (const screen of screens) {
   test(`the layout fits a ${screen.name} (${screen.width}x${screen.height})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: screen.width, height: screen.height });
-    for (const path of ["./", "ai/", "download/", "docs/", "docs/tabs/", "changelog/", "search/"]) {
+    for (const path of ["./", "ai/", "try/", "download/", "docs/", "docs/tabs/", "changelog/", "search/"]) {
       await page.goto(path);
       const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(wider, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
@@ -134,7 +159,7 @@ for (const screen of screens) {
     // A compact header, with every link reachable (on a phone, by swiping the row).
     const header = await page.locator("header.top").boundingBox();
     expect(header!.height).toBeLessThanOrEqual(110);
-    for (const name of ["Guide", "AI", "Download", "What’s new", "Contribute", "Search"]) {
+    for (const name of ["Guide", "AI", "Try it", "Download", "What’s new", "Contribute", "Search"]) {
       await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name })).toBeAttached();
     }
     // The feature cards: one column on a phone, three of the small ones a row on bigger screens.
