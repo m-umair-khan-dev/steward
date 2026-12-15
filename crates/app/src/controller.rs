@@ -592,6 +592,15 @@ impl Controller {
         self.state = LoadState::Loading;
         self.model.load(folder);
         self.visible.clear();
+        // What was known about the last folder's items (P13-T11). Kept, these
+        // grew with every folder of a session, and the whole thumbnail map is
+        // sent to the view each time a thumbnail arrives. The new folder's
+        // listing fills them again from its own items.
+        self.thumbs.clear();
+        self.thumb_watch.clear();
+        self.counts.clear();
+        self.counting.clear();
+        self.mark(dirty::THUMBS);
         self.refresh_free_space(folder);
         self.refresh_git();
         actions::set_state("filter-kind", &"all".to_variant());
@@ -1549,7 +1558,11 @@ impl Controller {
                 let path = entry.thumbnail_path();
                 let uri = uri.clone();
                 later(move |c| {
-                    if let Some(path) = path {
+                    // Only for the folder on screen: an item of a folder
+                    // already left is not watched any more.
+                    if let Some(path) = path
+                        && c.thumb_watch.contains(&uri)
+                    {
                         c.thumbs.insert(uri, path);
                         c.mark(dirty::THUMBS | dirty::PREVIEW);
                     }
@@ -1610,9 +1623,11 @@ impl Controller {
         glib::spawn_future_local(async move {
             let count = list_names(&file).await.len() as u32;
             later(move |c| {
-                c.counting.remove(&uri);
-                c.counts.insert(uri, count);
-                c.mark(dirty::COUNTS);
+                // A count for a folder already left is dropped.
+                if c.counting.remove(&uri) {
+                    c.counts.insert(uri, count);
+                    c.mark(dirty::COUNTS);
+                }
             });
         });
     }
