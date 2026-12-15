@@ -152,6 +152,9 @@ shots: images ## Light and dark screenshots for the site and AppStream (artifact
 demo: images ## The site's click-through demo, captured from the app (site/public/demo/)
 	$(RUN) e2e docker/scripts/run-e2e python3 tests/tools/capture_demo.py
 
+readme-gif: images ## The README's animated Tidy demo, from the app (docs/screenshots/tidy-demo-*.gif)
+	$(RUN) e2e docker/scripts/run-e2e python3 tests/tools/capture_readme_gif.py
+
 perf: images ## Performance pass (DESIGN.md §8.4): optimised build, timings in artifacts/perf/
 	$(RUN) e2e bash -c 'export CARGO_TARGET_DIR=$$CARGO_TARGET_DIR/perf && \
 	  cargo build --release --locked -p steward -p steward-indexer --features steward/e2e,steward-indexer/e2e && \
