@@ -306,10 +306,18 @@ class App:
             stack.extend(node["children"])
         return None
 
+    def locate(self, name: str, role: str | None = None, within: str | None = None) -> dict | None:
+        """The node find_node would find, without dumping the whole window:
+        the search stops at the first match, inside `within` only."""
+        result = self._atspi("locate", name, role or "", within or "")
+        if result.returncode != 0:
+            raise AssertionError(f"accessibility lookup failed: {result.stderr.strip()}")
+        return json.loads(result.stdout)
+
     def mouse_click(self, name: str, role: str | None = None, within: str | None = None,
                     button: str = "left", timeout: float = 10.0) -> None:
         """Clicks the centre of a control with the real pointer, as a person would."""
-        node = wait_for(lambda: self.find_node(name, role, within),
+        node = wait_for(lambda: self.locate(name, role, within),
                         f"a showing {name!r} to click", timeout)
         x, y, w, h = node["extents"]
         self.click_at(x + w / 2, y + h / 2, button)

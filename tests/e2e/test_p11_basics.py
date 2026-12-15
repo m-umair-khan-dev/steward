@@ -361,11 +361,13 @@ def test_E11_34b_the_tip_animation_can_be_paused(app_factory):
     app = app_factory(extra_env={"STEWARD_MOTION": "1"})
     app.action("win.tips", s("tidy"))
     wait_for(lambda: tip(app) == "tidy", "the Tidy tip")
-    assert app.find_node("Animation: Tidy a messy folder in one step", within="Tips")
+    # Looked up inside the dialog, not by reading the whole window: while the
+    # animation plays, a full read can take longer than a minute on CI.
+    assert app.locate("Animation: Tidy a messy folder in one step", within="Tips")
     app.mouse_click("Pause the animation", role="button", within="Tips")
-    wait_for(lambda: app.find_node("Play the animation", role="button", within="Tips"), "paused")
+    wait_for(lambda: app.locate("Play the animation", role="button", within="Tips"), "paused")
     app.mouse_click("Play the animation", role="button", within="Tips")
-    wait_for(lambda: app.find_node("Pause the animation", role="button", within="Tips"), "playing again")
+    wait_for(lambda: app.locate("Pause the animation", role="button", within="Tips"), "playing again")
 
 
 # Settings in a key file the test can write; the welcome and What's New

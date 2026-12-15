@@ -173,6 +173,39 @@ def find(node, name: str, role: str | None, need_action: bool = False):
     return None
 
 
+def locate(app, name: str, role: str | None, within: str | None) -> dict | None:
+    """One control, found the way App.find_node finds it in a dump (showing,
+    this name and role, with a size, inside the showing node named `within`)
+    but without reading the whole tree: a window that is animating answers
+    each call only between frames, and a full dump can then take a minute."""
+    def walk(node, pick):
+        if node.get_state_set().contains(Atspi.StateType.SHOWING) and pick(node):
+            return node
+        for index in range(node.get_child_count()):
+            child = node.get_child_at_index(index)
+            if child is not None:
+                found = walk(child, pick)
+                if found is not None:
+                    return found
+        return None
+
+    scope = walk(app, lambda n: n.get_name() == within) if within else app
+    if scope is None:
+        return None
+    aliases = {"push button": "button", "grouping": "panel"}
+
+    def pick(node) -> bool:
+        if node.get_name() != name:
+            return False
+        if role is not None and aliases.get(role_of(node), role_of(node)) != role:
+            return False
+        box = extents_of(node)
+        return bool(box) and box[2] > 0
+
+    node = walk(scope, pick)
+    return described(node, []) if node is not None else None
+
+
 def click(app, name: str, role: str | None, within: str | None) -> None:
     deadline = time.monotonic() + TIMEOUT
     while True:
@@ -213,6 +246,10 @@ def main() -> None:
         json.dump(dump(int(pid), app), sys.stdout)
     elif command == "part":
         json.dump([describe(node_at(app, path), len(path)) for path in json.loads(rest[0])], sys.stdout)
+    elif command == "locate":
+        role = rest[1] if len(rest) > 1 and rest[1] else None
+        within = rest[2] if len(rest) > 2 and rest[2] else None
+        json.dump(locate(app, rest[0], role, within), sys.stdout)
     elif command == "click":
         role = rest[1] if len(rest) > 1 and rest[1] else None
         within = rest[2] if len(rest) > 2 and rest[2] else None
