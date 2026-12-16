@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: opening a folder rebuilds only what changed (P11-T21).
 
 Opening a folder from the sidebar took about 2 s on a real desktop: every

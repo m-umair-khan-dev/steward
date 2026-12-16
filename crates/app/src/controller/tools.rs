@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The tool pages (Phase 5): Free Up Space, Installed and About This
 //! Computer. One at a time covers the folder view, like a workspace page;
 //! going to a folder or a workspace closes it.

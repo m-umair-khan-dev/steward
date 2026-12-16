@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Smart Downloads (P4-T05, P4-T06): which folder is Downloads, and the
 //! side panel's suggestions, worked out on a background thread.
 

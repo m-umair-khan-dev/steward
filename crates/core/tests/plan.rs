@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! L1 against the manifest (P4-T02): the Tidy plan for the fixture's Downloads.
 
 use std::path::{Path, PathBuf};

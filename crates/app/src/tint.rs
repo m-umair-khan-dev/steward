@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Type badges per kind (ADR 0008). Colours live in qml/Theme.qml.
 
 use steward_core::Kind;

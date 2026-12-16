@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Natural ordering of file names: case-insensitive, and runs of digits compare
 //! as numbers, so "file2" sorts before "file10".
 

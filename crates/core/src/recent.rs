@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Recent files (P11-T40): the desktop's shared list of recently used
 //! files, `~/.local/share/recently-used.xbel` (the freedesktop "recent
 //! file storage" format that GTK and Qt apps write). Read only: Steward

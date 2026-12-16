@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 3 end-to-end scenarios: index, folder sizes, search and Peek
 (DESIGN.md §10, Phase 3). E3-10 (one million entries) is an L2 test:
 crates/core/tests/index.rs, reported in artifacts/perf/E3-10.json."""

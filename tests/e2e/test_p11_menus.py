@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: right-click menus laid out like Windows 11's, with the real pointer.
 
 The item menu has a row of large buttons on top (Cut, Copy, Rename, Share in

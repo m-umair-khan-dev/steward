@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Peek (Space, P3-T11): a large preview of one file over the window, with
 //! its facts. The arrows move through the folder (or the search results).
 

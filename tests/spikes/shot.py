@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Saves a screenshot of the app under the headless compositor, for visual
 checks during development: artifacts/spikes/headless-<release>.png"""
 

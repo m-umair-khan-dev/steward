@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A stand-in for Microsoft's sign-in and Graph (ADR 0017, plan §7).
 
 No real Microsoft account is ever used in tests. `FakeGraph()` serves, on

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Folder symbols and colours (P4-T10): automatic rules, and the user's
 //! own choice (extended attributes, with an app.db fallback).
 

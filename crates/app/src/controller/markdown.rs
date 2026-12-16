@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The Markdown page (P7-T07; DESIGN.md §4.2, §8.5): opening a `.md` file
 //! shows it with Preview, Edit and Split, an outline of its headings, and
 //! Save and Revert. The preview is QML's own Markdown rendering (no web

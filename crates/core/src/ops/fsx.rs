@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Filesystem primitives for the operations engine. Nothing here overwrites:
 //! renames use `RENAME_NOREPLACE`, copies and new folders fail if the target
 //! exists. Only `ops` may call these (AGENTS.md rule 10).

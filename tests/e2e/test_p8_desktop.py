@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 8 end-to-end scenarios: around the desktop (E8-01 onwards).
 The phone scenarios (E8-08, E8-09) are on hold by the product owner's decision."""
 

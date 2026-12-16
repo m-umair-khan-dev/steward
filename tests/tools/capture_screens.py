@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Captures review screenshots of the app against a fresh fixture home, for
 comparison with the reference captures (P1-T16, HUMAN sign-off).
 

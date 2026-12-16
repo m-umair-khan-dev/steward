@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! L1 for `core::agents` (P7-T04) on sample data in tests/data/agents.
 
 use std::path::{Path, PathBuf};

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Select Matching… and Invert Selection (P11-T44), as in Files and
 //! Finder: pick items by a name pattern ("*.jpg, *.png", or a word in the
 //! name), or swap what is selected for what is not.

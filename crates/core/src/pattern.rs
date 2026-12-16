@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Name patterns for "Select Matching…" (P11-T44): `*` stands for any run
 //! of characters, `?` for one, and case does not matter. Several patterns
 //! can be given, separated by commas ("*.jpg, *.png"). A pattern without a

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The undo journal in `app.db` (tables `op_batch` and `op_step`, migration 2).
 //! Every step is written `pending` before it runs and updated after, so a
 //! crash leaves a record of exactly what may have happened.

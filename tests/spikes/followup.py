@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Follow-up checks for spikes S3 (why key injection did not reach the app) and
 S5 (which bwrap options work inside a container). Prints JSON."""
 

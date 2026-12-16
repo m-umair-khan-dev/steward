@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Runs one request at a time: plans its steps, records them in the journal,
 //! performs them, and undoes or redoes earlier batches. Synchronous; the
 //! engine runs it on its own thread, and tests call it directly.

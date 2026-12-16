@@ -96,6 +96,23 @@ this: a direct push to `main` is refused.
 Anything that changes the architecture, or a finding that contradicts DESIGN.md,
 gets an Architecture Decision Record in [docs/adr/](../docs/adr/). Copy the template.
 
+## Credit and forks
+
+Steward is © 2026 Muhammad Umair Khan and licensed under the GPL-3.0-or-later.
+If you fork or redistribute it:
+
+- keep `AUTHORS`, `NOTICE`, `CITATION.cff` and the SPDX lines at the top of each
+  source file (new files get the same two lines);
+- credit the original project in your README: *"Based on
+  [Steward](https://github.com/m-umair-khan-dev/steward) by Muhammad Umair Khan"*,
+  and say that your version is changed, with the date;
+- when a commit reuses substantial parts of Steward, please add
+  `Co-authored-by: Muhammad Umair Khan <umair.ims19@gmail.com>`. This is a request,
+  not a licence term.
+
+See [AGENTS.md](../AGENTS.md#credit-to-the-original-author) for the same rules as
+they apply to AI agents.
+
 ## Code of conduct
 
 Be kind, be specific, assume good intent.

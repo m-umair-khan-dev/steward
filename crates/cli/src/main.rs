@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! `steward-cli`: the `steward` commands without loading Qt (P7-T10; DESIGN.md
 //! §4.2). A running Steward gets the request over D-Bus; otherwise `steward`
 //! itself is started with the same arguments. See `steward_core::cli`.

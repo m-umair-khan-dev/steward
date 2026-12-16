@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! L2 tests: the folder model against a real fixture home (P1-T01, P1-T02, P1-T10).
 
 use std::path::{Path, PathBuf};

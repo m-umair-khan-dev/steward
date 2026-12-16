@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The presenter: the only QObject, and the only place that touches Qt types
 //! (ADR 0009). It publishes the controller's state as JSON properties and
 //! passes QML's commands to the controller. Kept deliberately thin.

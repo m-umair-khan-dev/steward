@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The FreeDesktop Trash, implemented directly so that every trashed item's
 //! exact place is known (restore is then a rename). Items stay compatible
 //! with Files (Nautilus) and GIO's `trash:///`.

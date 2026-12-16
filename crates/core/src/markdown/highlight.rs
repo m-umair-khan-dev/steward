@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Colours for code blocks (P11-T18), by syntect with Sublime Text's
 //! grammars. syntect's themes are not used: each kind of token gets a role
 //! (keyword, string, …) and the window's palette gives the role its colour,

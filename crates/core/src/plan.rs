@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Plans (DESIGN.md §7.1, P4-T01): a list of moves plus the items left out,
 //! each with its reason. A plan is shown first and then handed to `ops` as
 //! one batch, so one Undo puts everything back.

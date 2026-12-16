@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Clicks every control on a screen with the real pointer (Phase 10).
 
 A screen is a setup function that puts a freshly started app in some state

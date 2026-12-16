@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Plain-language search, step 1 (P13-T04, ADR 0019): a query such as
 //! "pdf from last week bigger than 1 MB" read as filters, with no model and
 //! nothing leaving the computer.

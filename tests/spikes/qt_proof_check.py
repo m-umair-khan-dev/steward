@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Checks for the Qt/QML proof (spikes/qt-proof), under headless mutter:
 
 1. steward-core's folder listing (GIO on the GLib loop Qt runs) reaches QML;

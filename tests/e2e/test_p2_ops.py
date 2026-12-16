@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 2 end-to-end scenarios: file operations and Undo (DESIGN.md §10, Phase 2).
 
 Every scenario checks the real (fixture) filesystem, not only what the app says.

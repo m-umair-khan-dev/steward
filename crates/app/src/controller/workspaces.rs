@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Workspaces in the window (P4-T08, P4-T09; reference: workspaces.png):
 //! the sidebar section, the workspace page, adding items, Locate…, and
 //! Alt+1 to Alt+9.

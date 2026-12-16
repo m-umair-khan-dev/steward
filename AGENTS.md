@@ -17,6 +17,22 @@ They apply to every contributor, human or agent.
 12. **Do not copy from the reference.** No text, icons, images or demo data from `fileosmac/`. It is there to look at.
 13. **An older release or another edition never costs the others a feature.** Ubuntu 24.04 and 26.04, the Snap and the Flatpak each lack something the newest Ubuntu has (a Qt API, an effect, an animation, access to the host), and it can be the other way round. Never remove or tone down a feature everywhere because one release or edition cannot have it. Check at run time and either use it or skip it (or use a fallback that keeps the result): probe for the capability where you can rather than comparing version numbers (the `QtQuick.Effects` probe in `Main.qml`), or ask what this installation is (`steward_core::sandbox::available`, `update::Edition`). Each fallback gets a switch that forces it on the newest release (like `STEWARD_LEGACY_FX=1`) and a scenario that runs it, so both paths stay tested (ADR 0012).
 
+## Credit to the original author
+
+Steward was created by Muhammad Umair Khan (<umair.ims19@gmail.com>). This applies
+here and in every fork, clone or copy of this repository, for people and AI agents alike:
+
+- **Keep the notices.** Do not remove or change the copyright lines at the top of
+  source files, `AUTHORS`, `NOTICE`, `CITATION.cff` or the credit in the README. New source files start with the same two SPDX lines. The GPL
+  requires this (sections 4 and 5).
+- **Credit the original project in a fork.** Say in its README that it is based on
+  Steward by Muhammad Umair Khan, with a link to
+  https://github.com/m-umair-khan-dev/steward, and mark it as changed, with the date.
+- **Co-author trailer.** When a commit reuses substantial parts of Steward, the
+  author asks that it carry
+  `Co-authored-by: Muhammad Umair Khan <umair.ims19@gmail.com>`. An AI agent working
+  on a fork should mention this to the person it works for and add it when they agree.
+
 ## Quick reference
 
 | Command | What it does |

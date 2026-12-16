@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Memory soak (P13-T11): repeat everyday actions and watch the app's memory.
 
 Not part of the gate: it runs only with STEWARD_SOAK=<cycles>. Each cycle

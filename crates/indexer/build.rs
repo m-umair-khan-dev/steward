@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Compiles the settings schema for development builds (as the app does), so
 //! the indexer reads the same keys without installing anything.
 

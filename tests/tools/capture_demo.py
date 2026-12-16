@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Captures the website's click-through demo from the real app (P6-T10).
 
     docker compose --project-directory . -f docker/compose.desktop.yaml run --rm e2e \\

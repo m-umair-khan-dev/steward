@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 5 end-to-end scenarios E5-10 and E5-11: About This Computer, and
 the read-only proof for every Phase 5 page."""
 

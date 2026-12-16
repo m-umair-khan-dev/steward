@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: the window's state through every kind of move (P11-T34).
 
 What belongs to a folder (its view, sort and grouping) goes with the folder;

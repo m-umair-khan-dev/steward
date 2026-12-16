@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 13: Tips and What's New for the optional features (P13-T10).
 
 The three optional features are off until turned on, so each tip's Try It

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Find anything (Ctrl+K, P3-T07 to P3-T09): the search overlay's state.
 //! Queries run against the index a moment after the last keystroke; an
 //! older query never overwrites a newer one. With Contents on (P7-T09),

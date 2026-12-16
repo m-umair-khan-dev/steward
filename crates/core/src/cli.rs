@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The `steward` command line (P6-T06, P7-T10; DESIGN.md §4.2): what each
 //! command asks the window to do, and handing that to a running Steward over
 //! D-Bus (`org.gtk.Actions`). Shared by the app binary and `steward-cli`.

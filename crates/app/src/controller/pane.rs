@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Dual pane (P4-T07; reference: dual-pane.png). F3 splits the window: the
 //! left pane is the usual view, the right pane a second folder with its own
 //! selection. Tab switches the active pane, F5 copies and F6 moves the

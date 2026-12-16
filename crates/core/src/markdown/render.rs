@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The Markdown preview (P11-T18): comrak parses the document as GitHub
 //! does (CommonMark and GitHub Flavored Markdown, plus alerts, footnotes,
 //! math, front matter and emoji shortcodes), this module writes it as the

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! How long to wait before trying a request again. Microsoft Graph throttles
 //! busy clients with `429 Too Many Requests` or `503 Service Unavailable`
 //! and a `Retry-After` header; network errors get exponential back-off.

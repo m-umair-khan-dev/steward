@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Tips (P11-T41): a short tour of the features people miss, opened from
 //! the main menu. Each tip has a looping scene, a few words, the steps and
 //! its shortcut (drawn and worded in TipsDialog.qml); this side keeps which

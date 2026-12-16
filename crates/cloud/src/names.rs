@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The rules OneDrive puts on names and paths (Microsoft's "Restrictions and
 //! limitations in OneDrive and SharePoint"). A name that breaks one is held
 //! back from sync, so Steward checks before copying into OneDrive and

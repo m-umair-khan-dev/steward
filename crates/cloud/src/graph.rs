@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Microsoft Graph: the shapes of OneDrive items and change lists, and how
 //! uploads are cut into pieces. Requests themselves are sent by the daemon.
 

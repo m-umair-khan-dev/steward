@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Text from documents, for search inside files (P7-T09; DESIGN.md §7.1
 //! `extract`, §8.5). File content is untrusted, so extraction runs in a
 //! `bwrap` sandbox: no network, no home, a read-only `/usr`, and a

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Steward's OneDrive client (ADR 0017, Phase 12).
 //!
 //! The pure parts (names, sync decisions, sign-in, Graph types, upload

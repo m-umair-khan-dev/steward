@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The assistant gate's side of the window (P13-T06 to T08, ADR 0019): the
 //! folders assistants may see, kept in the `agent-folders` setting. The
 //! gate itself is `steward mcp` (steward_core::gate).

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! `app.db`: the user's own data (DESIGN.md §7.1). Phase 1 keeps the sidebar
 //! layout and per-folder view choices here. Migrations run on open.
 

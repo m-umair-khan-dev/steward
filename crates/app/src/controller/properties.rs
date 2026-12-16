@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Properties (P11-T37, Ctrl+I): one item's facts, who owns it, who may
 //! read and change it, "Allow running as a program", and which app opens
 //! files of its kind. Permission changes go through the operations engine,

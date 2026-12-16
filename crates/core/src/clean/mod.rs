@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Smart Clean (DESIGN.md §4.3, Phase 5): suggestions for getting space
 //! back, each with a reason. The rule shared by everything here: read first,
 //! change only what the user ticked, and only through the Trash (the ops

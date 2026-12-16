@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 10: the UI used with the real mouse, as a person would.
 
 Accessibility actions call a control's handler directly; a real click goes

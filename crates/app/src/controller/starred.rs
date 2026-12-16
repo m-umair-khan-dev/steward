@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Recent and Starred (P11-T40): two pages in the sidebar, as in Files and
 //! Finder. Recent reads the desktop's list of recently used files
 //! (recently-used.xbel), so files opened in any app show up; Starred is

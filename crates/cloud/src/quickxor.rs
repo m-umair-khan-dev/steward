@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! OneDrive's quickXorHash: the checksum OneDrive reports for every file on
 //! every account type, so a transfer can be checked without downloading it
 //! again. A 160-bit XOR of the bytes, each shifted 11 bits further than the

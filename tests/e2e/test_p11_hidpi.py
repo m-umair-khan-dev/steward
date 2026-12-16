@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: as sharp as the screen (P11-T22).
 
 On an ordinary screen thumbnails stay at the usual FreeDesktop "large"

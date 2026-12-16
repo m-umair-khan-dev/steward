@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! L1/L2 for `core::git` (P7-T01): the fixture's Git project.
 
 use std::path::{Path, PathBuf};

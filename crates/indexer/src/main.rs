@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! steward-indexer: keeps `index.db` up to date (DESIGN.md §7.1, Phase 3).
 //!
 //! - Crawls the roots at idle priority, then watches every folder (GIO file

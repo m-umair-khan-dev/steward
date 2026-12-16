@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The Git chip in the path bar (P7-T01; reference: developers.gif): the
 //! branch of the folder's repository and its uncommitted changes, worked out
 //! on a background thread whenever the folder changes or a file operation

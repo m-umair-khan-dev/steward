@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The eight Smart Clean suggesters (DESIGN.md §4.3, P5-T03). Each one only
 //! reads; what it returns is a suggestion with a reason.
 

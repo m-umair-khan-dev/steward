@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! L1 for `core::packages` (P5-T08): every parser on recorded output in
 //! tests/data/packages, and the whole list against the golden Save List.
 

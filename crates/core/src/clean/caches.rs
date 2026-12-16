@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The developer-cache allow-list (`data/clean/dev-caches.toml`).
 //!
 //! The file uses a small subset of TOML (`[[cache]]` tables of string values)

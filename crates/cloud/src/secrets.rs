@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Refresh tokens in the GNOME Keyring, through the freedesktop Secret
 //! Service over D-Bus (no extra library: GIO speaks D-Bus). Never in a file.
 //!

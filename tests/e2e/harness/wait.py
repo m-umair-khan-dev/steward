@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Waiting for conditions. Tests never sleep for a fixed time (AGENTS.md rule 7)."""
 
 import time

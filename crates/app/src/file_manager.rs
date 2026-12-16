@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! "Use Steward as the default file manager" (P6-T07), off unless chosen in
 //! Preferences. When on:
 //!

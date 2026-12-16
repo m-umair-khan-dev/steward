@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Access to the app's GSettings (schema in `data/io.github.m_umair_khan_dev.steward.gschema.xml`).
 //!
 //! Development and test builds load the schema compiled by build.rs into

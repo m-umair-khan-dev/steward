@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Installed (P5-T09; reference: installed.png): packages from every tool
 //! in one list, with tool chips, filters, why each package is there, sizes,
 //! Save List, and the remove command to copy. Read-only.

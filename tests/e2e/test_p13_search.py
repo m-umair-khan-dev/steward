@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 13: plain-language search, step 1 (P13-T04, ADR 0019).
 
 With Plain-language search on, "pdf from last week bigger than 1 MB" is

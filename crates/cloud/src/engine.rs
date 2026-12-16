@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The sync engine for one account (ADR 0017, Phase 12.2).
 //!
 //! One pass: fetch OneDrive's changes since the saved position, look at the

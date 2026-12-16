@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Theme colours meet WCAG 2.2 AA (P11-T03 to T05).
 
 Reads the colours from crates/app/qml/Theme.qml and repeats its OKLCH and

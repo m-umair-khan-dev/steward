@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! L2 per suggester (P5-T01, P5-T03): every Smart Clean card against the
 //! fixture home's planted data and its manifest.
 

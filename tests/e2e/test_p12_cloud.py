@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 12: OneDrive (ADR 0017), against the fake Graph server.
 
 No real Microsoft account: harness/fake_graph.py stands in for sign-in and

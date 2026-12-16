@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The log (P11-T20): what each Steward process did, kept on disk so a
 //! problem can be understood after it happened, even when nobody started
 //! Steward from a terminal.

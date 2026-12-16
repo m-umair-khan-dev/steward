@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Screenshots for the website and the AppStream metadata (P6-T11).
 
 Marked `shots`: `make shots` runs only these and writes light and dark

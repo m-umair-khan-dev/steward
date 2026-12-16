@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Local servers (P7-T05; DESIGN.md §4.2): ports listening on this machine
 //! that belong to the user's own processes, read from `/proc`. Stop sends a
 //! normal terminate signal (the app asks first). Other users' processes are

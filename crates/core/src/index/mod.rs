@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The file index (`index.db`, DESIGN.md §7.1, Phase 3): every file and
 //! folder under the indexed roots, with folder sizes and counts rolled up and
 //! a trigram index on names.

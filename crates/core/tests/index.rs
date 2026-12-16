@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! L2 tests for the index (P3-T01, P3-T02, P3-T03, P3-T08) on a real fixture
 //! home, and the E3-10 timing on a generated index of one million entries.
 

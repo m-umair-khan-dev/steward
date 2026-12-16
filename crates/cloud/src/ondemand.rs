@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! On-demand files (Phase 12.6): the OneDrive folder served through FUSE.
 //!
 //! The engine syncs a private folder in Steward's data (`config::local_dir`).

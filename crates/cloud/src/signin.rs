@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Signing in: the system browser opens Microsoft's page; the answer comes
 //! back to a one-time listener on this computer (RFC 8252, "loopback
 //! redirect").

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The tray icon (P8-T03; DESIGN.md §7.3): a StatusNotifierItem in the top
 //! bar. Clicking it opens or closes the Shelf; a middle click brings the
 //! main window forward. Off by default.

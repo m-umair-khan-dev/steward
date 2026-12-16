@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Graph's timestamps (ISO 8601, UTC) to and from seconds since the epoch,
 //! without a date library.
 

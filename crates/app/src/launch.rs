@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! What to do at launch (P6-T06, P7-T10): the command line and the desktop
 //! file's actions. Steward runs once per session; a second launch hands its
 //! request to the running window over D-Bus (org.gtk.Actions) and exits.

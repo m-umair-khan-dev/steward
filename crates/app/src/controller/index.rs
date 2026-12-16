@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The window's side of the index (Phase 3): starting `steward-indexer`,
 //! reading `index.db`, folder sizes and counts, the preview outline, and
 //! telling the indexer about the app's own changes.

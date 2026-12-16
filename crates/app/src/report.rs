@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! "Report a Bug" (P6-T13): a dialog explains that reports are written on
 //! GitHub, then opens the issue tracker in the browser with the Steward
 //! version and Ubuntu release filled in (issue #11: the menu item used to

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Writes tests/e2e/durations.json from end-to-end JUnit reports.
 
 CI splits the end-to-end suite over several machines and deals the tests out

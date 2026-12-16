@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Our icons recoloured in the SVG itself (Qt 6.4 fallback, Ubuntu 24.04):
 //! Qt 6.5+ tints them on the GPU with QtQuick.Effects instead.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! File operations from the window (Phase 2): new folder, rename in place,
 //! Trash, duplicate, clipboard, undo and redo, the queue, name clashes and
 //! the Trash view. Every change goes through `steward_core::ops`.
