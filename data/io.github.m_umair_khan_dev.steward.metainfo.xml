@@ -69,6 +69,17 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.7.0" date="2026-12-16">
+      <description>
+        <p>Steward now tells you when a new version is out, and offers the right file for the way you installed it.</p>
+        <ul>
+          <li>Check for Updates: daily by default, from Steward’s GitHub releases; each Ubuntu release, the Flatpak and the snap get their own file</li>
+          <li>A quiet Update button beside the main menu; Software Update checks the download against its published checksum before installing</li>
+          <li>Preferences › General › Updates: daily, weekly, monthly or never, and Check Now</li>
+          <li>Filter this folder keeps every letter typed straight after Ctrl+F</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-12-15">
       <description>
         <p>Three optional features, each off until you turn it on in Preferences › Optional: earlier copies from snapshots, plain-language search, and a safe gate for AI assistants.</p>
