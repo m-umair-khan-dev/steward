@@ -69,6 +69,19 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.7.1" date="2026-12-16">
+      <description>
+        <p>The Flatpak opens again, and a round of polish across Preferences, tabs and the path bar.</p>
+        <ul>
+          <li>The Flatpak opens its window again; the PDF preview loads only when needed</li>
+          <li>Preferences pages are a list on the left, so every page fits</li>
+          <li>Tabs keep a readable width and the tab bar scrolls; long paths fit the path bar</li>
+          <li>A pinned tab comes back in the folder it was left in</li>
+          <li>Switches and selected text follow Steward's colour, Ubuntu's accent or Aqua Splash</li>
+          <li>Check for Updates falls back to the release page and uses GNOME's proxy setting</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.7.0" date="2026-12-16">
       <description>
         <p>Steward now tells you when a new version is out, and offers the right file for the way you installed it.</p>
