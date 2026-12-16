@@ -7,7 +7,8 @@ to ask), STEWARD_TEST_EDITION (which edition to be) and
 STEWARD_UPDATE_INSTALLER (a stand-in for `pkexec apt-get install`, which
 notes the file it was given).
 STEWARD_UPDATE_DELAY sets the first automatic check to one second after
-start, not 45.
+start, not 45. STEWARD_UPDATE_HELPER stands in for `pkexec
+steward-update-helper VERB` (automatic updates, P14-T14, ADR 0024).
 
 Each edition must be offered its own file and nothing else; the snap is
 told the Snap Store brings it; a download that fails its checksum installs
@@ -26,13 +27,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
+from gi.repository import GLib
 
 from harness.app import App
 from harness.settings import gsettings, steward
 from harness.wait import wait_for
 
 NEW = "9.9.0"
-KEYS = ("update-check", "update-last-check", "update-skipped")
+KEYS = ("update-check", "update-last-check", "update-skipped", "update-auto")
 
 
 class Releases:
@@ -510,3 +512,126 @@ def test_E14_18_checks_go_through_the_gnome_proxy(session, home, app_factory, re
         assert len(later) >= len(checked) + 2, proxy.seen
     finally:
         proxy.close()
+
+
+# --- E14-19: Install updates automatically (P14-T14, ADR 0024) -------------------------
+
+@pytest.fixture
+def helper(tmp_path):
+    """The stand-in for `pkexec steward-update-helper VERB`: it notes each
+    verb, and says no to the ones listed in the file `refuse`."""
+    log = tmp_path / "helper.log"
+    refuse = tmp_path / "refuse"
+    refuse.write_text("")
+    script = tmp_path / "helper.sh"
+    script.write_text(f'#!/bin/sh\necho "$1" >> "{log}"\n'
+                      f'grep -qx "$1" "{refuse}" && exit 1\nexit 0\n')
+    script.chmod(0o755)
+    return log, refuse, script
+
+
+def s(text: str) -> GLib.Variant:
+    return GLib.Variant("s", text)
+
+
+def verbs(log: Path) -> list[str]:
+    return log.read_text().split() if log.exists() else []
+
+
+def start_auto(app_factory, releases, edition: str, helper, **extra):
+    env = {"STEWARD_UPDATE_URL": releases.latest, "STEWARD_UPDATE_PAGE_URL": releases.page,
+           "STEWARD_TEST_EDITION": edition, "STEWARD_UPDATE_DELAY": "1",
+           "STEWARD_UPDATE_HELPER": str(helper[2]), **extra}
+    return app_factory(extra_env=env)
+
+
+def auto_switch_in_preferences(app):
+    app.action("app.preferences")
+    wait_for(lambda: app.state()["dialog"] == "preferences", "Preferences")
+    app.a11y_click("Install updates automatically")
+
+
+def test_E14_19_turning_it_on_asks_once_then_the_deb_installs_itself(app_factory, releases, helper):
+    """Off at first. Turning it on runs the helper's `enable` (Ubuntu's one
+    password question); the waiting update then installs with no click and
+    no further password, and Restart Steward is offered."""
+    log, _, _ = helper
+    releases.publish(NEW, every_edition())
+    app = start_auto(app_factory, releases, "ubuntu-24.04", helper)
+    u = phase_is(app, "available")
+    assert u["auto"] is False and u["canInstall"], "off until the person turns it on"
+    assert verbs(log) == [], "nothing runs as root before consent"
+
+    auto_switch_in_preferences(app)
+    phase_is(app, "installed")
+    assert verbs(log) == ["enable", "install"]
+    u = update(app)
+    assert u["auto"] is True and u["badge"], "the quiet button says it is in"
+    assert releases.downloads() == [], "the helper fetches the release itself, not Steward"
+    app.press("escape")
+    app.action("win.update-show")
+    wait_for(lambda: "Restart Steward" in app.a11y_names(), "Restart Steward offered")
+
+
+def test_E14_19_a_refused_password_keeps_it_off(app_factory, releases, helper):
+    """If Ubuntu's password question is cancelled, it stays off and says so."""
+    log, refuse, _ = helper
+    refuse.write_text("enable\n")
+    releases.publish(NEW, every_edition())
+    app = start_auto(app_factory, releases, "ubuntu-26.10", helper)
+    phase_is(app, "available")
+    auto_switch_in_preferences(app)
+    wait_for(lambda: verbs(log) == ["enable"] and not update(app)["autoPending"], "the helper's answer")
+    u = update(app)
+    assert u["auto"] is False and u["phase"] == "available", "nothing installed"
+    assert steward(app, "get", "update-auto") == "false"
+
+
+def test_E14_19_turning_it_off_takes_the_permission_back(session, home, app_factory, releases, helper):
+    """Off again: the helper's `disable` removes the rule; checks still run,
+    installs wait for a click."""
+    log, _, _ = helper
+    steward(App(session, home), "set", "update-auto", "true")
+    app = start_auto(app_factory, releases, "ubuntu-24.04", helper, STEWARD_UPDATE_DELAY="600")
+    app.action("win.update-auto", s("false"))
+    wait_for(lambda: verbs(log) == ["disable"], "the helper's disable")
+    wait_for(lambda: update(app)["auto"] is False, "off")
+
+
+def test_E14_19_the_flatpak_is_downloaded_and_waits_for_one_click(session, home, app_factory, releases, helper,
+                                                                 tmp_path):
+    """The Flatpak never runs anything outside its sandbox: with it on, the
+    update is downloaded and checked by itself, then waits; Install Update
+    hands it to the software installer."""
+    log, _, _ = helper
+    mark = tmp_path / "opened"
+    script = tmp_path / "software.sh"
+    script.write_text(f'#!/bin/sh\nprintf "%s" "$1" > "{mark}"\n')
+    script.chmod(0o755)
+    apps = home.path / ".local" / "share" / "applications"
+    apps.mkdir(parents=True, exist_ok=True)
+    (apps / "fake-software.desktop").write_text(
+        "[Desktop Entry]\nType=Application\nName=Fake Software\n"
+        f"Exec={script} %f\nMimeType=application/vnd.flatpak;\n")
+    (apps / "mimeinfo.cache").write_text("[MIME Cache]\napplication/vnd.flatpak=fake-software.desktop;\n")
+    config = home.path / ".config"
+    config.mkdir(exist_ok=True)
+    (config / "mimeapps.list").write_text("[Default Applications]\napplication/vnd.flatpak=fake-software.desktop;\n")
+
+    steward(App(session, home), "set", "update-auto", "true")
+    releases.publish(NEW, every_edition())
+    app = start_auto(app_factory, releases, "flatpak", helper)
+    u = phase_is(app, "ready")
+    wanted = f"steward_{NEW}_x86_64.flatpak"
+    assert releases.downloads() == [f"{wanted}.sha256", wanted]
+    assert u["badge"] and not mark.exists(), "ready, not opened without a click"
+    assert verbs(log) == [], "no helper for the Flatpak"
+    assert not app.state()["dialog"], "no pop-up"
+
+    app.action("win.update-show")
+    wait_for(lambda: app.state()["dialog"] == "update", "Software Update")
+    assert f"Steward {NEW} is ready to install" in app.a11y_names()
+    app.a11y_click("Install Update", role="button")
+    phase_is(app, "opened")
+    wait_for(lambda: mark.exists(), "the software installer to open")
+    assert Path(mark.read_text()).name == wanted

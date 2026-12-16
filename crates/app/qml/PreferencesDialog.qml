@@ -550,6 +550,37 @@ Sheet {
         Choice { label: p.t("Check for updates"); key: "update-check"
                  options: [{ id: "daily", label: p.t("Daily") }, { id: "weekly", label: p.t("Weekly") },
                            { id: "monthly", label: p.t("Monthly") }, { id: "never", label: p.t("Never") }] }
+        // Install updates automatically (P14-T14, ADR 0024): turning it on is
+        // the person's consent; on the .deb, Ubuntu asks for the password once.
+        Item {
+            id: autoRow
+            readonly property var u: root.prefs.update || ({})
+            visible: !!u.canInstall
+            width: parent.width; height: visible ? 70 : 0
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 70
+                Text { text: p.t("Install updates automatically"); color: Theme.ink; font.pixelSize: 14 }
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                    text: autoRow.u.edition === "flatpak"
+                        ? p.t("New versions download and are checked in the background; your software installer finishes them with one click.")
+                        : p.t("New versions install in the background. Ubuntu asks for your password once, when you turn this on.")
+                }
+            }
+            Switch {
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                checked: !!autoRow.u.auto || !!autoRow.u.autoPending
+                enabled: !autoRow.u.autoPending
+                Accessible.name: p.t("Install updates automatically")
+                // A click or an accessibility Toggle asks; the setting answers
+                // (the password question may say no), so the switch follows it.
+                onCheckedChanged: if (checked !== (!!autoRow.u.auto || !!autoRow.u.autoPending)) {
+                    p.activate("win.update-auto", checked ? "true" : "false")
+                    checked = Qt.binding(() => !!autoRow.u.auto || !!autoRow.u.autoPending)
+                }
+            }
+        }
         Item {
             readonly property var u: root.prefs.update || ({})
             width: parent.width; height: 56

@@ -21,7 +21,7 @@ Steward connects to the internet only for these, and only when you use them:
 | What | Where it connects | What is sent |
 |---|---|---|
 | **Bookmarks:** the title and picture of a link you save (on by default; Preferences › General turns it off) | The site of that link | An ordinary request for that page |
-| **Check for Updates** (once a day by default; Preferences › General sets weekly, monthly or never) | GitHub: `api.github.com` for the newest release of Steward; `github.com` for the download, only when you press Download and Install | An ordinary request with the user agent "Steward/<version>". Not which files you have, how you use Steward, or any ID |
+| **Check for Updates** (once a day by default; Preferences › General sets weekly, monthly or never) | GitHub: `api.github.com` for the newest release of Steward; `github.com` for the download, only when you press Download and Install, or by itself if you turned on *Install updates automatically* | An ordinary request with the user agent "Steward/<version>". Not which files you have, how you use Steward, or any ID |
 | **Report a Bug** | Opens GitHub in your browser | Only what you choose to submit there |
 | **OneDrive**, after you add an account | Microsoft: `login.microsoftonline.com` to sign in, `graph.microsoft.com` for your files | What syncing needs: your files and folders in the OneDrive folders you choose, and requests about them |
 

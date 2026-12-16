@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 
 // Check for Updates (P14-T05, ADR 0023): the newest Steward made for this
 // edition, what is new in it, and one button to download, check and install
@@ -23,6 +24,7 @@ Sheet {
         case "installing": return p.t("Installing Steward %1").arg(u.latest)
         case "installed": return p.t("Steward %1 is installed").arg(u.latest)
         case "opened": return p.t("Finish in your software installer")
+        case "ready": return p.t("Steward %1 is ready to install").arg(u.latest)
         case "failed": return p.t("The update check did not work")
         default: return p.t("Software Update")
         }
@@ -36,16 +38,19 @@ Sheet {
                 ? p.t("The Snap Store installs it for you, usually within a day of its release.")
                 : p.t("You have version %1. The update is checked against its published checksum before it is installed.").arg(u.current)
         case "downloading": return u.progress || ""
-        case "installing": return p.t("Enter your password when Ubuntu asks for it.")
+        case "installing": return u.auto
+            ? p.t("Installing in the background. Keep working; Steward tells you when it is done.")
+            : p.t("Enter your password when Ubuntu asks for it.")
         case "installed": return p.t("Restart Steward to start using the new version.")
         case "opened": return p.t("The update opened in your software installer. Install it there, then restart Steward.")
+        case "ready": return p.t("It was downloaded and checked against its published checksum. Your software installer finishes it with one click.")
         case "failed": return u.error || ""
         default: return ""
         }
     }
     readonly property string badgeIcon: phase === "current" || phase === "installed" ? "check"
         : phase === "failed" ? "warning"
-        : phase === "available" || phase === "downloading" ? "download" : "sync"
+        : phase === "available" || phase === "downloading" || phase === "ready" ? "download" : "sync"
     readonly property color badgeColor: phase === "current" || phase === "installed" ? Theme.success
         : phase === "failed" ? Theme.warning : Theme.accentFill
 
@@ -162,7 +167,8 @@ Sheet {
         // --- what is new ----------------------------------------------------------
         Rectangle {
             visible: (root.u.highlights || []).length > 0
-                     && (root.phase === "available" || root.phase === "downloading" || root.phase === "installing")
+                     && (root.phase === "available" || root.phase === "downloading" || root.phase === "installing"
+                         || root.phase === "ready")
             width: parent.width
             height: notes.implicitHeight + 28
             radius: 12
@@ -196,6 +202,31 @@ Sheet {
 
         // --- how often, and the buttons ---------------------------------------
         Rectangle { width: parent.width; height: 1; color: Theme.line }
+        // Install updates automatically (ADR 0024), the same setting as in
+        // Preferences › General › Updates.
+        Item {
+            id: autoRow
+            visible: !!root.u.canInstall
+            width: parent.width; height: visible ? 30 : 0
+            Text {
+                anchors.left: parent.left; anchors.right: autoSwitch.left; anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                elide: Text.ElideRight
+                text: p.t("Install updates automatically")
+                color: Theme.ink; font.pixelSize: 13
+            }
+            Switch {
+                id: autoSwitch
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                checked: !!root.u.auto || !!root.u.autoPending
+                enabled: !root.u.autoPending
+                Accessible.name: p.t("Install updates automatically")
+                onCheckedChanged: if (checked !== (!!root.u.auto || !!root.u.autoPending)) {
+                    p.activate("win.update-auto", checked ? "true" : "false")
+                    checked = Qt.binding(() => !!root.u.auto || !!root.u.autoPending)
+                }
+            }
+        }
         Text {
                 width: parent.width
                 elide: Text.ElideRight
@@ -224,7 +255,8 @@ Sheet {
                     readonly property bool alone: root.phase === "current" || root.phase === "opened"
                         || root.phase === "idle" || (root.phase === "available" && !root.u.canInstall)
                     primary: alone
-                    text: root.phase === "available" || root.busy || root.phase === "installed" ? p.t("Later") : p.t("Close")
+                    text: root.phase === "available" || root.busy || root.phase === "installed" || root.phase === "ready"
+                          ? p.t("Later") : p.t("Close")
                     onClicked: root.close()
                 }
                 PillButton { visible: root.phase === "failed"; primary: true; text: p.t("Try Again")
@@ -232,7 +264,10 @@ Sheet {
                 PillButton { visible: root.phase === "installed"; primary: true; text: p.t("Restart Steward")
                              onClicked: p.activate("win.update-restart", "") }
                 PillButton { visible: root.phase === "available" && !!root.u.canInstall; primary: true
-                             text: p.t("Download and Install"); onClicked: p.activate("win.update-install", "") }
+                             text: root.u.auto && root.u.edition !== "flatpak" ? p.t("Install Now") : p.t("Download and Install")
+                             onClicked: p.activate("win.update-install", "") }
+                PillButton { visible: root.phase === "ready"; primary: true; text: p.t("Install Update")
+                             onClicked: p.activate("win.update-install", "") }
             }
         }
     }
