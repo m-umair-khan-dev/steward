@@ -23,6 +23,12 @@ comrak.workspace = true
 syntect.workspace = true
 ammonia.workspace = true
 imagesize.workspace = true
+ort = { workspace = true, optional = true }
+tokenizers = { workspace = true, optional = true }
+
+[features]
+# The search model (P13-T05): only steward-indexer turns this on.
+model = ["dep:ort", "dep:tokenizers"]
 
 [dev-dependencies]
 

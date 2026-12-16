@@ -9,7 +9,7 @@ repository.workspace = true
 authors.workspace = true
 
 [dependencies]
-steward-core.workspace = true
+steward-core = { workspace = true, features = ["model"] }
 gio.workspace = true
 glib.workspace = true
 rustix.workspace = true
