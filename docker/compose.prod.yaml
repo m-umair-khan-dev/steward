@@ -1,5 +1,5 @@
 # Self-hosting the site and repository with TLS, instead of a static host:
-#   docker compose -f compose.yaml -f compose.prod.yaml up -d --wait
+#   docker compose --project-directory . -f docker/compose.yaml -f docker/compose.prod.yaml up -d --wait
 services:
   web:
     cap_add: ["NET_BIND_SERVICE"]

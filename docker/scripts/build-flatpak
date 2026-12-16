@@ -1,6 +1,6 @@
 #!/bin/bash
 # Builds the Flatpak bundle (P9-T02). Runs inside the flatpak service
-# (compose.desktop.yaml); the runtimes and the build state live in Docker
+# (docker/compose.desktop.yaml); the runtimes and the build state live in Docker
 # volumes, the bundle goes to dist/flatpak/.
 set -euo pipefail
 app=io.github.m_umair_khan_dev.steward

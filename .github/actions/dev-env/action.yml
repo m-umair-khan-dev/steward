@@ -32,7 +32,7 @@ runs:
       shell: bash
       run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
 
-    # Downloaded crates and compiled dependencies (compose.ci.yaml). Each
+    # Downloaded crates and compiled dependencies (docker/compose.ci.yaml). Each
     # kind of job keeps its own, since each compiles something different;
     # a new kind starts from any cache of this release. A new cache is
     # saved only on main (pull requests read main's caches), and only when

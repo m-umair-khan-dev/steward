@@ -1,7 +1,7 @@
 """Phase 0 spike probe: answers the platform questions in DESIGN.md §10 Phase 0
 with evidence from the current image. Rerun on every new Ubuntu release:
 
-    docker compose -f compose.desktop.yaml run --rm e2e docker/scripts/run-e2e python3 tests/spikes/probe.py
+    docker compose --project-directory . -f docker/compose.desktop.yaml run --rm e2e docker/scripts/run-e2e python3 tests/spikes/probe.py
 
 Prints one JSON report. Each check records what it ran and what happened.
 """

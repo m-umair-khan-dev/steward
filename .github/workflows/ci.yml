@@ -23,6 +23,7 @@ on:
       - "!site/**"
       - "site/src/content/changelog/**"
       - "!*.md"
+      - "!.github/*.md"
       - "!docs/**"
       - "!.github/ISSUE_TEMPLATE/**"
       - "!.github/DISCUSSION_TEMPLATE/**"
@@ -62,7 +63,7 @@ jobs:
       CARGO_BUILD_JOBS: "4"
       # Images, crates and compiled dependencies come from GitHub Actions'
       # cache unless what they are built from changed (Makefile,
-      # compose.ci.yaml, .github/actions).
+      # docker/compose.ci.yaml, .github/actions).
       CI_CACHE: "1"
     steps:
       - uses: actions/checkout@v4
@@ -150,7 +151,7 @@ jobs:
       CARGO_BUILD_JOBS: "4"
       # Images, crates and compiled dependencies come from GitHub Actions'
       # cache unless what they are built from changed (Makefile,
-      # compose.ci.yaml, the cache steps below).
+      # docker/compose.ci.yaml, the cache steps below).
       CI_CACHE: "1"
       # Main writes the image caches; pull requests only read them.
       CI_CACHE_WRITE: ${{ github.ref == 'refs/heads/main' && '1' || '' }}

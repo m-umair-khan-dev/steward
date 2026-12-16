@@ -1,6 +1,6 @@
 """Captures the website's click-through demo from the real app (P6-T10).
 
-    docker compose -f compose.desktop.yaml run --rm e2e \\
+    docker compose --project-directory . -f docker/compose.desktop.yaml run --rm e2e \\
         docker/scripts/run-e2e python3 tests/tools/capture_demo.py
 
 Each state of the demo is the real window: Steward runs against the fixture

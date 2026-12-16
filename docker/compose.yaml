@@ -1,5 +1,5 @@
 # Website and apt repository (DESIGN.md §9.5). The desktop app has its own
-# file (compose.desktop.yaml). Use through the Makefile: make site, make
+# file (docker/compose.desktop.yaml). Use through the Makefile: make site, make
 # publish-apt, make apt-e2e.
 name: steward
 

@@ -23,7 +23,7 @@ FIXTURE = REPO / "tests" / "data" / "sysinfo" / "fixture.json"
 
 # Where the screenshots' home lives: the path bar shows the whole path, so a
 # home under /tmp/pytest-of-dev/... would show in every capture. The e2e
-# service mounts an empty folder here (compose.desktop.yaml).
+# service mounts an empty folder here (docker/compose.desktop.yaml).
 SHOTS_HOME = Path(os.environ.get("SHOTS_HOME", "/home/alex"))
 
 
