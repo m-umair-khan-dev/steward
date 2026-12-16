@@ -80,9 +80,30 @@ def find_app(pid: int):
                     return app
             except Exception:  # noqa: BLE001 - app may be going away
                 continue
+        # Under Flatpak the bus may report a process outside the launcher's
+        # family (the D-Bus proxy runs in a sandbox of its own). The Flatpak
+        # lane runs one Steward at a time, so take the one named Steward.
+        if os.environ.get("STEWARD_FLATPAK_FLAGS") is not None:
+            named = [a for a in apps(desktop) if (a.get_name() or "").lower() == "steward"]
+            if len(named) == 1:
+                return named[0]
         if time.monotonic() > deadline:
-            sys.exit(f"no accessible application with pid {pid}")
+            seen = ", ".join(f"{a.get_name()!r} pid {a.get_process_id()}" for a in apps(desktop))
+            sys.exit(f"no accessible application with pid {pid} (seen: {seen or 'none'})")
         time.sleep(0.1)
+
+
+def apps(desktop) -> list:
+    found = []
+    for index in range(desktop.get_child_count()):
+        try:
+            app = desktop.get_child_at_index(index)
+            if app is not None:
+                app.get_process_id()
+                found.append(app)
+        except Exception:  # noqa: BLE001 - app may be going away
+            continue
+    return found
 
 
 def actions_of(node) -> list[str]:
