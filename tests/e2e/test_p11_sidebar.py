@@ -31,7 +31,9 @@ def reveal(app, name, role=None):
     page and has stopped moving (the list glides after a wheel turn), so a
     click lands on it. Accessibility reports clipped rows as showing too."""
     dialog = app.find_node("Preferences", role="dialog")["extents"]
-    top, bottom = dialog[1] + 115, dialog[1] + dialog[3] - 20
+    # The page starts under the title row; the page list sits on the left
+    # (P14-T16), so nothing else sits above it any more.
+    top, bottom = dialog[1] + 55, dialog[1] + dialog[3] - 20
     cx, cy = dialog[0] + dialog[2] / 2, (top + bottom) / 2
     last = None
     for _ in range(30):
