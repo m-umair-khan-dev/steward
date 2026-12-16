@@ -866,7 +866,9 @@ impl Controller {
                 self.show_hidden = settings.boolean("show-hidden");
                 self.recompute();
             }
-            "update-check" | "update-skipped" | "update-last-check" => self.mark(dirty::PREFS),
+            "update-check" | "update-skipped" | "update-last-check" | "update-auto" => {
+                self.mark(dirty::PREFS)
+            }
             "row-size" => {
                 self.row_size = RowSize::from_id(&settings.string("row-size")).unwrap_or_default();
                 self.update_thumbnail_size();

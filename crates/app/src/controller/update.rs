@@ -35,6 +35,9 @@ pub enum Phase {
     Installed,
     /// The Flatpak, handed to the system's software installer.
     Opened,
+    /// Downloaded and checked in the background (automatic updates, the
+    /// Flatpak): one click hands it to the software installer.
+    Ready,
     Failed(String),
 }
 
@@ -49,6 +52,7 @@ impl Phase {
             Phase::Installing => "installing",
             Phase::Installed => "installed",
             Phase::Opened => "opened",
+            Phase::Ready => "ready",
             Phase::Failed(_) => "failed",
         }
     }
@@ -63,6 +67,12 @@ pub struct UpdateState {
     file: Option<PathBuf>,
     /// The check runs on a thread; a newer request replaces an older one.
     generation: u64,
+    /// This download or install was started by automatic updates, not by
+    /// a click (ADR 0024).
+    background: bool,
+    /// Turning automatic updates on or off is waiting for the helper (the
+    /// .deb's password question).
+    auto_pending: bool,
 }
 
 thread_local! {
@@ -176,7 +186,11 @@ impl Controller {
     pub fn update_ask(&mut self) {
         if !matches!(
             self.update.phase,
-            Phase::Downloading(..) | Phase::Installing | Phase::Installed | Phase::Opened
+            Phase::Downloading(..)
+                | Phase::Installing
+                | Phase::Installed
+                | Phase::Opened
+                | Phase::Ready
         ) {
             self.update_check(true);
         }
@@ -230,7 +244,11 @@ impl Controller {
                 } else {
                     Phase::Current
                 };
+                let skipped = s.string("update-skipped").to_string() == release.version;
                 self.update.release = Some(release);
+                if self.update.phase == Phase::Available && auto_on() && !skipped {
+                    self.update_in_background();
+                }
             }
             Err(problem) => {
                 glib::g_warning!(
@@ -247,9 +265,35 @@ impl Controller {
         self.mark(dirty::PREFS);
     }
 
+    /// Automatic updates (ADR 0024), once a check finds a newer version:
+    /// the .deb's helper installs it; the Flatpak is downloaded and checked,
+    /// ready for one click.
+    fn update_in_background(&mut self) {
+        self.update.background = true;
+        match edition() {
+            Edition::Deb(_) => self.update_run_helper_install(),
+            Edition::Flatpak => self.update_fetch(),
+            Edition::Snap | Edition::Source => self.update.background = false,
+        }
+    }
+
     /// Download and Install: fetch this edition's file, check its sum,
     /// then hand it to the installer.
     pub fn update_install(&mut self) {
+        // A click: whatever happens next, the person is watching.
+        self.update.background = false;
+        // With automatic updates on, the .deb's helper does it, without the
+        // password.
+        if matches!(edition(), Edition::Deb(_)) && auto_on() && self.update.release.is_some() {
+            self.update_run_helper_install();
+            return;
+        }
+        self.update_fetch();
+    }
+
+    /// Fetches this edition's file and checks its sum; a click then hands it
+    /// to the installer, automatic updates leave the Flatpak ready.
+    fn update_fetch(&mut self) {
         let Some(release) = self.update.release.clone() else {
             return;
         };
@@ -294,7 +338,13 @@ impl Controller {
         match result {
             Ok(file) => {
                 self.update.file = Some(file.clone());
-                self.update_run_installer(file);
+                if self.update.background && matches!(edition(), Edition::Flatpak) {
+                    // Automatic updates: ready, and one click finishes it.
+                    self.update.phase = Phase::Ready;
+                    self.mark(dirty::PREFS);
+                } else {
+                    self.update_run_installer(file);
+                }
             }
             Err(error) => {
                 glib::g_warning!("steward", "update download failed: {error}");
@@ -350,6 +400,94 @@ impl Controller {
             Err(error) => {
                 glib::g_warning!("steward", "could not start the installer: {error}");
                 self.update.phase = Phase::Failed(gettext("The installer could not start."));
+                self.mark(dirty::PREFS);
+            }
+        }
+    }
+
+    /// The .deb's helper installs the newest release itself (it takes no file
+    /// from Steward); with automatic updates on, polkit lets it run without
+    /// the password.
+    fn update_run_helper_install(&mut self) {
+        self.update.phase = Phase::Installing;
+        self.update.generation += 1;
+        let generation = self.update.generation;
+        self.mark(dirty::PREFS);
+        self.update_helper("install", move |c, ok| {
+            if c.update.generation != generation {
+                return;
+            }
+            c.update.phase = if ok {
+                Phase::Installed
+            } else {
+                Phase::Failed(gettext(
+                    "The update was not installed. Steward will try again at the next check.",
+                ))
+            };
+        });
+    }
+
+    /// Preferences or the Software Update dialog: "Install updates
+    /// automatically". Turning it on is the person's consent; on the .deb it
+    /// also asks for the administrator password, once (ADR 0024).
+    pub fn update_set_auto(&mut self, on: bool) {
+        if self.update.auto_pending || on == auto_on() {
+            self.mark(dirty::PREFS);
+            return;
+        }
+        match edition() {
+            Edition::Deb(_) => {
+                self.update.auto_pending = true;
+                self.mark(dirty::PREFS);
+                self.update_helper(if on { "enable" } else { "disable" }, move |c, ok| {
+                    c.update.auto_pending = false;
+                    if ok || !on {
+                        // Off is off, even if the rule could not be removed:
+                        // Steward stops asking the helper.
+                        let _ = settings::get().set_boolean("update-auto", on);
+                    } else {
+                        c.toast(&gettext(
+                            "Automatic updates stay off: Ubuntu did not give permission.",
+                        ));
+                    }
+                    if ok && on && c.update.phase == Phase::Available {
+                        c.update_in_background();
+                    }
+                });
+            }
+            Edition::Flatpak => {
+                let _ = settings::get().set_boolean("update-auto", on);
+                if on && self.update.phase == Phase::Available {
+                    self.update_in_background();
+                }
+            }
+            Edition::Snap | Edition::Source => {}
+        }
+        self.mark(dirty::PREFS);
+    }
+
+    /// Runs `steward-update-helper <verb>` through pkexec, then `done` with
+    /// whether it worked.
+    fn update_helper(&mut self, verb: &str, done: impl FnOnce(&mut Self, bool) + 'static) {
+        let argv = helper_command(verb);
+        let args: Vec<&std::ffi::OsStr> = argv.iter().map(std::ffi::OsStr::new).collect();
+        match gio::Subprocess::newv(&args, gio::SubprocessFlags::NONE) {
+            Ok(process) => {
+                let verb = verb.to_string();
+                glib::spawn_future_local(async move {
+                    let ok = process.wait_check_future().await.is_ok();
+                    if !ok {
+                        glib::g_warning!("steward", "steward-update-helper {verb} did not work");
+                    }
+                    super::with(|c| {
+                        done(c, ok);
+                        c.mark(dirty::PREFS);
+                    });
+                });
+            }
+            Err(error) => {
+                glib::g_warning!("steward", "could not start steward-update-helper: {error}");
+                done(self, false);
                 self.mark(dirty::PREFS);
             }
         }
@@ -411,7 +549,11 @@ impl Controller {
         let available = self.update.phase == Phase::Available
             || matches!(
                 self.update.phase,
-                Phase::Downloading(..) | Phase::Installing | Phase::Installed | Phase::Opened
+                Phase::Downloading(..)
+                    | Phase::Installing
+                    | Phase::Installed
+                    | Phase::Opened
+                    | Phase::Ready
             );
         let (done, total) = match self.update.phase {
             Phase::Downloading(done, total) => (done, total),
@@ -432,9 +574,16 @@ impl Controller {
             "edition": edition.id(),
             "editionLabel": edition_label(&edition),
             // The header's button: only for a version not skipped.
-            "badge": self.update.phase == Phase::Available && latest != skipped,
+            // Automatic updates also show it once the update is ready or in.
+            "badge": (self.update.phase == Phase::Available && latest != skipped)
+                || (self.update.background && matches!(self.update.phase, Phase::Ready | Phase::Installed)),
             "available": available,
             "canInstall": matches!(edition, Edition::Deb(_) | Edition::Flatpak),
+            // Install updates automatically (ADR 0024): the setting, and
+            // whether the .deb's password question is still open.
+            "auto": auto_on(),
+            "autoPending": self.update.auto_pending,
+            "background": self.update.background,
             "fraction": if total > 0 { done as f64 / total as f64 } else { 0.0 },
             "progress": if total > 0 {
                 format!("{} {} {}", crate::format::size(done), gettext("of"), crate::format::size(total))
@@ -451,6 +600,25 @@ impl Controller {
         state["file"] = json!(self.update.file.as_ref().map(|f| f.display().to_string()));
         state
     }
+}
+
+/// Whether "Install updates automatically" is on, for an edition that can.
+fn auto_on() -> bool {
+    matches!(edition(), Edition::Deb(_) | Edition::Flatpak)
+        && settings::get().boolean("update-auto")
+}
+
+/// The .deb's update helper through pkexec. Test builds run a stand-in that
+/// notes what it was asked.
+fn helper_command(verb: &str) -> Vec<String> {
+    #[cfg(feature = "e2e")]
+    if let Ok(program) = std::env::var("STEWARD_UPDATE_HELPER") {
+        return vec![program, verb.to_string()];
+    }
+    ["pkexec", "/usr/libexec/steward-update-helper", verb]
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
 }
 
 /// apt installs the .deb after the password question (pkexec). Test builds

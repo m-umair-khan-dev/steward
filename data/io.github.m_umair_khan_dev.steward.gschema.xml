@@ -163,6 +163,11 @@
       <summary>When updates were last checked</summary>
       <description>Seconds since 1970; 0 means never.</description>
     </key>
+    <key name="update-auto" type="b">
+      <default>false</default>
+      <summary>Install updates automatically</summary>
+      <description>Off until the person turns it on, which is their consent (P14-T14, ADR 0024). The .deb editions then install Steward's own updates in the background through steward-update-helper (the administrator password is asked once, when it is turned on); the Flatpak downloads and checks them, ready for one click in the software installer. The Snap Store updates the snap itself.</description>
+    </key>
     <key name="update-skipped" type="s">
       <default>''</default>
       <summary>A version not to remind about</summary>

@@ -28,6 +28,8 @@ python3 -I packaging/make-changelog "$release" > "$stage/changelog"
 # secret) turns OneDrive on; without it the build says OneDrive is not
 # available (ADR 0017).
 cargo build --release --locked -p steward -p steward-indexer -p steward-cloud
+# The update helper (ADR 0024) is root-run through pkexec; only the .deb has it.
+cargo build --release --locked -p steward-cli --bin steward-update-helper
 variant=()
 [ "$release" = "24.04" ] && variant=(--variant ubuntu2404)
 cargo deb --no-build -p steward "${variant[@]}" --deb-version "${version}-1~ubuntu${release}" \

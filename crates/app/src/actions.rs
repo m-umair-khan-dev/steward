@@ -1090,6 +1090,10 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "update-install", || {
         controller::with(|c| c.update_install())
     });
+    // "true" or "false": Install updates automatically (ADR 0024).
+    with_string(&win, "update-auto", |on| {
+        controller::with(|c| c.update_set_auto(on == "true"))
+    });
     simple(&win, "update-skip", || {
         controller::with(|c| c.update_skip())
     });

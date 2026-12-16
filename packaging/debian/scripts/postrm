@@ -1,0 +1,11 @@
+#!/bin/sh
+# Removing Steward also removes the rule its update helper wrote when
+# someone turned on automatic updates (ADR 0024).
+set -e
+case "$1" in
+  remove|purge)
+    rm -f /etc/polkit-1/rules.d/49-io.github.m_umair_khan_dev.steward.update.rules
+    rm -rf /var/cache/steward/updates
+    ;;
+esac
+exit 0
