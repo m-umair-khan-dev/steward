@@ -1,4 +1,6 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Starts the installed Steward Flatpak for the end-to-end harness
 # (STEWARD_BIN). Each test's session folder is named after the test, and
 # Flatpak makes its D-Bus proxy sockets inside XDG_RUNTIME_DIR, resolved to

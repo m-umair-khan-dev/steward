@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A visual audit: screenshots of the screens the site's shots leave out
 (menus, dialogs, list view, many tabs, an empty folder), in light and dark,
 with a geometry check of each from the accessibility tree: controls outside
