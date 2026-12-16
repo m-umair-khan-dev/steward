@@ -88,7 +88,12 @@ Rectangle {
         // Narrow tabs show their close button only when current or pointed
         // at, so the title keeps the room.
         readonly property bool narrow: each < 110
-        onCurrentIndexChanged: Qt.callLater(() => { if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain) })
+        // Keep the current tab in view, also when a new one is added at the
+        // end or the tabs narrow (the strip's width settles a moment later).
+        function reveal() { Qt.callLater(() => { if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain) }) }
+        onCurrentIndexChanged: reveal()
+        onCountChanged: reveal()
+        onContentWidthChanged: reveal()
         WheelHandler {
             enabled: strip.interactive
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -161,7 +166,7 @@ Rectangle {
                 width: parent.width - 12 - (closeButton.visible ? closeButton.width + 6 : 10)
                 anchors.verticalCenter: parent.verticalCenter
                 text: tab.title
-                elide: Text.ElideMiddle
+                elide: Text.ElideRight
                 color: Theme.ink
                 opacity: tab.open
                 font.pixelSize: 13
