@@ -304,6 +304,193 @@ def machine_for(app_factory, session, home):
     return Tabs
 
 
+# --- E14-03: file operations, Undo and Redo against the disk ------------------
+
+STEMS = ["alpha", "beta", "gamma"]
+
+
+def tree(folder: Path) -> dict[str, str]:
+    """Every file and folder under `folder`, with each file's text."""
+    found: dict[str, str] = {}
+    for path in sorted(folder.rglob("*")):
+        rel = path.relative_to(folder).as_posix()
+        found[rel] = "<dir>" if path.is_dir() else path.read_text()
+    return found
+
+
+def ops_machine_for(app_factory, session, home):
+    root = home.path / "Documents" / "model"
+    sides = {"A": root / "A", "B": root / "B"}
+
+    class Ops(RuleBasedStateMachine):
+        """New folder, rename, copy, move and Trash in two folders, with
+        Undo and Redo between them. The model is the files themselves: a
+        list of what the folders held, one entry per step that can be undone."""
+
+        def __init__(self) -> None:
+            super().__init__()
+            self.app: App | None = None
+            self.here = "A"
+            self.undo: list[dict] = []
+            self.redo: list[dict] = []
+            self.files: dict[str, str] = {}
+
+        @initialize()
+        def start(self) -> None:
+            # A fresh pair of folders and an empty Undo history per example.
+            shutil.rmtree(root, ignore_errors=True)
+            sides["A"].mkdir(parents=True)
+            sides["B"].mkdir()
+            for n in range(3):
+                (sides["A"] / f"file{n}.txt").write_text(f"text {n}")
+            (sides["A"] / "folder").mkdir()
+            (sides["A"] / "folder" / "inside.txt").write_text("inside")
+            for leftover in (home.path / ".local" / "share" / "steward").glob("app.db*"):
+                leftover.unlink()
+            self.app = app_factory()
+            self.app.open_folder(sides["A"])
+            self.files = tree(root)
+
+        def teardown(self) -> None:
+            if self.app is not None:
+                self.app.stop()
+
+        # -- checks ------------------------------------------------------------
+
+        @invariant()
+        def matches_the_model(self) -> None:
+            if self.app is None:
+                return
+            assert self.app.running(), "Steward exited:\n" + self.app.log_text()[-2000:]
+            seen: dict = {}
+
+            def same():
+                state = self.app.state()
+                seen.update(disk=tree(root), undo=bool(state["ops"]["undo"]),
+                            redo=bool(state["ops"]["redo"]), jobs=len(state["ops"]["jobs"]),
+                            listed=sorted(state["folder"]["items"]))
+                return (seen["disk"] == self.files and seen["undo"] == bool(self.undo)
+                        and seen["redo"] == bool(self.redo) and seen["jobs"] == 0
+                        and seen["listed"] == listing(sides[self.here]))
+
+            try:
+                wait_for(same, "the disk and the app to match the model", 10)
+            except AssertionError:
+                want = {"disk": self.files, "undo": bool(self.undo), "redo": bool(self.redo),
+                        "jobs": 0, "listed": listing(sides[self.here])}
+                diff = {k: {"model": want[k], "app": seen.get(k)} for k in want if want[k] != seen.get(k)}
+                raise AssertionError(f"the app and the model differ: {diff}") from None
+
+        # -- helpers -----------------------------------------------------------
+
+        def go(self, side: str) -> None:
+            if side != self.here:
+                self.app.open_folder(sides[side])
+                self.here = side
+
+        def did(self, change) -> None:
+            """A step that can be undone: keep what was before, apply `change`."""
+            self.undo.append(dict(self.files))
+            self.redo.clear()
+            change(self.files)
+
+        def names(self, side: str) -> list[str]:
+            return listing(sides[side])
+
+        # -- steps -------------------------------------------------------------
+
+        @rule(side=st.sampled_from(["A", "B"]))
+        def new_folder(self, side: str) -> None:
+            self.go(side)
+            if "untitled folder" in self.names(side):
+                return
+            self.app.press("ctrl+shift+n")
+            wait_for(lambda: self.app.state()["ops"]["renaming"], "the new folder's name editor")
+            self.app.press("escape")
+            self.did(lambda f: f.__setitem__(f"{side}/untitled folder", "<dir>"))
+
+        @rule(data=st.data())
+        def rename(self, data) -> None:
+            files = [n for n in self.names(self.here) if n.endswith(".txt")]
+            if not files:
+                return
+            name = data.draw(st.sampled_from(files), label="file")
+            stem = data.draw(st.sampled_from(STEMS), label="new name")
+            if f"{stem}.txt" in self.names(self.here):
+                return
+            self.app.select(name)
+            wait_for(lambda: self.app.folder()["selection"] == [name], f"{name} selected")
+            self.app.press("f2")
+            wait_for(lambda: self.app.state()["ops"]["renaming"], "the rename editor")
+            self.app.type_text(stem)
+            self.app.press("return")
+            side = self.here
+            self.did(lambda f: f.__setitem__(f"{side}/{stem}.txt", f.pop(f"{side}/{name}")))
+
+        @rule(data=st.data(), move=st.booleans())
+        def paste_across(self, data, move: bool) -> None:
+            """Copy or cut here, paste in the other folder."""
+            here, there = self.here, "B" if self.here == "A" else "A"
+            names = self.names(here)
+            if not names:
+                return
+            chosen = data.draw(st.lists(st.sampled_from(names), min_size=1, max_size=2, unique=True))
+            if set(chosen) & set(self.names(there)):
+                return  # a clash asks what to do: E2-05 covers it
+            self.app.select(*chosen)
+            wait_for(lambda: sorted(self.app.folder()["selection"]) == sorted(chosen), "the selection")
+            self.app.press("ctrl+x" if move else "ctrl+c")
+            wait_for(lambda: self.app.state()["ops"]["canPaste"], "the clipboard")
+            self.go(there)
+            self.app.press("ctrl+v")
+
+            def change(f):
+                for name in chosen:
+                    for key in [k for k in f if k == f"{here}/{name}" or k.startswith(f"{here}/{name}/")]:
+                        moved = f"{there}/{key[len(here) + 1:]}"
+                        f[moved] = f.pop(key) if move else f[key]
+            self.did(change)
+
+        @rule(data=st.data())
+        def trash(self, data) -> None:
+            names = self.names(self.here)
+            if not names:
+                return
+            chosen = data.draw(st.lists(st.sampled_from(names), min_size=1, max_size=2, unique=True))
+            self.app.select(*chosen)
+            wait_for(lambda: sorted(self.app.folder()["selection"]) == sorted(chosen), "the selection")
+            self.app.press("delete")
+            side = self.here
+            self.did(lambda f: [f.pop(k) for k in list(f) for n in chosen
+                                if k == f"{side}/{n}" or k.startswith(f"{side}/{n}/")])
+
+        @precondition(lambda self: self.undo)
+        @rule(key=st.booleans())
+        def undo_one(self, key: bool) -> None:
+            self.app.press("ctrl+z") if key else self.app.action("win.undo")
+            self.redo.append(dict(self.files))
+            self.files = self.undo.pop()
+
+        @precondition(lambda self: self.redo)
+        @rule(key=st.booleans())
+        def redo_one(self, key: bool) -> None:
+            self.app.press("ctrl+shift+z") if key else self.app.action("win.redo")
+            self.undo.append(dict(self.files))
+            self.files = self.redo.pop()
+
+        @rule(side=st.sampled_from(["A", "B"]))
+        def switch_folder(self, side: str) -> None:
+            self.go(side)
+
+    return Ops
+
+
+def test_E14_03_file_operations_undo_and_redo_follow_the_model(app_factory, session, home):
+    ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    Ops = ops_machine_for(app_factory, session, home)
+    run_state_machine_as_test(Ops, settings=model_settings())
+
+
 def test_E14_02_tabs_and_navigation_follow_the_model(app_factory, session, home):
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     Tabs = machine_for(app_factory, session, home)
