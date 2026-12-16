@@ -51,6 +51,7 @@ const QML_FILES: &[&str] = &[
     "qml/FolderDrop.qml",
     "qml/SearchOverlay.qml",
     "qml/PeekOverlay.qml",
+    "qml/PeekPdf.qml",
     "qml/TidyDialog.qml",
     "qml/TipScene.qml",
     "qml/TipsDialog.qml",
