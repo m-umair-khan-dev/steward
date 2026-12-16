@@ -5,6 +5,7 @@
 #         clean Ubuntu -> install-test (installs the .deb with apt, smoke tests).
 
 ARG UBUNTU_IMAGE=ubuntu:24.04
+ARG DEB_SOURCE=built
 FROM ${UBUNTU_IMAGE} AS base
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -68,7 +69,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && \
-    apt-get install -y --no-install-recommends locales fonts-noto-cjk && \
+    apt-get install -y --no-install-recommends locales fonts-noto-cjk python3-hypothesis && \
     locale-gen en_US.UTF-8 de_DE.UTF-8 es_ES.UTF-8 fr_FR.UTF-8 ja_JP.UTF-8 zh_CN.UTF-8
 ENV QMAKE=qmake6 \
     QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1
@@ -146,10 +147,11 @@ ARG STEWARD_ONEDRIVE_TENANT=""
 # must never be linked on another (24.04 has Qt 6.4, 26.10 Qt 6.11).
 ARG UBUNTU_VERSION=unknown
 COPY . .
+# The edition the app offers updates for (P14-T05): this release's .deb only.
 # E6-07: lintian on the package, with the accepted tags (each with its reason).
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,id=cargo-target-package-${UBUNTU_VERSION},target=/var/cache/cargo-target \
-    packaging/build-deb /out && \
+    STEWARD_EDITION="ubuntu-${UBUNTU_VERSION}" packaging/build-deb /out && \
     lintian --fail-on error,warning --suppress-tags-from-file docker/scripts/lintian-accepted /out/*.deb
 
 # ---- artifact: only the .deb (docker build --output) --------------------------
@@ -174,10 +176,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       xdg-user-dirs locales && \
     locale-gen de_DE.UTF-8
 
+# The .deb under test: the one built above, or one given to `make deb-test
+# deb=...` (for example a release's, P14-T01) through the `given` context.
+FROM package AS debs-built
+FROM scratch AS debs-given
+COPY --from=given . /out/
+# hadolint ignore=DL3006
+FROM debs-${DEB_SOURCE} AS debs
+
 # install-base changes rarely and is cached on its own in CI (Makefile);
 # from here on everything changes with the package.
 FROM install-base AS install-test
-COPY --from=package /out/ /tmp/deb/
+COPY --from=debs /out/ /tmp/deb/
 # Docker's Ubuntu image skips translations and man pages to stay small; a
 # desktop installs them, and the test checks they arrive.
 RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes

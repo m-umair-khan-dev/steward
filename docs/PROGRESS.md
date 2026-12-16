@@ -556,6 +556,22 @@ for AI assistants. Built in that order.
 | E13-15 | Tips: the three optional features' tips; Try It | Each shows its title; Try It opens Preferences on the Optional page |
 | E13-16 | What's New | The newest notes name Previous versions, Plain-language search and the AI assistant gate |
 
+## Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product owner, 2026-12-16)
+
+On the new VM (15 cores, 16 GB; Kubernetes stopped while testing, `sudo
+systemctl start kubelet` brings it back). The owner asked for the whole
+suite on 24.04, more scenarios so every feature is covered, the app's state
+tested against a model, and a check for updates per edition. All of it runs
+locally (owner: "only locally").
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P14-T01 | 24.04 as a full lane: every scenario on 24.04's libraries; `make deb-test deb=FILE` installs a .deb you already have | in progress | Before this, only the 6 smoke scenarios (E0-*, `install` mark) ever ran against 24.04. `make e2e UBUNTU_VERSION=24.04` builds with Qt 6.4 and runs everything; parts write their own summary (`junit-<n>.xml`) so `shard=1/3`, `2/3`, `3/3` can run side by side. `deb=FILE` copies the file into a build context (`DEB_SOURCE=given`), so a release's .deb is tested as published. The v1.6.0 .deb for 24.04 passed its 6 smoke scenarios on a clean 24.04 (74 s) |
+| P14-T02 | State model for tabs and navigation (E14-02) | in progress | `tests/e2e/test_p14_model.py`, Hypothesis `RuleBasedStateMachine`. The model holds the tabs, the shown one, each tab's folder, Back/Forward, the selection and pinned tabs; random steps (open, Back, Forward, Up, new tab, close, switch, pin, select, restart), each sent half the time as keys and half as the action; after every step the app must match. A failing run is shrunk and kept in `artifacts/e2e/model/db`, so the next run tries it first. `make e2e k=E14_02 examples=40 random=1` for a longer, fresh run |
+| P14-T03 | State model for file operations, Undo and Redo against the disk (E14-03) | in progress | Two folders; new folder, rename, copy or cut and paste across, Trash, Undo, Redo. After every step the disk, the listing and Undo/Redo availability must match the model |
+| P14-T04 | Scenarios for what no scenario checked (E14-04 to E14-12) | in progress | Found by listing every action against the scenarios: filter as you type, Swap Panes, Markdown save and revert, zoom keys and their limits, Delete Permanently, Open With, Alt+Home and Reload, settings that must survive a restart, and the main window in each of the five languages (no English left where a translation exists). 206 → 221 scenarios |
+| P14-T05 | Check for Updates per edition (ADR 0023) | in progress | `core::update` and `controller/update.rs`. The edition is fixed at build time (`STEWARD_EDITION`: ubuntu-24.04, ubuntu-26.04, ubuntu-26.10, flatpak, snap); each .deb edition is offered only its own release's file, the Flatpak its .flatpak, the snap is told the Snap Store brings it, a build from source doesn't check. Daily by default (weekly, monthly, never). A found update shows only a quiet Update button beside the main menu; the menu item reads "Check for Updates…" or "Update to Steward X…"; Preferences › General › Updates has the setting and Check Now. Download to `~/.cache/steward/updates` under a temporary name, checked against SHA256SUMS or the .sha256, then `pkexec apt-get install -y` for a .deb or the system's software installer for the Flatpak. Skip This Version. PRIVACY.md and the site's privacy page list the request. E14-13 to E14-16 with a local stand-in for GitHub's releases |
+
 ## Blocked / waiting for a human
 
 - **HUMAN (P6-T17): reviews and the Sponsor button on GitHub.** Discussions are on (2026-12-15). Still to do in the web UI, which the API cannot: (1) Discussions › Categories (pencil) › New category: name **Reviews**, format **Open-ended discussion**, so its address ends in `/categories/reviews`. (2) Settings › General › Features: tick **Sponsorships**; the Sponsor button then shows once `.github/FUNDING.yml` is on `main`.

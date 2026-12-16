@@ -147,6 +147,27 @@
       <summary>The website was opened on the first run</summary>
       <description>Set the first time Steward opens its window, when it opens the Steward website in the browser once (P6-T16). It never opens again.</description>
     </key>
+    <key name="update-check" type="s">
+      <choices>
+        <choice value="daily"/>
+        <choice value="weekly"/>
+        <choice value="monthly"/>
+        <choice value="never"/>
+      </choices>
+      <default>'daily'</default>
+      <summary>How often to check for updates</summary>
+      <description>Steward asks its GitHub releases for a newer version made for this edition (the .deb for this Ubuntu release, the Flatpak or the Snap) this often (P14-T05, ADR 0023).</description>
+    </key>
+    <key name="update-last-check" type="x">
+      <default>0</default>
+      <summary>When updates were last checked</summary>
+      <description>Seconds since 1970; 0 means never.</description>
+    </key>
+    <key name="update-skipped" type="s">
+      <default>''</default>
+      <summary>A version not to remind about</summary>
+      <description>Set by Skip This Version: the Update button stays away until a newer version comes out.</description>
+    </key>
     <key name="last-version" type="s">
       <default>''</default>
       <summary>The last version that ran</summary>
