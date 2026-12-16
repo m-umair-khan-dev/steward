@@ -22,5 +22,5 @@ mkdir -p /run/dbus && dbus-daemon --system --fork
 echo "== smoke tests against the Flatpak"
 mkdir -p /tmp/artifacts && chown tester /tmp/artifacts
 chown -R tester /workspace/artifacts 2>/dev/null || true
-exec runuser -u tester -- env STEWARD_BIN="$STEWARD_BIN" STEWARD_INSTALLED=1 LANG=C.UTF-8 \
+exec runuser -u tester -- env STEWARD_BIN="$STEWARD_BIN" STEWARD_FLATPAK_FLAGS= STEWARD_INSTALLED=1 LANG=C.UTF-8 \
   python3 -m pytest -c tests/e2e/pytest.ini tests/e2e -m smoke -p no:cacheprovider -q ${FLATPAK_K:+-k "$FLATPAK_K"}
