@@ -180,6 +180,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # deb=...` (for example a release's, P14-T01) through the `given` context.
 FROM package AS debs-built
 FROM scratch AS debs-given
+# `given` is a build context (--build-context given=dist/given), not a stage.
+# hadolint ignore=DL3022
 COPY --from=given . /out/
 # hadolint ignore=DL3006
 FROM debs-${DEB_SOURCE} AS debs
