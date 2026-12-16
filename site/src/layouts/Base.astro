@@ -9,14 +9,16 @@ interface Props { title: string; description: string; wide?: boolean }
 const { title, description, wide = false } = Astro.props;
 const path = Astro.url.pathname;
 const home = path === u() || path === u("index.html");
+// Each link is a pill with a small line icon (24-unit paths, drawn for this
+// site). Download is the main action and stays tinted.
 const nav = [
-  { href: u("docs/"), label: "Guide" },
-  { href: u("ai/"), label: "AI" },
-  { href: u("try/"), label: "Try it" },
-  { href: u("download/"), label: "Download" },
-  { href: u("changelog/"), label: "What’s new" },
-  { href: u("contribute/"), label: "Contribute" },
-  { href: u("search/"), label: "Search" },
+  { href: u("docs/"), label: "Guide", icon: "M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 1 4 18zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5A1.5 1.5 0 0 0 20 18z" },
+  { href: u("ai/"), label: "AI", icon: "M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7zM18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" },
+  { href: u("try/"), label: "Try it", icon: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM10.2 8.8v6.4l5-3.2z" },
+  { href: u("download/"), label: "Download", icon: "M12 4v10.5M7.5 10 12 14.5 16.5 10M5 19.5h14", cta: true },
+  { href: u("changelog/"), label: "What’s new", icon: "M12 4.5l2.3 4.7 5.2.8-3.8 3.6.9 5.1L12 16.3l-4.6 2.4.9-5.1-3.8-3.6 5.2-.8z" },
+  { href: u("contribute/"), label: "Contribute", icon: "M12 19.5s-7-4.3-7-9.3A3.7 3.7 0 0 1 12 8a3.7 3.7 0 0 1 7 2.2c0 5-7 9.3-7 9.3z" },
+  { href: u("search/"), label: "Search", icon: "M10.8 4.5a6.3 6.3 0 1 0 0 12.6 6.3 6.3 0 0 0 0-12.6zM15.4 15.4 20 20" },
 ];
 const full = title === "Steward" ? "Steward — the file manager for Ubuntu that keeps folders tidy" : `${title} · Steward`;
 const image = new URL(u("screens/overview.png"), Astro.site).href;
@@ -60,10 +62,53 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
     <header class="top">
       <a class="brand" href={u()}><img src={u("icon.svg")} alt="" width="30" height="30" /> Steward</a>
       <nav aria-label="Site">
+        <span class="nav-glide" aria-hidden="true"></span>
         {nav.map((item) => (
-          <a href={item.href} aria-current={path.startsWith(item.href) ? "page" : undefined}>{item.label}</a>
+          <a href={item.href} class={item.cta ? "cta" : undefined} aria-current={path.startsWith(item.href) ? "page" : undefined}>
+            <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon} /></svg><span>{item.label}</span>
+          </a>
         ))}
       </nav>
+      <script is:inline>
+        // The highlight pill (nav-glide): it rests on this page's link and
+        // glides to the link under the pointer or keyboard focus. Placed
+        // before the first paint, so a cross-page view transition slides it
+        // from the old page's link to this one. Without script, the current
+        // link is filled instead (styles.css).
+        (function () {
+          var nav = document.currentScript.previousElementSibling;
+          var glide = nav.querySelector(".nav-glide");
+          var current = nav.querySelector('a[aria-current="page"]');
+          function to(link) {
+            if (!link) { nav.style.setProperty("--go", "0"); return; }
+            nav.style.setProperty("--gx", link.offsetLeft + "px");
+            nav.style.setProperty("--gy", link.offsetTop + "px");
+            nav.style.setProperty("--gw", link.offsetWidth + "px");
+            nav.style.setProperty("--gh", link.offsetHeight + "px");
+            nav.style.setProperty("--go", "1");
+            nav.classList.toggle("glide-cta", link.classList.contains("cta"));
+          }
+          to(current);
+          nav.classList.add("glide-on");
+          var rest = function () { to(current); };
+          nav.querySelectorAll("a").forEach(function (link) {
+            link.addEventListener("pointerenter", function () { to(link); });
+            link.addEventListener("focus", function () { to(link); });
+          });
+          nav.addEventListener("pointerleave", rest);
+          nav.addEventListener("focusout", function (e) { if (!nav.contains(e.relatedTarget)) rest(); });
+          // Fonts, wrapping and phone rows change the links' sizes.
+          if (window.ResizeObserver) new ResizeObserver(rest).observe(nav);
+          // The pause button (and reduced motion) also stops the slide
+          // between pages.
+          window.addEventListener("pageswap", function (e) {
+            if (e.viewTransition && document.documentElement.dataset.motion !== "on") e.viewTransition.skipTransition();
+          });
+          window.addEventListener("pagereveal", function (e) {
+            if (e.viewTransition && document.documentElement.dataset.motion !== "on") e.viewTransition.skipTransition();
+          });
+        })();
+      </script>
       <button class="round" type="button" id="motion-toggle" aria-label="Pause the animations" aria-pressed="false">
         <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>
         <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
