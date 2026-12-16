@@ -51,7 +51,7 @@ Sheet {
     title: p.t("Preferences")
     // Wide enough for all seven page names in one row (with the tabs'
     // narrower padding), down to the window's smallest width.
-    cardWidth: 720
+    cardWidth: 900
     cardHeight: 600
     onVisibleChanged: { if (visible) page = root.info.page || "general"; else recording = "" }
 
@@ -176,24 +176,81 @@ Sheet {
             root.refocus()
         }
     }
-    Segmented {
-        id: tabs
-        name: p.t("Preferences pages")
-        padding: 14
-        options: [{ id: "general", label: p.t("General") }, { id: "appearance", label: p.t("Appearance") },
-                  { id: "shortcuts", label: p.t("Shortcuts") }, { id: "shelf", label: p.t("Shelf and Tray") },
-                  { id: "search", label: p.t("Search and Index") }]
-                 .concat(root.cloud.supported === false ? [] : [{ id: "cloud", label: p.t("Cloud") }])
-                 .concat([{ id: "optional", label: p.t("Optional"), a11y: p.t("Optional Features") },
-                          { id: "news", label: p.t("What’s New") }])
-        current: root.page
-        onPicked: id => root.page = id
+    // The pages, down the left side like a settings window: an icon and a
+    // name each, never cut short; the highlight glides to the page picked.
+    readonly property var sections: [
+        { id: "general", label: p.t("General"), icon: "gauge" },
+        { id: "appearance", label: p.t("Appearance"), icon: "palette" },
+        { id: "shortcuts", label: p.t("Shortcuts"), icon: "terminal" },
+        { id: "shelf", label: p.t("Shelf and Tray"), icon: "box" },
+        { id: "search", label: p.t("Search and Index"), icon: "search" }]
+        .concat(root.cloud.supported === false ? [] : [{ id: "cloud", label: p.t("Cloud"), icon: "cloud" }])
+        .concat([{ id: "optional", label: p.t("Optional"), a11y: p.t("Optional Features"), icon: "star" },
+                 { id: "news", label: p.t("What’s New"), icon: "tips" }])
+    Rectangle {
+        id: nav
+        width: 196
+        height: parent.height
+        radius: 14
+        color: Theme.sidebar
+        ListView {
+            id: tabs
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 2
+            clip: true
+            interactive: contentHeight > height
+            boundsBehavior: Flickable.StopAtBounds
+            Accessible.role: Accessible.Grouping
+            Accessible.name: p.t("Preferences pages")
+            model: root.sections
+            currentIndex: Math.max(0, root.sections.findIndex(o => o.id === root.page))
+            highlightFollowsCurrentItem: true
+            highlightMoveDuration: Theme.motion ? 220 : 0
+            highlightMoveVelocity: -1
+            highlightResizeDuration: 0
+            highlight: Rectangle { radius: 9; color: Theme.alpha(Theme.accent, 0.16) }
+            delegate: Rectangle {
+                id: entry
+                required property var modelData
+                required property int index
+                readonly property bool current: root.page === modelData.id
+                width: ListView.view.width
+                height: 36
+                radius: 9
+                color: !current && entryHover.hovered ? Theme.hover : "transparent"
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData.a11y || modelData.label
+                Accessible.checked: current
+                Accessible.onPressAction: root.page = modelData.id
+                Icon {
+                    x: 11
+                    anchors.verticalCenter: parent.verticalCenter
+                    name: entry.modelData.icon
+                    size: 16
+                    color: entry.current ? Theme.accentText : Theme.muted
+                }
+                Text {
+                    x: 37
+                    width: parent.width - x - 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: entry.modelData.label
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    color: entry.current ? Theme.accentText : Theme.ink
+                    font.pixelSize: 13
+                    font.weight: entry.current ? Font.DemiBold : Font.Normal
+                }
+                HoverHandler { id: entryHover }
+                TapHandler { onTapped: root.page = entry.modelData.id }
+            }
+        }
     }
 
     Flickable {
-        anchors.top: tabs.bottom; anchors.topMargin: 14
-        width: parent.width
-        height: parent.height - tabs.height - 14
+        anchors.left: nav.right; anchors.leftMargin: 22
+        width: parent.width - nav.width - 22
+        height: parent.height
         contentHeight: pages.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds

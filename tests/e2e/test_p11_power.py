@@ -483,9 +483,9 @@ def test_E11_44_turn_off_features(app, home):
     for _ in range(30):
         if app.find_node("Feature: Free Up Space"):
             break
-        # The page tabs stay put; the page scrolls below them.
+        # The page list stays put on the left; the page beside it scrolls.
         x, y, w, h = app.find_node("General", role="button", within="Preferences pages")["extents"]
-        app.scroll_at(x + 200, y + 300, 3)
+        app.scroll_at(x + w + 150, y + 200, 3)
     wait_for(lambda: app.find_node("Feature: Free Up Space") is not None, "the Features switches")
     app.a11y_click("Feature: Free Up Space")
     wait_for(lambda: "clean" not in sidebar(app)["tools"], "Free Up Space off")

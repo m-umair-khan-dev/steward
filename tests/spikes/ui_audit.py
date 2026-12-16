@@ -26,6 +26,8 @@ from harness import App, Home, Session, wait_for  # noqa: E402
 OUT = REPO / "artifacts" / "audit"
 OUT.mkdir(parents=True, exist_ok=True)
 WIDTH, HEIGHT = 1280, 800
+# AUDIT_ONLY=preferences,tab: only the screens whose names start so.
+ONLY = [o for o in __import__("os").environ.get("AUDIT_ONLY", "").split(",") if o]
 CONTROLS = {"push button", "toggle button", "check box", "radio button", "combo box", "text",
             "entry", "page tab", "menu item", "slider", "spin button", "link"}
 
@@ -287,6 +289,8 @@ with tempfile.TemporaryDirectory() as tmp:
             app.action("app.color-scheme", s(theme))
             wait_for(lambda: app.state()["dark"] == (theme == "dark"), f"the {theme} style", 10)
             for name, go in screens(app, home):
+                if ONLY and not any(name.startswith(o) for o in ONLY):
+                    continue
                 key = f"{name}-{theme}"
                 try:
                     go()

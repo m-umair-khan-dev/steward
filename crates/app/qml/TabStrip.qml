@@ -74,13 +74,29 @@ Rectangle {
         height: 32
         width: root.width - 32 - addButton.width - 8
         orientation: ListView.Horizontal
-        interactive: false
+        // Tabs keep a readable width; past what fits, the strip scrolls
+        // (wheel or drag) and keeps the current tab in view.
+        interactive: contentWidth > width + 1
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
         spacing: 4
         model: tabModel
         currentIndex: root.activeIndex
         readonly property int pinnedCount: root.tabs.filter(t => t.pinned).length
-        readonly property real each: Math.min(220, (root.width - 32 - addButton.width - 8 - pinnedCount * 48)
-                                                   / Math.max(1, root.tabs.length - pinnedCount) - 4)
+        readonly property real each: Math.max(72, Math.min(220, (root.width - 32 - addButton.width - 8 - pinnedCount * 48)
+                                                   / Math.max(1, root.tabs.length - pinnedCount) - 4))
+        // Narrow tabs show their close button only when current or pointed
+        // at, so the title keeps the room.
+        readonly property bool narrow: each < 110
+        onCurrentIndexChanged: Qt.callLater(() => { if (currentIndex >= 0) positionViewAtIndex(currentIndex, ListView.Contain) })
+        WheelHandler {
+            enabled: strip.interactive
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                const delta = Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y) ? event.angleDelta.x : event.angleDelta.y
+                strip.contentX = Math.max(0, Math.min(strip.contentWidth - strip.width, strip.contentX - delta / 2))
+            }
+        }
 
         // The highlight glides from tab to tab.
         highlightFollowsCurrentItem: true
@@ -135,13 +151,14 @@ Rectangle {
                 color: tab.active ? Theme.accentText : Theme.muted
                 opacity: tab.open
             }
-            ToolTip.visible: tab.pinned && tabHover.hovered
+            ToolTip.visible: (tab.pinned || titleText.truncated) && tabHover.hovered
             ToolTip.text: tab.title
             ToolTip.delay: 400
             Text {
+                id: titleText
                 visible: !tab.pinned
                 x: 12
-                width: parent.width - 12 - closeButton.width - 6
+                width: parent.width - 12 - (closeButton.visible ? closeButton.width + 6 : 10)
                 anchors.verticalCenter: parent.verticalCenter
                 text: tab.title
                 elide: Text.ElideMiddle
@@ -156,7 +173,7 @@ Rectangle {
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: root.menuFor(tab.index, tab.pinned) }
             IconButton {
                 id: closeButton
-                visible: !tab.pinned
+                visible: !tab.pinned && (!strip.narrow || tab.active || tabHover.hovered)
                 anchors.right: parent.right; anchors.rightMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
                 width: 24; height: 24; iconSize: 12; flat: true; icon: "close"

@@ -14,38 +14,62 @@ Rectangle {
 
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
 
-    Row {
-        id: crumbs
+    // A long path never runs under the hint or the Git chip: the hint steps
+    // aside first, then the path keeps its end (the current folder) in view,
+    // with a fade where earlier folders are cut off.
+    readonly property real chipSpace: gitChip.visible ? gitChip.width + 14 : 0
+    readonly property bool hintFits: crumbs.implicitWidth + 18 + 24 + hint.implicitWidth + 18 + chipSpace <= width
+    Item {
+        id: crumbBox
         x: 18
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 2
+        width: Math.max(0, root.width - x - 18 - root.chipSpace - (hint.visible ? hint.implicitWidth + 24 : 0))
+        height: parent.height
+        clip: true
         visible: !root.model.editing
-        Repeater {
-            model: root.model.segments || []
-            delegate: Row {
-                required property var modelData
-                required property int index
-                readonly property bool last: index === (root.model.segments || []).length - 1
-                spacing: 2
-                Text {
-                    visible: parent.index > 0
-                    text: "›"
-                    color: Theme.faint
-                    font.pixelSize: 14
-                    anchors.verticalCenter: parent.verticalCenter
+        Row {
+            id: crumbs
+            x: Math.min(0, crumbBox.width - implicitWidth)
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Repeater {
+                model: root.model.segments || []
+                delegate: Row {
+                    required property var modelData
+                    required property int index
+                    readonly property bool last: index === (root.model.segments || []).length - 1
+                    spacing: 2
+                    Text {
+                        visible: parent.index > 0
+                        text: "›"
+                        color: Theme.faint
+                        font.pixelSize: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        // The current folder alone can be wider than the bar.
+                        width: parent.last ? Math.min(implicitWidth, root.width - 36 - root.chipSpace) : implicitWidth
+                        elide: Text.ElideMiddle
+                        text: parent.modelData.label
+                        color: parent.last ? Theme.ink : Theme.muted
+                        font.pixelSize: 14
+                        font.weight: parent.last ? Font.Bold : Font.Normal
+                        leftPadding: 4; rightPadding: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        Accessible.role: Accessible.Button
+                        Accessible.name: text
+                        Accessible.onPressAction: p.activate("win.go-to", parent.modelData.path)
+                        TapHandler { onTapped: p.activate("win.go-to", parent.parent.modelData.path) }
+                    }
                 }
-                Text {
-                    text: parent.modelData.label
-                    color: parent.last ? Theme.ink : Theme.muted
-                    font.pixelSize: 14
-                    font.weight: parent.last ? Font.Bold : Font.Normal
-                    leftPadding: 4; rightPadding: 4
-                    anchors.verticalCenter: parent.verticalCenter
-                    Accessible.role: Accessible.Button
-                    Accessible.name: text
-                    Accessible.onPressAction: p.activate("win.go-to", parent.modelData.path)
-                    TapHandler { onTapped: p.activate("win.go-to", parent.parent.modelData.path) }
-                }
+            }
+        }
+        Rectangle {
+            width: 28; height: crumbBox.height
+            visible: crumbs.x < 0
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.pane }
+                GradientStop { position: 1; color: Theme.alpha(Theme.pane, 0) }
             }
         }
     }
@@ -106,7 +130,7 @@ Rectangle {
         id: hint
         anchors.right: parent.right; anchors.rightMargin: 18
         anchors.verticalCenter: parent.verticalCenter
-        visible: !root.model.editing
+        visible: !root.model.editing && root.hintFits
         text: p.t("Ctrl+L to type a path")
         color: Theme.faint
         font.pixelSize: 12
