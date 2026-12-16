@@ -1,0 +1,19 @@
+#!/bin/sh
+# Starts the installed Steward Flatpak for the end-to-end harness
+# (STEWARD_BIN). Each test's session folder is named after the test, and
+# Flatpak makes its D-Bus proxy sockets inside XDG_RUNTIME_DIR, resolved to
+# its real path: past 108 characters a socket name is cut short and the
+# sandbox does not start. A real short folder with links to the session's
+# sockets (Wayland, the bus) keeps the path short; the session is unchanged.
+# STEWARD_FLATPAK_FLAGS adds `flatpak run` options (the test-hooks lane
+# lets the sandbox see /tmp, where the test homes live).
+if [ -n "$XDG_RUNTIME_DIR" ] && [ ${#XDG_RUNTIME_DIR} -gt 40 ]; then
+  short="/tmp/xr-$(printf %s "$XDG_RUNTIME_DIR" | md5sum | cut -c1-10)"
+  mkdir -p -m 700 "$short"
+  for f in "$XDG_RUNTIME_DIR"/*; do
+    [ -e "$f" ] && ln -sfn "$f" "$short/$(basename "$f")"
+  done
+  export XDG_RUNTIME_DIR="$short"
+fi
+# shellcheck disable=SC2086 # the flags are split on purpose
+exec flatpak run ${STEWARD_FLATPAK_FLAGS:-} io.github.m_umair_khan_dev.steward "$@"

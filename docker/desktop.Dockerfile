@@ -221,9 +221,8 @@ RUN (userdel -r ubuntu 2>/dev/null || true) && useradd -m -u 1000 -s /bin/bash t
 WORKDIR /workspace
 COPY tests/ tests/
 COPY docker/scripts/ docker/scripts/
-RUN chown -R tester /workspace && \
-    printf '#!/bin/sh\nexec flatpak run io.github.m_umair_khan_dev.steward "$@"\n' > /usr/local/bin/steward-flatpak && \
-    chmod 755 /usr/local/bin/steward-flatpak
+RUN chown -R tester /workspace
+COPY docker/scripts/steward-flatpak /usr/local/bin/steward-flatpak
 ENV STEWARD_BIN=/usr/local/bin/steward-flatpak \
     STEWARD_INSTALLED=1
 CMD ["docker/scripts/run-flatpak-test"]

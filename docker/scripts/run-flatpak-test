@@ -10,7 +10,11 @@ flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/
 flatpak config --system --set languages "en;de"
 # The runtime the manifest names (packaging/flatpak/*.yml).
 flatpak install -y --system --noninteractive --or-update flathub org.kde.Platform//6.11
-flatpak install -y --system --noninteractive --reinstall "$bundle"
+# The test-hooks lane (run-flatpak-e2e) shares the volume: replace its build
+# and make it reinstall its own next time.
+rm -f /var/lib/flatpak/.steward-bundle
+flatpak uninstall -y --system --noninteractive io.github.m_umair_khan_dev.steward >/dev/null 2>&1 || true
+flatpak install -y --system --noninteractive "$bundle"
 flatpak info io.github.m_umair_khan_dev.steward | sed -n '1,12p'
 # `flatpak run` needs the system bus, which every desktop has and a plain
 # container does not.

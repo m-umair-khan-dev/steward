@@ -21,7 +21,10 @@ if [ "$(cat /var/lib/flatpak/.steward-bundle 2>/dev/null)" != "$sum" ]; then
   flatpak config --system --set languages "en;de;es;fr;ja;zh"
   # The runtime the manifest names (packaging/flatpak/*.yml).
   flatpak install -y --system --noninteractive --or-update flathub org.kde.Platform//6.11
-  flatpak install -y --system --noninteractive --reinstall "$bundle"
+  # The smoke lane (run-flatpak-test) shares the volume and may have left
+  # another build of the same app installed.
+  flatpak uninstall -y --system --noninteractive "$app" >/dev/null 2>&1 || true
+  flatpak install -y --system --noninteractive "$bundle"
   echo "$sum" > /var/lib/flatpak/.steward-bundle
 fi
 flock -u 9
@@ -30,11 +33,6 @@ flatpak info "$app" | sed -n '1,10p'
 # `flatpak run` needs the system bus, which every desktop has and a plain
 # container does not.
 mkdir -p /run/dbus && dbus-daemon --system --fork
-cat > /usr/local/bin/steward-flatpak <<SH
-#!/bin/sh
-exec flatpak run --filesystem=/tmp $app "\$@"
-SH
-chmod 755 /usr/local/bin/steward-flatpak
 
 junit="artifacts/e2e/junit-flatpak${E2E_SHARD:+-${E2E_SHARD%%/*}}.xml"
 args=(-c tests/e2e/pytest.ini tests/e2e --junitxml="$junit" -p no:cacheprovider)
@@ -42,5 +40,6 @@ args+=(-m "${E2E_MARK:-not manual and not shots}")
 [ -n "${E2E_K:-}" ] && args+=(-k "$E2E_K")
 mkdir -p artifacts/e2e && chown -R "${HOST_UID:-1000}:${HOST_GID:-1000}" artifacts
 exec setpriv --reuid="${HOST_UID:-1000}" --regid="${HOST_GID:-1000}" --init-groups \
-  env HOME=/home/dev USER=dev STEWARD_BIN=/usr/local/bin/steward-flatpak \
+  env HOME=/home/dev USER=dev STEWARD_BIN=/workspace/docker/scripts/steward-flatpak \
+  STEWARD_FLATPAK_FLAGS=--filesystem=/tmp \
   python3 -m pytest "${args[@]}"

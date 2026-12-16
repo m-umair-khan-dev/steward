@@ -41,14 +41,39 @@ def role_of(node) -> str:
     return ROLE_ALIASES.get(role, role)
 
 
+def family(pid: int) -> set[int]:
+    """`pid` and every process below it. Run from a Flatpak, the app is a
+    child of `flatpak run` (through bwrap), and its accessibility bus goes
+    through Flatpak's proxy, another child: the bus reports one of those."""
+    children: dict[int, list[int]] = {}
+    for entry in os.listdir("/proc"):
+        if not entry.isdigit():
+            continue
+        try:
+            with open(f"/proc/{entry}/stat") as handle:
+                # The name, in brackets, may hold spaces; the parent follows it.
+                parent = int(handle.read().rsplit(")", 1)[1].split()[1])
+        except (OSError, IndexError, ValueError):
+            continue
+        children.setdefault(parent, []).append(int(entry))
+    found, todo = {pid}, [pid]
+    while todo:
+        for child in children.get(todo.pop(), []):
+            if child not in found:
+                found.add(child)
+                todo.append(child)
+    return found
+
+
 def find_app(pid: int):
     deadline = time.monotonic() + TIMEOUT
     while True:
         desktop = Atspi.get_desktop(0)
+        ours = family(pid)
         for index in range(desktop.get_child_count()):
             app = desktop.get_child_at_index(index)
             try:
-                if app is not None and app.get_process_id() == pid:
+                if app is not None and app.get_process_id() in ours:
                     return app
             except Exception:  # noqa: BLE001 - app may be going away
                 continue
