@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! steward-update-helper (P14-T14, ADR 0024): installs Steward's own update
 //! for this Ubuntu release, as root, through pkexec. The .deb editions only.
 //!
