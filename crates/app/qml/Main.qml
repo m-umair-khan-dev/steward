@@ -55,6 +55,9 @@ Window {
             } else if (target === "content") {
                 content.forceActiveFocus()
             } else if (target === "filter") {
+                // Its shortcut already focused the field (below); selecting
+                // now would put the next key over what was typed since.
+                if (win.filterFocusedByKey) { win.filterFocusedByKey = false; return }
                 header.filterField.selectAll()
                 header.filterField.forceActiveFocus()
             }
@@ -152,6 +155,7 @@ Window {
     onActiveChanged: report()
     // The screen's pixel ratio, so thumbnails are as sharp as the screen
     // (P11-T22); it changes when the window moves to another screen.
+    property bool filterFocusedByKey: false
     readonly property real pixelRatio: Screen.devicePixelRatio
     onPixelRatioChanged: p.activate("win.pixel-ratio", String(pixelRatio))
     Component.onCompleted: {
@@ -168,7 +172,18 @@ Window {
             context: Qt.ApplicationShortcut
             // Paused while Preferences records a new shortcut (P7-T11).
             enabled: !(modelData.typing && win.typing) && prefsDialog.recording === ""
-            onActivated: p.activate(modelData.action, modelData.param)
+            onActivated: {
+                // Ctrl+F focuses the filter at once, in this key press, so
+                // letters typed straight after it land in the field rather
+                // than in the folder view while the action makes its round
+                // trip (a quick typist lost the first letter, E14-04).
+                if (modelData.action === "win.filter" && header.filterField.visible) {
+                    header.filterField.selectAll()
+                    header.filterField.forceActiveFocus()
+                    win.filterFocusedByKey = true
+                }
+                p.activate(modelData.action, modelData.param)
+            }
         }
         // Qt 6.4 (Ubuntu 24.04) does not delete the shortcuts of an old
         // table, and they keep their keys: two shortcuts on one key then
