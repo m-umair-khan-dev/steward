@@ -34,6 +34,9 @@ blake3 = "1"
 # Bookmarks (P7-T08): a link's title and picture, the app's only outbound
 # request, and only when Preferences allow it. rustls, no system OpenSSL.
 ureq = "3"
+# Only to tell a wrong clock from other TLS failures (update checks); the
+# same rustls ureq already uses, no features of its own.
+rustls = { version = "0.23", default-features = false }
 # Search inside files (P7-T09): OpenDocument and Office files are zipped XML.
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # Markdown preview (P11-T18): GitHub-compatible parsing, code colours, and
