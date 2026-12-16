@@ -363,6 +363,12 @@ Sheet {
                 Text { text: p.t("Plain-language search"); color: Theme.ink; font.pixelSize: 14 }
                 Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
                        text: p.t("Search reads phrases such as “pdf from last week bigger than 1 MB” as filters, in any of Steward’s languages. Nothing leaves this computer.") }
+                // Search by meaning (P13-T05): what turning it on downloads,
+                // then how far it got. Worked out by the app, already translated.
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                       visible: !!root.prefs.smartStatus
+                       text: root.prefs.smartStatus || ""
+                       Accessible.name: text }
             }
             Switch {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter

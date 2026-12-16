@@ -51,6 +51,7 @@ const INTERFACE: &str = r#"
       <arg type="s" name="json" direction="out"/>
     </method>
     <signal name="Changed"><arg type="as" name="folders"/></signal>
+    <signal name="MeaningChanged"><arg type="s" name="json"/></signal>
   </interface>
 </node>"#;
 
@@ -472,6 +473,21 @@ impl Main {
                 "io.github.m_umair_khan_dev.steward.Indexer1",
                 "Changed",
                 Some(&(folders.to_vec(),).to_variant()),
+            );
+        }
+    }
+
+    /// The search model's state changed (P13-T05): the app's Preferences
+    /// line follows it.
+    fn emit_meaning(&self) {
+        if let Some(connection) = &self.connection {
+            let json = self.shared.meaning.status().to_string();
+            let _ = connection.emit_signal(
+                None::<&str>,
+                OBJECT_PATH,
+                "io.github.m_umair_khan_dev.steward.Indexer1",
+                "MeaningChanged",
+                Some(&(json,).to_variant()),
             );
         }
     }

@@ -239,8 +239,8 @@ pub fn install(
 
 /// Turning the feature off: the whole model folder goes.
 pub fn remove(dir: &Path) -> std::io::Result<()> {
-    match std::fs::remove_dir_all(dir) {
-        // E2-13 allow: Steward's model folder
+    let removed = std::fs::remove_dir_all(dir); // E2-13 allow: Steward's model folder
+    match removed {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         other => other,
     }

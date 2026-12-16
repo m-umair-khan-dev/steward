@@ -75,6 +75,10 @@ impl Meaning {
         if let Ok(mut state) = self.state.lock() {
             *state = value;
         }
+        // Told on the main thread, where the bus connection lives.
+        glib::MainContext::default().invoke(|| {
+            crate::with(|m| m.emit_meaning());
+        });
     }
 
     pub fn ready(&self) -> bool {
@@ -376,8 +380,8 @@ fn remembered(dir: &Path) -> Option<Tier> {
 }
 
 fn remember(dir: &Path, tier: Tier) {
-    if std::fs::create_dir_all(dir).is_ok() {
-        // E2-13 allow: Steward's model folder
+    let made = std::fs::create_dir_all(dir); // E2-13 allow: Steward's model folder
+    if made.is_ok() {
         let _ = std::fs::write(dir.join("tier"), tier.key()); // E2-13 allow: Steward's model folder
     }
 }

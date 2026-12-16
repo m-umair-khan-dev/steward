@@ -2350,6 +2350,7 @@ impl Controller {
             // Optional features (P13-T01): all off until turned on.
             "versionsEnabled": s.boolean("versions-enabled"),
             "smartSearch": s.boolean("smart-search"),
+            "smartStatus": self.smart_status_text(),
             "agentsEnabled": s.boolean("agents-enabled"),
             "agentFolders": self.agent_folders_json(),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),

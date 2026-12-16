@@ -43,6 +43,8 @@ pub struct SearchState {
     lines: HashMap<PathBuf, (String, std::ops::Range<usize>)>,
     /// Plain-language search (P13-T04): what the last query was read as.
     understood: Vec<String>,
+    /// Results found by meaning, not by name (P13-T05).
+    meant: Vec<PathBuf>,
 }
 
 fn section_of(hit: &Hit) -> usize {
@@ -208,12 +210,56 @@ impl Controller {
         // The same query run again (the index changed): the chosen result
         // stays chosen if it is still there. A new query starts at the top.
         let keep = (self.search.ran == query).then(|| self.chosen()).flatten();
+        // Search by meaning (P13-T05): the indexer's model is asked in the
+        // background, and its matches join when they come.
+        if crate::settings::get().boolean("smart-search") && self.meaning_usable() {
+            let words = plain.as_ref().map_or(query.as_str(), |p| p.words.as_str());
+            if !words.trim().is_empty() {
+                super::index::ask_meaning(words.trim().to_string(), query.clone());
+            }
+        }
+        self.search.meant.clear();
         self.search.lines = lines;
         self.search.hits = hits;
         self.search.ran = query;
         self.search.selected = keep
             .and_then(|path| self.shown().iter().position(|h| h.path == path))
             .unwrap_or(0);
+        self.mark(dirty::SEARCH);
+    }
+
+    /// The model's matches for `query` (P13-T05): files not already found by
+    /// name are added after them, still within the plain-language filters.
+    pub fn meaning_found(&mut self, query: &str, paths: Vec<PathBuf>) {
+        if !self.search.open || self.search.ran != query || paths.is_empty() {
+            return;
+        }
+        let plain = glib::DateTime::now_local()
+            .ok()
+            .map(|now| plain::read(query, &now))
+            .filter(|p| p.filters());
+        let Some(reader) = self.index.reader() else {
+            return;
+        };
+        let found: Vec<Hit> = reader
+            .hits_by_path(&paths)
+            .into_iter()
+            .filter(|h| {
+                plain
+                    .as_ref()
+                    .is_none_or(|p| p.accepts(&h.kind, h.is_dir, h.size, h.mtime))
+            })
+            .collect();
+        let keep = self.chosen();
+        for hit in found {
+            if !self.search.hits.iter().any(|h| h.path == hit.path) {
+                self.search.meant.push(hit.path.clone());
+                self.search.hits.push(hit);
+            }
+        }
+        self.search.selected = keep
+            .and_then(|path| self.shown().iter().position(|h| h.path == path))
+            .unwrap_or(self.search.selected);
         self.mark(dirty::SEARCH);
     }
 
@@ -399,6 +445,7 @@ impl Controller {
             "ran": self.search.ran,
             "contents": self.search.contents,
             "understood": self.search.understood,
+            "meant": self.search.meant.iter().map(|p| p.display().to_string()).collect::<Vec<_>>(),
             "results": shown.iter().map(|h| {
                 let line = self.search.lines.get(&h.path);
                 json!({
