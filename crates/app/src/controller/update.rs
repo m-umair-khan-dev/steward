@@ -247,7 +247,7 @@ impl Controller {
                 } else {
                     Phase::Current
                 };
-                let skipped = s.string("update-skipped").to_string() == release.version;
+                let skipped = s.string("update-skipped") == release.version.as_str();
                 self.update.release = Some(release);
                 if self.update.phase == Phase::Available && auto_on() && !skipped {
                     self.update_in_background();
