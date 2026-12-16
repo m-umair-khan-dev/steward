@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Pdf
 import QtMultimedia
 
 // Peek (Space, P3-T11; reference: peek.png): images, PDFs (scroll, "Page n
@@ -156,33 +155,23 @@ FocusScope {
         }
     }
 
+    // The PDF view lives in PeekPdf.qml, loaded on demand: where Qt's PDF
+    // module is missing (it ships with Qt WebEngine, which some runtimes leave
+    // out) only PDF previews fall back to the file's badge; the window and
+    // every other preview still load (rule 13).
     Component {
         id: pdfView
         Item {
-            PdfDocument {
-                id: doc
-                source: root.model.uri || ""
-                onStatusChanged: if (status === PdfDocument.Ready) p.peekpages(pageCount)
-            }
-            PdfMultiPageView {
-                id: pages
+            Loader {
+                id: pdf
                 anchors.fill: parent
-                document: doc
+                source: "PeekPdf.qml"
+                onLoaded: item.uri = Qt.binding(() => root.model.uri || "")
             }
-            Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-                width: pageLabel.implicitWidth + 24; height: 26; radius: 13
-                color: Theme.caption
-                visible: doc.pageCount > 0
-                Text {
-                    id: pageLabel
-                    anchors.centerIn: parent
-                    text: p.t("Page ") + (pages.currentPage + 1) + p.t(" of ") + doc.pageCount
-                    color: Theme.accentInk; font.pixelSize: 12
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
+            Loader {
+                anchors.fill: parent
+                active: pdf.status === Loader.Error
+                sourceComponent: otherView
             }
         }
     }

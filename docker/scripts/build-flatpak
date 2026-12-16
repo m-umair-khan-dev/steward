@@ -12,25 +12,38 @@ flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/fl
 # OneDrive's application id is compiled in (option_env!). flatpak-builder
 # passes no environment into the build, so a copy of the manifest beside the
 # real one carries it in build-options.env; the copy is deleted afterwards.
+# STEWARD_FLATPAK_E2E=1 builds a test bundle instead: the same manifest with
+# the test hooks compiled in (--features e2e, as `make e2e`), for
+# `make flatpak-e2e` only. It goes to dist/flatpak-e2e/ and is never published.
 manifest=packaging/flatpak/$app.yml
+copy=packaging/flatpak/.build-$app.yml
+trap 'rm -f "$copy"' EXIT
+cp "$manifest" "$copy"
 if [ -n "${STEWARD_ONEDRIVE_CLIENT_ID:-}" ]; then
-  manifest=packaging/flatpak/.build-$app.yml
-  trap 'rm -f "$manifest"' EXIT
   awk -v id="$STEWARD_ONEDRIVE_CLIENT_ID" -v tenant="${STEWARD_ONEDRIVE_TENANT:-}" '
     { print }
     /^    CARGO_HOME: / {
       print "    STEWARD_ONEDRIVE_CLIENT_ID: \"" id "\""
       if (tenant != "") print "    STEWARD_ONEDRIVE_TENANT: \"" tenant "\""
-    }' packaging/flatpak/$app.yml > "$manifest"
-  grep -q STEWARD_ONEDRIVE_CLIENT_ID "$manifest" || { echo "could not add the OneDrive id" >&2; exit 1; }
+    }' "$manifest" > "$copy"
+  grep -q STEWARD_ONEDRIVE_CLIENT_ID "$copy" || { echo "could not add the OneDrive id" >&2; exit 1; }
 else
   echo "STEWARD_ONEDRIVE_CLIENT_ID is not set: this Flatpak has no built-in OneDrive sign-in" >&2
 fi
+bundle=steward.flatpak
+if [ "${STEWARD_FLATPAK_E2E:-}" = 1 ]; then
+  sed -i 's/-p steward -p steward-indexer -p steward-cloud$/-p steward -p steward-indexer -p steward-cloud --features e2e/' "$copy"
+  grep -q -- '--features e2e' "$copy" || { echo "could not turn on the test hooks" >&2; exit 1; }
+  work=$work/e2e
+  out=dist/flatpak-e2e
+  bundle=steward-e2e.flatpak
+fi
+manifest=$copy
 flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse \
   --force-clean --ccache --state-dir="$work/state" --repo="$work/repo" \
   "$work/build" "$manifest"
 mkdir -p "$out"
 flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-  "$work/repo" "$out/steward.flatpak" $app
+  "$work/repo" "$out/$bundle" $app
 chown -R "${HOST_UID:-1000}:${HOST_GID:-1000}" "$out"
 ls -l "$out"

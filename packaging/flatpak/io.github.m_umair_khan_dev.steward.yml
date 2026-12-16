@@ -6,7 +6,16 @@ runtime-version: '6.11'
 sdk: org.kde.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
+# Qt PDF (Peek's PDF view) ships with Qt WebEngine, which the KDE runtime
+# leaves out; Flathub's WebEngine base app brings it. The browser engine
+# itself is not used and is removed in cleanup-commands below.
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.11'
 command: steward
+cleanup-commands:
+  - rm -rf /app/lib/libQt6WebEngine* /app/lib/libQt6WebView* /app/libexec/QtWebEngineProcess
+    /app/bin/QtWebEngineProcess /app/resources /app/translations/qtwebengine_locales
+    /app/lib/qml/QtWebEngine /app/lib/qml/QtWebView /app/lib/plugins/webview
 finish-args:
   # Display and GPU
   - --share=ipc

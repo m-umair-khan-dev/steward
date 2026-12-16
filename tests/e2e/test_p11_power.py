@@ -179,6 +179,26 @@ def test_E11_39_pinned_tabs_stay_and_come_back(app_factory, home):
     assert tabs(third) == []
 
 
+def test_E11_39c_a_pinned_tab_comes_back_where_it_was_left(app_factory, home):
+    """Found by the tabs model (E14-02): pin a tab, open another folder in
+    it, restart. It came back at the folder it was pinned on."""
+    app = app_factory()
+    app.open_folder(home / "Documents")
+    app.press("ctrl+t")
+    wait_for(lambda: len(tabs(app)) == 2, "a second tab")
+    app.action("win.tab-select", s("0"))
+    wait_for(lambda: tabs(app)[0]["active"], "the first tab on screen")
+    app.action("win.tab-pin", s("0"))
+    wait_for(lambda: tabs(app)[0]["pinned"], "the first tab pinned")
+    app.open_folder(home / "Pictures")
+    wait_for(lambda: tabs(app)[0]["path"] == str(home / "Pictures"), "the pinned tab on Pictures")
+
+    quit_app(app)
+    again = app_factory()
+    wait_for(lambda: tabs(again) and tabs(again)[0]["pinned"], "the pinned tab after a restart")
+    assert tabs(again)[0]["path"] == str(home / "Pictures"), "it comes back where it was left"
+
+
 def windows(path):
     """Second Steward windows open on `path` (their command lines)."""
     from pathlib import Path
@@ -463,9 +483,9 @@ def test_E11_44_turn_off_features(app, home):
     for _ in range(30):
         if app.find_node("Feature: Free Up Space"):
             break
-        # The page tabs stay put; the page scrolls below them.
+        # The page list stays put on the left; the page beside it scrolls.
         x, y, w, h = app.find_node("General", role="button", within="Preferences pages")["extents"]
-        app.scroll_at(x + 200, y + 300, 3)
+        app.scroll_at(x + w + 150, y + 200, 3)
     wait_for(lambda: app.find_node("Feature: Free Up Space") is not None, "the Features switches")
     app.a11y_click("Feature: Free Up Space")
     wait_for(lambda: "clean" not in sidebar(app)["tools"], "Free Up Space off")

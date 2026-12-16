@@ -5,6 +5,29 @@ import QtQuick.Controls.Basic
 Popup {
     id: root
     property var jobs: []
+    // Progress arrives about ten times a second. The rows stay in place and
+    // only their figures change, so the Cancel button under the pointer is
+    // never rebuilt between a press and its release.
+    ListModel { id: jobModel }
+    function sync() {
+        const list = root.jobs || []
+        for (let i = 0; i < list.length; i++) {
+            const j = list[i]
+            const row = { jobId: String(j.id), summary: j.summary || "", running: !!j.running,
+                          fraction: j.fraction || 0, progress: j.progress || "" }
+            let at = -1
+            for (let k = i; k < jobModel.count; k++)
+                if (jobModel.get(k).jobId === row.jobId) { at = k; break }
+            if (at < 0) jobModel.insert(i, row)
+            else {
+                if (at > i) jobModel.move(at, i, 1)
+                jobModel.set(i, row)
+            }
+        }
+        while (jobModel.count > list.length) jobModel.remove(jobModel.count - 1)
+    }
+    onJobsChanged: sync()
+    Component.onCompleted: sync()
     width: 340
     padding: 14
     background: Rectangle {
@@ -20,15 +43,20 @@ Popup {
         Accessible.role: Accessible.List
         Accessible.name: p.t("Operations")
         Text {
-            visible: root.jobs.length === 0
+            visible: jobModel.count === 0
             text: p.t("Nothing is running.")
             color: Theme.muted
             font.pixelSize: 13
         }
         Repeater {
-            model: root.jobs
+            model: jobModel
             delegate: Column {
-                required property var modelData
+                id: jobRow
+                required property string jobId
+                required property string summary
+                required property bool running
+                required property real fraction
+                required property string progress
                 width: 312
                 spacing: 6
                 Item {
@@ -36,7 +64,7 @@ Popup {
                     Text {
                         width: parent.width - 44
                         anchors.verticalCenter: parent.verticalCenter
-                        text: parent.parent.modelData.summary
+                        text: jobRow.summary
                         elide: Text.ElideMiddle
                         color: Theme.ink
                         font.pixelSize: 13
@@ -47,8 +75,8 @@ Popup {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 28; height: 28; iconSize: 13
                         icon: "close"
-                        label: p.t("Cancel ") + parent.parent.modelData.summary
-                        onClicked: p.activate("win.cancel-job", parent.parent.modelData.id)
+                        label: p.t("Cancel ") + jobRow.summary
+                        onClicked: p.activate("win.cancel-job", jobRow.jobId)
                     }
                 }
                 Rectangle {
@@ -57,12 +85,12 @@ Popup {
                     Rectangle {
                         height: parent.height; radius: 3
                         color: Theme.accent
-                        width: parent.width * Math.max(0.02, parent.parent.modelData.fraction)
+                        width: parent.width * Math.max(0.02, jobRow.fraction)
                         Behavior on width { NumberAnimation { duration: 120 } }
                     }
                 }
                 Text {
-                    text: parent.modelData.running ? (parent.modelData.progress || p.t("Working…")) : p.t("Waiting")
+                    text: jobRow.running ? (jobRow.progress || p.t("Working…")) : p.t("Waiting")
                     color: Theme.muted
                     font.pixelSize: 12
                 }

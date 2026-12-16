@@ -17,6 +17,16 @@ Window {
     title: p.t("Steward")
     flags: Qt.Window | Qt.FramelessWindowHint
     color: Theme.bg
+    // Qt's Basic controls draw selected text and highlighted items with
+    // `highlight`, and an "on" switch and the busy spinner with `dark`. Both
+    // are Steward's accent, so they follow the chosen colour, Ubuntu's accent
+    // under System, and Aqua Splash; selected text is the same soft tint as
+    // a selected file. `platform` keeps the system's own palette for the
+    // System style below.
+    palette.highlight: Theme.alpha(Theme.accent, 0.35)
+    palette.highlightedText: Theme.ink
+    palette.dark: Theme.accentFill
+    SystemPalette { id: platform }
 
     // The window's colour is not part of its content, so a capture of the
     // content (Test1.Screenshot, the README and store screenshots) came out
@@ -91,6 +101,9 @@ Window {
     readonly property var peek: parse(p.peek, ({ open: false }))
     readonly property var pane: parse(p.pane, ({ open: false }))
     readonly property var workspace: parse(p.workspace, ({ open: false }))
+    /// A tool page or an open workspace covers the folder: no path bar or
+    /// status bar for a folder that is not on screen.
+    readonly property bool covered: !!win.tools.page || !!win.workspace.open
     readonly property var tools: parse(p.tools, ({ page: "" }))
     readonly property var cloud: parse(p.cloud, ({ accounts: [], page: "" }))
     /// The OneDrive account of the folder shown, if it is in OneDrive.
@@ -133,7 +146,7 @@ Window {
     Binding { target: Theme; property: "palette"; value: win.prefs.featuredPalette || "surf-turf" }
     Binding { target: Theme; property: "motion"; value: win.prefs.motion === true }
     // Ubuntu's own accent setting first; the platform palette where it has none.
-    Binding { target: Theme; property: "systemAccentColor"; value: win.prefs.systemAccentColor || win.palette.highlight }
+    Binding { target: Theme; property: "systemAccentColor"; value: win.prefs.systemAccentColor || platform.highlight }
     Connections {
         target: Theme
         function onDarkChanged() { p.darkmode(Theme.dark) }
@@ -302,7 +315,10 @@ Window {
             nav: win.nav
             prefs: win.prefs
             ops: win.ops
-            tool: ({ clean: p.t("Free Up Space"), installed: p.t("Installed"), about: p.t("About This Computer"),
+            // A tool page or an open workspace covers the folder: its own
+            // title, and the folder's controls hide.
+            tool: win.workspace.open && !win.tools.page ? (win.workspace.name || p.t("Workspace"))
+                : ({ clean: p.t("Free Up Space"), installed: p.t("Installed"), about: p.t("About This Computer"),
                      agents: p.t("AI Agents"), markdown: (win.tools.markdown || {}).name || "",
                      bookmarks: p.t("Bookmarks"), recent: p.t("Recent"), starred: p.t("Starred") })[win.tools.page] || ""
         }
@@ -314,7 +330,7 @@ Window {
         }
         PathBar {
             id: pathBar
-            visible: !win.tools.page
+            visible: !win.covered
             z: 5
             anchors.top: tabStrip.bottom
             width: parent.width
@@ -323,8 +339,8 @@ Window {
 
         Item {
             id: body
-            anchors.top: win.tools.page ? tabStrip.bottom : pathBar.bottom
-            anchors.bottom: win.tools.page ? parent.bottom : statusBar.top
+            anchors.top: win.covered ? tabStrip.bottom : pathBar.bottom
+            anchors.bottom: win.covered ? parent.bottom : statusBar.top
             width: parent.width
 
             readonly property bool showPreview: !!win.preview.visible && !win.pane.open
@@ -587,7 +603,7 @@ Window {
 
         Rectangle {
             id: statusBar
-            visible: !win.tools.page
+            visible: !win.covered
             anchors.bottom: parent.bottom
             width: parent.width
             height: win.pane.open ? 50 : 30

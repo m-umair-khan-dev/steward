@@ -1,9 +1,11 @@
 """Phase 14: Check for Updates (P14-T05, ADR 0023).
 
-A local server stands in for GitHub's releases. Test builds read three
-variables the release build ignores: STEWARD_UPDATE_URL (where to ask),
-STEWARD_TEST_EDITION (which edition to be) and STEWARD_UPDATE_INSTALLER (a
-stand-in for `pkexec apt-get install`, which notes the file it was given).
+A local server stands in for GitHub's releases: the API, and the release's
+web page with its files (the fallback). Test builds read variables the
+release build ignores: STEWARD_UPDATE_URL and STEWARD_UPDATE_PAGE_URL (where
+to ask), STEWARD_TEST_EDITION (which edition to be) and
+STEWARD_UPDATE_INSTALLER (a stand-in for `pkexec apt-get install`, which
+notes the file it was given).
 STEWARD_UPDATE_DELAY sets the first automatic check to one second after
 start, not 45.
 
@@ -15,14 +17,18 @@ nothing; Skip This Version hides the button until a newer version comes;
 
 import hashlib
 import json
+import socket
+import socketserver
 import threading
+import time
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
 from harness.app import App
-from harness.settings import steward
+from harness.settings import gsettings, steward
 from harness.wait import wait_for
 
 NEW = "9.9.0"
@@ -36,11 +42,21 @@ class Releases:
     def __init__(self) -> None:
         self.files: dict[str, bytes] = {}
         self.asked: list[str] = []
+        # Path -> (status, headers): redirects and refusals.
+        self.answers: dict[str, tuple[int, dict[str, str]]] = {}
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self) -> None:  # noqa: N802 (http.server's name)
                 outer.asked.append(self.path)
+                if self.path in outer.answers:
+                    status, headers = outer.answers[self.path]
+                    self.send_response(status)
+                    for name, value in headers.items():
+                        self.send_header(name, value)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 body = outer.files.get(self.path)
                 if body is None:
                     self.send_response(404)
@@ -62,6 +78,23 @@ class Releases:
     def latest(self) -> str:
         return f"{self.base}/latest"
 
+    @property
+    def page(self) -> str:
+        """The release page's "latest" address, like
+        github.com/<repo>/releases/latest."""
+        return f"{self.base}/r/releases/latest"
+
+    def limit_api(self, wait: int = 600) -> None:
+        """The API answers as GitHub does when this network's hourly limit
+        is used up."""
+        self.answers["/latest"] = (403, {"x-ratelimit-remaining": "0",
+                                         "x-ratelimit-reset": str(int(time.time()) + wait)})
+
+    def take_down_page(self) -> None:
+        for path in [p for p in self.files if p.startswith("/r/")]:
+            del self.files[path]
+        self.answers.pop("/r/releases/latest", None)
+
     def publish(self, version: str, files: dict[str, bytes], sums: dict[str, bytes] | None = None,
                 notes: str = "") -> None:
         """A release with these files. SHA256SUMS lists the .debs; each
@@ -77,6 +110,13 @@ class Releases:
         for name in [n for n in files if n.endswith(".flatpak")]:
             assets[f"{name}.sha256"] = f"{hashlib.sha256(listed[name]).hexdigest()}  {name}\n".encode()
         self.files = {f"/download/{name}": body for name, body in assets.items()}
+        # The web page: "latest" redirects to the tag, whose files sit in
+        # releases/download/<tag>/.
+        self.answers.pop("/latest", None)
+        self.answers["/r/releases/latest"] = (302, {"Location": f"/r/releases/tag/v{version}"})
+        self.files[f"/r/releases/tag/v{version}"] = b"<html>Steward</html>"
+        for name, body in assets.items():
+            self.files[f"/r/releases/download/v{version}/{name}"] = body
         self.files["/latest"] = json.dumps({
             "tag_name": f"v{version}", "draft": False, "prerelease": False,
             "html_url": f"{self.base}/release/v{version}",
@@ -87,7 +127,8 @@ class Releases:
         }).encode()
 
     def downloads(self) -> list[str]:
-        return [p.removeprefix("/download/") for p in self.asked if p.startswith("/download/")]
+        return [p.rsplit("/", 1)[1] for p in self.asked
+                if p.startswith(("/download/", "/r/releases/download/"))]
 
     def close(self) -> None:
         self.server.shutdown()
@@ -127,8 +168,8 @@ def installer(tmp_path):
 
 
 def start(app_factory, releases, edition: str, installer=None, delay: str = "1"):
-    env = {"STEWARD_UPDATE_URL": releases.latest, "STEWARD_TEST_EDITION": edition,
-           "STEWARD_UPDATE_DELAY": delay}
+    env = {"STEWARD_UPDATE_URL": releases.latest, "STEWARD_UPDATE_PAGE_URL": releases.page,
+           "STEWARD_TEST_EDITION": edition, "STEWARD_UPDATE_DELAY": delay}
     if installer:
         env["STEWARD_UPDATE_INSTALLER"] = str(installer[1])
     return app_factory(extra_env=env)
@@ -320,3 +361,152 @@ def test_E14_16_how_often_and_check_now(session, home, app_factory, releases):
     for value in ("weekly", "monthly", "daily"):
         steward(app, "set", "update-check", f"'{value}'")
         wait_for(lambda: update(app)["frequency"] == value, f"{value} shown")
+
+
+# --- E14-17: GitHub's limit, and no connection --------------------------------
+
+def test_E14_17_a_rate_limited_api_falls_back_to_the_release_page(app_factory, releases, installer):
+    """GitHub allows 60 unsigned API requests an hour per network. When the
+    API refuses, the check reads the release's web page and its SHA256SUMS
+    instead, and the update installs as usual, checksum and all."""
+    releases.publish(NEW, every_edition())
+    releases.limit_api()
+    app = start(app_factory, releases, "ubuntu-24.04", installer)
+
+    u = phase_is(app, "available")
+    assert u["latest"] == NEW and u["badge"] and u["problem"] == ""
+    assert "/latest" in releases.asked and "/r/releases/latest" in releases.asked
+    assert u["highlights"] == [], "the page gives no notes"
+    assert u["page"].endswith(f"/r/releases/tag/v{NEW}")
+
+    app.action("win.update-show")
+    wait_for(lambda: app.state()["dialog"] == "update", "Software Update")
+    app.a11y_click("Download and Install", role="button")
+    phase_is(app, "installed")
+    mark, _ = installer
+    wanted = f"steward_{NEW}-1.ubuntu24.04_amd64.deb"
+    assert Path(mark.read_text()).name == wanted
+    assert Path(f"{mark}.bytes").read_bytes() == every_edition()[wanted]
+    assert f"r/releases/download/v{NEW}/{wanted}" in " ".join(releases.asked)
+
+
+def test_E14_17_when_both_fail_the_reason_is_kept(app_factory, releases):
+    """With the API limited and the page gone too, the check fails with the
+    same message as before; the app keeps why (for a later dialog), with
+    GitHub's wait in minutes, and logs it."""
+    releases.publish(NEW, every_edition())
+    releases.limit_api(wait=600)
+    releases.take_down_page()
+    app = start(app_factory, releases, "ubuntu-24.04")
+    u = phase_is(app, "failed")
+    assert u["error"] == "Steward could not reach GitHub. Check your connection and try again."
+    assert u["problem"] == "rate-limited"
+    assert 9 <= u["retryMinutes"] <= 10
+    assert "update check failed: GitHub is limiting requests" in app.log_text()
+
+
+def test_E14_17_no_connection_is_told_apart(app_factory, releases):
+    """Nothing listening: the reason is "offline", with no wait."""
+    releases.publish(NEW, every_edition())
+    closed = socket.socket()
+    closed.bind(("127.0.0.1", 0))
+    port = closed.getsockname()[1]
+    closed.close()  # a port nobody listens on
+    app = app_factory(extra_env={"STEWARD_UPDATE_URL": f"http://127.0.0.1:{port}/latest",
+                                 "STEWARD_UPDATE_PAGE_URL": f"http://127.0.0.1:{port}/r/releases/latest",
+                                 "STEWARD_TEST_EDITION": "ubuntu-24.04", "STEWARD_UPDATE_DELAY": "1"})
+    u = phase_is(app, "failed")
+    assert u["problem"] == "offline" and u["retryMinutes"] is None
+
+
+# --- E14-18: the system's proxy -------------------------------------------------
+
+class Proxy:
+    """A small HTTP proxy that notes each request and passes it on (CONNECT
+    tunnels, and plain absolute-URL requests)."""
+
+    def __init__(self) -> None:
+        self.seen: list[str] = []
+        outer = self
+
+        def pipe(source, target) -> None:
+            try:
+                while chunk := source.recv(65536):
+                    target.sendall(chunk)
+            except OSError:
+                pass
+            finally:
+                try:
+                    target.shutdown(socket.SHUT_WR)
+                except OSError:
+                    pass
+
+        class Handler(socketserver.BaseRequestHandler):
+            def handle(self) -> None:
+                client = self.request
+                data = b""
+                while b"\r\n\r\n" not in data:
+                    chunk = client.recv(4096)
+                    if not chunk:
+                        return
+                    data += chunk
+                head, _, rest = data.partition(b"\r\n\r\n")
+                lines = head.split(b"\r\n")
+                method, target, _ = lines[0].decode().split(" ", 2)
+                outer.seen.append(f"{method} {target}")
+                if method == "CONNECT":
+                    host, port = target.rsplit(":", 1)
+                    upstream = socket.create_connection((host, int(port)), timeout=10)
+                    client.sendall(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                    if rest:
+                        upstream.sendall(rest)
+                else:
+                    url = urllib.parse.urlsplit(target)
+                    upstream = socket.create_connection((url.hostname, url.port or 80), timeout=10)
+                    path = (url.path or "/") + (f"?{url.query}" if url.query else "")
+                    lines[0] = f"{method} {path} HTTP/1.1".encode()
+                    upstream.sendall(b"\r\n".join(lines) + b"\r\n\r\n" + rest)
+                back = threading.Thread(target=pipe, args=(upstream, client), daemon=True)
+                back.start()
+                pipe(client, upstream)
+                back.join(timeout=30)
+                upstream.close()
+
+        socketserver.ThreadingTCPServer.daemon_threads = True
+        self.server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), Handler)
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+
+    def close(self) -> None:
+        self.server.shutdown()
+
+
+def test_E14_18_checks_go_through_the_gnome_proxy(session, home, app_factory, releases, installer):
+    """A network that needs a proxy: GNOME's setting (Settings › Network ›
+    Proxy) is used for the check and the download."""
+    proxy = Proxy()
+    try:
+        releases.publish(NEW, every_edition())
+        probe = App(session, home)
+        system = "org.gnome.system.proxy"
+        gsettings(probe, "set", system, "ignore-hosts", "[]")
+        gsettings(probe, "set", f"{system}.http", "host", "'127.0.0.1'")
+        gsettings(probe, "set", f"{system}.http", "port", str(proxy.port))
+        gsettings(probe, "set", system, "mode", "'manual'")
+        env = {"STEWARD_UPDATE_URL": releases.latest, "STEWARD_UPDATE_PAGE_URL": releases.page,
+               "STEWARD_TEST_EDITION": "ubuntu-24.04", "STEWARD_UPDATE_DELAY": "1",
+               "STEWARD_UPDATE_INSTALLER": str(installer[1]), "XDG_CURRENT_DESKTOP": "GNOME"}
+        app = app_factory(extra_env=env)
+        u = phase_is(app, "available")
+        assert u["latest"] == NEW
+        port = str(releases.server.server_port)
+        checked = [seen for seen in proxy.seen if port in seen]
+        assert checked, f"the check bypassed the proxy: {proxy.seen}"
+
+        app.action("win.update-install")
+        phase_is(app, "installed")
+        # The checksum list and the package came through it too.
+        later = [seen for seen in proxy.seen if port in seen]
+        assert len(later) >= len(checked) + 2, proxy.seen
+    finally:
+        proxy.close()

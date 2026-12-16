@@ -221,8 +221,10 @@ def test_E2_07_cancel_a_big_copy(session, home, app_factory):
     big = home / "Downloads" / "disk-image.raw"
     with open(big, "wb") as handle:
         handle.truncate(2 * 1024**3)  # 2 GB, sparse
-    # A small pause per progress step keeps the copy running long enough.
-    app = app_factory(extra_env={"STEWARD_OPS_STEP_DELAY_MS": "2"})
+    # A pause per 1 MB step keeps the copy running for at least 20 s (2048
+    # steps), so it is still going when Cancel is clicked, even on a slow or
+    # busy machine; at 2 ms it could finish while the popover was being found.
+    app = app_factory(extra_env={"STEWARD_OPS_STEP_DELAY_MS": "10"})
     app.open_folder(home / "Downloads")
     app.select("disk-image.raw")
     app.press("ctrl+c")

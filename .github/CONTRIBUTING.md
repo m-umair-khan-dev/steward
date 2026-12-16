@@ -5,9 +5,9 @@ coding agents working under the same rules.
 
 ## Before you start
 
-1. Read [DESIGN.md](DESIGN.md), at least §1 (decisions) and §10 (the plan).
-2. Read [AGENTS.md](AGENTS.md). Its rules apply to everyone, not only agents.
-3. Check [docs/PROGRESS.md](docs/PROGRESS.md) for what is in progress.
+1. Read [DESIGN.md](../DESIGN.md), at least §1 (decisions) and §10 (the plan).
+2. Read [AGENTS.md](../AGENTS.md). Its rules apply to everyone, not only agents.
+3. Check [docs/PROGRESS.md](../docs/PROGRESS.md) for what is in progress.
 
 ## Setting up
 
@@ -20,7 +20,7 @@ make app
 
 ## Workflow
 
-- Work on one task from the current phase in [DESIGN.md §10](DESIGN.md#10-implementation-plan-phases-and-end-to-end-tests).
+- Work on one task from the current phase in [DESIGN.md §10](../DESIGN.md#10-implementation-plan-phases-and-end-to-end-tests).
 - One task per commit; put the task ID first in the message, e.g. `P1-T03: grid and list views`.
   No `feat:`/`chore:`-style prefixes.
 - Write or update the end-to-end scenario for the task in the same change.
@@ -62,7 +62,7 @@ this: a direct push to `main` is refused.
    app log) first.
 
 5. **Review.** The maintainer (@m-umair-khan-dev) reviews every pull request
-   (see [CODEOWNERS](.github/CODEOWNERS)). One approval is required. Answer
+   (see [CODEOWNERS](CODEOWNERS)). One approval is required. Answer
    every comment and resolve the conversation; all conversations must be
    resolved before merging. Pushing new commits after an approval cancels it,
    and the pull request needs approving again.
@@ -83,7 +83,10 @@ this: a direct push to `main` is refused.
   the maintainer's. Don't change `Cargo.toml` versions, `.github/workflows/`
   or the Pages settings without agreeing it in an issue first.
 - Discuss anything big in an issue before writing it.
-- The rules in [AGENTS.md](AGENTS.md) apply to you too: everything through
+- If a feature, effect or animation can't work on an older Ubuntu, in the Snap
+  or in the Flatpak, keep it everywhere it can: check at run time, use it or
+  skip it there, and test both paths ([AGENTS.md](../AGENTS.md) rule 13).
+- The rules in [AGENTS.md](../AGENTS.md) apply to you too: everything through
   `make` in Docker, never a real home folder, file changes only through
   `steward-core::ops`, tests written with the feature and never weakened, and
   nothing copied from `fileosmac/`.
@@ -91,7 +94,7 @@ this: a direct push to `main` is refused.
 ## Decisions
 
 Anything that changes the architecture, or a finding that contradicts DESIGN.md,
-gets an Architecture Decision Record in [docs/adr/](docs/adr/). Copy the template.
+gets an Architecture Decision Record in [docs/adr/](../docs/adr/). Copy the template.
 
 ## Code of conduct
 

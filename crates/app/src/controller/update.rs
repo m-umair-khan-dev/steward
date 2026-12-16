@@ -14,7 +14,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use gettextrs::{gettext, ngettext};
 use gio::prelude::*;
 use serde_json::{Value, json};
-use steward_core::update::{self, Edition, Release};
+use steward_core::update::{self, Edition, Problem, Release};
 
 use super::{Controller, dirty};
 use crate::settings;
@@ -58,6 +58,8 @@ impl Phase {
 pub struct UpdateState {
     phase: Phase,
     release: Option<Release>,
+    /// Why the last check failed (logged; the dialog still says one thing).
+    problem: Option<Problem>,
     file: Option<PathBuf>,
     /// The check runs on a thread; a newer request replaces an older one.
     generation: u64,
@@ -93,16 +95,18 @@ pub fn edition() -> Edition {
     Edition::detect(super::detect_sandbox(), update::build_label())
 }
 
-/// Where releases are asked for. Test builds point it at a local server,
-/// and never ask GitHub unless told to.
-fn source() -> Option<String> {
+/// Where releases are asked for: GitHub's API, and the release page as the
+/// fallback. Test builds point both at a local server, and never ask GitHub
+/// unless told to.
+fn source() -> Option<(String, Option<String>)> {
     #[cfg(feature = "e2e")]
     {
-        std::env::var("STEWARD_UPDATE_URL").ok()
+        let api = std::env::var("STEWARD_UPDATE_URL").ok()?;
+        Some((api, std::env::var("STEWARD_UPDATE_PAGE_URL").ok()))
     }
     #[cfg(not(feature = "e2e"))]
     {
-        Some(update::latest_url())
+        Some((update::latest_url(), Some(update::latest_page_url())))
     }
 }
 
@@ -187,7 +191,7 @@ impl Controller {
     }
 
     fn update_check(&mut self, manual: bool) {
-        let Some(url) = source() else {
+        let Some((api, page)) = source() else {
             if manual {
                 self.update.phase = Phase::Failed(gettext("Update checks are off in test builds."));
             }
@@ -199,20 +203,21 @@ impl Controller {
         let generation = self.update.generation;
         self.mark(dirty::PREFS);
         std::thread::spawn(move || {
-            let result = update::fetch_latest(&url);
+            let result = update::check(&api, page.as_deref());
             glib::MainContext::default().invoke(move || {
                 super::later(move |c| c.update_checked(generation, result));
             });
         });
     }
 
-    fn update_checked(&mut self, generation: u64, result: Result<Release, String>) {
+    fn update_checked(&mut self, generation: u64, result: Result<Release, Problem>) {
         if generation != self.update.generation {
             return;
         }
         let s = settings::get();
         match result {
             Ok(release) => {
+                self.update.problem = None;
                 let _ = s.set_int64("update-last-check", now());
                 let newer = update::is_newer(env!("CARGO_PKG_VERSION"), &release.version);
                 let edition = edition();
@@ -227,11 +232,16 @@ impl Controller {
                 };
                 self.update.release = Some(release);
             }
-            Err(error) => {
-                glib::g_warning!("steward", "update check failed: {error}");
+            Err(problem) => {
+                glib::g_warning!(
+                    "steward",
+                    "update check failed: {problem} ({})",
+                    problem.id()
+                );
                 self.update.phase = Phase::Failed(gettext(
                     "Steward could not reach GitHub. Check your connection and try again.",
                 ));
+                self.update.problem = Some(problem);
             }
         }
         self.mark(dirty::PREFS);
@@ -410,6 +420,10 @@ impl Controller {
         json!({
             "phase": self.update.phase.id(),
             "error": match &self.update.phase { Phase::Failed(text) => text.clone(), _ => String::new() },
+            // Why it failed, for a later dialog: "rate-limited", "clock",
+            // "offline" or "other", and the wait GitHub named, in minutes.
+            "problem": self.update.problem.as_ref().map(Problem::id).unwrap_or(""),
+            "retryMinutes": self.update.problem.as_ref().and_then(Problem::retry_minutes),
             "current": env!("CARGO_PKG_VERSION"),
             "latest": latest,
             "published": release.map(|r| r.published.clone()).unwrap_or_default(),

@@ -9,6 +9,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
       flatpak flatpak-builder ca-certificates git xz-utils elfutils \
-      dbus dbus-x11 && \
+      dbus dbus-x11 librsvg2-common && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /workspace

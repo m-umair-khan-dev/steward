@@ -10,12 +10,22 @@
 //! Nothing is sent but the request itself (GitHub sees an address and the
 //! "Steward/<version>" user agent). The download is checked against the
 //! SHA-256 sum published with the release before it is offered to install.
+//!
+//! GitHub's API allows 60 unsigned requests an hour per network address, and
+//! some networks block it. When it fails, the check falls back to the
+//! release's ordinary web page and its `SHA256SUMS`, which are not limited.
+//! Every request goes through the system's proxy setting (GNOME's, or the
+//! `*_proxy` variables), and a failure is told apart: rate limited, the
+//! clock is wrong, or no connection ([`Problem`]).
 
+use std::fmt;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use gio::prelude::*;
 use serde_json::Value;
+use ureq::ResponseExt;
 
 /// The repository releases come from.
 pub const REPOSITORY: &str = "m-umair-khan-dev/steward";
@@ -23,6 +33,70 @@ pub const REPOSITORY: &str = "m-umair-khan-dev/steward";
 /// GitHub's "latest release" address (drafts and pre-releases left out).
 pub fn latest_url() -> String {
     format!("https://api.github.com/repos/{REPOSITORY}/releases/latest")
+}
+
+/// The same release's web page, the fallback when the API fails: it
+/// redirects to `.../releases/tag/v<version>`.
+pub fn latest_page_url() -> String {
+    format!("https://github.com/{REPOSITORY}/releases/latest")
+}
+
+/// Why a check found no release. The dialog shows one plain message for
+/// now; the reason is logged and kept in the app's state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Problem {
+    /// GitHub is limiting requests from this network; it allows them again
+    /// after this many seconds, when it says.
+    RateLimited { retry_after: Option<u64> },
+    /// The computer's clock is so far off that GitHub's certificate looks
+    /// expired or not yet valid.
+    Clock,
+    /// No connection: no network, a name that does not resolve, refused,
+    /// timed out, or a proxy that does not answer.
+    Offline,
+    /// Anything else: an unexpected answer.
+    Other(String),
+}
+
+impl Problem {
+    /// A stable name for the app's state: "rate-limited", "clock",
+    /// "offline" or "other".
+    pub fn id(&self) -> &'static str {
+        match self {
+            Problem::RateLimited { .. } => "rate-limited",
+            Problem::Clock => "clock",
+            Problem::Offline => "offline",
+            Problem::Other(_) => "other",
+        }
+    }
+
+    /// Whole minutes until GitHub allows requests again, when known.
+    pub fn retry_minutes(&self) -> Option<u64> {
+        match self {
+            Problem::RateLimited {
+                retry_after: Some(seconds),
+            } => Some(seconds.div_ceil(60).max(1)),
+            _ => None,
+        }
+    }
+}
+
+impl fmt::Display for Problem {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Problem::RateLimited {
+                retry_after: Some(s),
+            } => {
+                write!(f, "GitHub is limiting requests from this network for {s} s")
+            }
+            Problem::RateLimited { retry_after: None } => {
+                write!(f, "GitHub is limiting requests from this network")
+            }
+            Problem::Clock => write!(f, "the computer's clock is wrong"),
+            Problem::Offline => write!(f, "no connection"),
+            Problem::Other(text) => write!(f, "{text}"),
+        }
+    }
 }
 
 /// How this copy of Steward was installed.
@@ -282,36 +356,214 @@ fn plain(text: &str) -> String {
 
 // --- the network ------------------------------------------------------------------
 
-fn agent(timeout: Duration) -> ureq::Agent {
-    ureq::Agent::config_builder()
+/// The proxy the system would use for `url`: GNOME's setting through GIO
+/// (which also reads the `*_proxy` variables, and asks the portal inside a
+/// Flatpak). `None` for a direct connection, or a proxy the client cannot
+/// use, which leaves ureq's own reading of the variables.
+fn proxy_for(url: &str) -> Option<ureq::Proxy> {
+    let found = gio::ProxyResolver::default()
+        .lookup(url, gio::Cancellable::NONE)
+        .ok()?;
+    found
+        .iter()
+        .map(|p| p.as_str())
+        .find(|p| *p != "direct://")
+        .and_then(|p| ureq::Proxy::new(p).ok())
+}
+
+/// A client for `url`. `lenient` returns every answer, so the caller can
+/// read a refusal's headers (GitHub's rate limit); otherwise an answer
+/// other than 2xx is an error.
+fn agent(url: &str, timeout: Duration, lenient: bool) -> ureq::Agent {
+    let mut config = ureq::Agent::config_builder()
         .timeout_global(Some(timeout))
         .max_redirects(10)
-        .user_agent(concat!("Steward/", env!("CARGO_PKG_VERSION")))
-        .build()
-        .into()
+        .http_status_as_error(!lenient)
+        .user_agent(concat!("Steward/", env!("CARGO_PKG_VERSION")));
+    if let Some(proxy) = proxy_for(url) {
+        config = config.proxy(Some(proxy));
+    }
+    config.build().into()
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// What a failed request means for the person.
+pub fn classify(error: &ureq::Error) -> Problem {
+    use rustls::CertificateError as C;
+    let clock = |e: &rustls::Error| {
+        matches!(
+            e,
+            rustls::Error::InvalidCertificate(
+                C::Expired
+                    | C::ExpiredContext { .. }
+                    | C::NotValidYet
+                    | C::NotValidYetContext { .. }
+            )
+        )
+    };
+    match error {
+        ureq::Error::Rustls(e) if clock(e) => Problem::Clock,
+        ureq::Error::Io(e)
+            if e.get_ref()
+                .and_then(|inner| inner.downcast_ref::<rustls::Error>())
+                .is_some_and(clock) =>
+        {
+            Problem::Clock
+        }
+        ureq::Error::HostNotFound
+        | ureq::Error::ConnectionFailed
+        | ureq::Error::Timeout(_)
+        | ureq::Error::Io(_)
+        | ureq::Error::ConnectProxyFailed(_) => Problem::Offline,
+        ureq::Error::StatusCode(code) => Problem::Other(format!("http status: {code}")),
+        other => Problem::Other(other.to_string()),
+    }
+}
+
+/// What a refused answer means: GitHub's rate limit (403 with no requests
+/// left, or 429), with the wait it names, or something else.
+pub fn status_problem(status: u16, header: impl Fn(&str) -> Option<String>, now: u64) -> Problem {
+    let number = |name: &str| header(name).and_then(|v| v.trim().parse::<u64>().ok());
+    let exhausted = number("x-ratelimit-remaining") == Some(0);
+    if status == 429 || (status == 403 && (exhausted || header("retry-after").is_some())) {
+        let retry_after = number("retry-after")
+            .or_else(|| number("x-ratelimit-reset").map(|reset| reset.saturating_sub(now)));
+        return Problem::RateLimited { retry_after };
+    }
+    Problem::Other(format!("http status: {status}"))
+}
+
+/// GETs `url` and returns its body as text, or why not.
+fn get_text(
+    url: &str,
+    timeout: Duration,
+    accept: Option<&str>,
+    limit: u64,
+) -> Result<(String, String), Problem> {
+    let mut request = agent(url, timeout, true).get(url);
+    if let Some(accept) = accept {
+        request = request.header("Accept", accept);
+    }
+    let mut response = request.call().map_err(|e| classify(&e))?;
+    let status = response.status().as_u16();
+    if !(200..300).contains(&status) {
+        let headers = response.headers().clone();
+        let header = |name: &str| {
+            headers
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string)
+        };
+        return Err(status_problem(status, header, unix_now()));
+    }
+    let landed = response.get_uri().to_string();
+    let text = response
+        .body_mut()
+        .with_config()
+        .limit(limit)
+        .read_to_string()
+        .map_err(|e| classify(&e))?;
+    Ok((text, landed))
+}
+
+/// The newest release: from GitHub's API, or, when that fails for any
+/// reason but the clock, from the release's web page (`page`, if given).
+/// A failure reports the API's reason, which says the most.
+pub fn check(api: &str, page: Option<&str>) -> Result<Release, Problem> {
+    match fetch_latest(api) {
+        Ok(release) => Ok(release),
+        Err(Problem::Clock) => Err(Problem::Clock),
+        Err(first) => match page {
+            Some(page) => fetch_from_page(page).map_err(|_| first),
+            None => Err(first),
+        },
+    }
 }
 
 /// Asks `url` (GitHub's latest-release address, or a test server's) for
 /// the newest release.
-pub fn fetch_latest(url: &str) -> Result<Release, String> {
-    let mut response = agent(Duration::from_secs(20))
-        .get(url)
-        .header("Accept", "application/vnd.github+json")
-        .call()
-        .map_err(|e| e.to_string())?;
-    let text = response
-        .body_mut()
-        .with_config()
-        .limit(4 * 1024 * 1024)
-        .read_to_string()
-        .map_err(|e| e.to_string())?;
-    let json: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-    parse_release(&json).ok_or_else(|| "no release in the answer".to_string())
+pub fn fetch_latest(url: &str) -> Result<Release, Problem> {
+    let (text, _) = get_text(
+        url,
+        Duration::from_secs(20),
+        Some("application/vnd.github+json"),
+        4 * 1024 * 1024,
+    )?;
+    let json: Value = serde_json::from_str(&text).map_err(|e| Problem::Other(e.to_string()))?;
+    parse_release(&json).ok_or_else(|| Problem::Other("no release in the answer".to_string()))
+}
+
+/// The newest release from its web page, without the API: the page
+/// redirects to `<base>/releases/tag/<tag>`, and the files are those the
+/// release's `SHA256SUMS` lists (the .debs) plus the Flatpak, whose name and
+/// `.sha256` follow the release's naming. No date or notes: the dialog
+/// links to the page instead.
+pub fn fetch_from_page(url: &str) -> Result<Release, Problem> {
+    let (_, landed) = get_text(url, Duration::from_secs(20), None, 8 * 1024 * 1024)?;
+    let (version, page, download) = release_from_address(&landed)
+        .ok_or_else(|| Problem::Other(format!("no release at {landed}")))?;
+    let (sums, _) = get_text(
+        &format!("{download}SHA256SUMS"),
+        Duration::from_secs(20),
+        None,
+        1024 * 1024,
+    )?;
+    Ok(release_from_sums(&version, &page, &download, &sums))
+}
+
+/// `<base>/releases/tag/v1.7.0` as (version, page, download folder).
+pub fn release_from_address(address: &str) -> Option<(String, String, String)> {
+    let address = address.split(['?', '#']).next().unwrap_or(address);
+    let (base, tag) = address.rsplit_once("/releases/tag/")?;
+    let tag = tag.trim_end_matches('/');
+    let version = tag.trim_start_matches('v').to_string();
+    parts(&version)?;
+    if tag.contains('/') {
+        return None;
+    }
+    Some((
+        version,
+        address.to_string(),
+        format!("{base}/releases/download/{tag}/"),
+    ))
+}
+
+/// A release made from its `SHA256SUMS` (see [`fetch_from_page`]).
+pub fn release_from_sums(version: &str, page: &str, download: &str, sums: &str) -> Release {
+    let asset = |name: &str| Asset {
+        name: name.to_string(),
+        url: format!("{download}{name}"),
+        size: 0,
+    };
+    let mut assets: Vec<Asset> = sums
+        .lines()
+        .filter_map(|line| line.split_whitespace().nth(1))
+        .map(|name| name.trim_start_matches('*'))
+        .filter(|name| !name.is_empty() && !name.contains(['/', '\\']))
+        .map(asset)
+        .collect();
+    assets.push(asset("SHA256SUMS"));
+    let flatpak = format!("steward_{version}_x86_64.flatpak");
+    assets.push(asset(&format!("{flatpak}.sha256")));
+    assets.push(asset(&flatpak));
+    Release {
+        version: version.to_string(),
+        page: page.to_string(),
+        published: String::new(),
+        notes: String::new(),
+        assets,
+    }
 }
 
 /// Reads a small text file from `url` (a checksum list).
 pub fn fetch_text(url: &str) -> Result<String, String> {
-    agent(Duration::from_secs(30))
+    agent(url, Duration::from_secs(30), false)
         .get(url)
         .call()
         .map_err(|e| e.to_string())?
@@ -348,7 +600,7 @@ pub fn download(
     // It downloads under a temporary name and gets its own only once its
     // checksum matches, so a broken download is never mistaken for the update.
     let partial = folder.join(format!("{}.part", asset.name));
-    let mut response = agent(Duration::from_secs(600))
+    let mut response = agent(&asset.url, Duration::from_secs(600), false)
         .get(&asset.url)
         .call()
         .map_err(|e| e.to_string())?;
@@ -527,5 +779,140 @@ mod tests {
             "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         );
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_rate_limit_is_told_apart_with_its_wait() {
+        let headers = |pairs: &'static [(&'static str, &'static str)]| {
+            move |name: &str| {
+                pairs
+                    .iter()
+                    .find(|(k, _)| *k == name)
+                    .map(|(_, v)| v.to_string())
+            }
+        };
+        let now = 1_000_000;
+        // The hourly limit: 403, nothing left, a reset time.
+        let limited = status_problem(
+            403,
+            headers(&[
+                ("x-ratelimit-remaining", "0"),
+                ("x-ratelimit-reset", "1001500"),
+            ]),
+            now,
+        );
+        assert_eq!(
+            limited,
+            Problem::RateLimited {
+                retry_after: Some(1500)
+            }
+        );
+        assert_eq!(limited.retry_minutes(), Some(25));
+        assert_eq!(limited.id(), "rate-limited");
+        // The secondary limit: Retry-After in seconds wins.
+        assert_eq!(
+            status_problem(429, headers(&[("retry-after", "30")]), now),
+            Problem::RateLimited {
+                retry_after: Some(30)
+            }
+        );
+        assert_eq!(
+            Problem::RateLimited {
+                retry_after: Some(30)
+            }
+            .retry_minutes(),
+            Some(1)
+        );
+        // A reset already past waits no time; no headers, no wait known.
+        assert_eq!(
+            status_problem(
+                403,
+                headers(&[("x-ratelimit-remaining", "0"), ("x-ratelimit-reset", "5")]),
+                now
+            ),
+            Problem::RateLimited {
+                retry_after: Some(0)
+            }
+        );
+        assert_eq!(
+            status_problem(429, headers(&[]), now),
+            Problem::RateLimited { retry_after: None }
+        );
+        // A 403 with requests left is a refusal, not the limit.
+        assert_eq!(
+            status_problem(403, headers(&[("x-ratelimit-remaining", "12")]), now).id(),
+            "other"
+        );
+        assert_eq!(status_problem(502, headers(&[]), now).id(), "other");
+    }
+
+    #[test]
+    fn connection_failures_and_a_wrong_clock() {
+        use rustls::CertificateError as C;
+        assert_eq!(classify(&ureq::Error::HostNotFound), Problem::Offline);
+        assert_eq!(classify(&ureq::Error::ConnectionFailed), Problem::Offline);
+        assert_eq!(
+            classify(&ureq::Error::ConnectProxyFailed("no".into())),
+            Problem::Offline
+        );
+        let refused = std::io::Error::from(std::io::ErrorKind::ConnectionRefused);
+        assert_eq!(classify(&ureq::Error::Io(refused)), Problem::Offline);
+        for cert in [C::Expired, C::NotValidYet] {
+            let tls = rustls::Error::InvalidCertificate(cert);
+            assert_eq!(classify(&ureq::Error::Rustls(tls.clone())), Problem::Clock);
+            // rustls inside an I/O error, as a handshake reports it.
+            let io = std::io::Error::new(std::io::ErrorKind::InvalidData, tls);
+            assert_eq!(classify(&ureq::Error::Io(io)), Problem::Clock);
+        }
+        let other = rustls::Error::InvalidCertificate(C::UnknownIssuer);
+        assert_eq!(classify(&ureq::Error::Rustls(other)).id(), "other");
+    }
+
+    #[test]
+    fn the_release_page_address_gives_version_and_files() {
+        let (version, page, download) =
+            release_from_address("https://github.com/o/steward/releases/tag/v1.7.0").unwrap();
+        assert_eq!(version, "1.7.0");
+        assert_eq!(page, "https://github.com/o/steward/releases/tag/v1.7.0");
+        assert_eq!(
+            download,
+            "https://github.com/o/steward/releases/download/v1.7.0/"
+        );
+        assert_eq!(
+            release_from_address("http://127.0.0.1:9/r/releases/tag/v2.0.1/?x=1")
+                .unwrap()
+                .0,
+            "2.0.1"
+        );
+        // Not a release: the list page, a pre-release, something deeper.
+        assert!(release_from_address("https://github.com/o/steward/releases").is_none());
+        assert!(
+            release_from_address("https://github.com/o/steward/releases/tag/v1.8.0-rc1").is_none()
+        );
+        assert!(
+            release_from_address("https://github.com/o/steward/releases/tag/v1.8.0/x").is_none()
+        );
+
+        let sums = "a  steward_1.8.0-1.ubuntu24.04_amd64.deb\nb  steward_1.8.0-1.ubuntu26.10_amd64.deb\n\nc *../evil\n";
+        let release = release_from_sums("1.8.0", "P", "https://d/", sums);
+        assert_eq!(release.version, "1.8.0");
+        assert!(release.published.is_empty() && release.notes.is_empty());
+        assert!(
+            release.assets.iter().all(|a| a.name != "../evil"),
+            "no paths"
+        );
+        let (deb, deb_sums) = pick(&release, &Edition::Deb("24.04".into())).unwrap();
+        assert_eq!(deb.url, "https://d/steward_1.8.0-1.ubuntu24.04_amd64.deb");
+        assert_eq!(deb_sums.url, "https://d/SHA256SUMS");
+        assert!(
+            pick(&release, &Edition::Deb("26.04".into())).is_none(),
+            "only listed files"
+        );
+        let (flatpak, flatpak_sums) = pick(&release, &Edition::Flatpak).unwrap();
+        assert_eq!(flatpak.name, "steward_1.8.0_x86_64.flatpak");
+        assert_eq!(
+            flatpak_sums.url,
+            "https://d/steward_1.8.0_x86_64.flatpak.sha256"
+        );
     }
 }
