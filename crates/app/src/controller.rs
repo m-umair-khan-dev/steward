@@ -617,6 +617,7 @@ impl Controller {
         actions::set_enabled("forward", !self.forward.is_empty());
         actions::set_enabled("up", folder.parent().is_some());
         self.workspace.open = None;
+        self.follow_pinned(folder);
         self.forget_looks();
         self.mark(dirty::ALL & !dirty::PREFS);
         if self.pane.open {

@@ -236,6 +236,10 @@ def machine_for(app_factory, session, home):
             if not names:
                 return
             chosen = data.draw(st.lists(st.sampled_from(names), min_size=1, max_size=2, unique=True))
+            # As a person would, select once the folder's items are on screen:
+            # right after a tab closes, the next tab's folder is still loading,
+            # and loading a folder starts with an empty selection.
+            self.app.wait_idle()
             self.app.select(*chosen)
             self.tab.selected = chosen
 

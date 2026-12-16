@@ -224,6 +224,19 @@ impl Controller {
         self.mark(dirty::NAV);
     }
 
+    /// A pinned tab comes back where it was left, not where it was pinned
+    /// (found by the tabs model, E14-02): the shown tab's folder is kept as
+    /// it changes.
+    pub fn follow_pinned(&mut self, folder: &gio::File) {
+        let Some(tab) = self.tabs.list.get_mut(self.tabs.active) else {
+            return;
+        };
+        if tab.pinned && !tab.folder.equal(folder) {
+            tab.folder = folder.clone();
+            self.save_pinned();
+        }
+    }
+
     fn save_pinned(&self) {
         let uris: Vec<String> = self
             .tabs
