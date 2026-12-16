@@ -887,11 +887,11 @@ How:
 ```
 steward/
 ├─ Makefile                     every workflow is a make target wrapping docker compose
-├─ compose.desktop.yaml         desktop app: dev GUI, tests, end-to-end tests, packaging
-├─ compose.yaml                 website preview (Caddy) and apt repository publishing
-├─ compose.override.yaml        website dev server with hot reload (auto-loaded)
-├─ compose.test.yaml            site checks and the apt-install end-to-end test
-├─ compose.prod.yaml            self-hosting the site and repository with TLS (optional)
+├─ docker/compose.desktop.yaml         desktop app: dev GUI, tests, end-to-end tests, packaging
+├─ docker/compose.yaml                 website preview (Caddy) and apt repository publishing
+├─ docker/compose.override.yaml        website dev server with hot reload (auto-loaded)
+├─ docker/compose.test.yaml            site checks and the apt-install end-to-end test
+├─ docker/compose.prod.yaml            self-hosting the site and repository with TLS (optional)
 ├─ .env.example                 copy to .env; documented defaults
 ├─ AGENTS.md                    working rules for AI coding agents (from §10.1)
 ├─ docker/
@@ -921,7 +921,7 @@ There is no server application, so "environment" means *where the desktop build 
 
 | | Development | Test (CI) | Staging | Production |
 |---|---|---|---|---|
-| Compose files | `compose.desktop.yaml`; `compose.yaml` + `compose.override.yaml` | `compose.desktop.yaml` (test, e2e, package); `compose.yaml` + `compose.test.yaml` | `compose.yaml` (preview), or a static host's preview deploy | A static host, or `compose.yaml` + `compose.prod.yaml` when self-hosting |
+| Compose files | `docker/compose.desktop.yaml`; `docker/compose.yaml` + `docker/compose.override.yaml` | `docker/compose.desktop.yaml` (test, e2e, package); `docker/compose.yaml` + `docker/compose.test.yaml` | `docker/compose.yaml` (preview), or a static host's preview deploy | A static host, or `docker/compose.yaml` + `docker/compose.prod.yaml` when self-hosting |
 | Desktop app | Runs on the developer's screen from the dev container, against the fixture home | Runs headless in the container | The `.deb` from the `staging` apt suite, installed on test machines | The `.deb` from the `stable` suite |
 | Source | Bind-mounted, rebuild on save | Baked into the image | Built from `main` | Built from a release tag |
 | Website | Astro dev server, hot module reload | Built and link-checked | Preview URL per merge | Public site |
@@ -1010,7 +1010,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends /tmp/*.deb && \
 
 Package names are for 24.04 and should be confirmed on the first image build **[verify]**.
 
-**`compose.desktop.yaml`**
+**`docker/compose.desktop.yaml`**
 
 ```yaml
 name: steward-desktop
@@ -1148,7 +1148,7 @@ COPY docker/caddy/Caddyfile.preview /etc/caddy/Caddyfile
 
 The Caddyfile serves `/srv/site` at `/`, the repository volume at `/apt/`, and answers `/healthz`. `docker/aptrepo.Dockerfile` is a pinned Ubuntu base with `aptly` and `gnupg`; its entry point is `docker/scripts/publish-apt`, which adds every `.deb` in `/in` to the chosen suite, signs it and publishes the static tree into the `aptrepo` volume.
 
-**`compose.yaml`** (base)
+**`docker/compose.yaml`** (base)
 
 ```yaml
 name: steward
@@ -1208,7 +1208,7 @@ secrets:
   apt_signing_key: { file: "${SECRETS_DIR:-./secrets}/apt_signing_key.asc" }
 ```
 
-**`compose.override.yaml`** (development; loaded automatically)
+**`docker/compose.override.yaml`** (development; loaded automatically)
 
 ```yaml
 services:
@@ -1227,7 +1227,7 @@ volumes:
   site-node-modules:
 ```
 
-**`compose.test.yaml`**
+**`docker/compose.test.yaml`**
 
 ```yaml
 services:
@@ -1251,7 +1251,7 @@ services:
     command: ["/scripts/apt-install-e2e"]
 ```
 
-**`compose.prod.yaml`** (only when self-hosting instead of using a static host)
+**`docker/compose.prod.yaml`** (only when self-hosting instead of using a static host)
 
 ```yaml
 services:
@@ -1310,7 +1310,7 @@ Every command is a `make` target so nobody (human or agent) memorises Compose fl
 | Website dev server | `make site` | Astro on :4321 with hot reload |
 | Preview site and repository | `make preview` | Builds and starts `web` on :8080 |
 | Publish to the local repository | `make apt-publish` | Runs the `aptrepo` service on `dist/*.deb` |
-| apt-install end-to-end test | `make apt-e2e` | `compose.test.yaml` |
+| apt-install end-to-end test | `make apt-e2e` | `docker/compose.test.yaml` |
 | Regenerate screenshots | `make shots` | Runs the capture scenarios; writes to `site/src/assets/shots/` |
 | Follow logs | `make logs s=web` | `docker compose logs -f` |
 | Stop and clean | `make down`, `make clean` | `clean` also removes caches and volumes |
@@ -1339,7 +1339,7 @@ release tag  ─▶ rebuild from the tag ─▶ full e2e on both releases ─▶
               ─▶ deploy the website (manual approval)
 ```
 
-- **Deploying the site** is uploading the static build to the host, or, when self-hosting, `docker compose -f compose.yaml -f compose.prod.yaml up -d --wait`.
+- **Deploying the site** is uploading the static build to the host, or, when self-hosting, `docker compose --project-directory . -f docker/compose.yaml -f docker/compose.prod.yaml up -d --wait`.
 - **Rollback** of the site is redeploying the previous build. Rollback of a bad app release is publishing a higher version number with the fix or the revert; apt never downgrades on its own.
 - **Repository integrity.** The published tree is reproducible from the release `.deb` files and the signing key, so the repository itself needs no backup beyond those two.
 
@@ -1357,7 +1357,7 @@ release tag  ─▶ rebuild from the tag ─▶ full e2e on both releases ─▶
 | Least network | Only loopback ports are published in development; desktop containers publish none |
 | Scanning and provenance | Trivy on images, hadolint on Dockerfiles, SBOM and provenance attestations from buildx |
 | `.dockerignore` | Excludes `target/`, `node_modules/`, `dist/`, `secrets/`, `.git/`, `fileosmac/` |
-| Dev-only relaxations are isolated | `SYS_PTRACE`, unconfined seccomp and bind mounts exist only in `compose.desktop.yaml` and `compose.override.yaml`, never in the base or production files |
+| Dev-only relaxations are isolated | `SYS_PTRACE`, unconfined seccomp and bind mounts exist only in `docker/compose.desktop.yaml` and `docker/compose.override.yaml`, never in the base or production files |
 
 **Known limits of the Docker workflow**
 
@@ -1395,7 +1395,7 @@ Copy these into `AGENTS.md` at the repository root in Phase 0.
 | L1 Unit | Pure logic: planners, parsers, ranking, rules | `crates/*/src`, inline tests | `make test` |
 | L2 Integration | `steward-core` against a real filesystem: operations, undo, index, suggesters | `crates/core/tests/`, on a fresh copy of the fixture home | `make test` |
 | **L3 End-to-end** | **The real app binary, driven like a user, changes the real (fixture) filesystem correctly and shows the right thing** | `tests/e2e/` | `make e2e` |
-| L4 Packaged | The `.deb` installs on a clean system, the installed app passes the smoke scenarios, and `apt install` from the repository works | `install-test` stage, `compose.test.yaml` | `make deb-test`, `make apt-e2e` |
+| L4 Packaged | The `.deb` installs on a clean system, the installed app passes the smoke scenarios, and `apt install` from the repository works | `install-test` stage, `docker/compose.test.yaml` | `make deb-test`, `make apt-e2e` |
 | L5 Manual | What cannot be automated in a container: real phones, the real GNOME Shell, drag and drop between apps, screen reader | Checklist per phase, marked HUMAN | A person, on real Ubuntu 24.04 and 26.04 |
 
 **How an end-to-end test runs**
@@ -1480,7 +1480,7 @@ Phases 7, 8 and 9 are independent of each other and can run in any order after 1
 |---|---|---|
 | P0-T01 | Repository skeleton: licence file, README, CONTRIBUTING, `AGENTS.md` (rules from §10.1), `docs/PROGRESS.md`, ADR template, `.gitignore`, `.dockerignore` | Files exist; `AGENTS.md` matches §10.1 |
 | P0-T02 | Cargo workspace with empty crates `core`, `app`, `indexer`, `cli`; `rust-toolchain.toml`; shared lint settings | `cargo build --workspace --locked` succeeds in the container |
-| P0-T03 | `docker/desktop.Dockerfile`, `compose.desktop.yaml`, `docker/versions.env`, Makefile targets `init`, `app`, `shell`, `test`, `lint`, `check`, `check-all` | Images build for 24.04 and 26.04; every package name confirmed |
+| P0-T03 | `docker/desktop.Dockerfile`, `docker/compose.desktop.yaml`, `docker/versions.env`, Makefile targets `init`, `app`, `shell`, `test`, `lint`, `check`, `check-all` | Images build for 24.04 and 26.04; every package name confirmed |
 | P0-T04 | Hello window (built with GTK; the interface moved to Qt/QML in Phase 1, ADR 0009): `AdwApplication` with app ID, single instance, a header bar, an empty sidebar and content area; Blueprint compiled into a GResource; `style.css` reloads live in debug builds; actions `app.quit` and `app.about` | `make app` shows the window on the host |
 | P0-T05 | Fixture home: `docker/scripts/make-fixture-home` builds a deterministic fake home ([§9.4](#94-the-fixture-home-folder)) and writes `manifest.json` describing it (counts, sizes, expected Tidy moves, planted duplicates). The app's fixture guard (rule 4) | Same inputs give byte-identical output; guard has a unit test |
 | P0-T06 | `docker/scripts/headless-run` and the end-to-end harness in `tests/e2e/`: `app` and `home` fixtures, action helper, accessibility helpers, the `Test1` D-Bus interface behind the `e2e` feature, artifact collection on failure | Scenarios E0-01 to E0-05 pass |
@@ -1750,7 +1750,7 @@ Phases 7, 8 and 9 are independent of each other and can run in any order after 1
 | P6-T09 | apt repository tooling: `aptrepo` image, `publish-apt`, development key, `apt-install-e2e` script | E6-06 |
 | P6-T10 | Website: Astro project; landing page with the sections of [§5.2](#52-recordings-and-stills); guide (outline in [Appendix B](#appendix-b-what-was-inspected), written in our own words for what is built so far); changelog; download; contribute; privacy; search | E6-08 |
 | P6-T11 | Screenshot generator: scenarios marked `shots` write light and dark captures for the site and the AppStream metadata | `make shots` output is used by the site build |
-| P6-T12 | Release workflow in CI ([§9.8](#98-ci-and-deployment)); `compose.yaml`, `compose.test.yaml`, `compose.prod.yaml` | A dry-run tag publishes to a `ci` suite |
+| P6-T12 | Release workflow in CI ([§9.8](#98-ci-and-deployment)); `docker/compose.yaml`, `docker/compose.test.yaml`, `docker/compose.prod.yaml` | A dry-run tag publishes to a `ci` suite |
 | P6-T13 | "Report a Bug" opens the issue tracker with version and release filled in; `SECURITY.md`, code of conduct | Manual check |
 | P6-T14 | Performance pass against [§8.4](#84-performance); results in `docs/perf.md` | Each target met, or the miss explained with an issue filed |
 

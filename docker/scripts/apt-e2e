@@ -7,7 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 release="${UBUNTU_VERSION:?}"
 export APT_SUITE=ci COMPOSE_PROJECT_NAME=steward-apt-e2e
-compose=(docker compose -f compose.yaml -f compose.test.yaml)
+compose=(docker compose --project-directory . -f docker/compose.yaml -f docker/compose.test.yaml)
 deb="$(ls dist/"$release"/steward_*.deb | head -1)"
 [ -n "$deb" ] || { echo "apt-e2e: no .deb in dist/$release (make deb)" >&2; exit 1; }
 v1="$(dpkg-deb -f "$deb" Version 2>/dev/null || docker run --rm -v "$PWD/dist:/d:ro" "${UBUNTU_IMAGE}" dpkg-deb -f "/d/$release/$(basename "$deb")" Version)"

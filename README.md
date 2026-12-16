@@ -308,14 +308,14 @@ How it is built, phase by phase: [DESIGN.md](DESIGN.md). Where it is up to:
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. Read
-[CONTRIBUTING.md](CONTRIBUTING.md) first: every change goes through a branch
+[CONTRIBUTING.md](.github/CONTRIBUTING.md) first: every change goes through a branch
 and a pull request, comes with its test, and is merged after review.
 
 **Translations:** the messages are in [po/](po/). Corrections to the five
 translated languages are especially welcome, since they are first drafts.
 
-Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security issues: see
-[SECURITY.md](SECURITY.md).
+Please follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md). Security issues: see
+[SECURITY.md](.github/SECURITY.md).
 
 ## Reviews and support
 

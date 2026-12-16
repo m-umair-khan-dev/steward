@@ -1,4 +1,4 @@
-# Self-hosting with TLS (compose.prod.yaml). Caddy gets and renews the
+# Self-hosting with TLS (docker/compose.prod.yaml). Caddy gets and renews the
 # certificate for SITE_DOMAIN.
 {$SITE_DOMAIN} {
 	encode zstd gzip

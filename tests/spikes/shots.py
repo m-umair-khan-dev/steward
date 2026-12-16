@@ -1,7 +1,7 @@
 """Development screenshots of several screens, for visual checks against the
 reference captures (ADR 0008). Writes artifacts/shots/<label>-*.png.
 
-    docker compose -f compose.desktop.yaml run --rm e2e docker/scripts/run-e2e python3 tests/spikes/shots.py
+    docker compose --project-directory . -f docker/compose.desktop.yaml run --rm e2e docker/scripts/run-e2e python3 tests/spikes/shots.py
 """
 
 import json

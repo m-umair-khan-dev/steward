@@ -1,4 +1,4 @@
-# CI only, with compose.ci.yaml (make with CI_CACHE_WRITE=1): writes the dev
+# CI only, with docker/compose.ci.yaml (make with CI_CACHE_WRITE=1): writes the dev
 # image's layers to GitHub Actions' cache. Set in one job on main only
 # (ci.yml), so pull requests read the cache without adding copies of their
 # own to the repository's 10 GB.

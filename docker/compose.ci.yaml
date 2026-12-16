@@ -3,7 +3,7 @@
 # The dev image's layers come from GitHub Actions' cache, so the image is
 # only rebuilt when something it is built from changes (the Dockerfile, the
 # Ubuntu release, the tool versions). One cache per release; one job on main
-# writes it (compose.ci-write.yaml, Makefile).
+# writes it (docker/compose.ci-write.yaml, Makefile).
 #
 # Downloaded crates and the build folder are host folders under
 # CARGO_CI_CACHE instead of fresh volumes, so the workflow can restore and

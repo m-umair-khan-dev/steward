@@ -58,7 +58,7 @@ const rules = [
       <p class="lead">Steward is free software, built in the open <a href={REPO}>on GitHub</a>. A bug report, a translation or a review helps as much as code.</p>
       <p class="c-actions">
         <a class="button" href={`${REPO}/contribute`}><Fragment set:html={svg(I.code)} /> Find a first issue</a>
-        <a class="button plain" href={`${REPO}/blob/main/CONTRIBUTING.md`}>Read the rules</a>
+        <a class="button plain" href={`${REPO}/blob/main/.github/CONTRIBUTING.md`}>Read the rules</a>
       </p>
     </header>
 
@@ -137,11 +137,11 @@ const rules = [
         </ul>
       </div>
       <div class="c-side">
-        <a class="card c-mini" href={`${REPO}/blob/main/CODE_OF_CONDUCT.md`}>
+        <a class="card c-mini" href={`${REPO}/blob/main/.github/CODE_OF_CONDUCT.md`}>
           <span class="g-badge"><Fragment set:html={svg(I.heart)} /></span>
           <span><b>Code of conduct</b><span>Be kind, be specific, assume good intent.</span></span>
         </a>
-        <a class="card c-mini" href={`${REPO}/blob/main/SECURITY.md`}>
+        <a class="card c-mini" href={`${REPO}/blob/main/.github/SECURITY.md`}>
           <span class="g-badge"><Fragment set:html={svg(I.shield)} /></span>
           <span><b>Security problems</b><span>Privately, please, never in a public issue.</span></span>
         </a>

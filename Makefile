@@ -46,8 +46,10 @@ export NEXTEST_VERSION NEXTEST_SHA256 WATCHEXEC_VERSION WATCHEXEC_SHA256 CARGO_D
 # adds to the repository's 10 GB, which GitHub enforces by evicting the
 # oldest caches. Local builds never use either.
 comma := ,
-COMPOSE := docker compose -f compose.desktop.yaml $(if $(CI_CACHE),-f compose.ci.yaml) \
-	$(if $(CI_CACHE_WRITE),-f compose.ci-write.yaml)
+# The Compose files live in docker/; paths inside them are from the top folder.
+DC := docker compose --project-directory .
+COMPOSE := $(DC) -f docker/compose.desktop.yaml $(if $(CI_CACHE),-f docker/compose.ci.yaml) \
+	$(if $(CI_CACHE_WRITE),-f docker/compose.ci-write.yaml)
 CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNTU_VERSION))
 CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
@@ -128,7 +130,7 @@ keys: ## Throwaway development key for the apt repository (secrets/, git-ignored
 	  -v $(CURDIR):/w -w /w steward-aptrepo:dev docker/scripts/make-dev-key secrets
 
 publish-apt: keys ## Publish dist/*/ to the local repository (APT_SUITE=dev by default)
-	docker compose --profile publish run --rm aptrepo
+	$(DC) -f docker/compose.yaml --profile publish run --rm aptrepo
 
 apt-e2e: keys ## E6-06: install with apt from the local repository, then upgrade
 	docker/scripts/apt-e2e
@@ -175,7 +177,7 @@ lint-host:
 	docker run --rm -i $(HADOLINT_IMAGE) hadolint --ignore DL3008 --ignore DL3059 - < docker/desktop.Dockerfile
 	docker run --rm -i $(HADOLINT_IMAGE) hadolint --ignore DL3008 - < docker/aptrepo.Dockerfile
 	docker run --rm -i $(HADOLINT_IMAGE) hadolint --ignore DL3008 - < docker/flatpak.Dockerfile
-	docker compose -f compose.yaml -f compose.test.yaml config -q
+	$(DC) -f docker/compose.yaml -f docker/compose.test.yaml config -q
 	$(COMPOSE) config -q
 	$(COMPOSE) --profile build config -q
 
