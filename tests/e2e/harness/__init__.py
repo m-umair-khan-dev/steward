@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """End-to-end test harness for Steward (DESIGN.md §10.2).
 
 - `Session`: a private D-Bus session and headless Wayland compositor.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Open as Administrator (P11-T51), as Nautilus does it: through GVFS's
 //! admin backend (gvfsd-admin), which asks for the password with polkit.
 //! A folder is mounted at admin:// and browsed there, under a warning bar;

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Reads and acts on an app's accessibility tree over AT-SPI.
 
 Run as a separate process with the test session's environment, because the

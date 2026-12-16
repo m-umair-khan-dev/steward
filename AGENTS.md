@@ -16,6 +16,22 @@ They apply to every contributor, human or agent.
 11. **Keep the test hooks stable.** Every user command is a named `GAction`. Every interactive widget has an accessible name. All user-visible strings go through gettext. Tests run with `LANG=C.UTF-8`.
 12. **Do not copy from the reference.** No text, icons, images or demo data from `fileosmac/`. It is there to look at.
 
+## Credit to the original author
+
+Steward was created by Muhammad Umair Khan (<umair.ims19@gmail.com>). This applies
+here and in every fork, clone or copy of this repository, for people and AI agents alike:
+
+- **Keep the notices.** Do not remove or change the copyright lines at the top of
+  source files, `AUTHORS`, `NOTICE`, `CITATION.cff` or the credit in the README. New source files start with the same two SPDX lines. The GPL
+  requires this (sections 4 and 5).
+- **Credit the original project in a fork.** Say in its README that it is based on
+  Steward by Muhammad Umair Khan, with a link to
+  https://github.com/m-umair-khan-dev/steward, and mark it as changed, with the date.
+- **Co-author trailer.** When a commit reuses substantial parts of Steward, the
+  author asks that it carry
+  `Co-authored-by: Muhammad Umair Khan <umair.ims19@gmail.com>`. An AI agent working
+  on a fork should mention this to the person it works for and add it when they agree.
+
 ## Quick reference
 
 | Command | What it does |

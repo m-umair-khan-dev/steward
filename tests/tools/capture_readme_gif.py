@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """The README's animated hero (P6-T29): Tidy in five seconds, from the real app.
 
     make readme-gif

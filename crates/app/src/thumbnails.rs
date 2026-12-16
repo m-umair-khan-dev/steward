@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Thumbnails (DESIGN.md P1-T08, §8.5).
 //!
 //! Existing thumbnails come from the shared FreeDesktop cache (GIO reports them

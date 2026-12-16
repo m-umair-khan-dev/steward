@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The operations engine (DESIGN.md §7.1, Phase 2): every change to files
 //! goes through here, so every change is journaled and can be undone.
 //!

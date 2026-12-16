@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Running the system's own tools, read-only (DESIGN.md §7.3): dpkg, snap,
 //! flatpak, journalctl and the language package managers. Behind a trait so
 //! tests can answer with recorded output.

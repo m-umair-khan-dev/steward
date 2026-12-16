@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Tabs (P11-T35): several folders in one window, as in Files, Dolphin,
 //! Finder and File Explorer. Only the tab on screen has a live folder; the
 //! others keep where they are, their Back and Forward history and their

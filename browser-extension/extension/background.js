@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 // Save to Steward (P9-T04): the toolbar button and a "Save Link to Steward"
 // menu item send an address to the native host, which runs
 // `steward add-link ADDRESS`. Nothing else is sent, and only on a click.

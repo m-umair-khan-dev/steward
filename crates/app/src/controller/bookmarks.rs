@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Bookmarks (P7-T08; reference: bookmarks.gif): links with pictures, in
 //! collections, with tags and favourites, shown four ways (Grid, List,
 //! Headlines, Masonry). Ways in: paste a link on the page, drop one onto

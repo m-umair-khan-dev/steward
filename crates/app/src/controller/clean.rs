@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Smart Clean in the window (P5-T02 to P5-T07; reference: smart-clean.gif):
 //! the disk overview, the cards in two groups, the review page with its
 //! sticky bar, Move to Trash with Undo, and the "Needs administrator" rows.

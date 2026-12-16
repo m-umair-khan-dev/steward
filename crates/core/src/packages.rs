@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! What is installed (DESIGN.md §4.2 "Installed", P5-T08): packages from
 //! apt, Snap, Flatpak and the language tools in one list, each with why it
 //! is there and its size. Read-only: removing is a command the user copies.

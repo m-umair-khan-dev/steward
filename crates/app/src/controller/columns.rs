@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Column view (P11-T50), as in Finder: the folders above this one as
 //! columns on the left, this folder as the column you work in (selection,
 //! menus, renaming), and, when one folder is selected, what is in it as a

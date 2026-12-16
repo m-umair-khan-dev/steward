@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Folder symbols and colours chosen by the user (P4-T10). Stored in
 //! extended attributes (`user.steward.symbol`, `user.steward.color`), which
 //! travel with the folder; where the filesystem has none (or the test

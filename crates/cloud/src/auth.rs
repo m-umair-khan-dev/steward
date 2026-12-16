@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Signing in to Microsoft (OAuth 2.0 authorization code flow with PKCE,
 //! for a public desktop client). The browser shows Microsoft's own sign-in
 //! page; Steward never sees the password. It receives a code on a local

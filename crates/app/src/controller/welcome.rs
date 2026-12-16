@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! First run and updates (P6-T01, P6-T02): the welcome (a demo of a messy
 //! folder being sorted, a short tour, "make it yours") shows once; after an
 //! update, "What's New" shows once, from the release-notes file that also

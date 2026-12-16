@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Accounts and sync settings (not secrets: tokens live in the keyring).
 //! Kept as JSON in `$XDG_CONFIG_HOME/steward/cloud.json`, written by the
 //! daemon only; the app changes them through D-Bus.

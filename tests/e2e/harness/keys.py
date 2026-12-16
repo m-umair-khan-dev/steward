@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Real key presses, injected through mutter's remote-desktop D-Bus interface
 (ADR 0003). Needs the mutter compositor; weston has no such interface."""
 

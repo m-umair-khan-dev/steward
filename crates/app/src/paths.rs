@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Path helpers for the path bar (P1-T05): `~` display and expansion, Tab
 //! completion of folder names, and breadcrumb segments.
 

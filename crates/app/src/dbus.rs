@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! D-Bus: the bus name io.github.m_umair_khan_dev.steward (one instance), the exported action
 //! groups (org.gtk.Actions at /io/github/m_umair_khan_dev/steward and /io/github/m_umair_khan_dev/steward/window/1),
 //! and, in e2e builds, the Test1 interface (DESIGN.md §10.2).

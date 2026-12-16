@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Steward's own settings from a test, through the `gsettings` tool.
 
 Development and test builds compile the schema into their build folder

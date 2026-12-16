@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Writing the index: full crawls (generation-stamped, so whatever was not
 //! seen again is removed) and incremental refreshes of one folder, with the
 //! size and count roll-up kept right all the way up.

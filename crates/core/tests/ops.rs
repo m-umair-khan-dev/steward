@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! L2 tests for the operations engine (P2-T01, P2-T02) on a real filesystem.
 
 use std::collections::VecDeque;

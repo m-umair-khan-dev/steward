@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! "Needs administrator" (P5-T07): system clean-ups the app measures but
 //! never runs. Each row shows a size (or "size unknown", ADR 0011) and the
 //! command to copy. Only read-only queries run here.

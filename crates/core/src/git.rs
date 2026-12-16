@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The Git chip in the path bar (P7-T01, DESIGN.md §4.2): the branch of the
 //! repository a folder is in, and how many changes are not committed. Only
 //! reads: the repository is byte-for-byte unchanged afterwards (E7-01). Any

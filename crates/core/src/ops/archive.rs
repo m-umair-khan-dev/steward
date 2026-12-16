@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Extract Here (P11-T02, GitHub issue #5): unpacks an archive into a new
 //! folder beside it, through `bsdtar` (libarchive: ZIP, 7z, RAR 4 and 5,
 //! tar with gzip, bzip2, xz or zstd, ISO, CAB).

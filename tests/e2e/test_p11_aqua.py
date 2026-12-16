@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """P11-T10: Aqua Splash, the colour of the year 2027, as a featured colour
 (product owner's request, 2026-12-03), with the real pointer.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Sorting and grouping rules for listings (DESIGN.md P1-T07, P1-T10).
 
 use std::cmp::Ordering;

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: power features from the best file managers (P11-T44 on).
 
 Select Matching and Invert Selection, columns sized to fit, the command

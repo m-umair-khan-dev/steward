@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Around the desktop (Phase 8): small pure helpers for the Shelf's global
 //! shortcut (P8-T02), the autostart entry (P8-T03) and the Shell search
 //! provider (P8-T04). The parts that talk to the session live in the app.

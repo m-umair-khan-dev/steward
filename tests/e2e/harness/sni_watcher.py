@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """A stand-in for the panel's StatusNotifierWatcher (E8-06): owns
 org.kde.StatusNotifierWatcher on the test session bus and writes each item
 that registers to the file given as the only argument, one per line."""

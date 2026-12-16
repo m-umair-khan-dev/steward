@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Search inside files (P7-T09): which files still need their text read,
 //! storing it, and finding a word with the line it is on.
 //!

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Around the desktop (Phase 8): the Shelf's global shortcut (P8-T02) and
 //! open at login (P8-T03).
 //!

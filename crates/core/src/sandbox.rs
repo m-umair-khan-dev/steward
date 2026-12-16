@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Capability detection (P9-T01; DESIGN.md D6): when Steward runs inside a
 //! sandbox (Flatpak, Snap), it cannot ask the host's package tools or read
 //! the host's package databases. Features that need them say so, instead

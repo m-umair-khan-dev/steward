@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Open In (P7-T02) and the path bar's commands (P7-T03; reference:
 //! developers.gif): open the current folder in a terminal (F4) or an editor
 //! (Shift+F4), chosen in Preferences from the apps installed, or your own

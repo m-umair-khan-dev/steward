@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Sidebar data (P1-T06): Favorites (home and the XDG folders) and Locations
 //! (mounted drives and shares), with the order and hidden entries the user
 //! chose, kept in app.db. The QML sidebar draws what this returns.

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The fixture-home guard (AGENTS.md rule 4).
 //!
 //! Development and test builds must never run against a real home folder,

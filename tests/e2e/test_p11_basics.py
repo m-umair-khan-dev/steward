@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: the everyday basics other file managers have (P11-T35 to T41).
 
 Tabs, Compress, Properties, New Document, Delete Permanently, and the

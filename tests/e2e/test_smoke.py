@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Smoke scenarios (E6-05): run in every e2e run, and against the installed
 .deb by `make deb-test`. They use only what any client can use: the D-Bus
 name, the exported actions, a second launch, and the accessibility tree."""

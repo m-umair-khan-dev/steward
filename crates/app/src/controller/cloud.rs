@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The window's side of OneDrive (ADR 0017, Phase 12.3–12.7): talks to the
 //! `steward-cloud` daemon over D-Bus and publishes what the window shows
 //! (sidebar section, file badges, the cloud flyout, dialogs, pages).

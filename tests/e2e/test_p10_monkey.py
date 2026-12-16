@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """E10-04: a long random run with the real pointer and keyboard.
 
 Random clicks on whatever controls are showing, right-clicks, the mouse

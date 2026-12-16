@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 13: Previous versions (P13-T01 to T03, ADR 0019).
 
 Earlier copies come from the snapshots the system keeps; Steward only reads

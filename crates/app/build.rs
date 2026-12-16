@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Builds the QML module (dev.steward.files) and the cxx-qt bridge, embeds the
 //! icons, and compiles the settings schema for development builds.
 

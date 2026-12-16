@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """E2-13 / AGENTS.md rule 10: only steward-core::ops may change files.
 
 Scans the Rust sources (outside core::ops, tests and build scripts) for calls

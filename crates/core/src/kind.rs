@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! What kind of thing a file is, from its content type (DESIGN.md P1-T02).
 //!
 //! One table, used everywhere: grouping, filter chips, Tidy (Phase 4) and

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Clipboard formats for files (P2-T04): `text/uri-list` (RFC 2483) and
 //! `x-special/gnome-copied-files`, which Files (Nautilus) uses to tell a cut
 //! from a copy. Pure functions; the app moves the bytes to the clipboard.

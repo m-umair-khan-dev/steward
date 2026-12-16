@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! About This Computer (DESIGN.md §4.6, P5-T10): the machine's facts, read
 //! with what any user may read (`/sys`, `/proc`, `/etc`, the session bus).
 //! Nothing here needs root; a fact that cannot be read is None and shows as

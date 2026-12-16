@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Suggestions for the Downloads side panel (DESIGN.md §4.2, P4-T05):
 //! installers for apps already installed, likely duplicates, and files left
 //! untouched for 90 days. Only suggestions: nothing happens until the user

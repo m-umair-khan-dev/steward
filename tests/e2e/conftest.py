@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Fixtures for end-to-end tests (DESIGN.md §10.2).
 
 Every test gets a fresh copy of the fixture home, its own D-Bus session and

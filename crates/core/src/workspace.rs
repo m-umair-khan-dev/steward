@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Workspaces (DESIGN.md §4.2, P4-T08, P4-T09): folders and files from
 //! anywhere on one page. Nothing moves: a workspace keeps references, each
 //! with its path plus filesystem and inode, so an item renamed or moved on

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Talking to Microsoft Graph: authenticated requests with retries,
 //! token refresh, uploads and downloads. Blocking; the daemon runs it on
 //! worker threads.

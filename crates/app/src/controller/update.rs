@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Check for Updates (P14-T05, ADR 0023): the newest Steward for this
 //! edition, from the repository's GitHub releases.
 //!

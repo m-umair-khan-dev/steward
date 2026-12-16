@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The sync decisions: what to do with one item, given how it changed in
 //! OneDrive and on disk since the two last agreed (the state database's
 //! record). This is the table in ADR 0017; the engine (Phase 12.2) applies

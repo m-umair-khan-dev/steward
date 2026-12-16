@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Every user command is a named GIO action (AGENTS.md rule 11). Two groups,
 //! `app` and `win`, exported on D-Bus as org.gtk.Actions (see dbus.rs) and
 //! activated by QML shortcuts and menus through the presenter, so keys, menus,

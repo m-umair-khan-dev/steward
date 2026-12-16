@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 0 spike probe: answers the platform questions in DESIGN.md §10 Phase 0
 with evidence from the current image. Rerun on every new Ubuntu release:
 

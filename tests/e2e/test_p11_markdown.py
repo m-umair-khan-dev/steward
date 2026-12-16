@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: the Markdown preview reads documents as GitHub does (P11-T18).
 
 comrak parses (CommonMark and GitHub Flavored Markdown with alerts,

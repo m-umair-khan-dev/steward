@@ -348,6 +348,9 @@ into fixes, testing and new features.
 ## Licence
 
 Steward is free software under the [GNU GPL, version 3 or later](LICENSE).
+Copyright © 2026 [Muhammad Umair Khan](https://github.com/m-umair-khan-dev), who created it; see [AUTHORS](AUTHORS) and [NOTICE](NOTICE).
+
+Forks and redistributions keep these notices and credit the original project, as the GPL asks: *"Based on [Steward](https://github.com/m-umair-khan-dev/steward) by Muhammad Umair Khan."*
 
 <div align="center">
   <br>

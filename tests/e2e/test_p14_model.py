@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """E14-02 and E14-03: the app against a model of its state (P14-T02, P14-T03).
 
 The fixed scenarios check the paths someone thought of. This test keeps a

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! About This Computer (P5-T11; reference: about-this-mac.gif), opened from
 //! the sidebar's computer row: the machine at a glance, then battery,
 //! startup disk, memory, displays, security and software. Hide Names masks

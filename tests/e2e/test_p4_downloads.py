@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 4 end-to-end scenarios: Smart Downloads (DESIGN.md §10, Phase 4)."""
 
 import os

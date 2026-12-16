@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The disk overview at the top of Smart Clean (P5-T02): the disk that holds
 //! the home folder, its free space, and what the used space is made of.
 //!

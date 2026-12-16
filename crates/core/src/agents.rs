@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! AI Agents (P7-T04; DESIGN.md §4.2; ADR 0013): projects set up for coding
 //! agents, their agent files, MCP servers, and token usage from local logs.
 //! Only counts, names and paths are read; prompts and replies never are.

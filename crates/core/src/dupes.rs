@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Duplicate finder (DESIGN.md §7.1, P4-T04): same size, then the same
 //! first 64 KB, then the same BLAKE3 hash of the whole file. Hashes are kept
 //! in a cache keyed by path, size and modification time, so a second look

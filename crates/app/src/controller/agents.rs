@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! AI Agents (P7-T06; reference: ai-agents.png): token usage over a period,
 //! the local servers on this machine with Stop, and the projects set up for
 //! coding agents with their files and MCP servers. Read on this machine;

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: dragging cards with the real pointer (P11-T29).
 
 Drag and drop (P2-T05) was only ever exercised through the drop handler,

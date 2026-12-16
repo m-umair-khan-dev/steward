@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Colour tags (P11-T49), as in Finder: seven colours, any number of them
 //! on a file or folder, kept in app.db (migration 8). They mark items; they
 //! do not change files, so they are not file operations.

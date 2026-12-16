@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Open In (P7-T02, P7-T03; DESIGN.md §4.1): the terminals and editors that
 //! are installed, found from their desktop files, and the command that opens
 //! a folder in each. Also the path bar's commands ("code .", "terminal").

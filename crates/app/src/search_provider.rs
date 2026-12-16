@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Activities search (P8-T04; DESIGN.md §7.3): a GNOME Shell search
 //! provider (org.gnome.Shell.SearchProvider2) for workspaces, bookmark
 //! collections and links, each with its own switch in Preferences.

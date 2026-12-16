@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The Shelf (P8-T01; DESIGN.md §4.4): numbered pinned folders, Holding (a
 //! well that remembers files without moving them, across restarts), and the
 //! latest downloads. Pins and Holding are kept in `app.db`; nothing here

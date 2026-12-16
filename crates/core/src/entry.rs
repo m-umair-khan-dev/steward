@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! One item in a folder listing, as a GObject so list widgets can show it.
 
 use std::cell::{OnceCell, RefCell};

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Steward's engine: everything that is not widgets.
 //!
 //! This crate must never depend on GTK, so it can be tested headlessly and

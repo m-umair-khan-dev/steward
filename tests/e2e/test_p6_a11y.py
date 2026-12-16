@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """E6-04: accessibility audit over every main screen (P6-T05).
 
 Every showing control a person can use has a name and an action a screen

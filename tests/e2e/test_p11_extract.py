@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 11: Extract Here (GitHub issue #5), with the real pointer.
 
 Archives unpack inside Steward, into a folder beside them, through the

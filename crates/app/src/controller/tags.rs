@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Colour tags (P11-T49): a row of colour dots in an item's menu tags it
 //! (or untags it); tagged items show their dots in the folder; the sidebar
 //! has a dot per colour that opens a page of everything with that colour.

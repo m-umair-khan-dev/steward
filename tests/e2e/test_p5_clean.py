@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Phase 5 end-to-end scenarios E5-01 to E5-07: Free Up Space (Smart Clean)."""
 
 import re

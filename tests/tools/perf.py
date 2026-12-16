@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 """Performance pass (P6-T14, DESIGN.md §8.4): measures the targets that can be
 measured in the container and writes artifacts/perf/app.json.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! Reading the index: name search with ranking, and folders by name.
 //!
 //! Ranking (P3-T08): an exact name first, then names that start with the

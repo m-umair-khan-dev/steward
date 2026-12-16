@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The controller: all state and logic of the window, in plain Rust (ADR 0009).
 //!
 //! QML never computes anything that matters: it renders the JSON this module
