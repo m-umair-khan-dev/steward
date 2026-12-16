@@ -109,12 +109,12 @@ kbd { background: var(--sunken); border: 1px solid var(--line); border-bottom-wi
    spreads across the width (it scrolls sideways only if it must). */
 @media (max-width: 720px) {
   .top { display: grid; grid-template-columns: 1fr auto auto; gap: 0.5rem 0.6rem; padding: 0.55rem 1rem 0; }
-  .top nav { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; overflow-x: auto; gap: 0.1rem; margin: 0 0 0.55rem;
-    scrollbar-width: none; justify-content: space-between; }
+  .top nav { grid-column: 1 / -1; grid-row: 2; flex-wrap: nowrap; overflow-x: auto; gap: 0.1rem; margin: 0 0 0.45rem;
+    padding: 0.2rem; scrollbar-width: none; justify-content: space-between; }
   .top nav::-webkit-scrollbar { display: none; }
-  .top nav a { padding: 0.4rem 0.7rem; font-size: 0.9rem; }
+  .top nav a { padding: 0.34rem 0.7rem; font-size: 0.9rem; }
 }
-@media (max-width: 420px) { .top nav a { padding: 0.38rem 0.55rem; gap: 0.3rem; } .top nav .ni { width: 0.95rem; height: 0.95rem; } }
+@media (max-width: 420px) { .top nav a { padding: 0.34rem 0.55rem; gap: 0.3rem; } .top nav .ni { width: 0.95rem; height: 0.95rem; } }
 /* The narrowest phones: the links would not all fit on one row, so they
    wrap rather than hide past the edge. */
 @media (max-width: 359px) {
