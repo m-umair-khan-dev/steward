@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Installs the KDE runtime (cached in /var/lib/flatpak) and the given bundle
+# from /given, then runs the smoke scenarios against `flatpak run`
+# as an ordinary user (E9-02).
+set -euo pipefail
+cd /workspace
+bundle=$(ls /given/*.flatpak)
+echo "== bundle: $(basename "$bundle")"
+flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak config --system --set languages "en;de"
+# The runtime the manifest names (packaging/flatpak/*.yml).
+flatpak install -y --system --noninteractive --or-update flathub org.kde.Platform//6.11
+flatpak install -y --system --noninteractive --reinstall "$bundle"
+flatpak info io.github.m_umair_khan_dev.steward | sed -n '1,12p'
+# `flatpak run` needs the system bus, which every desktop has and a plain
+# container does not.
+mkdir -p /run/dbus && dbus-daemon --system --fork
+echo "== smoke tests against the Flatpak"
+mkdir -p /tmp/artifacts && chown tester /tmp/artifacts
+chown -R tester /workspace/artifacts 2>/dev/null || true
+exec runuser -u tester -- env STEWARD_BIN="$STEWARD_BIN" STEWARD_INSTALLED=1 LANG=C.UTF-8 \
+  python3 -m pytest -c tests/e2e/pytest.ini tests/e2e -m smoke -p no:cacheprovider -q ${FLATPAK_K:+-k "$FLATPAK_K"}

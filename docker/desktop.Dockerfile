@@ -207,3 +207,23 @@ USER 1000:1000
 ENV STEWARD_BIN=/usr/bin/steward \
     STEWARD_INSTALLED=1
 CMD ["docker/scripts/run-install-test"]
+
+# --- Flatpak install test (E9-02): the bundle on a plain system --------------
+# Only Flatpak, a compositor and the harness: the KDE runtime and the bundle
+# are installed when the container starts (docker/scripts/run-flatpak-test),
+# because bubblewrap needs the run's relaxed seccomp, which a build lacks.
+FROM install-base AS flatpak-test
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && \
+    apt-get install -y --no-install-recommends flatpak ca-certificates util-linux
+RUN (userdel -r ubuntu 2>/dev/null || true) && useradd -m -u 1000 -s /bin/bash tester
+WORKDIR /workspace
+COPY tests/ tests/
+COPY docker/scripts/ docker/scripts/
+RUN chown -R tester /workspace && \
+    printf '#!/bin/sh\nexec flatpak run io.github.m_umair_khan_dev.steward "$@"\n' > /usr/local/bin/steward-flatpak && \
+    chmod 755 /usr/local/bin/steward-flatpak
+ENV STEWARD_BIN=/usr/local/bin/steward-flatpak \
+    STEWARD_INSTALLED=1
+CMD ["docker/scripts/run-flatpak-test"]

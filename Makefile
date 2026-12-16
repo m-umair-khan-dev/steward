@@ -54,7 +54,7 @@ CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNT
 CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
-.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
+.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test flatpak-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -123,6 +123,32 @@ flatpak: ## Build the Flatpak bundle into dist/flatpak/ (runtimes cached in a vo
 	$(COMPOSE) --profile flatpak build flatpak
 	$(COMPOSE) --profile flatpak run --rm flatpak
 
+flatpak-test: ## Install a Flatpak bundle on a plain Ubuntu and run the smoke scenarios (flatpak=FILE; default dist/flatpak/)
+	rm -rf dist/given-flatpak && mkdir -p dist/given-flatpak
+	cp "$(or $(flatpak),$(firstword $(wildcard dist/flatpak/*.flatpak)))" dist/given-flatpak/
+	$(DEB_BUILD) --target flatpak-test -t steward-flatpak-test:$(UBUNTU_VERSION) .
+	docker run --rm --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+	  --security-opt systempaths=unconfined --tmpfs /tmp:exec,mode=1777 \
+	  -v steward-flatpak-system:/var/lib/flatpak -v $(CURDIR)/dist/given-flatpak:/given:ro \
+	  -v $(CURDIR)/artifacts:/workspace/artifacts $(if $(k),-e FLATPAK_K="$(k)") \
+	  steward-flatpak-test:$(UBUNTU_VERSION)
+
+flatpak-e2e-build: ## Build a test Flatpak with the test hooks into dist/flatpak-e2e/ (never published)
+	$(COMPOSE) --profile flatpak build flatpak
+	$(COMPOSE) --profile flatpak run --rm -e STEWARD_FLATPAK_E2E=1 flatpak
+
+flatpak-e2e: images ## End-to-end scenarios with the app run from the test Flatpak (k=, shard=)
+	docker build -f docker/flatpak-e2e.Dockerfile --build-arg UBUNTU_VERSION=$(UBUNTU_VERSION) \
+	  -t steward-flatpak-e2e:$(UBUNTU_VERSION) docker
+	docker run --rm --init --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
+	  --security-opt systempaths=unconfined \
+	  --tmpfs /home/dev:uid=$(HOST_UID),gid=$(HOST_GID) --tmpfs /tmp:mode=1777,exec \
+	  -v $(CURDIR):/workspace -v steward-target-$(UBUNTU_VERSION):/var/cache/cargo-target \
+	  -v steward-flatpak-system:/var/lib/flatpak -v $(CURDIR)/dist/flatpak-e2e:/given:ro \
+	  -e LANG=C.UTF-8 -e HOST_UID=$(HOST_UID) -e HOST_GID=$(HOST_GID) \
+	  -e E2E_K="$(k)" -e E2E_SHARD="$(shard)" -e E2E_MARK="$(mark)" \
+	  steward-flatpak-e2e:$(UBUNTU_VERSION)
+
 keys: ## Throwaway development key for the apt repository (secrets/, git-ignored)
 	@test -s secrets/apt_signing_key.asc || docker build -q -f docker/aptrepo.Dockerfile \
 	  --build-arg UBUNTU_IMAGE=$(UBUNTU_IMAGE) -t steward-aptrepo:dev . >/dev/null
@@ -177,6 +203,7 @@ lint-host:
 	docker run --rm -i $(HADOLINT_IMAGE) hadolint --ignore DL3008 --ignore DL3059 - < docker/desktop.Dockerfile
 	docker run --rm -i $(HADOLINT_IMAGE) hadolint --ignore DL3008 - < docker/aptrepo.Dockerfile
 	docker run --rm -i $(HADOLINT_IMAGE) hadolint --ignore DL3008 - < docker/flatpak.Dockerfile
+	docker run --rm -i $(HADOLINT_IMAGE) hadolint --ignore DL3008 - < docker/flatpak-e2e.Dockerfile
 	$(DC) -f docker/compose.yaml -f docker/compose.test.yaml config -q
 	$(COMPOSE) config -q
 	$(COMPOSE) --profile build config -q

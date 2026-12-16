@@ -1,0 +1,46 @@
+#!/bin/bash
+# `make flatpak-e2e`: installs the test Flatpak (dist/flatpak-e2e/, built with
+# the test hooks by `make flatpak-e2e-build`) and its KDE runtime, then runs
+# the end-to-end scenarios with every app started through `flatpak run`
+# (E9-02). Runs as root to install, then as the dev user to test.
+#
+# The test launcher widens the sandbox only as far as the harness needs:
+# the per-test homes live under /tmp, which a sandbox normally hides. The
+# published Flatpak's permissions are unchanged.
+set -euo pipefail
+cd /workspace
+app=io.github.m_umair_khan_dev.steward
+bundle=$(ls /given/*.flatpak)
+# Parts of the suite run side by side on one installation (a shared
+# volume): the first installs, under a lock; the others find it done.
+exec 9>/var/lib/flatpak/.steward-install.lock
+flock 9
+sum=$(sha256sum "$bundle" | cut -d' ' -f1)
+if [ "$(cat /var/lib/flatpak/.steward-bundle 2>/dev/null)" != "$sum" ]; then
+  flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak config --system --set languages "en;de;es;fr;ja;zh"
+  # The runtime the manifest names (packaging/flatpak/*.yml).
+  flatpak install -y --system --noninteractive --or-update flathub org.kde.Platform//6.11
+  flatpak install -y --system --noninteractive --reinstall "$bundle"
+  echo "$sum" > /var/lib/flatpak/.steward-bundle
+fi
+flock -u 9
+flatpak info "$app" | sed -n '1,10p'
+
+# `flatpak run` needs the system bus, which every desktop has and a plain
+# container does not.
+mkdir -p /run/dbus && dbus-daemon --system --fork
+cat > /usr/local/bin/steward-flatpak <<SH
+#!/bin/sh
+exec flatpak run --filesystem=/tmp $app "\$@"
+SH
+chmod 755 /usr/local/bin/steward-flatpak
+
+junit="artifacts/e2e/junit-flatpak${E2E_SHARD:+-${E2E_SHARD%%/*}}.xml"
+args=(-c tests/e2e/pytest.ini tests/e2e --junitxml="$junit" -p no:cacheprovider)
+args+=(-m "${E2E_MARK:-not manual and not shots}")
+[ -n "${E2E_K:-}" ] && args+=(-k "$E2E_K")
+mkdir -p artifacts/e2e && chown -R "${HOST_UID:-1000}:${HOST_GID:-1000}" artifacts
+exec setpriv --reuid="${HOST_UID:-1000}" --regid="${HOST_GID:-1000}" --init-groups \
+  env HOME=/home/dev USER=dev STEWARD_BIN=/usr/local/bin/steward-flatpak \
+  python3 -m pytest "${args[@]}"
