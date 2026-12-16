@@ -781,6 +781,7 @@ Window {
     AssistantActivityDialog { visible: p.dialog === "assistant-activity"; info: win.dialogData }
     DeleteDialog { visible: p.dialog === "delete"; info: win.dialogData }
     ReportDialog { visible: p.dialog === "report-bug"; info: win.dialogData }
+    UpdateDialog { visible: p.dialog === "update"; prefs: win.prefs }
     TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }
     TipsDialog { visible: p.dialog === "tips"; info: win.dialogData }
     SelectMatchingDialog { visible: p.dialog === "select-matching"; info: win.dialogData }

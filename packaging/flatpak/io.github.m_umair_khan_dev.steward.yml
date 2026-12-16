@@ -70,7 +70,7 @@ modules:
     build-commands:
       # rust-toolchain.toml
       # by a release
-      - STEWARD_LOCALEDIR=/app/share/locale cargo build --release --offline --locked --ignore-rust-version
+      - STEWARD_EDITION=flatpak STEWARD_LOCALEDIR=/app/share/locale cargo build --release --offline --locked --ignore-rust-version
         -p steward -p steward-indexer -p steward-cloud
       - install -Dm755 target/release/steward /app/bin/steward
       # The app starts the indexer from beside itself

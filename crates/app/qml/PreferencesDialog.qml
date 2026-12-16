@@ -152,7 +152,8 @@ Sheet {
             anchors.verticalCenter: parent.verticalCenter
             name: choice.label
             options: choice.options
-            current: root.prefs[choice.key === "default-view" ? "defaultView" : choice.key === "row-size" ? "rowSize"
+            current: choice.key === "update-check" ? ((root.prefs.update || {}).frequency || "daily")
+                     : root.prefs[choice.key === "default-view" ? "defaultView" : choice.key === "row-size" ? "rowSize"
                                 : choice.key === "color-scheme" ? "colorScheme" : "accent"] || ""
             onPicked: id => p.setpref(choice.key, id)
         }
@@ -452,7 +453,7 @@ Sheet {
                 width: parent.width - 70
                 Text { text: p.t("Fetch link titles and pictures"); color: Theme.ink; font.pixelSize: 14 }
                 Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
-                       text: p.t("When you save a bookmark, Steward contacts that link’s site for its title and picture. It is the only request Steward makes.") }
+                       text: p.t("When you save a bookmark, Steward contacts that link’s site for its title and picture.") }
             }
             Switch {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -480,6 +481,35 @@ Sheet {
                 color: Theme.ink
                 background: Rectangle { radius: 9; color: Theme.pane; border.color: Theme.line }
                 onAccepted: p.activate("win.set-downloads", text)
+            }
+        }
+
+        // Check for Updates (P14-T05): how often, and now.
+        Text {
+            text: p.t("Updates"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold
+            topPadding: 18; bottomPadding: 4
+            Accessible.role: Accessible.Heading; Accessible.name: text
+        }
+        Choice { label: p.t("Check for updates"); key: "update-check"
+                 options: [{ id: "daily", label: p.t("Daily") }, { id: "weekly", label: p.t("Weekly") },
+                           { id: "monthly", label: p.t("Monthly") }, { id: "never", label: p.t("Never") }] }
+        Item {
+            readonly property var u: root.prefs.update || ({})
+            width: parent.width; height: 56
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - checkNow.width - 16
+                Text { text: p.t("Steward %1 · %2").arg(parent.parent.u.current || "").arg(parent.parent.u.editionLabel || "")
+                       color: Theme.ink; font.pixelSize: 14 }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                       text: p.t("Steward asks its GitHub releases for a newer version made for this edition. Last checked: %1")
+                             .arg(parent.parent.u.lastChecked || "") }
+            }
+            PillButton {
+                id: checkNow
+                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                text: p.t("Check Now")
+                onClicked: p.activate("win.update-check", "")
             }
         }
 

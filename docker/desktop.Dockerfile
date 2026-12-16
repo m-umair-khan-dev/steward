@@ -147,10 +147,11 @@ ARG STEWARD_ONEDRIVE_TENANT=""
 # must never be linked on another (24.04 has Qt 6.4, 26.10 Qt 6.11).
 ARG UBUNTU_VERSION=unknown
 COPY . .
+# The edition the app offers updates for (P14-T05): this release's .deb only.
 # E6-07: lintian on the package, with the accepted tags (each with its reason).
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,id=cargo-target-package-${UBUNTU_VERSION},target=/var/cache/cargo-target \
-    packaging/build-deb /out && \
+    STEWARD_EDITION="ubuntu-${UBUNTU_VERSION}" packaging/build-deb /out && \
     lintian --fail-on error,warning --suppress-tags-from-file docker/scripts/lintian-accepted /out/*.deb
 
 # ---- artifact: only the .deb (docker build --output) --------------------------

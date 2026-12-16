@@ -49,6 +49,7 @@ mod tags;
 mod tidy;
 mod tips;
 mod tools;
+mod update;
 mod welcome;
 mod workspaces;
 
@@ -249,6 +250,10 @@ pub struct Controller {
     installed: installed::InstalledState,
     about: about::AboutState,
     welcome: welcome::WelcomeState,
+    update: update::UpdateState,
+    /// The last release page Check for Updates opened (tests read it).
+    #[cfg(feature = "e2e")]
+    update_opened: String,
     git: git::GitState,
     openin: openin::OpenInState,
     agents: agents::AgentsState,
@@ -369,6 +374,9 @@ pub fn init(notifier: impl Fn() + 'static) {
         installed: installed::InstalledState::default(),
         about: about::AboutState::default(),
         welcome: welcome::WelcomeState::default(),
+        update: update::UpdateState::default(),
+        #[cfg(feature = "e2e")]
+        update_opened: String::new(),
         git: git::GitState::default(),
         openin: openin::OpenInState::default(),
         agents: agents::AgentsState::default(),
@@ -475,6 +483,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         }
         c.restore_pinned();
         c.first_run_check();
+        c.update_schedule();
         if settings::get().boolean("default-file-manager") {
             crate::file_manager::serve(true);
         }
@@ -856,6 +865,7 @@ impl Controller {
                 self.show_hidden = settings.boolean("show-hidden");
                 self.recompute();
             }
+            "update-check" | "update-skipped" | "update-last-check" => self.mark(dirty::PREFS),
             "row-size" => {
                 self.row_size = RowSize::from_id(&settings.string("row-size")).unwrap_or_default();
                 self.update_thumbnail_size();
@@ -2355,6 +2365,8 @@ impl Controller {
         prefs["listFit"] = json!(s.boolean("list-fit"));
         prefs["listColumns"] = json!(s.string("list-columns").to_string());
         prefs["features"] = self.features_prefs();
+        // Check for Updates (P14-T05).
+        prefs["update"] = self.update_json();
         prefs
     }
 
@@ -2492,6 +2504,7 @@ impl Controller {
         state["flights"] = json!(self.flights);
         state["dialog_data"] = self.dialog_data.clone();
         state["tabs"] = self.tabs_json();
+        state["update"] = self.update_test_json();
         if matches!(self.tools.page.as_str(), "recent" | "starred" | "tagged") {
             let page = self.files_page_json(&self.tools.page);
             state["tools"]["files"] = page["items"]

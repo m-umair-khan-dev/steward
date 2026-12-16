@@ -197,6 +197,30 @@ Rectangle {
                 jobs: root.ops.jobs || []
             }
         }
+        // A newer Steward for this edition (P14-T05): a quiet button, never a
+        // pop-up; it opens Software Update.
+        Rectangle {
+            id: updateButton
+            readonly property var u: (root.prefs || {}).update || ({})
+            visible: !!u.badge
+            anchors.verticalCenter: parent.verticalCenter
+            height: 26; radius: 13
+            width: updateRow.implicitWidth + 20
+            color: updateTap.hovered ? Theme.accentFillHover : Theme.accentFill
+            Row {
+                id: updateRow
+                anchors.centerIn: parent
+                spacing: 5
+                Icon { name: "download"; size: 13; color: Theme.accentInk; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: p.t("Update"); color: Theme.accentInk; font.pixelSize: 12; font.weight: Font.DemiBold
+                       anchors.verticalCenter: parent.verticalCenter }
+            }
+            HoverHandler { id: updateTap; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: p.activate("win.update-show", "") }
+            Accessible.role: Accessible.Button
+            Accessible.name: p.t("Update to Steward %1").arg(u.latest || "")
+            Accessible.onPressAction: p.activate("win.update-show", "")
+        }
         IconButton {
             id: menuButton
             icon: "more"; label: p.t("Main menu")
@@ -242,6 +266,9 @@ Rectangle {
                     { text: p.t("Find a Command…"), action: "win.palette", param: "" },
                     { text: p.t("Tips"), action: "win.tips", param: "" },
                     { text: p.t("Keyboard Shortcuts"), action: "win.show-help-overlay", param: "" },
+                    { text: (root.prefs.update || {}).badge ? p.t("Update to Steward %1…").arg(root.prefs.update.latest)
+                                                             : p.t("Check for Updates…"),
+                      action: (root.prefs.update || {}).badge ? "win.update-show" : "win.update-check", param: "" },
                     { text: p.t("Report a Bug"), action: "app.report-bug", param: "" },
                     { text: p.t("About Steward"), action: "app.about", param: "" },
                     { separator: true },

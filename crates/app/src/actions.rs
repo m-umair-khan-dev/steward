@@ -316,6 +316,7 @@ const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
     ("win.whats-new", "", &[], "What’s New"),
     ("app.about", "", &[], "About Steward"),
     ("app.report-bug", "", &[], "Report a Bug"),
+    ("win.update-check", "", &[], "Check for updates"),
     ("win.new-file", "", &[], "New document"),
     ("win.compress-ask", "", &[], "Compress the selection"),
     (
@@ -1079,6 +1080,25 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.open_selected())
     });
     simple(&win, "open-with", || controller::with(|c| c.open_with()));
+    // Check for Updates (P14-T05).
+    simple(&win, "update-check", || {
+        controller::with(|c| c.update_ask())
+    });
+    simple(&win, "update-show", || {
+        controller::with(|c| c.update_show())
+    });
+    simple(&win, "update-install", || {
+        controller::with(|c| c.update_install())
+    });
+    simple(&win, "update-skip", || {
+        controller::with(|c| c.update_skip())
+    });
+    simple(&win, "update-notes", || {
+        controller::with(|c| c.update_notes())
+    });
+    simple(&win, "update-restart", || {
+        controller::with(|c| c.update_restart())
+    });
     simple(&win, "extract-here", || {
         controller::with(|c| c.extract_here())
     });
