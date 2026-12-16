@@ -11,6 +11,7 @@
 mod content;
 mod crawl;
 mod query;
+mod vectors;
 
 use std::path::{Path, PathBuf};
 
@@ -19,6 +20,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 pub use content::{ContentHit, Pending};
 pub use crawl::{Control, CrawlStats, Rules};
 pub use query::{Hit, rank};
+pub use vectors::Waiting;
 
 /// Bump when the schema changes: an index with another version is rebuilt.
 pub const SCHEMA_VERSION: i64 = 4;
@@ -127,11 +129,15 @@ impl Index {
                  DROP TRIGGER IF EXISTS entry_content_ad;
                  DROP TABLE IF EXISTS name_fts; DROP TABLE IF EXISTS content_fts;
                  DROP TABLE IF EXISTS content_state;
-                 DROP TABLE IF EXISTS entry; DROP TABLE IF EXISTS meta;",
+                 DROP TABLE IF EXISTS entry; DROP TABLE IF EXISTS meta;
+                 DROP TABLE IF EXISTS meaning;",
             )?;
             conn.execute_batch(SCHEMA)?;
             conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
         }
+        // Meaning vectors (P13-T05) came after schema 4 and only add a
+        // table, so an existing index keeps its contents.
+        conn.execute_batch(vectors::TABLES)?;
         Ok(Self { conn })
     }
 
