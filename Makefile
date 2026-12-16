@@ -84,7 +84,8 @@ test: images ## Unit and integration tests
 	$(RUN) test
 
 e2e: images ## End-to-end tests (make e2e k=E0_03 for one, shard=2/4 for a part)
-	$(RUN) -e E2E_K="$(k)" -e E2E_SHARD="$(shard)" -e STEWARD_MONKEY_STEPS="$(steps)" -e STEWARD_MONKEY_SEED="$(seed)" e2e
+	$(RUN) -e E2E_K="$(k)" -e E2E_SHARD="$(shard)" -e STEWARD_MONKEY_STEPS="$(steps)" -e STEWARD_MONKEY_SEED="$(seed)" \
+	  -e STEWARD_MODEL_EXAMPLES="$(examples)" -e STEWARD_MODEL_STEPS="$(model_steps)" -e STEWARD_MODEL_RANDOM="$(random)" e2e
 
 # Packaging (P6-T08). One .deb per Ubuntu release, built and tested in Docker.
 # CI uses buildx's own builder (docker-container driver): Docker's built-in

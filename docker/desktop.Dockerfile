@@ -69,7 +69,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && \
-    apt-get install -y --no-install-recommends locales fonts-noto-cjk && \
+    apt-get install -y --no-install-recommends locales fonts-noto-cjk python3-hypothesis && \
     locale-gen en_US.UTF-8 de_DE.UTF-8 es_ES.UTF-8 fr_FR.UTF-8 ja_JP.UTF-8 zh_CN.UTF-8
 ENV QMAKE=qmake6 \
     QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1

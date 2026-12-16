@@ -2424,7 +2424,8 @@ impl Controller {
                 "cards": cards,
                 "last_load_ms": self.last_load_ms,
             },
-            "navigation": { "can_go_back": !self.back.is_empty(), "can_go_forward": !self.forward.is_empty() },
+            "navigation": { "can_go_back": !self.back.is_empty(), "can_go_forward": !self.forward.is_empty(),
+                            "can_go_up": self.current().and_then(|f| f.parent()).is_some() },
             "path_bar": {
                 "matches": path["matches"],
                 "editing": self.path_editing,

@@ -161,7 +161,7 @@ def test_E11_26_every_way_of_moving_updates_the_whole_window(app, home):
     matches(home / "Documents", "Documents")
     app.open_folder(home / "Documents" / "Invoices")
     state = matches(home / "Documents" / "Invoices", None)
-    assert state["navigation"] == {"can_go_back": True, "can_go_forward": False}
+    assert state["navigation"] == {"can_go_back": True, "can_go_forward": False, "can_go_up": True}
     app.action("win.back")
     state = matches(home / "Documents", "Documents")
     assert state["navigation"]["can_go_forward"]
