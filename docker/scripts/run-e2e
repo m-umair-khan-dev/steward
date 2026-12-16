@@ -19,7 +19,10 @@ if [ "${1:-}" = "python3" ]; then
   exec "$@"
 fi
 
-args=(-c tests/e2e/pytest.ini tests/e2e --junitxml=artifacts/e2e/junit.xml)
+# A part of the suite (E2E_SHARD=2/3) or a named run (E2E_NAME) writes its own
+# summary, so runs can go side by side.
+junit="artifacts/e2e/junit${E2E_SHARD:+-${E2E_SHARD%%/*}}${E2E_NAME:+-$E2E_NAME}.xml"
+args=(-c tests/e2e/pytest.ini tests/e2e --junitxml="$junit")
 [ -n "${E2E_MARK:-}" ] && args+=(-m "$E2E_MARK")
 [ -n "${E2E_K:-}" ] && args+=(-k "$E2E_K")
 

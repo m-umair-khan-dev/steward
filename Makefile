@@ -108,8 +108,11 @@ deb: deb-base ## Build the .deb for UBUNTU_VERSION into dist/
 	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) --target artifact --output type=local,dest=dist/$(UBUNTU_VERSION) .
 	@ls -l dist/$(UBUNTU_VERSION)
 
-deb-test: ## Install the .deb in a clean Ubuntu with apt; lintian and the smoke scenarios
-	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) $(call CI_CACHE_FROM,install) --target install-test $(if $(CI_CACHE),--load) -t steward-install-test:$(UBUNTU_VERSION) .
+deb-test: ## Install the .deb in a clean Ubuntu and run the smoke scenarios (deb=FILE: one you have)
+	$(if $(deb),rm -rf dist/given && mkdir -p dist/given && cp "$(deb)" dist/given/)
+	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) $(call CI_CACHE_FROM,install) \
+	  $(if $(deb),--build-arg DEB_SOURCE=given --build-context given=dist/given) \
+	  --target install-test $(if $(CI_CACHE),--load) -t steward-install-test:$(UBUNTU_VERSION) .
 	docker run --rm --security-opt seccomp=unconfined --tmpfs /tmp:exec,mode=1777 \
 	  -v $(CURDIR)/artifacts:/workspace/artifacts steward-install-test:$(UBUNTU_VERSION)
 

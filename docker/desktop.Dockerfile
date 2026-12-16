@@ -5,6 +5,7 @@
 #         clean Ubuntu -> install-test (installs the .deb with apt, smoke tests).
 
 ARG UBUNTU_IMAGE=ubuntu:24.04
+ARG DEB_SOURCE=built
 FROM ${UBUNTU_IMAGE} AS base
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -174,10 +175,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
       xdg-user-dirs locales && \
     locale-gen de_DE.UTF-8
 
+# The .deb under test: the one built above, or one given to `make deb-test
+# deb=...` (for example a release's, P14-T01) through the `given` context.
+FROM package AS debs-built
+FROM scratch AS debs-given
+COPY --from=given . /out/
+# hadolint ignore=DL3006
+FROM debs-${DEB_SOURCE} AS debs
+
 # install-base changes rarely and is cached on its own in CI (Makefile);
 # from here on everything changes with the package.
 FROM install-base AS install-test
-COPY --from=package /out/ /tmp/deb/
+COPY --from=debs /out/ /tmp/deb/
 # Docker's Ubuntu image skips translations and man pages to stay small; a
 # desktop installs them, and the test checks they arrive.
 RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes
