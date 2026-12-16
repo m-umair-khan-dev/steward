@@ -75,8 +75,10 @@ impl Meaning {
         if let Ok(mut state) = self.state.lock() {
             *state = value;
         }
-        // Told on the main thread, where the bus connection lives.
-        glib::MainContext::default().invoke(|| {
+        // Told on the main thread, where the bus connection lives, and
+        // later: `set` may run inside `with` (switching off), and invoke
+        // would call back into it at once.
+        glib::idle_add_once(|| {
             crate::with(|m| m.emit_meaning());
         });
     }
