@@ -7,8 +7,12 @@ Item {
     property string summary: ""
     height: chips.length ? 50 : 14
 
-    // Chips scroll sideways when they do not fit next to the summary.
+    // Chips scroll sideways when they do not fit next to the summary; a
+    // fade marks each edge with more chips past it, and the mouse wheel
+    // scrolls the row.
     Flickable {
+        id: flick
+        readonly property bool overflows: contentWidth > width + 1
         x: 22
         width: Math.max(0, parent.width - x - summaryText.implicitWidth - 44)
         height: 32
@@ -17,6 +21,14 @@ Item {
         clip: true
         flickableDirection: Flickable.HorizontalFlick
         boundsBehavior: Flickable.StopAtBounds
+        WheelHandler {
+            enabled: flick.overflows
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: event => {
+                const delta = Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y) ? event.angleDelta.x : event.angleDelta.y
+                flick.contentX = Math.max(0, Math.min(flick.contentWidth - flick.width, flick.contentX - delta / 2))
+            }
+        }
         Row {
             id: chipRow
             y: 1
@@ -63,6 +75,26 @@ Item {
             }
         }
     }
+    }
+    Rectangle {
+        x: flick.x; width: 24; height: flick.height
+        anchors.verticalCenter: parent.verticalCenter
+        visible: flick.overflows && flick.contentX > 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Theme.pane }
+            GradientStop { position: 1; color: Theme.alpha(Theme.pane, 0) }
+        }
+    }
+    Rectangle {
+        x: flick.x + flick.width - width; width: 32; height: flick.height
+        anchors.verticalCenter: parent.verticalCenter
+        visible: flick.overflows && flick.contentX + flick.width < flick.contentWidth - 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: Theme.alpha(Theme.pane, 0) }
+            GradientStop { position: 1; color: Theme.pane }
+        }
     }
     Text {
         id: summaryText

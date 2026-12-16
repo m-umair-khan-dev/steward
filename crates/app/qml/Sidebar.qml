@@ -57,13 +57,27 @@ Rectangle {
         }
     }
 
+    /// Scrolls the list so a row is fully in view (the current place, when
+    /// the sidebar is taller than the window).
+    function reveal(item) {
+        if (!item || !item.visible || scroller.contentHeight <= scroller.height)
+            return
+        const top = item.mapToItem(column, 0, 0).y
+        if (top < scroller.contentY)
+            scroller.contentY = Math.max(0, top - 8)
+        else if (top + item.height > scroller.contentY + scroller.height)
+            scroller.contentY = Math.min(scroller.contentHeight - scroller.height, top + item.height - scroller.height + 8)
+    }
+
     Flickable {
+        id: scroller
         anchors.top: appRow.bottom; anchors.topMargin: 10
         anchors.left: parent.left; anchors.right: parent.right
         anchors.bottom: computer.top
         contentHeight: column.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        Behavior on contentY { enabled: Theme.motion && !scroller.moving; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
         Column {
             id: column
@@ -282,6 +296,20 @@ Rectangle {
         }
     }
 
+    // More rows below: a soft fade above the computer row says the list
+    // goes on, instead of a heading cut off from its rows.
+    Rectangle {
+        anchors.left: parent.left; anchors.leftMargin: 1
+        anchors.right: parent.right; anchors.rightMargin: 1
+        anchors.bottom: computer.top
+        height: 28
+        visible: scroller.contentY + scroller.height < scroller.contentHeight - 1
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(Theme.sidebar, 0) }
+            GradientStop { position: 1; color: Theme.sidebar }
+        }
+    }
+
     // The computer row: free space on the home drive.
     Rectangle {
         id: computer
@@ -329,6 +357,8 @@ Rectangle {
         id: row
         required property var modelData
         readonly property bool selected: !root.model.page && root.model.selected === modelData.key
+        onSelectedChanged: if (selected) Qt.callLater(root.reveal, row)
+        Component.onCompleted: if (selected) Qt.callLater(root.reveal, row)
         x: 12
         width: root.width - 24
         height: 38
@@ -487,6 +517,9 @@ Rectangle {
     component ToolRow: Rectangle {
         id: tool
         required property var modelData
+        readonly property bool selected: !!modelData.selected
+        onSelectedChanged: if (selected) Qt.callLater(root.reveal, tool)
+        Component.onCompleted: if (selected) Qt.callLater(root.reveal, tool)
         x: 12
         width: root.width - 24
         height: 38
@@ -520,6 +553,9 @@ Rectangle {
     component WorkspaceRow: Rectangle {
         id: wsRow
         required property var modelData
+        readonly property bool current: !!modelData.open
+        onCurrentChanged: if (current) Qt.callLater(root.reveal, wsRow)
+        Component.onCompleted: if (current) Qt.callLater(root.reveal, wsRow)
         x: 12
         width: root.width - 24
         height: 38

@@ -209,6 +209,7 @@ Sheet {
                    text: p.t("Snapper keeps snapshots of this disk, but only for the administrator. To see your earlier copies here, run this once in a terminal:") }
             TextEdit { width: parent.width; wrapMode: TextEdit.WrapAnywhere; readOnly: true; selectByMouse: true
                        color: Theme.ink; font.family: "monospace"; font.pixelSize: 12
+                       selectionColor: Theme.alpha(Theme.accent, 0.35); selectedTextColor: Theme.ink
                        visible: !versionsPage.looking && versionsPage.locked !== "" && versionsPage.list.length === 0
                        text: versionsPage.locked
                        Accessible.role: Accessible.StaticText; Accessible.name: text }

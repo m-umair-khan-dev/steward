@@ -2167,7 +2167,13 @@ impl Controller {
             "cloudSupported": self.cloud.supported,
             "cloudPage": self.cloud.page,
             "tools": tools,
-            "page": self.tools.page,
+            // An open workspace covers the folder as a tool page does, so no
+            // folder row is shown as the current place.
+            "page": if self.tools.page.is_empty() && self.workspace.open.is_some() {
+                "workspace"
+            } else {
+                self.tools.page.as_str()
+            },
             "hidden": self.hidden,
             "selected": selected,
             "expanded": settings::get().boolean("sidebar-visible"),

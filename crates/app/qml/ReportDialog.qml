@@ -39,6 +39,8 @@ Sheet {
                 width: parent.width - 24
                 readOnly: true
                 selectByMouse: true
+                selectionColor: Theme.alpha(Theme.accent, 0.35)
+                selectedTextColor: Theme.ink
                 wrapMode: TextEdit.Wrap
                 text: root.info.details || ""
                 color: Theme.muted
