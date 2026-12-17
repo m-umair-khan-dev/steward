@@ -30,6 +30,8 @@ use gio::prelude::*;
 use steward_core::extract::{self, Sandbox};
 use steward_core::index::{Index, Rules};
 
+mod meaning;
+
 const BUS_NAME: &str = "io.github.m_umair_khan_dev.steward.Indexer";
 const OBJECT_PATH: &str = "/io/github/m_umair_khan_dev/steward/Indexer";
 const INTERFACE: &str = r#"
@@ -43,7 +45,13 @@ const INTERFACE: &str = r#"
       <arg type="u" name="timeout_ms" direction="in"/><arg type="b" name="idle" direction="out"/>
     </method>
     <method name="Notify"><arg type="as" name="paths" direction="in"/></method>
+    <method name="Meaning">
+      <arg type="s" name="query" direction="in"/>
+      <arg type="u" name="limit" direction="in"/>
+      <arg type="s" name="json" direction="out"/>
+    </method>
     <signal name="Changed"><arg type="as" name="folders"/></signal>
+    <signal name="MeaningChanged"><arg type="s" name="json"/></signal>
   </interface>
 </node>"#;
 
@@ -65,6 +73,8 @@ const POLL_EVERY: Duration = Duration::from_secs(15 * 60);
 enum Work {
     Crawl,
     Refresh(PathBuf),
+    /// Embed waiting entries for search by meaning (P13-T05).
+    Meaning,
 }
 
 /// What the worker shares with the main thread.
@@ -83,6 +93,8 @@ struct Shared {
     busy: AtomicUsize,
     /// A crawl stopped by Pause, to finish on Resume.
     crawl_owed: AtomicBool,
+    /// Search by meaning (P13-T05).
+    meaning: Arc<meaning::Meaning>,
 }
 
 struct Main {
@@ -100,6 +112,9 @@ struct Main {
     settle: Option<glib::SourceId>,
     settings: gio::Settings,
     on_battery: bool,
+    /// The index, read-only, for turning vector hits into paths.
+    reader: Option<Index>,
+    index_path: PathBuf,
 }
 
 thread_local! {
@@ -203,6 +218,7 @@ fn worker(
                     roots.iter().flat_map(|r| index.folders_under(r)).collect();
                 after_work(&index, &shared, folders, vec!["*".to_string()]);
             }
+            Work::Meaning => set_state("understanding"),
             Work::Refresh(dir) => {
                 set_state("updating");
                 read_in = if content.iter().any(|c| dir.starts_with(c)) {
@@ -231,6 +247,18 @@ fn worker(
             read_contents(&mut index, sandbox, &read_in, &shared);
             if let Ok(mut contents) = shared.contents.lock() {
                 *contents = index.content_counts();
+            }
+        }
+        // Then vectors for search by meaning, a turn at a time (P13-T05).
+        if shared.meaning.ready() && !shared.paused.load(Ordering::SeqCst) {
+            set_state("understanding");
+            let stop = || shared.paused.load(Ordering::SeqCst);
+            if shared.meaning.embed_some(&mut index, &stop)
+                && !shared.meaning.hold.load(Ordering::SeqCst)
+            {
+                glib::MainContext::default().invoke(|| {
+                    with(|m| m.queue(Work::Meaning));
+                });
             }
         }
         shared.busy.fetch_sub(1, Ordering::SeqCst);
@@ -279,6 +307,49 @@ impl Main {
         if was_light && !light && !paused {
             self.queue(Work::Crawl);
         }
+        // The search model waits for the charger and for a connection that
+        // is not metered, for its download as for its reading (ADR 0025).
+        let metered = gio::NetworkMonitor::default().is_network_metered();
+        let held = self
+            .shared
+            .meaning
+            .hold
+            .swap(light || metered, Ordering::SeqCst);
+        if held && !(light || metered) && self.shared.meaning.ready() {
+            self.queue(Work::Meaning);
+        }
+    }
+
+    /// Paths most like `query` (P13-T05), as JSON: `[{"path", "score"}]`.
+    fn meaning_search(&mut self, query: &str, limit: usize) -> String {
+        let found = self.shared.meaning.search(query, limit);
+        if found.is_empty() {
+            return "[]".into();
+        }
+        if self.reader.is_none() {
+            self.reader = Index::open_read_only(&self.index_path).ok();
+        }
+        let Some(reader) = &self.reader else {
+            return "[]".into();
+        };
+        let mut out = Vec::new();
+        for (id, score) in found {
+            // An entry removed since its vector was held is skipped.
+            if let Some(hit) = reader.hits_by_id(&[id]).pop() {
+                out.push(serde_json::json!({ "path": hit.path.to_string_lossy(), "score": score }));
+            }
+        }
+        serde_json::Value::Array(out).to_string()
+    }
+
+    /// Plain-language search turned on or off (P13-T05).
+    fn switch_meaning(&mut self) {
+        let on = self.settings.boolean("smart-search");
+        self.shared.meaning.switch(on, self.index_path.clone(), || {
+            glib::MainContext::default().invoke(|| {
+                with(|m| m.queue(Work::Meaning));
+            });
+        });
     }
 
     fn watch(&mut self, folders: &[PathBuf]) {
@@ -406,6 +477,21 @@ impl Main {
         }
     }
 
+    /// The search model's state changed (P13-T05): the app's Preferences
+    /// line follows it.
+    fn emit_meaning(&self) {
+        if let Some(connection) = &self.connection {
+            let json = self.shared.meaning.status().to_string();
+            let _ = connection.emit_signal(
+                None::<&str>,
+                OBJECT_PATH,
+                "io.github.m_umair_khan_dev.steward.Indexer1",
+                "MeaningChanged",
+                Some(&(json,).to_variant()),
+            );
+        }
+    }
+
     fn idle(&self) -> bool {
         self.shared.busy.load(Ordering::SeqCst) == 0
             && self.pending.is_empty()
@@ -429,6 +515,7 @@ impl Main {
             "light": self.shared.light.load(Ordering::SeqCst),
             "pid": std::process::id(),
             "contents": { "ok": ok, "failed": failed, "timeout": timeout },
+            "meaning": self.shared.meaning.status(),
         })
         .to_string()
     }
@@ -469,6 +556,12 @@ fn register(connection: &gio::DBusConnection) {
                 }
                 with(|m| m.touch(folders));
                 invocation.return_value(None);
+            }
+            "Meaning" => {
+                let query: String = params.child_get(0);
+                let limit: u32 = params.child_get(1);
+                let json = with(|m| m.meaning_search(&query, limit as usize)).unwrap_or_default();
+                invocation.return_value(Some(&(json,).to_variant()));
             }
             "WaitIdle" => {
                 let timeout: u32 = params.child_get(0);
@@ -677,6 +770,7 @@ fn main() -> ExitCode {
         light: AtomicBool::new(false),
         busy: AtomicUsize::new(0),
         crawl_owed: AtomicBool::new(false),
+        meaning: Arc::new(meaning::Meaning::new()),
     });
     let (jobs, queue) = channel();
     {
@@ -702,6 +796,8 @@ fn main() -> ExitCode {
             settle: None,
             settings: settings.clone(),
             on_battery: false,
+            reader: None,
+            index_path: path.clone(),
         })
     });
     // Settings can change inside one of our own calls (Pause sets one), so
@@ -714,6 +810,11 @@ fn main() -> ExitCode {
         }
         // New roots or exclusions: start again with them (the app, or
         // systemd, starts the indexer again when it is needed).
+        "smart-search" => {
+            glib::idle_add_local_once(|| {
+                with(|m| m.switch_meaning());
+            });
+        }
         "index-roots" | "index-exclude" | "content-folders" => {
             let _ = settings;
             steward_core::log_warn!("roots or exclusions changed; restarting");
@@ -723,6 +824,9 @@ fn main() -> ExitCode {
     });
     with(|m| {
         m.effective_pause();
+        if m.settings.boolean("smart-search") {
+            m.switch_meaning();
+        }
         // Every start checks the index against the disk (quickly, when it
         // can), and again every half hour for the folders not watched.
         m.queue(Work::Crawl);
@@ -736,6 +840,9 @@ fn main() -> ExitCode {
         glib::ControlFlow::Continue
     });
     watch_battery();
+    gio::NetworkMonitor::default().connect_network_metered_notify(|_| {
+        with(|m| m.effective_pause());
+    });
 
     let quit = main_loop.clone();
     let _owner = gio::bus_own_name(

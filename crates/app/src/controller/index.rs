@@ -29,6 +29,10 @@ pub struct IndexState {
     seen: std::collections::HashSet<String>,
     /// Bumped on every index change, so views can refresh.
     pub generation: u64,
+    /// The search model's state, as the indexer last told it (P13-T05).
+    pub meaning: Value,
+    /// The tier this computer would get, worked out once (ADR 0025).
+    plan: std::cell::OnceCell<steward_core::meaning::Tier>,
     _watch: Option<gio::WatcherId>,
 }
 
@@ -135,6 +139,60 @@ pub fn notify(paths: &[PathBuf]) {
     );
 }
 
+/// Asks the indexer for the files whose meaning is close to `words`
+/// (P13-T05). The answer comes back to `meaning_found` for `query`.
+pub fn ask_meaning(words: String, query: String) {
+    let Some(bus) = session() else { return };
+    bus.call(
+        Some(BUS_NAME),
+        OBJECT_PATH,
+        INTERFACE,
+        "Meaning",
+        Some(&(words, 50u32).to_variant()),
+        Some(glib::VariantTy::new("(s)").expect("type")),
+        gio::DBusCallFlags::NO_AUTO_START,
+        3000,
+        gio::Cancellable::NONE,
+        move |result| {
+            let Ok(reply) = result else { return };
+            let json: String = reply.child_get(0);
+            let paths: Vec<PathBuf> = serde_json::from_str::<Value>(&json)
+                .ok()
+                .and_then(|v| v.as_array().cloned())
+                .unwrap_or_default()
+                .iter()
+                .filter_map(|h| h.get("path")?.as_str().map(PathBuf::from))
+                .collect();
+            later(move |c| c.meaning_found(&query, paths));
+        },
+    );
+}
+
+/// Reads the search model's state once (the indexer just started).
+fn ask_meaning_status() {
+    let Some(bus) = session() else { return };
+    bus.call(
+        Some(BUS_NAME),
+        OBJECT_PATH,
+        INTERFACE,
+        "Status",
+        None,
+        Some(glib::VariantTy::new("(s)").expect("type")),
+        gio::DBusCallFlags::NO_AUTO_START,
+        5000,
+        gio::Cancellable::NONE,
+        |result| {
+            let Ok(reply) = result else { return };
+            let json: String = reply.child_get(0);
+            let meaning = serde_json::from_str::<Value>(&json)
+                .ok()
+                .and_then(|v| v.get("meaning").cloned())
+                .unwrap_or(Value::Null);
+            later(move |c| c.meaning_changed(meaning));
+        },
+    );
+}
+
 fn call(method: &str) {
     if let Some(bus) = session() {
         bus.call(
@@ -178,6 +236,20 @@ pub fn start(c: &mut Controller) {
                 later(move |c| c.index_changed(&folders));
             },
         );
+        #[allow(deprecated)]
+        bus.signal_subscribe(
+            Some(BUS_NAME),
+            Some(INTERFACE),
+            Some("MeaningChanged"),
+            Some(OBJECT_PATH),
+            None,
+            gio::DBusSignalFlags::NONE,
+            |_, _, _, _, _, params| {
+                let json: String = params.child_get(0);
+                let meaning = serde_json::from_str::<Value>(&json).unwrap_or(Value::Null);
+                later(move |c| c.meaning_changed(meaning));
+            },
+        );
     }
 }
 
@@ -205,6 +277,11 @@ impl IndexState {
 impl Controller {
     fn index_up(&mut self, running: bool) {
         self.index.running = running;
+        if running {
+            ask_meaning_status();
+        } else {
+            self.index.meaning = Value::Null;
+        }
         self.mark(dirty::COUNTS | dirty::PREVIEW | dirty::SEARCH);
     }
 
@@ -322,6 +399,95 @@ impl Controller {
         ))
     }
 
+    fn meaning_changed(&mut self, meaning: Value) {
+        let was = self.meaning_state().to_string();
+        self.index.meaning = meaning;
+        self.mark(dirty::PREFS);
+        // The model just became usable: the open search gains its matches.
+        if was != self.meaning_state() && self.meaning_usable() {
+            self.search_again();
+        }
+    }
+
+    fn meaning_state(&self) -> &str {
+        self.index.meaning["state"].as_str().unwrap_or("off")
+    }
+
+    /// The model can answer: it is loaded (reading files or done).
+    pub fn meaning_usable(&self) -> bool {
+        matches!(self.meaning_state(), "reading" | "ready")
+    }
+
+    fn meaning_plan(&self) -> steward_core::meaning::Tier {
+        use steward_core::meaning::{Specs, choose, folder};
+        *self
+            .index
+            .plan
+            .get_or_init(|| choose(&Specs::read(&folder())))
+    }
+
+    /// The line under Plain-language search in Preferences › Optional: what
+    /// turning it on will download, then how far it got (P13-T05).
+    pub fn smart_status_text(&self) -> String {
+        use steward_core::meaning::{Reason, Tier};
+        let on = crate::settings::get().boolean("smart-search");
+        let state = self.meaning_state().to_string();
+        let m = &self.index.meaning;
+        let tier = m["tier"]
+            .as_str()
+            .and_then(Tier::from_key)
+            .unwrap_or_else(|| self.meaning_plan());
+        let name = tier.model().map(|m| m.name).unwrap_or_default();
+        let licence = tier.model().map(|m| m.licence).unwrap_or_default();
+        let words_only = |reason: Reason| match reason {
+            Reason::NotX86 => gettext(
+                "Finding files by meaning needs a 64-bit Intel or AMD processor, so this computer uses the word rules only.",
+            ),
+            Reason::FewCores => gettext(
+                "This processor has too few cores for finding files by meaning, so this computer uses the word rules only.",
+            ),
+            Reason::LittleMemory => gettext(
+                "This computer has too little memory for finding files by meaning, so it uses the word rules only.",
+            ),
+            Reason::LittleDisk => gettext(
+                "There is under 1 GB of free space for the search model, so this computer uses the word rules only.",
+            ),
+            Reason::TooSlow => gettext(
+                "The search model was too slow on this computer, so it uses the word rules only.",
+            ),
+        };
+        if !on || state == "off" {
+            return match tier {
+                Tier::WordsOnly(reason) => words_only(reason),
+                _ => gettext("Also finds files by meaning: “tax papers” finds “Income statement”. Turning this on downloads {size} once: {model} ({licence}), chosen for this computer. It runs here, and turning this off deletes it.")
+                    .replace("{size}", &format::size(tier.download_size()))
+                    .replace("{model}", name)
+                    .replace("{licence}", licence),
+            };
+        }
+        let number = |key: &str| m[key].as_u64().unwrap_or(0);
+        match state.as_str() {
+            "checking" => gettext("Checking what this computer can run…"),
+            "downloading" => gettext("Downloading the search model ({model}): {done} of {total}")
+                .replace("{model}", name)
+                .replace("{done}", &format::size(number("done")))
+                .replace("{total}", &format::size(number("total"))),
+            "waiting" => gettext("The download waits while this computer is on battery or a metered connection. It carries on by itself."),
+            "failed" => gettext("The search model could not be fetched: {error}. Turn this off and on to try again.")
+                .replace("{error}", m["error"].as_str().unwrap_or_default()),
+            "testing" => gettext("Testing the search model on this computer…"),
+            "reading" => gettext("Reading your files’ names for meaning: {done} of {total}. Search already uses what is read.")
+                .replace("{done}", &number("done").to_string())
+                .replace("{total}", &number("total").to_string()),
+            "ready" => gettext("Ready: search also finds files by meaning ({model}, on this computer).")
+                .replace("{model}", name),
+            _ => match tier {
+                Tier::WordsOnly(reason) => words_only(reason),
+                _ => String::new(),
+            },
+        }
+    }
+
     pub fn index_status_text(&self) -> String {
         if self.index.running {
             String::new()
@@ -336,6 +502,8 @@ impl Controller {
             "running": self.index.running,
             "generation": self.index.generation,
             "open": self.index.reader_ref().is_some(),
+            "meaning": self.index.meaning,
+            "plan": self.meaning_plan().key(),
         })
     }
 }

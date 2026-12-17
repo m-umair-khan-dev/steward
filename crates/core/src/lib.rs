@@ -24,6 +24,7 @@ pub mod index;
 pub mod kind;
 pub mod log;
 pub mod markdown;
+pub mod meaning;
 pub mod natural;
 pub mod openin;
 pub mod ops;

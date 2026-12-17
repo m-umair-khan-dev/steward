@@ -377,7 +377,7 @@ fn proxy_for(url: &str) -> Option<ureq::Proxy> {
 /// A client for `url`. `lenient` returns every answer, so the caller can
 /// read a refusal's headers (GitHub's rate limit); otherwise an answer
 /// other than 2xx is an error.
-fn agent(url: &str, timeout: Duration, lenient: bool) -> ureq::Agent {
+pub(crate) fn agent(url: &str, timeout: Duration, lenient: bool) -> ureq::Agent {
     let mut config = ureq::Agent::config_builder()
         .timeout_global(Some(timeout))
         .max_redirects(10)

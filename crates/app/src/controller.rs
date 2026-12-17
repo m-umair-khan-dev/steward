@@ -688,6 +688,13 @@ impl Controller {
     }
 
     fn on_load_state(&mut self, state: &LoadState) {
+        // Changes arrive through the idle queue, so one can be out of date:
+        // "ready" for a folder that has since been left. Taken as the new
+        // folder's, it would restore the selection into an empty list and
+        // lose it (Up then selected nothing, seen in E14-02).
+        if *state != self.model.state() {
+            return;
+        }
         self.state = state.clone();
         if *state == LoadState::Ready {
             self.refresh_suggestions();
@@ -2350,6 +2357,7 @@ impl Controller {
             // Optional features (P13-T01): all off until turned on.
             "versionsEnabled": s.boolean("versions-enabled"),
             "smartSearch": s.boolean("smart-search"),
+            "smartStatus": self.smart_status_text(),
             "agentsEnabled": s.boolean("agents-enabled"),
             "agentFolders": self.agent_folders_json(),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),
