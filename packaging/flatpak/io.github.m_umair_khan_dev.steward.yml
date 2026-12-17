@@ -13,9 +13,21 @@ base: io.qt.qtwebengine.BaseApp
 base-version: '6.11'
 command: steward
 cleanup-commands:
-  - rm -rf /app/lib/libQt6WebEngine* /app/lib/libQt6WebView* /app/libexec/QtWebEngineProcess
-    /app/bin/QtWebEngineProcess /app/resources /app/translations/qtwebengine_locales
-    /app/lib/qml/QtWebEngine /app/lib/qml/QtWebView /app/lib/plugins/webview
+  # The base app keeps Qt in /app/lib/<triplet>/ as well as /app/lib/, so
+  # each path is removed in both. Qt PDF needs only Qt Core, Gui and Network
+  # (checked with readelf on 1.8.0's bundle); the browser engine, its tools
+  # and dictionaries, and build-only files are not used at run time.
+  - rm -rf /app/lib/libQt6WebEngine* /app/lib/*-linux-gnu/libQt6WebEngine*
+      /app/lib/libQt6WebView* /app/lib/*-linux-gnu/libQt6WebView*
+      /app/lib/libQt6PdfWidgets* /app/lib/*-linux-gnu/libQt6PdfWidgets*
+  - rm -rf /app/lib/libexec/QtWebEngineProcess /app/lib/libexec/webenginedriver
+      /app/lib/libexec/gn /app/lib/libexec/qwebengine_convert_dict
+      /app/libexec/QtWebEngineProcess /app/bin/QtWebEngineProcess /app/bin/qwebengine_convert_dict
+  - rm -rf /app/qtwebengine_dictionaries /app/resources /app/translations/qtwebengine_locales
+      /app/lib/qml/QtWebEngine /app/lib/qml/QtWebView /app/lib/plugins/webview /app/lib/plugins/designer
+  - rm -rf /app/include /app/mkspecs /app/lib/cmake /app/lib/*-linux-gnu/cmake
+      /app/lib/pkgconfig /app/lib/*-linux-gnu/pkgconfig /app/lib/metatypes /app/lib/*-linux-gnu/metatypes
+  - find /app/lib \( -name '*.prl' -o -name '*.la' -o -name '*.a' \) -delete
 finish-args:
   # Display and GPU
   - --share=ipc
