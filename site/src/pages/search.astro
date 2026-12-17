@@ -1,17 +1,295 @@
 ---
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Search (P6-T32): the site's Pagefind search, with the guide's words
+// floating up behind the field. Pick one and it flies into the field and
+// searches. With motion off (the header's button, or the system's
+// reduce-motion setting) the words rest where they are and nothing types.
 import Base from "../layouts/Base.astro";
 import { u } from "../lib/url";
+
+// Words the guide answers (each one is in at least one guide page).
+// w: how prominent, 1 to 3; depth comes from the word's place in the list.
+const words: { t: string; w: number }[] = [
+  { t: "tidy", w: 3 }, { t: "tabs", w: 3 }, { t: "undo", w: 3 }, { t: "peek", w: 3 },
+  { t: "workspaces", w: 2 }, { t: "free up space", w: 2 }, { t: "dual pane", w: 2 },
+  { t: "tags", w: 2 }, { t: "shortcuts", w: 2 }, { t: "trash", w: 2 }, { t: "rename", w: 2 },
+  { t: "Smart Downloads", w: 2 }, { t: "AI assistant", w: 2 }, { t: "folder symbols", w: 1 },
+  { t: "archives", w: 1 }, { t: "sidebar", w: 1 }, { t: "preferences", w: 1 }, { t: "versions", w: 1 },
+  { t: "palette", w: 1 }, { t: "duplicates", w: 1 }, { t: "Columns", w: 1 }, { t: "pinned", w: 1 },
+  { t: "Ctrl+K", w: 1 }, { t: "Flatpak", w: 1 }, { t: "bookmarks", w: 1 }, { t: "troubleshooting", w: 1 },
+];
+// A fixed, even spread (no randomness: the same page on every build).
+const floating = words.map((word, i) => {
+  const lane = (i * 37) % 100;            // across the width, lanes far apart
+  return {
+    ...word,
+    x: 3 + lane * 0.9,                       // 3% .. 92%
+    depth: i % 3,                            // 0 near, 1 middle, 2 far
+    dur: 26 + ((i * 7) % 17),                // seconds to rise the whole way
+    delay: -((i * 13) % 40),                 // already on the way at load
+    sway: 10 + ((i * 11) % 22),              // px to each side
+    tilt: ((i * 5) % 9) - 4,                 // degrees
+    rest: 6 + ((i * 29) % 80),               // % from the top, with motion off
+  };
+});
+const picks = ["tidy", "tabs", "undo", "peek", "workspaces", "free up space", "dual pane", "shortcuts"];
 ---
-<Base title="Search" description="Search Steward's website and guide.">
-  <h1>Search</h1>
+<Base title="Search" description="Search Steward's website and guide." wide>
   <link href={u("pagefind/pagefind-ui.css")} rel="stylesheet" />
-  <div id="search" data-pagefind-ignore></div>
+  <section class="sx" data-pagefind-ignore>
+    <div class="sx-sky" aria-hidden="true">
+      {floating.map((f) => (
+        <button type="button" tabindex="-1" class={`sx-word d${f.depth} w${f.w}`} data-word={f.t}
+          style={`--x:${f.x}%;--dur:${f.dur}s;--delay:${f.delay}s;--sway:${f.sway}px;--tilt:${f.tilt}deg;--rest:${f.rest}%`}>
+          <span>{f.t}</span>
+        </button>
+      ))}
+    </div>
+    <div class="sx-head">
+      <p class="sx-eyebrow">Search</p>
+      <h1>Find it in the <span class="sx-grad">guide</span></h1>
+      <p class="sx-lede">Every page of the guide and the website. Type a word, or catch one as it floats by.</p>
+    </div>
+    <div class="sx-box">
+      <div class="sx-ring" aria-hidden="true"></div>
+      <div id="search"></div>
+      <kbd class="sx-key" aria-hidden="true">/</kbd>
+    </div>
+    <div class="sx-picks" role="group" aria-label="Try a word">
+      <span>Try</span>
+      {picks.map((p) => <button type="button" class="sx-pick" data-word={p}>{p}</button>)}
+    </div>
+  </section>
   <script is:inline src={u("pagefind/pagefind-ui.js")}></script>
   <script is:inline>
     window.addEventListener("DOMContentLoaded", function () {
-      var ui = new PagefindUI({ element: "#search", showSubResults: true, showImages: false });
-      var q = new URLSearchParams(location.search).get("q");
-      if (q) ui.triggerSearch(q);
+      var root = document.documentElement;
+      var moving = function () {
+        return root.dataset.motion === "on" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      };
+      var section = document.querySelector(".sx");
+      var ui = new PagefindUI({ element: "#search", showSubResults: true, showImages: false,
+        translations: { placeholder: "Search the guide" } });
+      var input = document.querySelector("#search .pagefind-ui__search-input");
+      if (input) input.setAttribute("aria-label", "Search Steward's website and guide");
+
+      // The words in the address, so a search can be shared or reloaded.
+      var keep;
+      function remember(q) {
+        clearTimeout(keep);
+        keep = setTimeout(function () {
+          var url = new URL(location.href);
+          if (q) url.searchParams.set("q", q); else url.searchParams.delete("q");
+          history.replaceState(null, "", url);
+        }, 300);
+        section.classList.toggle("is-searching", !!q);
+      }
+      function search(q) {
+        if (input) input.value = q;
+        ui.triggerSearch(q);
+        remember(q);
+      }
+      if (input) input.addEventListener("input", function () { remember(input.value.trim()); });
+      var start = new URLSearchParams(location.search).get("q");
+      if (start) search(start);
+
+      // A picked word flies from where it was into the field, then searches.
+      function fly(from, word) {
+        if (!input || !moving()) { search(word); input && input.focus(); return; }
+        var a = from.getBoundingClientRect(), b = input.getBoundingClientRect();
+        var ghost = document.createElement("span");
+        ghost.className = "sx-ghost";
+        ghost.textContent = word;
+        ghost.style.left = a.left + "px";
+        ghost.style.top = a.top + "px";
+        document.body.appendChild(ghost);
+        var dx = b.left + 24 - a.left, dy = b.top + b.height / 2 - a.top - a.height / 2;
+        ghost.animate([
+          { transform: "translate(0, 0) scale(1)", opacity: 1 },
+          { transform: "translate(" + dx * 0.55 + "px," + (dy * 0.55 - 40) + "px) scale(1.15)", opacity: 1, offset: 0.55 },
+          { transform: "translate(" + dx + "px," + dy + "px) scale(0.9)", opacity: 0 },
+        ], { duration: 620, easing: "cubic-bezier(0.3, 0.7, 0.2, 1)" }).onfinish = function () {
+          ghost.remove();
+          section.classList.remove("is-caught");
+          void section.offsetWidth;
+          section.classList.add("is-caught");
+          search(word);
+          input.focus();
+        };
+      }
+      document.querySelectorAll(".sx-word, .sx-pick").forEach(function (el) {
+        el.addEventListener("click", function () { fly(el, el.dataset.word); });
+      });
+
+      // "/" anywhere on the page jumps to the field.
+      document.addEventListener("keydown", function (e) {
+        var t = e.target;
+        if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        e.preventDefault();
+        if (input) input.focus();
+      });
+
+      // The empty field types a suggestion, letter by letter, then takes it
+      // back for the next one. Never while someone types or with motion off.
+      var ideas = ["tidy", "dual pane", "undo", "free up space", "workspaces", "peek", "shortcuts"];
+      var idea = 0, shown = "", typing = true;
+      function tick() {
+        if (!input) return;
+        if (!moving() || document.activeElement === input || input.value) {
+          input.placeholder = "Search the guide";
+          shown = ""; typing = true;
+          return setTimeout(tick, 900);
+        }
+        var target = ideas[idea % ideas.length];
+        if (typing) {
+          shown = target.slice(0, shown.length + 1);
+          if (shown === target) typing = false;
+          input.placeholder = "Try \u201C" + shown + "\u201D";
+          return setTimeout(tick, shown === target ? 1700 : 85);
+        }
+        shown = shown.slice(0, -1);
+        input.placeholder = shown ? "Try \u201C" + shown + "\u201D" : "Try \u201C";
+        if (!shown) { typing = true; idea++; }
+        setTimeout(tick, shown ? 40 : 350);
+      }
+      tick();
+
+      // Results rise in one after another as they arrive.
+      var list = document.querySelector("#search");
+      new MutationObserver(function () {
+        list.querySelectorAll(".pagefind-ui__result:not([data-i])").forEach(function (r, i) {
+          r.dataset.i = i;
+          r.style.setProperty("--i", Math.min(i, 10));
+        });
+      }).observe(list, { childList: true, subtree: true });
     });
   </script>
 </Base>
+
+<style is:global>
+  /* --- the stage: heading, field, and the words floating up behind ------- */
+  .sx { position: relative; isolation: isolate; margin: 0 -1.5rem 1rem; padding: 4.5rem 1.5rem 3rem;
+    min-height: 30rem; overflow: hidden; text-align: center; border-radius: 0 0 var(--radius) var(--radius); }
+  .sx-sky { position: absolute; inset: 0; z-index: -1; container-type: size;
+    /* Faded at the top and bottom, and clear in the middle: the words pass
+       behind the heading and the field like mist, so the text stays easy to read. */
+    mask-image: radial-gradient(ellipse min(46%, 30rem) 13rem at 50% 15rem, transparent 55%, #000 100%),
+      linear-gradient(to bottom, transparent, #000 14%, #000 80%, transparent);
+    mask-composite: intersect;
+    transition: opacity 0.6s ease; }
+  .sx.is-searching .sx-sky { opacity: 0.22; }
+  .sx-word { position: absolute; left: var(--x); top: 100%; padding: 0.2rem 0.75rem; border-radius: 999px;
+    border: 1px solid transparent; background: none; font: inherit; color: var(--muted); cursor: pointer;
+    white-space: nowrap; animation: sx-rise var(--dur) linear var(--delay) infinite; }
+  .sx-word span { display: inline-block; animation: sx-sway calc(var(--dur) / 5) ease-in-out var(--delay) infinite alternate; }
+  .sx-word.w3 { font-size: 1.45rem; font-weight: 700; color: var(--accent-text); }
+  .sx-word.w2 { font-size: 1.1rem; font-weight: 600; }
+  .sx-word.w1 { font-size: 0.92rem; }
+  .sx-word.w2:nth-child(3n) { color: var(--orange); }
+  .sx-word.d1 { opacity: 0.75; }
+  .sx-word.d2 { opacity: 0.45; filter: blur(0.6px); font-size: 0.85rem; }
+  .sx-word:hover, .sx-word:focus-visible { opacity: 1; filter: none; z-index: 2; color: var(--accent-text);
+    background: color-mix(in srgb, var(--pane) 85%, transparent); border-color: var(--line);
+    box-shadow: 0 8px 24px -12px rgba(80, 20, 70, 0.45); }
+  .sx-word:hover, .sx-word:hover span { animation-play-state: paused; }
+  @keyframes sx-rise {
+    from { transform: translateY(0) rotate(var(--tilt)); }
+    to { transform: translateY(calc(-100cqh - 4rem)) rotate(calc(var(--tilt) * -1)); }
+  }
+  @keyframes sx-sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+
+  /* Motion off: the words rest, spread over the stage, and nothing moves. */
+  [data-motion="off"] .sx-word, [data-motion="off"] .sx-word span { animation: none; }
+  [data-motion="off"] .sx-word { top: var(--rest); }
+  @media (prefers-reduced-motion: reduce) {
+    .sx-word, .sx-word span { animation: none; }
+    .sx-word { top: var(--rest); }
+  }
+
+  .sx-head { position: relative; }
+  .sx-eyebrow { margin: 0 0 0.4rem; font-size: 0.85rem; font-weight: 700; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--accent-text); }
+  .sx h1 { margin: 0; font-size: clamp(2.2rem, 5vw, 3.6rem); line-height: 1.08; letter-spacing: -0.02em; }
+  .sx-grad { background: linear-gradient(100deg, var(--accent), var(--orange) 60%, var(--amber));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sx-lede { margin: 0.9rem auto 2rem; max-width: 34rem; color: var(--muted); }
+
+  /* --- the field: the app's colours, a ring of the icon's layers on focus - */
+  .sx-box { position: relative; max-width: 40rem; margin: 0 auto; text-align: left;
+    --pagefind-ui-primary: var(--accent); --pagefind-ui-text: var(--ink); --pagefind-ui-background: var(--pane);
+    --pagefind-ui-border: var(--line); --pagefind-ui-tag: var(--sunken); --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 18px; --pagefind-ui-font: var(--font); --pagefind-ui-scale: 0.95; }
+  @property --sx-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .sx-ring { position: absolute; left: -2px; right: -2px; top: -2px; height: calc(var(--sx-field, 64px) + 4px);
+    border-radius: 20px; opacity: 0; pointer-events: none; transition: opacity 0.35s ease;
+    background: conic-gradient(from var(--sx-turn), var(--accent), var(--orange), var(--amber), var(--accent));
+    animation: sx-turn 4s linear infinite; filter: blur(0.5px); }
+  .sx-ring::after { content: ""; position: absolute; inset: 8px; border-radius: 20px; z-index: -1;
+    background: inherit; filter: blur(22px); opacity: 0.55; }
+  .sx-box:focus-within .sx-ring, .sx.is-caught .sx-ring { opacity: 1; }
+  @keyframes sx-turn { to { --sx-turn: 360deg; } }
+  [data-motion="off"] .sx-ring { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .sx-ring { animation: none; } }
+  .sx #search .pagefind-ui__form { position: relative; z-index: 1; }
+  .sx #search .pagefind-ui__search-input { height: 64px; font-size: 1.15rem; font-weight: 500;
+    box-shadow: var(--shadow); background: var(--pane); }
+  .sx #search .pagefind-ui__search-input::placeholder { color: var(--faint); opacity: 1; }
+  .sx #search .pagefind-ui__form::before { background-color: var(--accent); opacity: 0.8; }
+  .sx-key { position: absolute; right: 1rem; top: 32px; translate: 0 -50%; z-index: 2; pointer-events: none;
+    transition: opacity 0.2s ease; }
+  .sx-box:focus-within .sx-key, .sx.is-searching .sx-key { opacity: 0; }
+  .sx.is-caught .sx-box { animation: sx-catch 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  @keyframes sx-catch { 40% { transform: scale(1.025); } }
+  [data-motion="off"] .sx.is-caught .sx-box { animation: none; }
+
+  .sx-ghost { position: fixed; z-index: 30; pointer-events: none; padding: 0.2rem 0.75rem; border-radius: 999px;
+    font-weight: 700; color: var(--accent-text); background: var(--pane); border: 1px solid var(--line);
+    box-shadow: 0 10px 30px -12px rgba(80, 20, 70, 0.5); }
+
+  /* The same words, still and in reach of the keyboard. */
+  .sx-picks { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.45rem;
+    max-width: 40rem; margin: 1.3rem auto 0; transition: opacity 0.3s ease; }
+  .sx-picks > span { color: var(--faint); font-size: 0.9rem; margin-right: 0.2rem; }
+  .sx-pick { font: inherit; font-size: 0.9rem; padding: 0.3rem 0.8rem; border-radius: 999px; cursor: pointer;
+    color: var(--accent-text); background: var(--accent-soft); border: 1px solid transparent;
+    transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.2s ease; }
+  .sx-pick:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); transform: translateY(-2px); }
+  .sx.is-searching .sx-picks { opacity: 0; pointer-events: none; visibility: hidden; }
+
+  /* --- results: cards that rise in, one after another -------------------- */
+  .sx #search .pagefind-ui__drawer { position: relative; z-index: 1; }
+  .sx #search .pagefind-ui__message { color: var(--muted); font-weight: 500; padding-left: 0.4rem; }
+  .sx #search .pagefind-ui__results { padding: 0; }
+  .sx #search .pagefind-ui__result { margin: 0 0 0.75rem; padding: 1rem 1.2rem; border: 1px solid var(--line);
+    border-radius: 16px; background: color-mix(in srgb, var(--pane) 92%, transparent);
+    backdrop-filter: blur(8px); transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+  .sx #search .pagefind-ui__result:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+    box-shadow: 0 18px 40px -26px rgba(80, 20, 70, 0.5); }
+  .sx #search .pagefind-ui__result-thumb { display: none; }
+  .sx #search .pagefind-ui__result-inner { margin-top: 0; }
+  .sx #search .pagefind-ui__result-title { margin: 0 0 0.35rem; font-size: 1.12rem; }
+  .sx #search .pagefind-ui__result-link { color: var(--accent-text); font-weight: 650; text-decoration: none; }
+  .sx #search .pagefind-ui__result-link:hover { text-decoration: underline; }
+  .sx #search .pagefind-ui__result-nested { padding-left: 0.6rem; border-left: 2px solid var(--accent-soft); margin-top: 0.5rem; }
+  .sx #search .pagefind-ui__result-nested .pagefind-ui__result-link { font-size: 0.98rem; font-weight: 600; }
+  .sx #search .pagefind-ui__result-nested .pagefind-ui__result-link::before { content: none; }
+  .sx #search .pagefind-ui__result-excerpt { color: var(--muted); }
+  .sx #search .pagefind-ui mark { background: color-mix(in srgb, var(--amber) 35%, transparent); color: inherit; border-radius: 4px; padding: 0 0.15em; }
+  .sx #search .pagefind-ui__button { border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); border: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-motion="on"] .sx #search .pagefind-ui__result { animation: sx-in 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      animation-delay: calc(var(--i, 0) * 60ms); }
+  }
+  @keyframes sx-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+
+  @media (max-width: 700px) {
+    .sx { padding-top: 3rem; min-height: 26rem; margin: 0 -1rem 1rem; }
+    .sx-word:nth-child(n + 11) { display: none; }
+    .sx-sky { mask-image: radial-gradient(ellipse 60% 15rem at 50% 15rem, transparent 60%, #000 100%),
+      linear-gradient(to bottom, transparent, #000 14%, #000 80%, transparent); }
+    .sx-word.w3 { font-size: 1.2rem; }
+  }
+</style>

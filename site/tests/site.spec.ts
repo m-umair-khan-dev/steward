@@ -321,6 +321,34 @@ test("search finds the guide page for a known word", async ({ page }) => {
   expect(titles.join(" ")).toMatch(/Tidy/);
 });
 
+test("the search page floats the guide's words; picking one searches for it", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("search/");
+  // The words drift up behind the field, and a still row offers the same to the keyboard.
+  const floating = page.locator(".sx-word");
+  expect(await floating.count()).toBeGreaterThan(15);
+  expect(await floating.first().evaluate((el) => getComputedStyle(el).animationName)).toBe("sx-rise");
+  await page.getByRole("group", { name: "Try a word" }).getByRole("button", { name: "tabs" }).click();
+  await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
+  expect((await page.locator(".pagefind-ui__result-link").allTextContents()).join(" ")).toMatch(/Tabs/);
+  await expect(page).toHaveURL(/search\/\?q=tabs/);
+  await expect(page.getByLabel("Search Steward's website and guide")).toHaveValue("tabs");
+  // A floating word searches too.
+  await page.locator('.sx-word[data-word="undo"]').dispatchEvent("click");
+  await expect(page.getByLabel("Search Steward's website and guide")).toHaveValue("undo");
+  await expect(page).toHaveURL(/search\/\?q=undo/);
+});
+
+test("with reduced motion the search page's words rest and nothing types", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("search/");
+  const word = page.locator(".sx-word").first();
+  expect(await word.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  await expect(word).toBeInViewport();
+  const field = page.getByLabel("Search Steward's website and guide");
+  await expect(field).toHaveAttribute("placeholder", "Search the guide");
+});
+
 test("the download page offers a .deb for each Ubuntu release, a snap for 22.04, a Flatpak for other Linux and the App Center", async ({ page }) => {
   await page.goto("download/");
   // Each button is the file itself, of the newest release (one click).
