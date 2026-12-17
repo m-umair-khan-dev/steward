@@ -514,6 +514,7 @@ impl Main {
             "onBattery": self.on_battery,
             "light": self.shared.light.load(Ordering::SeqCst),
             "pid": std::process::id(),
+            "version": env!("CARGO_PKG_VERSION"),
             "contents": { "ok": ok, "failed": failed, "timeout": timeout },
             "meaning": self.shared.meaning.status(),
         })

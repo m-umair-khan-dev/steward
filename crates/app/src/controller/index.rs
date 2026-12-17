@@ -184,13 +184,31 @@ fn ask_meaning_status() {
         |result| {
             let Ok(reply) = result else { return };
             let json: String = reply.child_get(0);
-            let meaning = serde_json::from_str::<Value>(&json)
-                .ok()
-                .and_then(|v| v.get("meaning").cloned())
-                .unwrap_or(Value::Null);
+            let status = serde_json::from_str::<Value>(&json).unwrap_or(Value::Null);
+            // An indexer from before an update still runs the old code
+            // (P14-T27): it is asked to stop, and the new one starts.
+            if status["version"].as_str() != Some(env!("CARGO_PKG_VERSION"))
+                && let Some(pid) = status["pid"].as_u64()
+            {
+                restart_indexer(pid);
+                return;
+            }
+            let meaning = status.get("meaning").cloned().unwrap_or(Value::Null);
             later(move |c| c.meaning_changed(meaning));
         },
     );
+}
+
+/// Stops an outdated indexer and starts the installed one.
+fn restart_indexer(pid: u64) {
+    steward_core::log_info!("the running indexer is from another version; restarting it");
+    let stopped = std::process::Command::new("kill")
+        .args(["-TERM", &pid.to_string()])
+        .status()
+        .is_ok_and(|s| s.success());
+    if stopped {
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1500), ensure_running);
+    }
 }
 
 fn call(method: &str) {
@@ -486,6 +504,33 @@ impl Controller {
                 _ => String::new(),
             },
         }
+    }
+
+    /// How far the search model has got (0–1), or -1 when there is no
+    /// number to show (P14-T27).
+    pub fn smart_progress(&self) -> f64 {
+        let m = &self.index.meaning;
+        let on = crate::settings::get().boolean("smart-search");
+        match (on, self.meaning_state()) {
+            (true, "downloading" | "reading") => {
+                let total = m["total"].as_f64().unwrap_or(0.0);
+                if total > 0.0 {
+                    (m["done"].as_f64().unwrap_or(0.0) / total).clamp(0.0, 1.0)
+                } else {
+                    -1.0
+                }
+            }
+            _ => -1.0,
+        }
+    }
+
+    /// The search model is working on something.
+    pub fn smart_busy(&self) -> bool {
+        crate::settings::get().boolean("smart-search")
+            && matches!(
+                self.meaning_state(),
+                "checking" | "downloading" | "testing" | "reading"
+            )
     }
 
     pub fn index_status_text(&self) -> String {

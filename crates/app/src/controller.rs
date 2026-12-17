@@ -2358,6 +2358,8 @@ impl Controller {
             "versionsEnabled": s.boolean("versions-enabled"),
             "smartSearch": s.boolean("smart-search"),
             "smartStatus": self.smart_status_text(),
+            "smartProgress": self.smart_progress(),
+            "smartBusy": self.smart_busy(),
             "agentsEnabled": s.boolean("agents-enabled"),
             "agentFolders": self.agent_folders_json(),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),
