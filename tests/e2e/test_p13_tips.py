@@ -10,6 +10,7 @@ opens Preferences on the Optional page, where the switches are.
 from gi.repository import GLib
 
 from harness.wait import wait_for
+from test_p11_sidebar import reveal
 
 
 def s(value: str) -> GLib.Variant:
@@ -52,8 +53,11 @@ def test_E13_15_tips_for_the_optional_features_open_preferences(app):
 def test_E13_16_whats_new_names_the_optional_features(app):
     app.action("win.whats-new")
     wait_for(lambda: dialog(app) == "preferences", "Preferences › What's New")
+    # 1.6.0 brought the optional features; newer notes sit above it, so
+    # its notes are scrolled into view first.
+    reveal(app, "Steward 1.6.0", role="heading")
     wait_for(lambda: any("Previous versions" in n for n in app.a11y_names()),
-             "the newest notes list Previous versions")
+             "the 1.6.0 notes list Previous versions")
     names = " ".join(app.a11y_names())
     assert "Plain-language search" in names
     assert "AI assistant gate" in names
