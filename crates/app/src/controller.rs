@@ -892,7 +892,11 @@ impl Controller {
             }
             "bookmark-view" | "bookmark-fetch" => self.mark(dirty::TOOLS),
             "versions-enabled" => self.properties_changed(),
-            "smart-search" => self.search_again(),
+            "smart-search" => {
+                self.search_again();
+                self.mark(dirty::PREFS);
+            }
+            "smart-search-anyway" => self.mark(dirty::PREFS),
             "tray-icon" => crate::tray::show(settings.boolean(key)),
             "open-at-login" => crate::desktop::apply_open_at_login(),
             "shelf-shortcut-enabled" | "shelf-shortcut" => {
@@ -2360,6 +2364,8 @@ impl Controller {
             "smartStatus": self.smart_status_text(),
             "smartProgress": self.smart_progress(),
             "smartBusy": self.smart_busy(),
+            "smartCanForce": self.smart_can_force(),
+            "smartAnyway": s.boolean("smart-search-anyway"),
             "agentsEnabled": s.boolean("agents-enabled"),
             "agentFolders": self.agent_folders_json(),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),

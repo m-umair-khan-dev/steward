@@ -500,10 +500,23 @@ impl Controller {
             "ready" => gettext("Ready: search also finds files by meaning ({model}, on this computer).")
                 .replace("{model}", name),
             _ => match tier {
+                Tier::WordsOnly(reason) if m["canForce"].as_bool() == Some(true) => format!(
+                    "{} {}",
+                    words_only(reason),
+                    gettext("You can use it anyway: searches may feel slower, and reading your files takes longer.")
+                ),
                 Tier::WordsOnly(reason) => words_only(reason),
                 _ => String::new(),
             },
         }
+    }
+
+    /// "Use It Anyway" is offered: the word rules were chosen for a reason
+    /// the person may overrule (P13-T05).
+    pub fn smart_can_force(&self) -> bool {
+        crate::settings::get().boolean("smart-search")
+            && self.meaning_state() == "words"
+            && self.index.meaning["canForce"].as_bool() == Some(true)
     }
 
     /// How far the search model has got (0–1), or -1 when there is no

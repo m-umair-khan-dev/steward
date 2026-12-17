@@ -16,7 +16,7 @@ use std::time::{Duration, Instant};
 use steward_core::index::Index;
 use steward_core::meaning::embed::{Embed, StandIn, similarity};
 use steward_core::meaning::fetch::{self, Installed, Source, Stop};
-use steward_core::meaning::{Specs, Tier, choose, folder};
+use steward_core::meaning::{Reason, Specs, Tier, choose, folder};
 
 /// Entries embedded per batch; the self-test times one batch.
 pub const BATCH: usize = 64;
@@ -38,6 +38,9 @@ pub struct Meaning {
     vectors: Mutex<Vectors>,
     /// On battery with the pause setting, or on a metered connection.
     pub hold: AtomicBool,
+    /// "Use It Anyway": the model runs on a computer judged too small or
+    /// too slow for it (P13-T05).
+    pub anyway: AtomicBool,
 }
 
 struct Engine {
@@ -64,6 +67,7 @@ impl Meaning {
             engine: Mutex::new(None),
             vectors: Mutex::new(Vectors::default()),
             hold: AtomicBool::new(false),
+            anyway: AtomicBool::new(false),
         }
     }
 
@@ -134,18 +138,37 @@ impl Meaning {
         let mut tier = remembered(&dir)
             .filter(|t| rank(*t) <= rank(fitting))
             .unwrap_or(fitting);
+        // "Use It Anyway" on a computer judged too small or too slow: the
+        // lightest model, on names only with one thread, and no verdict.
+        let anyway = self.anyway.load(Ordering::SeqCst) && forcible(tier);
+        if anyway {
+            tier = Tier::Light;
+        }
+        let mut slow_ms: Option<u128> = None;
         loop {
             if !self.current(generation) {
                 return;
             }
             let Some(model) = tier.model() else {
-                // Nothing to keep but the verdict, so a slow computer is
-                // not offered the download again on every start.
-                let _ = fetch::remove(&dir);
-                if tier == Tier::WordsOnly(steward_core::meaning::Reason::TooSlow) {
-                    remember(&dir, tier);
+                // A slow computer keeps the files, so "Use It Anyway" needs
+                // no second download; the verdict is kept too, so the
+                // self-test is not run again on every start.
+                // A model loaded before ("Use It Anyway", now off) stops.
+                if let Ok(mut engine) = self.engine.lock() {
+                    *engine = None;
                 }
-                self.set(serde_json::json!({ "state": "words", "tier": tier.key() }));
+                if let Ok(mut vectors) = self.vectors.lock() {
+                    *vectors = Vectors::default();
+                }
+                if tier == Tier::WordsOnly(Reason::TooSlow) {
+                    remember(&dir, tier);
+                } else {
+                    let _ = fetch::remove(&dir);
+                }
+                self.set(serde_json::json!({
+                    "state": "words", "tier": tier.key(),
+                    "canForce": forcible(tier), "tookMs": slow_ms,
+                }));
                 return;
             };
             let total = tier.download_size();
@@ -232,14 +255,15 @@ impl Meaning {
                 samples.len(),
                 took
             );
-            if tested.is_err() || took > SLOW_BATCH {
+            if tested.is_err() || (took > SLOW_BATCH && !anyway) {
+                slow_ms = Some(took.as_millis());
                 let lower = tier.lower();
                 steward_core::log_warn!(
                     "search model too slow on this computer ({took:?}); trying {}",
                     lower.key()
                 );
                 remember(&dir, lower);
-                if lower.model().map(|m| m.id) != Some(model.id) {
+                if lower.model().is_some_and(|m| m.id != model.id) {
                     let _ = fetch::remove(&dir);
                     if lower.model().is_some() {
                         let _ = std::fs::create_dir_all(&dir); // E2-13 allow: Steward's model folder
@@ -249,7 +273,11 @@ impl Meaning {
                 tier = lower;
                 continue;
             }
-            remember(&dir, tier);
+            // "Use It Anyway" keeps the verdict, so turning it off goes back
+            // to the word rules.
+            if !anyway {
+                remember(&dir, tier);
+            }
             let stored = Index::open(index_path)
                 .map(|i| i.meaning_all(&engine.model))
                 .unwrap_or_default();
@@ -376,6 +404,14 @@ impl Vectors {
 }
 
 /// Better > Standard > Light > words only.
+/// Word rules for a reason the person may overrule with "Use It Anyway".
+fn forcible(tier: Tier) -> bool {
+    matches!(
+        tier,
+        Tier::WordsOnly(Reason::FewCores | Reason::LittleMemory | Reason::TooSlow)
+    )
+}
+
 fn rank(tier: Tier) -> u8 {
     match tier {
         Tier::Better => 3,

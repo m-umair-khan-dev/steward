@@ -383,6 +383,21 @@ Sheet {
             progress: root.prefs.smartProgress === undefined ? -1 : root.prefs.smartProgress
             busy: !!root.prefs.smartBusy
             onToggled: (on) => p.setpref("smart-search", on ? "true" : "false")
+            // Judged too small or too slow: the person may still want it.
+            Row {
+                visible: !!root.prefs.smartCanForce || !!root.prefs.smartAnyway
+                spacing: 8
+                PillButton {
+                    visible: !!root.prefs.smartCanForce
+                    text: p.t("Use It Anyway")
+                    onClicked: p.setpref("smart-search-anyway", "true")
+                }
+                PillButton {
+                    visible: !!root.prefs.smartAnyway
+                    text: p.t("Use Word Rules Only")
+                    onClicked: p.setpref("smart-search-anyway", "false")
+                }
+            }
         }
         OptionalCard {
             id: gateCard

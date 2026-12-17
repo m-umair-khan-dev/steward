@@ -275,6 +275,11 @@
       <summary>Read plain-language searches as filters</summary>
       <description>“pdf from last week bigger than 1 MB” becomes filters. Runs on this computer only.</description>
     </key>
+    <key name="smart-search-anyway" type="b">
+      <default>false</default>
+      <summary>Use the search model on a computer judged too small or too slow for it</summary>
+      <description>Set from Preferences › Optional with “Use It Anyway”. The lightest model is used: file names only, one thread.</description>
+    </key>
     <key name="agents-enabled" type="b">
       <default>false</default>
       <summary>Let AI assistants use Steward as their door to files</summary>
