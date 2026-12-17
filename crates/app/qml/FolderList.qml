@@ -184,14 +184,26 @@ Item {
             Accessible.selected: selected
             Accessible.onPressAction: p.open(modelData.pos)
             HoverHandler { id: hover }
-            MouseArea {
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
+            // Dragging a row carries it (and the rest of the selection) to a
+            // folder, the sidebar or another app, as the cards do (P14-T18).
+            DragSource {
+                uri: line.modelData.uri
                 onClicked: mouse => {
                     if (mouse.button === Qt.RightButton) root.itemMenu(line.modelData.pos)
                     else p.pick(line.modelData.pos, root.modes(mouse.modifiers))
                 }
                 onDoubleClicked: mouse => { if (mouse.button === Qt.LeftButton) p.open(line.modelData.pos) }
+            }
+            // A folder's row takes drops (Ctrl copies).
+            FolderDrop {
+                id: rowDrop
+                anchors.fill: parent
+                enabled: !!line.modelData.dir
+                target: line.modelData.uri
+            }
+            Rectangle {
+                anchors.fill: parent; radius: parent.radius; color: "transparent"
+                border.color: Theme.accent; border.width: 2; visible: rowDrop.containsDrag
             }
             Rectangle {
                 x: 12; anchors.verticalCenter: parent.verticalCenter
