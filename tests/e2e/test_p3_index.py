@@ -144,8 +144,14 @@ def test_E3_04_open_and_show_in_folder(session, home, app_factory):
 
     app.press("ctrl+k")
     app.wait_for(lambda: app.state()["search"]["open"], "the search overlay again")
+    start = app.state()["search"]["selected"]
+    count = len(app.state()["search"]["results"])
     app.press("down")
     app.press("down")
+    # Key presses arrive through the compositor a moment later: read the
+    # selection once it has moved, or the test notes the old one (seen on CI).
+    app.wait_for(lambda: app.state()["search"]["selected"] == min(start + 2, count - 1),
+                 "the selection to move down twice")
     other = _select_first_file(app)
     app.press("ctrl+return")
     parent = str(Path(other["path"]).parent)
