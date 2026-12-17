@@ -688,6 +688,13 @@ impl Controller {
     }
 
     fn on_load_state(&mut self, state: &LoadState) {
+        // Changes arrive through the idle queue, so one can be out of date:
+        // "ready" for a folder that has since been left. Taken as the new
+        // folder's, it would restore the selection into an empty list and
+        // lose it (Up then selected nothing, seen in E14-02).
+        if *state != self.model.state() {
+            return;
+        }
         self.state = state.clone();
         if *state == LoadState::Ready {
             self.refresh_suggestions();
