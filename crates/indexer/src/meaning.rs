@@ -200,24 +200,34 @@ impl Meaning {
                     return;
                 }
             };
-            let samples: Vec<String> = Index::open(index_path)
-                .map(|i| {
-                    i.meaning_waiting("self-test", false, BATCH)
-                        .into_iter()
-                        .map(|w| w.text)
-                        .collect()
-                })
-                .unwrap_or_default();
-            let samples = if samples.len() < BATCH {
-                sample_names()
-            } else {
-                samples
-            };
-            let started = Instant::now();
-            let tested = engine.embed.embed(&samples, false);
-            let took = started.elapsed();
+            // The same short names every time, so the verdict compares with
+            // the measurements in ADR 0022. The first run warms the engine
+            // up (memory, threads) and is not counted; the best of three
+            // counts, because the indexer runs at idle priority and a busy
+            // moment on the computer is not the model's speed.
+            let samples = sample_names();
+            let warm = engine.embed.embed(&samples[..8], false);
+            let mut tested = warm.map(|_| ());
+            let mut took = Duration::MAX;
+            for attempt in 0..3 {
+                if tested.is_err() || !self.current(generation) {
+                    break;
+                }
+                if attempt > 0 {
+                    if took <= SLOW_BATCH {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_secs(3));
+                }
+                let started = Instant::now();
+                tested = engine.embed.embed(&samples, false).map(|_| ());
+                took = took.min(started.elapsed());
+            }
+            if !self.current(generation) {
+                return;
+            }
             steward_core::log_info!(
-                "search model {}: {} names in {:?}",
+                "search model {}: {} names in {:?} (best of up to three)",
                 model.name,
                 samples.len(),
                 took
