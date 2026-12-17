@@ -197,7 +197,7 @@ RUN rm -f /etc/dpkg/dpkg.cfg.d/excludes
 # hadolint ignore=DL3015
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && apt-get install -y /tmp/deb/*.deb
+    apt-get -o Acquire::Retries=5 update && apt-get install -y /tmp/deb/*.deb
 RUN (userdel -r ubuntu 2>/dev/null || true) && useradd -m -u 1000 -s /bin/bash tester
 WORKDIR /workspace
 COPY tests/ tests/
