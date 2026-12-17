@@ -2361,11 +2361,6 @@ impl Controller {
             // Optional features (P13-T01): all off until turned on.
             "versionsEnabled": s.boolean("versions-enabled"),
             "smartSearch": s.boolean("smart-search"),
-            "smartStatus": self.smart_status_text(),
-            "smartProgress": self.smart_progress(),
-            "smartBusy": self.smart_busy(),
-            "smartCanForce": self.smart_can_force(),
-            "smartAnyway": s.boolean("smart-search-anyway"),
             "agentsEnabled": s.boolean("agents-enabled"),
             "agentFolders": self.agent_folders_json(),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),
@@ -2395,6 +2390,12 @@ impl Controller {
         prefs["features"] = self.features_prefs();
         // Check for Updates (P14-T05).
         prefs["update"] = self.update_json();
+        // The search model's line, bar and buttons (P13-T05).
+        prefs["smartStatus"] = json!(self.smart_status_text());
+        prefs["smartProgress"] = json!(self.smart_progress());
+        prefs["smartBusy"] = json!(self.smart_busy());
+        prefs["smartCanForce"] = json!(self.smart_can_force());
+        prefs["smartAnyway"] = json!(s.boolean("smart-search-anyway"));
         prefs
     }
 
