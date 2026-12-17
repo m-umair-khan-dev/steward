@@ -170,8 +170,8 @@ fn register_test_interface(connection: &gio::DBusConnection) {
                 invocation.return_value(Some(&(value.to_string(),).to_variant()));
             }
             "WaitIdle" => {
-                // Idle means: the operations queue is empty and the main loop
-                // has nothing else to do.
+                // Idle means: the operations queue is empty, the folder on
+                // screen has loaded, and the main loop has nothing else to do.
                 let timeout: u32 = params.child_get(0);
                 let deadline = std::time::Instant::now()
                     + std::time::Duration::from_millis(u64::from(timeout));
