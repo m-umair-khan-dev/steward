@@ -190,12 +190,16 @@ def test_E11_31_new_document_empty_and_from_a_template(app, home):
     assert empty.read_bytes() == b""
     wait_for(lambda: app.state()["ops"]["renaming"], "named for editing at once")
     app.press("escape")
+    # Keys arrive a moment after direct actions: let Escape end this edit
+    # before the next document starts its own.
+    wait_for(lambda: not app.state()["ops"]["renaming"], "the edit ended")
 
     app.action("win.new-file", s(templates[0]["path"]))
     letter = folder / "Letter.txt"
     # The copy is made and then filled: wait for what it holds.
     wait_for(lambda: letter.exists() and letter.read_text() == "Dear …", "a copy of the template")
     app.press("escape")
+    wait_for(lambda: not app.state()["ops"]["renaming"], "the edit ended")
     app.action("win.undo")
     wait_for(lambda: not letter.exists(), "Undo trashes the new document")
     assert (home / "Templates" / "Letter.txt").exists(), "the template stays"

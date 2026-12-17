@@ -572,6 +572,10 @@ def test_E14_19_turning_it_on_asks_once_then_the_deb_installs_itself(app_factory
     assert u["auto"] is True and u["badge"], "the quiet button says it is in"
     assert releases.downloads() == [], "the helper fetches the release itself, not Steward"
     app.press("escape")
+    # Keys reach the app through the compositor a moment after a direct
+    # action: let Escape close Preferences first, or it closes the update
+    # dialog opened next (seen on CI).
+    wait_for(lambda: app.state()["dialog"] != "preferences", "Preferences closed")
     app.action("win.update-show")
     wait_for(lambda: "Restart Steward" in app.a11y_names(), "Restart Steward offered")
 
