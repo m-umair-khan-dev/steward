@@ -69,6 +69,17 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.9.0" date="2026-12-17">
+      <description>
+        <p>Search by meaning, rows you can drag, and a Flatpak a sixth of the size.</p>
+        <ul>
+          <li>Search by meaning (optional, off until you turn it on in Preferences): finds files by what they are about, with a model chosen for your computer</li>
+          <li>Rows in the List and Columns views can be dragged into other apps, and folder rows take drops</li>
+          <li>The Flatpak no longer carries a web browser engine it never used: 14 MB to download instead of 82 MB</li>
+          <li>Going Up right after a folder appears selects the folder you came from again</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.8.0" date="2026-12-16">
       <description>
         <p>Steward can now install its own updates once you agree, and the Flatpak opens again.</p>
