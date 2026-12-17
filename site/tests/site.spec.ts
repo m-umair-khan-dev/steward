@@ -386,9 +386,11 @@ for (const screen of screens) {
     // A compact header, with every link reachable (on a phone, by swiping the row).
     const header = await page.locator("header.top").boundingBox();
     expect(header!.height).toBeLessThanOrEqual(110);
-    for (const name of ["Guide", "AI", "Try it", "Download", "What’s new", "Contribute", "Search"]) {
+    for (const name of ["Guide", "AI", "Try it", "What’s new", "Contribute", "Search", "Download"]) {
       await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name })).toBeAttached();
     }
+    // Download, the main action, ends the row.
+    await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link").last()).toHaveText(/Download/);
     // The feature tour: the list beside the feature on bigger screens, above it on a phone.
     const list = (await page.getByRole("tablist", { name: "Features" }).boundingBox())!;
     const shown = (await page.locator(".tour-stage > .card:not([hidden])").boundingBox())!;
