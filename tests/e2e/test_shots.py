@@ -169,6 +169,10 @@ def settled(app):
     last = {}
 
     def check():
+        # No tab bar, nothing to slide: skip the dump, which a busy screen
+        # (search results, an animation) can stretch past the timeout.
+        if not app.state().get("tabs"):
+            return True
         tabs = [n["extents"] for n in walk_tabs(app.a11y_tree())]  # one dump a look
         same = tabs == last.get("tabs")
         last["tabs"] = tabs

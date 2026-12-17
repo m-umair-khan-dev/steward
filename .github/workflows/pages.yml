@@ -6,10 +6,7 @@ name: Website
 
 on:
   push:
-    # "website" publishes the site before its pull request (#43) reaches
-    # main; remove it, and its branch rule in Settings › Environments ›
-    # github-pages, once main has the site.
-    branches: [main, website]
+    branches: [main]
     paths: ["site/**", "docs/screenshots/**", ".github/workflows/pages.yml"]
   # Reviews are discussions (P6-T17). Posting one used to rebuild the site,
   # which made a deploy in the reviewer's name; now only the owner deploys.
@@ -36,25 +33,13 @@ jobs:
       run:
         working-directory: site
     steps:
-      # A push publishes what was pushed. Anything else (the refresh every
-      # three hours, a release, a run by hand) runs this file from main, but
-      # publishes the newest site: the "website" branch while it exists,
-      # which is ahead of main; otherwise it would roll the site back to
-      # main's older pages.
-      - id: ref
-        working-directory: .
-        env:
-          EVENT: ${{ github.event_name }}
-          PUSHED: ${{ github.ref }}
-          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
-        run: |
-          ref="$PUSHED"
-          if [ "$EVENT" != push ] && git ls-remote --exit-code --heads "$REPO_URL" website >/dev/null; then ref=refs/heads/website; fi
-          echo "publishing $ref"
-          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      # Every run publishes main, whatever started it (a push, the refresh
+      # every three hours, a release, a run by hand on any branch). The old
+      # "website" branch was published by everything but a push, so each
+      # refresh rolled the site back to its older pages.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ steps.ref.outputs.ref }}
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: "22"

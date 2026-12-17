@@ -6,7 +6,7 @@ name: Website checks
 
 on:
   push:
-    branches: [main, website]
+    branches: [main]
     paths: &site-files ["site/**", ".github/workflows/site.yml"]
   pull_request:
     paths: *site-files
