@@ -11,6 +11,7 @@ use gettextrs::gettext;
 use gio::prelude::*;
 use serde_json::{Value, json};
 
+use steward_core::LoadState;
 use steward_core::clip;
 use steward_core::ops::{
     Answer, Choice, Engine, Event as OpEvent, FailReason, JobId, Outcome, Report, Request, Trash,
@@ -202,10 +203,14 @@ impl Controller {
         self.apply_pending_select();
     }
 
-    /// Something is queued or running.
+    /// Something is queued or running, or the folder on screen is still
+    /// loading (its items arrive in the background, so a test that selects
+    /// before then would select nothing, where a person would wait to see them).
     #[cfg_attr(not(feature = "e2e"), allow(dead_code))] // Test1.WaitIdle
     pub fn ops_busy(&self) -> bool {
         !self.ops.jobs.is_empty()
+            || matches!(self.state, LoadState::Loading)
+            || matches!(self.model.state(), LoadState::Loading)
     }
 
     pub(super) fn selected_paths(&self) -> Vec<PathBuf> {
