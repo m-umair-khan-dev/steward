@@ -3,8 +3,9 @@
 
 //! Search by meaning in the indexer (P13-T05, ADR 0025). When
 //! Plain-language search is on, a thread reads the computer, picks a tier,
-//! fetches its files (pausing on battery or a metered connection), times
-//! the model on sample names and steps down if it is slow. Then the worker
+//! fetches its files (pausing on battery or a metered connection) and times
+//! the model on sample names. The person's choice in Preferences decides
+//! the model; the timing only advises (ADR 0025). Then the worker
 //! embeds the index a batch at a time after its other work, and `Meaning`
 //! on D-Bus answers queries from the vectors held in memory.
 
@@ -16,14 +17,14 @@ use std::time::{Duration, Instant};
 use steward_core::index::Index;
 use steward_core::meaning::embed::{Embed, StandIn, similarity};
 use steward_core::meaning::fetch::{self, Installed, Source, Stop};
-use steward_core::meaning::{Reason, Specs, Tier, choose, folder};
+use steward_core::meaning::{Choice, Fit, Reason, Specs, Tier, choose, fit, folder};
 
 /// Entries embedded per batch; the self-test times one batch.
 pub const BATCH: usize = 64;
 /// Entries embedded per turn of the worker, so a crawl never waits long.
 const PER_TURN: usize = 2048;
-/// A batch slower than this steps down a tier (10,000 names would then
-/// take over five minutes in the background).
+/// A batch slower than this is called slow in Preferences (10,000 names
+/// would then take over five minutes in the background).
 const SLOW_BATCH: Duration = Duration::from_secs(2);
 
 /// Everything about the model the indexer shares between its threads.
@@ -38,9 +39,14 @@ pub struct Meaning {
     vectors: Mutex<Vectors>,
     /// On battery with the pause setting, or on a metered connection.
     pub hold: AtomicBool,
-    /// "Use It Anyway": the model runs on a computer judged too small or
-    /// too slow for it (P13-T05).
-    pub anyway: AtomicBool,
+    /// "Pause Reading" in Preferences.
+    reading_paused: AtomicBool,
+    /// The person's choice (`smart-search-model`): auto, filters, light,
+    /// standard or better.
+    pub choice: Mutex<String>,
+    /// Added to every state: how each model fits this computer, and the
+    /// self-test's time.
+    facts: Mutex<serde_json::Value>,
 }
 
 struct Engine {
@@ -67,7 +73,9 @@ impl Meaning {
             engine: Mutex::new(None),
             vectors: Mutex::new(Vectors::default()),
             hold: AtomicBool::new(false),
-            anyway: AtomicBool::new(false),
+            reading_paused: AtomicBool::new(false),
+            choice: Mutex::new("auto".into()),
+            facts: Mutex::new(serde_json::json!({})),
         }
     }
 
@@ -75,7 +83,20 @@ impl Meaning {
         self.state.lock().map(|s| s.clone()).unwrap_or_default()
     }
 
-    fn set(&self, value: serde_json::Value) {
+    fn set(&self, mut value: serde_json::Value) {
+        if let (Some(map), Ok(facts)) = (value.as_object_mut(), self.facts.lock())
+            && let Some(facts) = facts.as_object()
+        {
+            for (key, fact) in facts {
+                map.entry(key.clone()).or_insert_with(|| fact.clone());
+            }
+            if map.get("state").and_then(|s| s.as_str()) != Some("off") {
+                map.insert(
+                    "readingPaused".into(),
+                    self.reading_paused.load(Ordering::SeqCst).into(),
+                );
+            }
+        }
         if let Ok(mut state) = self.state.lock() {
             *state = value;
         }
@@ -130,198 +151,240 @@ impl Meaning {
     fn prepare(&self, generation: u64, index_path: &Path, nudge: impl Fn()) {
         let dir = folder();
         let source = Source::from_env();
-        self.set(serde_json::json!({ "state": "checking" }));
         let specs = Specs::read(&dir);
-        // A tier chosen before (and perhaps stepped down by a slow
-        // self-test) is kept, unless the computer now rates lower.
-        let fitting = choose(&specs);
-        let mut tier = remembered(&dir)
-            .filter(|t| rank(*t) <= rank(fitting))
-            .unwrap_or(fitting);
-        // "Use It Anyway" on a computer judged too small or too slow: the
-        // lightest model, on names only with one thread, and no verdict.
-        // "Use It Anyway" holds whatever the tier: also after switching off
-        // and on, when the folder (and the verdict) went and the computer's
-        // own tier would be tested again.
-        let anyway = self.anyway.load(Ordering::SeqCst);
-        if anyway && forcible(tier) {
-            tier = Tier::Light;
+        let recommended = choose(&specs);
+        let choice = Choice::parse(&self.choice.lock().map(|c| c.clone()).unwrap_or_default());
+        // What Preferences shows beside each choice: advice, except where
+        // a model cannot run at all (ADR 0025, amended 2026-12-18).
+        let fits: serde_json::Map<String, serde_json::Value> =
+            [Tier::Light, Tier::Standard, Tier::Better]
+                .into_iter()
+                .map(|t| (t.key().to_string(), fit(t, &specs).key().into()))
+                .collect();
+        if let Ok(mut facts) = self.facts.lock() {
+            *facts = serde_json::json!({
+                "recommended": recommended.key(),
+                "fits": fits,
+                "sizes": {
+                    "light": Tier::Light.download_size(),
+                    "standard": Tier::Standard.download_size(),
+                    "better": Tier::Better.download_size(),
+                },
+            });
         }
-        let mut slow_ms: Option<u128> = None;
-        loop {
-            if !self.current(generation) {
-                return;
-            }
-            let Some(model) = tier.model() else {
-                // A slow computer keeps the files, so "Use It Anyway" needs
-                // no second download; the verdict is kept too, so the
-                // self-test is not run again on every start.
-                // A model loaded before ("Use It Anyway", now off) stops.
-                if let Ok(mut engine) = self.engine.lock() {
-                    *engine = None;
-                }
-                if let Ok(mut vectors) = self.vectors.lock() {
-                    *vectors = Vectors::default();
-                }
-                if tier == Tier::WordsOnly(Reason::TooSlow) {
-                    remember(&dir, tier);
-                } else {
-                    let _ = fetch::remove(&dir);
-                }
-                self.set(serde_json::json!({
-                    "state": "words", "tier": tier.key(),
-                    "canForce": forcible(tier), "tookMs": slow_ms,
-                }));
-                return;
+        self.set(serde_json::json!({ "state": "checking" }));
+        let tier = match choice {
+            Choice::Auto => recommended,
+            Choice::Filters => Tier::WordsOnly(Reason::Chosen),
+            Choice::Tier(tier) => match fit(tier, &specs) {
+                Fit::Unsupported(reason) => Tier::WordsOnly(reason),
+                _ => tier,
+            },
+        };
+        let Some(model) = tier.model() else {
+            // Filters only: the model stops, but its files stay, so going
+            // back to it needs no second download ("Remove Download" in
+            // Preferences deletes them).
+            self.unload();
+            let reason = match tier {
+                Tier::WordsOnly(reason) => reason.key(),
+                _ => "",
             };
-            let total = tier.download_size();
-            let installed = loop {
-                self.set(serde_json::json!({
-                    "state": "downloading", "tier": tier.key(), "model": model.name,
-                    "licence": model.licence, "done": 0, "total": total,
-                }));
-                let keep_going = || self.current(generation) && !self.hold.load(Ordering::SeqCst);
-                let mut last = Instant::now();
-                let result = fetch::install(
-                    tier,
-                    &dir,
-                    &source,
-                    &mut |done, total| {
-                        if last.elapsed() >= Duration::from_millis(250) {
-                            last = Instant::now();
-                            self.set(serde_json::json!({
-                                "state": "downloading", "tier": tier.key(), "model": model.name,
-                                "licence": model.licence, "done": done, "total": total,
-                            }));
-                        }
-                    },
-                    &keep_going,
-                );
-                match result {
-                    Ok(installed) => break installed,
-                    Err(Stop::Paused) => {
-                        if !self.current(generation) {
-                            return;
-                        }
-                        self.set(serde_json::json!({ "state": "waiting", "tier": tier.key(), "model": model.name }));
-                        while self.current(generation) && self.hold.load(Ordering::SeqCst) {
-                            std::thread::sleep(Duration::from_secs(5));
-                        }
+            self.set(serde_json::json!({ "state": "filters", "reason": reason }));
+            return;
+        };
+        if !self.current(generation) {
+            return;
+        }
+        let total = tier.download_size();
+        let installed = loop {
+            self.set(serde_json::json!({
+                "state": "downloading", "tier": tier.key(), "model": model.name,
+                "licence": model.licence, "done": 0, "total": total,
+            }));
+            let keep_going = || self.current(generation) && !self.hold.load(Ordering::SeqCst);
+            let mut last = Instant::now();
+            let result = fetch::install(
+                tier,
+                &dir,
+                &source,
+                &mut |done, total| {
+                    if last.elapsed() >= Duration::from_millis(250) {
+                        last = Instant::now();
+                        self.set(serde_json::json!({
+                            "state": "downloading", "tier": tier.key(), "model": model.name,
+                            "licence": model.licence, "done": done, "total": total,
+                        }));
                     }
-                    Err(Stop::Failed(message)) => {
-                        steward_core::log_warn!("search model download failed: {message}");
-                        self.set(serde_json::json!({ "state": "failed", "tier": tier.key(), "error": message }));
+                },
+                &keep_going,
+            );
+            match result {
+                Ok(installed) => break installed,
+                Err(Stop::Paused) => {
+                    if !self.current(generation) {
                         return;
                     }
+                    self.set(serde_json::json!({ "state": "waiting", "tier": tier.key(), "model": model.name }));
+                    while self.current(generation) && self.hold.load(Ordering::SeqCst) {
+                        std::thread::sleep(Duration::from_secs(5));
+                    }
                 }
-            };
-            self.set(
-                serde_json::json!({ "state": "testing", "tier": tier.key(), "model": model.name }),
-            );
-            let mut engine = match load(tier, &installed, &source) {
-                Ok(engine) => engine,
-                Err(message) => {
-                    steward_core::log_warn!("search model did not load: {message}");
+                Err(Stop::Failed(message)) => {
+                    steward_core::log_warn!("search model download failed: {message}");
                     self.set(serde_json::json!({ "state": "failed", "tier": tier.key(), "error": message }));
                     return;
                 }
-            };
-            // The same short names every time, so the verdict compares with
-            // the measurements in ADR 0022. The first run warms the engine
-            // up (memory, threads) and is not counted; the best of three
-            // counts, because the indexer runs at idle priority and a busy
-            // moment on the computer is not the model's speed.
-            let samples = sample_names();
-            let warm = engine.embed.embed(&samples[..8], false);
-            let mut tested = warm.map(|_| ());
-            let mut took = Duration::MAX;
-            for attempt in 0..3 {
-                if tested.is_err() || !self.current(generation) {
-                    break;
-                }
-                if attempt > 0 {
-                    if took <= SLOW_BATCH {
-                        break;
-                    }
-                    std::thread::sleep(Duration::from_secs(3));
-                }
-                // Processor time, shared by the model's threads: the
-                // indexer runs at idle priority, so the clock on the wall
-                // counts every other program too.
-                let started = Instant::now();
-                let cpu = process_cpu();
-                tested = engine.embed.embed(&samples, false).map(|_| ());
-                let wall = started.elapsed();
-                let used = (process_cpu() - cpu) / tier.threads().max(1) as u32;
-                steward_core::log_info!(
-                    "self-test: {wall:?} on the clock, {used:?} of processor per thread"
-                );
-                took = took.min(used.min(wall));
             }
-            if !self.current(generation) {
+        };
+        // Only the chosen model is kept.
+        fetch::remove_others(&dir, model);
+        self.set(
+            serde_json::json!({ "state": "testing", "tier": tier.key(), "model": model.name }),
+        );
+        let mut engine = match load(tier, &installed, &source) {
+            Ok(engine) => engine,
+            Err(message) => {
+                steward_core::log_warn!("search model did not load: {message}");
+                self.set(
+                    serde_json::json!({ "state": "failed", "tier": tier.key(), "error": message }),
+                );
                 return;
             }
-            steward_core::log_info!(
-                "search model {}: {} names in {:?} (best of up to three)",
-                model.name,
-                samples.len(),
-                took
-            );
-            if tested.is_err() || (took > SLOW_BATCH && !anyway) {
-                slow_ms = Some(took.as_millis());
-                let lower = tier.lower();
-                steward_core::log_warn!(
-                    "search model too slow on this computer ({took:?}); trying {}",
-                    lower.key()
-                );
-                remember(&dir, lower);
-                if lower.model().is_some_and(|m| m.id != model.id) {
-                    let _ = fetch::remove(&dir);
-                    if lower.model().is_some() {
-                        let _ = std::fs::create_dir_all(&dir); // E2-13 allow: Steward's model folder
-                        remember(&dir, lower);
-                    }
-                }
-                tier = lower;
-                continue;
-            }
-            // "Use It Anyway" keeps the verdict, so turning it off goes back
-            // to the word rules.
-            if !anyway {
-                remember(&dir, tier);
-            }
-            let stored = Index::open(index_path)
-                .map(|i| i.meaning_all(&engine.model))
-                .unwrap_or_default();
-            if let Ok(mut vectors) = self.vectors.lock() {
-                *vectors = Vectors {
-                    width: engine.embed.width(),
-                    ..Vectors::default()
-                };
-                for (id, v) in stored {
-                    vectors.push(id, &v);
-                }
-            }
-            engine.tier = tier;
-            if !self.current(generation) {
-                return;
-            }
-            if let Ok(mut slot) = self.engine.lock() {
-                *slot = Some(engine);
-            }
-            self.set(
-                serde_json::json!({ "state": "reading", "tier": tier.key(), "model": model.name }),
-            );
-            nudge();
+        };
+        // The speed test advises and never switches: the person chose this
+        // model, and Preferences says when another would be faster.
+        let took = self.self_test(&mut engine, tier, generation);
+        if !self.current(generation) {
             return;
         }
+        let Some(took) = took else {
+            self.set(serde_json::json!({ "state": "failed", "tier": tier.key(), "error": "the model did not run" }));
+            return;
+        };
+        steward_core::log_info!(
+            "search model {}: {BATCH} names in {took:?} (best of up to three)",
+            model.name
+        );
+        if let Ok(mut facts) = self.facts.lock() {
+            facts["msPer64"] = (took.as_millis() as u64).into();
+            facts["slow"] = (took > SLOW_BATCH).into();
+        }
+        let stored = Index::open(index_path)
+            .map(|i| i.meaning_all(&engine.model))
+            .unwrap_or_default();
+        if let Ok(mut vectors) = self.vectors.lock() {
+            *vectors = Vectors {
+                width: engine.embed.width(),
+                ..Vectors::default()
+            };
+            for (id, v) in stored {
+                vectors.push(id, &v);
+            }
+        }
+        engine.tier = tier;
+        if !self.current(generation) {
+            return;
+        }
+        if let Ok(mut slot) = self.engine.lock() {
+            *slot = Some(engine);
+        }
+        self.set(
+            serde_json::json!({ "state": "reading", "tier": tier.key(), "model": model.name }),
+        );
+        nudge();
+    }
+
+    /// Time one batch of sample names: the best of up to three, after a
+    /// warm-up. `None` when the model fails to run.
+    fn self_test(&self, engine: &mut Engine, tier: Tier, generation: u64) -> Option<Duration> {
+        if let Some(ms) = std::env::var("STEWARD_MEANING_SELFTEST_MS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+        {
+            return Some(Duration::from_millis(ms));
+        }
+        let samples = sample_names();
+        engine.embed.embed(&samples[..8], false).ok()?;
+        let mut took = Duration::MAX;
+        for attempt in 0..3 {
+            if !self.current(generation) {
+                break;
+            }
+            if attempt > 0 {
+                if took <= SLOW_BATCH {
+                    break;
+                }
+                std::thread::sleep(Duration::from_secs(3));
+            }
+            // Processor time, shared by the model's threads: the indexer
+            // runs at idle priority, so the clock on the wall counts every
+            // other program too.
+            let started = Instant::now();
+            let cpu = process_cpu();
+            engine.embed.embed(&samples, false).ok()?;
+            let wall = started.elapsed();
+            let used = (process_cpu() - cpu) / tier.threads().max(1) as u32;
+            steward_core::log_info!(
+                "self-test: {wall:?} on the clock, {used:?} of processor per thread"
+            );
+            took = took.min(used.min(wall));
+        }
+        Some(took)
+    }
+
+    /// The model stops; its files stay.
+    fn unload(&self) {
+        if let Ok(mut engine) = self.engine.lock() {
+            *engine = None;
+        }
+        if let Ok(mut vectors) = self.vectors.lock() {
+            *vectors = Vectors::default();
+        }
+    }
+
+    /// "Remove Download": the model, its files and its vectors go; the
+    /// filters stay. The caller switches the choice to filters.
+    pub fn remove_download(&self, index_path: &Path) {
+        self.generation.fetch_add(1, Ordering::SeqCst);
+        self.unload();
+        if let Ok(mut index) = Index::open(index_path) {
+            let _ = index.meaning_clear();
+        }
+        if let Err(error) = fetch::remove(&folder()) {
+            steward_core::log_warn!("could not remove the search model: {error}");
+        }
+        if let Ok(mut facts) = self.facts.lock()
+            && let Some(map) = facts.as_object_mut()
+        {
+            map.remove("msPer64");
+            map.remove("slow");
+        }
+        self.set(serde_json::json!({ "state": "filters", "reason": "chosen" }));
+    }
+
+    /// "Pause Reading" in Preferences: the model stays loaded and reads
+    /// nothing until resumed.
+    pub fn pause_reading(&self, paused: bool) {
+        self.reading_paused.store(paused, Ordering::SeqCst);
+        // The same state again, told with the new "readingPaused".
+        let state = self.status();
+        if state["state"].as_str() != Some("off") {
+            self.set(state);
+        }
+    }
+
+    /// The worker leaves the model alone: on battery, on a metered
+    /// connection, or paused in Preferences.
+    pub fn holding(&self) -> bool {
+        self.hold.load(Ordering::SeqCst) || self.reading_paused.load(Ordering::SeqCst)
     }
 
     /// The worker's turn: embed up to [`PER_TURN`] waiting entries. Returns
     /// true when more are waiting.
     pub fn embed_some(&self, index: &mut Index, stop: &dyn Fn() -> bool) -> bool {
         for _ in 0..PER_TURN / BATCH {
-            if stop() || self.hold.load(Ordering::SeqCst) {
+            if stop() || self.holding() {
                 return true;
             }
             let Ok(mut slot) = self.engine.lock() else {
@@ -415,7 +478,6 @@ impl Vectors {
     }
 }
 
-/// Better > Standard > Light > words only.
 /// Processor time used by this process so far (all its threads).
 fn process_cpu() -> Duration {
     let t = rustix::time::clock_gettime(rustix::time::ClockId::ProcessCPUTime);
@@ -423,36 +485,6 @@ fn process_cpu() -> Duration {
         t.tv_sec.max(0) as u64,
         t.tv_nsec.clamp(0, 999_999_999) as u32,
     )
-}
-
-/// Word rules for a reason the person may overrule with "Use It Anyway".
-fn forcible(tier: Tier) -> bool {
-    matches!(
-        tier,
-        Tier::WordsOnly(Reason::FewCores | Reason::LittleMemory | Reason::TooSlow)
-    )
-}
-
-fn rank(tier: Tier) -> u8 {
-    match tier {
-        Tier::Better => 3,
-        Tier::Standard => 2,
-        Tier::Light => 1,
-        Tier::WordsOnly(_) => 0,
-    }
-}
-
-fn remembered(dir: &Path) -> Option<Tier> {
-    std::fs::read_to_string(dir.join("tier"))
-        .ok()
-        .and_then(|t| Tier::from_key(t.trim()))
-}
-
-fn remember(dir: &Path, tier: Tier) {
-    let made = std::fs::create_dir_all(dir); // E2-13 allow: Steward's model folder
-    if made.is_ok() {
-        let _ = std::fs::write(dir.join("tier"), tier.key()); // E2-13 allow: Steward's model folder
-    }
 }
 
 /// The real model, or the stand-in when the files come from a test folder

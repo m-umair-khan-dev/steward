@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use gettextrs::gettext;
+use gettextrs::{gettext, ngettext};
 use gio::prelude::*;
 use serde_json::{Value, json};
 
@@ -141,6 +141,28 @@ pub fn notify(paths: &[PathBuf]) {
 
 /// Asks the indexer for the files whose meaning is close to `words`
 /// (P13-T05). The answer comes back to `meaning_found` for `query`.
+/// "Remove Download" in Preferences › Optional: filters only, and the
+/// model's files go (P14-T39).
+pub fn remove_model() {
+    let Some(bus) = session() else { return };
+    bus.call(
+        Some(BUS_NAME),
+        OBJECT_PATH,
+        INTERFACE,
+        "RemoveModel",
+        None,
+        None,
+        gio::DBusCallFlags::NO_AUTO_START,
+        10_000,
+        gio::Cancellable::NONE,
+        |result| {
+            if let Err(error) = result {
+                steward_core::log_warn!("could not remove the search model: {error}");
+            }
+        },
+    );
+}
+
 pub fn ask_meaning(words: String, query: String) {
     let Some(bus) = session() else { return };
     bus.call(
@@ -444,11 +466,51 @@ impl Controller {
             .get_or_init(|| choose(&Specs::read(&folder())))
     }
 
+    /// Why search uses filters only on this computer.
+    fn filters_reason(reason: &str) -> String {
+        match reason {
+            "not-x86" => gettext(
+                "Finding files by meaning needs a 64-bit Intel or AMD processor, so search uses filters only here.",
+            ),
+            "few-cores" => gettext(
+                "This processor has too few cores for a search model, so search uses filters only. You can still choose the Lightweight model.",
+            ),
+            "little-memory" => gettext(
+                "This computer has little memory for a search model, so search uses filters only. You can still choose the Lightweight model.",
+            ),
+            "little-disk" => gettext(
+                "There is under 1 GB of free space for a search model, so search uses filters only.",
+            ),
+            _ => gettext(
+                "Search reads dates, sizes and kinds from what you type. Choose a model below to also find files by meaning.",
+            ),
+        }
+    }
+
+    pub fn remove_smart_model(&mut self) {
+        remove_model();
+    }
+
+    /// Plain words for a stretch of time, rounded.
+    fn time_words(ms: u64) -> String {
+        let minutes = ms / 60_000;
+        if minutes < 1 {
+            gettext("under a minute")
+        } else if minutes < 90 {
+            let n = minutes as u32;
+            ngettext("about {} minute", "about {} minutes", n).replace("{}", &n.to_string())
+        } else {
+            let n = minutes.div_ceil(60) as u32;
+            ngettext("about {} hour", "about {} hours", n).replace("{}", &n.to_string())
+        }
+    }
+
     /// The line under Plain-language search in Preferences › Optional: what
     /// turning it on will download, then how far it got (P13-T05).
     pub fn smart_status_text(&self) -> String {
-        use steward_core::meaning::{Reason, Tier};
-        let on = crate::settings::get().boolean("smart-search");
+        use steward_core::meaning::Tier;
+        let s = crate::settings::get();
+        let on = s.boolean("smart-search");
         let state = self.meaning_state().to_string();
         let m = &self.index.meaning;
         let tier = m["tier"]
@@ -456,36 +518,19 @@ impl Controller {
             .and_then(Tier::from_key)
             .unwrap_or_else(|| self.meaning_plan());
         let name = tier.model().map(|m| m.name).unwrap_or_default();
-        let licence = tier.model().map(|m| m.licence).unwrap_or_default();
-        let words_only = |reason: Reason| match reason {
-            Reason::NotX86 => gettext(
-                "Finding files by meaning needs a 64-bit Intel or AMD processor, so this computer uses the word rules only.",
-            ),
-            Reason::FewCores => gettext(
-                "This processor has too few cores for finding files by meaning, so this computer uses the word rules only.",
-            ),
-            Reason::LittleMemory => gettext(
-                "This computer has too little memory for finding files by meaning, so it uses the word rules only.",
-            ),
-            Reason::LittleDisk => gettext(
-                "There is under 1 GB of free space for the search model, so this computer uses the word rules only.",
-            ),
-            Reason::TooSlow => gettext(
-                "The search model was too slow on this computer, so it uses the word rules only.",
-            ),
-        };
         if !on || state == "off" {
-            return match tier {
-                Tier::WordsOnly(reason) => words_only(reason),
-                _ => gettext("Also finds files by meaning: “tax papers” finds “Income statement”. Turning this on downloads {size} once: {model} ({licence}), chosen for this computer. It runs here, and turning this off deletes it.")
-                    .replace("{size}", &format::size(tier.download_size()))
-                    .replace("{model}", name)
-                    .replace("{licence}", licence),
+            let plan = self.meaning_plan();
+            return match plan {
+                Tier::WordsOnly(reason) => Self::filters_reason(reason.key()),
+                _ => gettext("Also finds files by meaning: “tax papers” finds “Income statement”. Turning this on downloads {size} once: {model} ({licence}), chosen for this computer; you can choose another. It runs here, and turning this off deletes it.")
+                    .replace("{size}", &format::size(plan.download_size()))
+                    .replace("{model}", plan.model().map(|m| m.name).unwrap_or_default())
+                    .replace("{licence}", plan.model().map(|m| m.licence).unwrap_or_default()),
             };
         }
         let number = |key: &str| m[key].as_u64().unwrap_or(0);
         // The model reads names only while indexing runs (P13-T05).
-        let paused = crate::settings::get().boolean("index-paused");
+        let paused = s.boolean("index-paused");
         let waits = |text: String| {
             if paused {
                 format!(
@@ -499,8 +544,21 @@ impl Controller {
                 text
             }
         };
+        let left = || {
+            let ms = number("msPer64");
+            let waiting = number("total").saturating_sub(number("done"));
+            if ms == 0 || waiting == 0 || paused || m["readingPaused"].as_bool() == Some(true) {
+                return String::new();
+            }
+            format!(
+                " {}",
+                gettext("{time} left.")
+                    .replace("{time}", &Self::time_words(waiting.div_ceil(64) * ms))
+            )
+        };
         match state.as_str() {
             "checking" => gettext("Checking what this computer can run…"),
+            "filters" => Self::filters_reason(m["reason"].as_str().unwrap_or_default()),
             "downloading" => gettext("Downloading the search model ({model}): {done} of {total}")
                 .replace("{model}", name)
                 .replace("{done}", &format::size(number("done")))
@@ -513,29 +571,117 @@ impl Controller {
             "reading" if number("total") == 0 => waits(gettext(
                 "The search model is ready and waits for the search index to list your files."
             )),
+            "reading" if m["readingPaused"].as_bool() == Some(true) => gettext("Reading is paused: {done} of {total} names read. Search uses what is read.")
+                .replace("{done}", &number("done").to_string())
+                .replace("{total}", &number("total").to_string()),
             "reading" => waits(gettext("Reading your files’ names for meaning: {done} of {total}. Search already uses what is read.")
                 .replace("{done}", &number("done").to_string())
-                .replace("{total}", &number("total").to_string())),
+                .replace("{total}", &number("total").to_string()) + &left()),
             "ready" => waits(gettext("Ready: search also finds files by meaning ({model}, on this computer).")
                 .replace("{model}", name)),
-            _ => match tier {
-                Tier::WordsOnly(reason) if m["canForce"].as_bool() == Some(true) => format!(
-                    "{} {}",
-                    words_only(reason),
-                    gettext("You can use it anyway: searches may feel slower, and reading your files takes longer.")
-                ),
-                Tier::WordsOnly(reason) => words_only(reason),
-                _ => String::new(),
-            },
+            _ => String::new(),
         }
     }
 
-    /// "Use It Anyway" is offered: the word rules were chosen for a reason
-    /// the person may overrule (P13-T05).
-    pub fn smart_can_force(&self) -> bool {
-        crate::settings::get().boolean("smart-search")
-            && self.meaning_state() == "words"
-            && self.index.meaning["canForce"].as_bool() == Some(true)
+    /// The choices under Plain-language search, each with how it fits this
+    /// computer (ADR 0025, amended 2026-12-18), and the buttons beside them.
+    pub fn smart_json(&self) -> Value {
+        use steward_core::meaning::{Tier, fetch, folder};
+        let s = crate::settings::get();
+        let m = &self.index.meaning;
+        let choice = s.string("smart-search-model").to_string();
+        let state = self.meaning_state();
+        // The tile shown as chosen: the person's choice, or, on Automatic,
+        // what the indexer picked.
+        let current = match choice.as_str() {
+            "auto" => match (state, m["tier"].as_str()) {
+                ("filters", _) => "filters".to_string(),
+                (_, Some(tier)) if Tier::from_key(tier).is_some_and(|t| t.model().is_some()) => {
+                    tier.to_string()
+                }
+                _ => m["recommended"]
+                    .as_str()
+                    .filter(|t| !t.starts_with("words"))
+                    .unwrap_or("filters")
+                    .to_string(),
+            },
+            other => other.to_string(),
+        };
+        let fit_label = |key: &str| -> (String, String) {
+            let fit = m["fits"][key].as_str().unwrap_or("");
+            let label = match fit {
+                "recommended" => gettext("Recommended"),
+                "fits" => gettext("Fits this computer"),
+                "heavy" => gettext("May be slow here"),
+                f if f.starts_with("unsupported") => gettext("Can’t run here"),
+                _ => String::new(),
+            };
+            (fit.split(':').next().unwrap_or("").to_string(), label)
+        };
+        let size = |tier: Tier| format::size(tier.download_size());
+        let option = |key: &str, title: String, text: String, size: String| {
+            let (fit, label) = if key == "filters" {
+                ("fits".to_string(), gettext("No download"))
+            } else {
+                fit_label(key)
+            };
+            let enabled = fit != "unsupported";
+            json!({
+                "key": key, "title": title, "text": text, "size": size,
+                "fit": fit, "fitLabel": label,
+                "selected": current == key,
+                "enabled": enabled,
+            })
+        };
+        let options = vec![
+            option(
+                "filters",
+                gettext("Filters only"),
+                gettext("Reads dates, sizes and kinds from what you type."),
+                String::new(),
+            ),
+            option(
+                "light",
+                gettext("Lightweight"),
+                gettext("Finds files by meaning from their names. Gentle on older computers."),
+                size(Tier::Light),
+            ),
+            option(
+                "standard",
+                gettext("Standard"),
+                gettext("Also reads the text inside documents."),
+                size(Tier::Standard),
+            ),
+            option(
+                "better",
+                gettext("Thorough"),
+                gettext("A larger model that matches meaning more closely."),
+                size(Tier::Better),
+            ),
+        ];
+        let usable = self.meaning_usable();
+        let slow = usable && m["slow"].as_bool() == Some(true);
+        let tier = m["tier"].as_str().unwrap_or("");
+        let slow_note = if !slow {
+            String::new()
+        } else if tier == "light" {
+            gettext(
+                "The model is slow on this computer, so reading your files takes a while. Search works meanwhile, and you can pause reading.",
+            )
+        } else {
+            gettext("This model is slow on this computer. Lightweight reads faster.")
+        };
+        let files = fetch::size_on_disk(&folder());
+        json!({
+            "choice": choice,
+            "options": options,
+            "slowNote": slow_note,
+            "switchLight": slow && tier != "light",
+            "canPause": usable && state == "reading" && m["readingPaused"].as_bool() != Some(true),
+            "canResume": usable && m["readingPaused"].as_bool() == Some(true),
+            // Filters only keeps the model's files until they are removed.
+            "removeSize": if state == "filters" && files > 0 { format::size(files) } else { String::new() },
+        })
     }
 
     /// How far the search model has got (0–1), or -1 when there is no
@@ -559,10 +705,12 @@ impl Controller {
     /// The search model is working on something.
     pub fn smart_busy(&self) -> bool {
         let s = crate::settings::get();
-        // Reading stops while indexing is paused, and there is nothing to
-        // read before the index lists files: no moving bar then.
+        // Reading stops while indexing or reading is paused, and there is
+        // nothing to read before the index lists files: no moving bar then.
         if self.meaning_state() == "reading"
-            && (s.boolean("index-paused") || self.index.meaning["total"].as_u64().unwrap_or(0) == 0)
+            && (s.boolean("index-paused")
+                || s.boolean("smart-search-paused")
+                || self.index.meaning["total"].as_u64().unwrap_or(0) == 0)
         {
             return false;
         }
