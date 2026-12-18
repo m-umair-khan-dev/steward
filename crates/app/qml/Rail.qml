@@ -22,6 +22,7 @@ Rectangle {
     HoverHandler { onHoveredChanged: root.hoveredChanged_(hovered) }
 
     Column {
+        id: top
         anchors.horizontalCenter: parent.horizontalCenter
         y: 14
         spacing: 6
@@ -41,24 +42,45 @@ Rectangle {
             ToolTip.delay: 500
             ToolTip.text: p.t("Expand sidebar")
         }
-        Item { width: 1; height: 10 }
-        Repeater {
-            model: root.model.entries || []
-            delegate: IconButton {
-                required property var modelData
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 40; height: 40; radius: 10
-                flat: true
-                icon: modelData.icon
-                label: modelData.label
-                color: root.model.selected === modelData.key ? Theme.alpha(Theme.accent, 0.16)
-                                                               : (hovered ? Theme.hover : "transparent")
-                property bool hovered: false
-                onClicked: p.activate("win.go-to", modelData.path)
-            }
+    }
+    // The places, between the logo and Computer. In a short window (down to
+    // 294 high, P14-T34) the ones that don't fit scroll, instead of running
+    // into Computer at the foot.
+    ListView {
+        id: places
+        anchors.top: top.bottom; anchors.topMargin: 22
+        anchors.bottom: computer.top; anchors.bottomMargin: 6
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: 40
+        spacing: 6
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        model: root.model.entries || []
+        delegate: IconButton {
+            required property var modelData
+            width: 40; height: 40; radius: 10
+            flat: true
+            icon: modelData.icon
+            label: modelData.label
+            color: root.model.selected === modelData.key ? Theme.alpha(Theme.accent, 0.16)
+                                                           : (hovered ? Theme.hover : "transparent")
+            property bool hovered: false
+            onClicked: p.activate("win.go-to", modelData.path)
+        }
+    }
+    // A soft edge where more places wait below.
+    Rectangle {
+        visible: !places.atYEnd
+        anchors.bottom: places.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: places.width + 8; height: 18
+        gradient: Gradient {
+            GradientStop { position: 0; color: Theme.alpha(Theme.sidebar, 0) }
+            GradientStop { position: 1; color: Theme.sidebar }
         }
     }
     IconButton {
+        id: computer
         anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         anchors.horizontalCenter: parent.horizontalCenter
         flat: true; icon: "computer"; label: p.t("Computer")
