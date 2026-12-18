@@ -172,15 +172,30 @@ Sheet {
             visible: (root.u.highlights || []).length > 0
                      && (root.phase === "available" || root.phase === "downloading" || root.phase === "installing"
                          || root.phase === "ready")
+            id: notesBox
             width: parent.width
-            height: notes.implicitHeight + 28
+            // A long list scrolls inside its box, so the buttons below stay
+            // on screen; a short one is shown whole.
+            readonly property real cap: Math.max(140, Math.min(300, root.height - 520))
+            readonly property bool scrolls: notes.implicitHeight + 28 > cap
+            height: Math.min(notes.implicitHeight + 28, cap)
             radius: 12
             color: Theme.sunken
             border.color: Theme.line
+            clip: true
+            Flickable {
+                id: notesView
+                anchors.fill: parent
+                anchors.topMargin: 14; anchors.bottomMargin: 14
+                contentHeight: notes.implicitHeight
+                interactive: notesBox.scrolls
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
+                ScrollBar.vertical: ScrollBar { policy: notesBox.scrolls ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
             Column {
                 id: notes
-                x: 16; y: 14
-                width: parent.width - 32
+                x: 16
+                width: notesBox.width - 32 - (notesBox.scrolls ? 8 : 0)
                 spacing: 8
                 Text { text: p.t("What’s new"); color: Theme.ink; font.pixelSize: 14; font.weight: Font.DemiBold
                        Accessible.role: Accessible.Heading; Accessible.name: text }
@@ -200,6 +215,7 @@ Sheet {
                         }
                     }
                 }
+            }
             }
         }
 
