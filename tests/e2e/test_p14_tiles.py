@@ -63,5 +63,28 @@ def test_E14_25_tiled_windows(app_factory, home):
         assert ("Group by" in names) == (bar >= 820), sorted(names)
         assert ("Preview pane" in names) == (bar >= 640), sorted(names)
         assert ("Grid" in names) == (bar >= 560), sorted(names)
-        for always in ("Back", "Sort and size"):
+        for always in ("Back", "Main menu"):
             assert always in names, f"{always} missing at {width} x {height}: {sorted(names)}"
+        # The smallest windows keep only navigation (P14-T40): Sort moves
+        # into the main menu, the filter folds away, and the folder's name
+        # is shown whole.
+        assert ("Sort and size" in names) == (bar >= 460), sorted(names)
+        assert ("Filter this folder" in names) == (bar >= 460), sorted(names)
+        title = names.get("Documents")
+        assert title and title["extents"][2] >= 80, f"the folder's name at {width} x {height}: {title}"
+        # The rail's places stop above Computer at its foot.
+        if width < 900:
+            rail = app.find_node("Sidebar rail")
+            computer = app.find_node("Computer", within="Sidebar rail")
+            assert rail and computer, "the rail and its Computer button"
+            assert computer["extents"][1] + computer["extents"][3] <= rail["extents"][1] + rail["extents"][3]
+    # Only navigation: the main menu offers Sort and View, and Filter This
+    # Folder opens the filter.
+    # By the accessibility actions: the real pointer's coordinates assume the
+    # window at the top left of a 1280 x 800 screen, and here it is not.
+    app.a11y_click("Main menu", role="button")
+    wait_for(lambda: app.find_node("Sort and View", role="menu item"), "Sort and View in the main menu")
+    app.a11y_click("Filter This Folder…", role="menu item")
+    field = wait_for(lambda: (n := app.find_node("Filter this folder")) and n["extents"][2] > 100 and n,
+                     "the filter open")
+    assert field["extents"][0] + field["extents"][2] <= 480 + 1, field

@@ -22,6 +22,36 @@ Rectangle {
     readonly property bool groupShown: width >= 820
     readonly property bool viewShown: width >= 560
     readonly property bool filterSmall: width < 700
+    // The smallest windows (a toolbar under 460, a window under about 534):
+    // the toolbar keeps only navigation, so the folder’s name has room. Sort moves into the main
+    // menu, and the filter opens with Ctrl+F or from the menu.
+    readonly property bool navOnly: width < 460
+    // Sort, size, and (in a narrow window) the view and grouping: the Sort
+    // button's menu, or the main menu's Sort and View when only navigation
+    // fits.
+    readonly property var sortEntries: [
+        { text: p.t("Name"), action: "win.sort-by", param: "name", checked: root.folder.sort === "name" },
+        { text: p.t("Size"), action: "win.sort-by", param: "size", checked: root.folder.sort === "size" },
+        { text: p.t("Modified"), action: "win.sort-by", param: "modified", checked: root.folder.sort === "modified" },
+        { text: p.t("Created"), action: "win.sort-by", param: "created", checked: root.folder.sort === "created" },
+        { text: p.t("Kind"), action: "win.sort-by", param: "kind", checked: root.folder.sort === "kind" },
+        { separator: true },
+        { text: p.t("Descending"), action: "win.sort-descending", param: "", checked: !!root.folder.descending },
+        { separator: true },
+        { text: p.t("Larger"), action: "win.zoom-in", param: "" },
+        { text: p.t("Smaller"), action: "win.zoom-out", param: "" },
+        { text: p.t("Normal Size"), action: "win.zoom-reset", param: "" }
+    ].concat(root.viewShown ? [] : [
+        { separator: true },
+        { text: p.t("List"), action: "win.view-mode", param: "list", checked: root.folder.viewMode === "list" },
+        { text: p.t("Columns"), action: "win.view-mode", param: "columns", checked: root.folder.viewMode === "columns" },
+        { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (root.folder.viewMode || "grid") === "grid" }
+    ]).concat(root.groupShown ? [] : [
+        { separator: true },
+        { text: p.t("Group by Kind"), action: "win.group-by", param: "kind", checked: root.folder.groupBy === "kind" },
+        { text: p.t("Group by Date"), action: "win.group-by", param: "created", checked: root.folder.groupBy === "created" },
+        { text: p.t("No Groups"), action: "win.group-by", param: "none", checked: (root.folder.groupBy || "none") === "none" }
+    ])
     height: 60
     color: Theme.pane
     Accessible.role: Accessible.ToolBar
@@ -59,7 +89,9 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: root.tool || root.folder.title || ""
             color: Theme.ink
-            font.pixelSize: 21
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+            font.pixelSize: root.navOnly ? 18 : 21
             font.weight: Font.DemiBold
             elide: Text.ElideRight
             // Room left of the controls: margins, the nav pill and the spacing.
@@ -90,34 +122,12 @@ Rectangle {
             onPicked: id => p.activate("win.view-mode", id)
         }
         IconButton {
-            visible: !root.tool
+            visible: !root.tool && !root.navOnly
             icon: "sort"; label: p.t("Sort and size")
             onClicked: sortMenu.popup()
             MenuPopup {
                 id: sortMenu
-                model: [
-                    { text: p.t("Name"), action: "win.sort-by", param: "name", checked: root.folder.sort === "name" },
-                    { text: p.t("Size"), action: "win.sort-by", param: "size", checked: root.folder.sort === "size" },
-                    { text: p.t("Modified"), action: "win.sort-by", param: "modified", checked: root.folder.sort === "modified" },
-                    { text: p.t("Created"), action: "win.sort-by", param: "created", checked: root.folder.sort === "created" },
-                    { text: p.t("Kind"), action: "win.sort-by", param: "kind", checked: root.folder.sort === "kind" },
-                    { separator: true },
-                    { text: p.t("Descending"), action: "win.sort-descending", param: "", checked: !!root.folder.descending },
-                    { separator: true },
-                    { text: p.t("Larger"), action: "win.zoom-in", param: "" },
-                    { text: p.t("Smaller"), action: "win.zoom-out", param: "" },
-                    { text: p.t("Normal Size"), action: "win.zoom-reset", param: "" }
-                ].concat(root.viewShown ? [] : [
-                    { separator: true },
-                    { text: p.t("List"), action: "win.view-mode", param: "list", checked: root.folder.viewMode === "list" },
-                    { text: p.t("Columns"), action: "win.view-mode", param: "columns", checked: root.folder.viewMode === "columns" },
-                    { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (root.folder.viewMode || "grid") === "grid" }
-                ]).concat(root.groupShown ? [] : [
-                    { separator: true },
-                    { text: p.t("Group by Kind"), action: "win.group-by", param: "kind", checked: root.folder.groupBy === "kind" },
-                    { text: p.t("Group by Date"), action: "win.group-by", param: "created", checked: root.folder.groupBy === "created" },
-                    { text: p.t("No Groups"), action: "win.group-by", param: "none", checked: (root.folder.groupBy || "none") === "none" }
-                ])
+                model: root.sortEntries
             }
         }
         IconButton {
@@ -130,8 +140,11 @@ Rectangle {
         TextField {
             id: filter
             visible: !root.tool
-            // Narrower on small windows, so the folder title keeps its room.
-            width: root.filterSmall && !activeFocus && text === "" ? 36 : root.width < 1100 ? 150 : 200
+            readonly property bool folded: root.navOnly && !activeFocus && text === ""
+            // Narrower on small windows, so the folder title keeps its room;
+            // none at all in the smallest, until Ctrl+F or the menu opens it.
+            width: folded ? 0 : root.filterSmall && !activeFocus && text === "" ? 36 : root.width < 1100 ? 150 : 200
+            opacity: folded ? 0 : 1
             Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             height: 36
             placeholderText: width > 60 ? p.t("Filter this folder") : ""
@@ -266,7 +279,11 @@ Rectangle {
                     { text: p.t("Paste"), icon: "paste", action: "win.paste", param: "", enabled: !root.ops.trash },
                     { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" }
                 ]
-                model: [
+                model: (root.navOnly && !root.tool ? [
+                    { text: p.t("Sort and View"), icon: "sort", submenu: root.sortEntries },
+                    { text: p.t("Filter This Folder…"), action: "win.filter", param: "" },
+                    { separator: true }
+                ] : []).concat([
                     { text: p.t("Select Matching…"), action: "win.select-matching-ask", param: "" },
                     { text: p.t("Invert Selection"), action: "win.invert-selection", param: "" },
                     { separator: true },
@@ -293,7 +310,7 @@ Rectangle {
                     { text: p.t("About Steward"), action: "app.about", param: "" },
                     { separator: true },
                     { text: p.t("Quit"), action: "app.quit", param: "" }
-                ]
+                ])
             }
         }
         Item { width: 4; height: 1 }
