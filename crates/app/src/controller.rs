@@ -232,7 +232,9 @@ pub struct Controller {
     free: Option<u64>,
     home_space: Option<(u64, u64)>,
     thumbs: HashMap<String, String>,
-    thumb_watch: HashSet<String>,
+    /// The entry each thumbnail is watched on. A file that changes gets a
+    /// new entry, which is watched in its turn.
+    thumb_watch: HashMap<String, glib::WeakRef<FileEntry>>,
     /// Device pixels per pixel on the window's screen (P11-T22).
     pixel_ratio: f64,
     counts: HashMap<String, u32>,
@@ -360,7 +362,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         free: None,
         home_space: None,
         thumbs: HashMap::new(),
-        thumb_watch: HashSet::new(),
+        thumb_watch: HashMap::new(),
         pixel_ratio: 1.0,
         counts: HashMap::new(),
         counting: HashSet::new(),
@@ -1029,6 +1031,21 @@ impl Controller {
             self.selection.retain(|uri| uris.contains(uri));
         }
         self.visible = visible;
+        // A file on screen that changed (a recording that just finished) has
+        // a new entry: ask for its thumbnail again.
+        let changed: Vec<FileEntry> = self
+            .visible
+            .iter()
+            .filter(|e| {
+                !e.is_dir()
+                    && e.thumbnail_path().is_none()
+                    && self.on_screen.contains_key(&e.data().uri())
+            })
+            .cloned()
+            .collect();
+        for entry in &changed {
+            self.want_thumbnail(entry);
+        }
         self.apply_pending_select();
         self.cloud_refresh_states();
         self.mark(
@@ -1670,7 +1687,13 @@ impl Controller {
     /// Asks for a thumbnail of `entry` and shows it once it is made.
     fn want_thumbnail(&mut self, entry: &FileEntry) {
         let uri = entry.data().uri();
-        if self.thumb_watch.insert(uri.clone()) {
+        let watched = self
+            .thumb_watch
+            .get(&uri)
+            .and_then(|weak| weak.upgrade())
+            .is_some_and(|known| &known == entry);
+        if !watched {
+            self.thumb_watch.insert(uri.clone(), entry.downgrade());
             entry.connect_notify_local(Some("thumbnail-path"), move |entry, _| {
                 let path = entry.thumbnail_path();
                 let uri = uri.clone();
@@ -1678,7 +1701,7 @@ impl Controller {
                     // Only for the folder on screen: an item of a folder
                     // already left is not watched any more.
                     if let Some(path) = path
-                        && c.thumb_watch.contains(&uri)
+                        && c.thumb_watch.contains_key(&uri)
                     {
                         c.thumbs.insert(uri, path);
                         c.mark(dirty::THUMBS | dirty::PREVIEW);
@@ -2643,6 +2666,8 @@ impl Controller {
         state["folder"]["templates"] = folder["templates"].clone();
         state["folder"]["selection_starred"] = folder["selectionStarred"].clone();
         state["folder"]["selection_tags"] = folder["selectionTags"].clone();
+        // Thumbnails that failed, each version of a file once (P14-T41).
+        state["folder"]["thumbs_failed"] = json!(self.thumbnailer.failed_count());
         state["folder"]["columns"] = folder["columns"].clone();
         state["folder"]["admin"] = folder["admin"].clone();
         // Each tagged item on screen with its colours, as its dots show them.
