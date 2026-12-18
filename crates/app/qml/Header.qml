@@ -17,6 +17,11 @@ Rectangle {
     property alias filterField: filter
     /// A tool page's title ("Free Up Space"): the folder controls hide.
     property string tool: ""
+    // A tiled window (P14-T34): what doesn't fit folds into the Sort menu,
+    // and the filter shrinks to its icon until it is used.
+    readonly property bool groupShown: width >= 820
+    readonly property bool viewShown: width >= 560
+    readonly property bool filterSmall: width < 700
     height: 60
     color: Theme.pane
     Accessible.role: Accessible.ToolBar
@@ -70,14 +75,14 @@ Rectangle {
         spacing: 8
 
         Segmented {
-            visible: !root.tool
+            visible: !root.tool && root.groupShown
             name: p.t("Group by")
             options: [{ id: "none", label: p.t("None") }, { id: "kind", label: p.t("Kind") }, { id: "created", label: p.t("Date") }]
             current: root.folder.groupBy || "none"
             onPicked: id => p.activate("win.group-by", id)
         }
         Segmented {
-            visible: !root.tool
+            visible: !root.tool && root.viewShown
             name: p.t("View")
             options: [{ id: "list", icon: "list", a11y: p.t("List") }, { id: "columns", icon: "columns", a11y: p.t("Columns") },
                       { id: "grid", icon: "grid", a11y: p.t("Grid") }]
@@ -102,11 +107,22 @@ Rectangle {
                     { text: p.t("Larger"), action: "win.zoom-in", param: "" },
                     { text: p.t("Smaller"), action: "win.zoom-out", param: "" },
                     { text: p.t("Normal Size"), action: "win.zoom-reset", param: "" }
-                ]
+                ].concat(root.viewShown ? [] : [
+                    { separator: true },
+                    { text: p.t("List"), action: "win.view-mode", param: "list", checked: root.folder.viewMode === "list" },
+                    { text: p.t("Columns"), action: "win.view-mode", param: "columns", checked: root.folder.viewMode === "columns" },
+                    { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (root.folder.viewMode || "grid") === "grid" }
+                ]).concat(root.groupShown ? [] : [
+                    { separator: true },
+                    { text: p.t("Group by Kind"), action: "win.group-by", param: "kind", checked: root.folder.groupBy === "kind" },
+                    { text: p.t("Group by Date"), action: "win.group-by", param: "created", checked: root.folder.groupBy === "created" },
+                    { text: p.t("No Groups"), action: "win.group-by", param: "none", checked: (root.folder.groupBy || "none") === "none" }
+                ])
             }
         }
         IconButton {
-            visible: !root.tool
+            // Hidden where the preview has no room (under 640, Main.qml).
+            visible: !root.tool && root.width >= 640
             icon: "preview"; label: p.t("Preview pane")
             checked: !!root.prefs.preview
             onClicked: p.activate("win.toggle-preview", "")
@@ -115,9 +131,10 @@ Rectangle {
             id: filter
             visible: !root.tool
             // Narrower on small windows, so the folder title keeps its room.
-            width: root.width < 1100 ? 150 : 200
+            width: root.filterSmall && !activeFocus && text === "" ? 36 : root.width < 1100 ? 150 : 200
+            Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             height: 36
-            placeholderText: p.t("Filter this folder")
+            placeholderText: width > 60 ? p.t("Filter this folder") : ""
             placeholderTextColor: Theme.faint
             color: Theme.ink
             leftPadding: 34

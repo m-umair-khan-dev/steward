@@ -13,8 +13,14 @@ Window {
     id: win
     width: 1280
     height: 800
-    minimumWidth: 760
-    minimumHeight: 480
+    // Small enough for a tiled window (P14-T34): half of a 1280-wide
+    // screen, a quarter of a 1366 x 768 one, under the 500 Windows asks of
+    // apps for Snap Layouts. Below the widths that follow, parts fold away.
+    minimumWidth: 480
+    minimumHeight: 294
+    // Under 900: the sidebar becomes its icon rail (it slides out on hover,
+    // and the setting is kept for when the window is wide again).
+    readonly property bool compact: width < 900
     // Started at login in the background (P8-T03): no window until asked.
     visible: Qt.application.arguments.indexOf("--background") < 0
     title: p.t("Steward")
@@ -249,7 +255,7 @@ Window {
     function refocusAfterDialog() { if (p.dialog === "") content.forceActiveFocus() }
 
     // --- sidebar -------------------------------------------------------------
-    readonly property bool expanded: sidebar.expanded !== false
+    readonly property bool expanded: sidebar.expanded !== false && !win.compact
     readonly property int sideWidth: 262
 
     Sidebar {
@@ -270,7 +276,9 @@ Window {
         visible: !win.expanded
         enabled: !win.modal
         model: win.sidebar
-        onExpand: p.activate("win.toggle-sidebar", "")
+        // In a narrow window the sidebar can't sit beside the folder: the
+        // button slides it out over the folder instead.
+        onExpand: if (win.compact) peek.open = !peek.open; else p.activate("win.toggle-sidebar", "")
         onHoveredChanged_: hovered => { if (hovered) peek.open = true }
     }
 
@@ -293,7 +301,7 @@ Window {
             anchors.fill: parent
             overlay: true
             model: win.sidebar
-            onKeepOpen: p.activate("win.toggle-sidebar", "")
+            onKeepOpen: if (win.compact) peek.open = false; else p.activate("win.toggle-sidebar", "")
             layer.enabled: true
         }
     }
@@ -346,13 +354,16 @@ Window {
             anchors.bottom: win.covered ? parent.bottom : statusBar.top
             width: parent.width
 
-            readonly property bool showPreview: !!win.preview.visible && !win.pane.open
+            // The preview needs room beside the folder: not under 640.
+            readonly property bool showPreview: !!win.preview.visible && !win.pane.open && body.width >= 640
+            // Two panes side by side need room too: under 560 they stack.
+            readonly property bool stacked: body.width < 560
             readonly property int previewWidth: showPreview ? Math.min(320, Math.max(260, body.width * 0.26)) : 0
 
             FocusScope {
                 id: content
-                width: win.pane.open ? Math.round(parent.width / 2) : parent.width - body.previewWidth
-                height: parent.height
+                width: win.pane.open && !body.stacked ? Math.round(parent.width / 2) : parent.width - body.previewWidth
+                height: win.pane.open && body.stacked ? Math.round(parent.height / 2) : parent.height
                 focus: true
                 Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
@@ -588,9 +599,10 @@ Window {
 
             RightPane {
                 visible: !!win.pane.open
-                x: content.width
-                width: parent.width - content.width
-                height: parent.height
+                x: body.stacked ? 0 : content.width
+                y: body.stacked ? content.height : 0
+                width: body.stacked ? parent.width : parent.width - content.width
+                height: body.stacked ? parent.height - content.height : parent.height
                 model: win.pane
             }
 

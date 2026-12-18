@@ -191,6 +191,31 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
         <div class="pn-bar"><span class="m-button pn-copy">Copy to “Invoices” <kbd>F5</kbd></span><span class="m-button plain pn-move">Move <kbd>F6</kbd></span><small class="pn-hint">Tab switches pane</small></div>
       </>
     )}
+    {kind === "tiles" && (
+      <>
+        <i class="tl-zone z1"></i>
+        <i class="tl-zone z2"></i>
+        <div class="tl-win">
+          <div class="tl-side">
+            <span class="tl-brand"><img src={u("icon.svg")} alt="" /><b>Steward</b></span>
+            {[["Home", "home"], ["Documents", "doc"], ["Downloads", "download"], ["Pictures", "picture"], ["Music", "music"]].map(([n, g], i) => (
+              <span class={`m-srow ${i === 0 ? "on" : ""}`}><Glyph name={g} size={15} />{n}</span>
+            ))}
+          </div>
+          <div class="tl-main">
+            <span class="tl-head"><Glyph name="back" size={14} /><b>Home</b><span class="tl-views"><Glyph name="list" size={13} /><Glyph name="columns" size={13} /><Glyph name="grid" size={13} /></span><span class="tl-sort"><Glyph name="sort" size={13} /></span></span>
+            <div class="tl-grid">
+              {["Desktop", "Documents", "Downloads", "Music", "Pictures", "Projects", "Videos", "Invoices"].map((n) => (
+                <span class="tl-f"><i></i>{n}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div class="tl-other o1"><span class="tl-bar"><i></i><i></i><i></i></span><span class="tl-lines"><i></i><i></i><i></i><i></i></span></div>
+        <div class="tl-other o2"><span class="tl-bar"><i></i><i></i><i></i></span><span class="tl-lines"><i></i><i></i><i></i></span></div>
+        <KeyHint keys={["Super", "←"]} class="m-keys tl-keys" />
+      </>
+    )}
     {kind === "shelf" && (
       <>
         <MiniHead title="Pictures" />

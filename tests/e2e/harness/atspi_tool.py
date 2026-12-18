@@ -27,7 +27,7 @@ from collections import deque
 import gi
 
 gi.require_version("Atspi", "2.0")
-from gi.repository import Atspi  # noqa: E402
+from gi.repository import Atspi, GLib  # noqa: E402
 
 PREFERRED_ACTIONS = ("click", "activate", "press", "toggle")
 CHECKABLE = {"check box", "toggle button", "switch", "check menu item"}
@@ -142,9 +142,15 @@ def describe(node, depth: int = 0) -> dict:
     children = []
     if depth < MAX_DEPTH:
         for index in range(node.get_child_count()):
-            child = node.get_child_at_index(index)
-            if child is not None:
-                children.append(describe(child, depth + 1))
+            # A part can go while the tree is read (a row reused as the list
+            # scrolls, a menu closing): it is left out, as it is gone.
+            try:
+                child = node.get_child_at_index(index)
+                if child is not None:
+                    children.append(describe(child, depth + 1))
+            except GLib.Error as error:
+                if "No such object path" not in str(error):
+                    raise
     return described(node, children)
 
 
