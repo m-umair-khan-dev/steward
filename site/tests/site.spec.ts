@@ -13,7 +13,7 @@ test("the landing page loads cleanly with every feature animation named", async 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("calm and in order");
   await expect(page.getByRole("img", { name: /Steward tidies a messy Downloads folder/ })).toBeVisible();
   const demos = page.locator(".bento .demo");
-  await expect(demos).toHaveCount(12);
+  await expect(demos).toHaveCount(13);
   for (const label of await demos.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))) {
     expect(label).toMatch(/^Animation: /);
   }
@@ -436,7 +436,7 @@ for (const screen of screens) {
       const stage = box.querySelector(":scope > .stage")!.getBoundingClientRect();
       return { width: Math.abs(stage.width - outer.width), height: Math.abs(stage.height - outer.height) };
     }));
-    expect(fits.length).toBe(13);
+    expect(fits.length).toBe(14);
     for (const fit of fits) {
       expect(fit.width).toBeLessThan(3);
       expect(fit.height).toBeLessThan(3);

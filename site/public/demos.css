@@ -597,6 +597,49 @@
 @keyframes sw-row2 { 0%, 38% { max-height: 34px; opacity: 1; } 44%, 88% { max-height: 0; opacity: 0; } 94%, 100% { max-height: 34px; opacity: 1; } }
 @keyframes sw-row3 { 0%, 58% { max-height: 34px; opacity: 1; } 64%, 88% { max-height: 0; opacity: 0; } 94%, 100% { max-height: 34px; opacity: 1; } }
 
+/* ---- tiled windows (P14-T34): Steward snaps to half the screen, then a
+   quarter; the sidebar folds to its icons and the view switch steps aside. ---- */
+.d-tiles .stage { background: var(--sunken); }
+.tl-zone { border-radius: 14px; background: var(--accent-soft); border: 2px solid var(--accent); opacity: 0; }
+.tl-zone.z1 { left: 8px; top: 8px; width: 308px; height: 344px; animation: tl-z1 10s infinite; }
+.tl-zone.z2 { left: 8px; top: 8px; width: 308px; height: 168px; animation: tl-z2 10s infinite; }
+.tl-win { left: 8px; top: 8px; width: 624px; height: 344px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line);
+  overflow: hidden; display: flex; box-shadow: 0 10px 30px -18px rgba(60, 20, 50, 0.4); animation: tl-win 10s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+.tl-win > * { position: relative; }
+.tl-side { flex: none; width: 150px; margin: 6px; border-radius: 11px; background: var(--sidebar); border: 1px solid var(--line); padding: 8px 4px;
+  display: flex; flex-direction: column; gap: 1px; overflow: hidden; animation: tl-side 10s cubic-bezier(0.5, 0, 0.2, 1) infinite; }
+.tl-side .m-srow { height: 30px; font-size: 13.5px; padding: 0 8px; }
+.tl-brand { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 6px; font-size: 15px; white-space: nowrap; overflow: hidden; }
+.tl-brand img { width: 20px; height: 20px; flex: none; }
+.tl-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tl-head { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px; border-bottom: 1px solid var(--line); font-size: 15px; white-space: nowrap; }
+.tl-head .glyph { color: var(--muted); }
+.tl-views { margin-left: auto; display: flex; gap: 6px; padding: 4px 8px; border-radius: 9px; background: var(--sunken); overflow: hidden;
+  animation: tl-views 10s infinite; }
+.tl-sort { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 13px; border: 1px solid var(--line); flex: none; }
+.tl-grid { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 10px 8px; padding: 12px 10px; overflow: hidden; }
+.tl-f { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 78px; font-size: 11.5px; white-space: nowrap; }
+.tl-f i { width: 58px; height: 44px; border-radius: 4px 10px 10px 10px; background: linear-gradient(160deg, #8b3a82, #66205f); }
+.tl-other { top: 8px; width: 308px; border-radius: 14px; background: var(--pane); border: 1px solid var(--line); overflow: hidden; opacity: 0; }
+.tl-other.o1 { left: 324px; height: 344px; animation: tl-o1 10s infinite; }
+.tl-other.o2 { left: 8px; top: 184px; height: 168px; animation: tl-o2 10s infinite; }
+.tl-bar { position: static; display: flex; justify-content: flex-end; gap: 6px; height: 30px; align-items: center; padding: 0 10px; border-bottom: 1px solid var(--line); }
+.tl-bar i { width: 9px; height: 9px; border-radius: 5px; background: var(--line); }
+.tl-lines { position: static; display: flex; flex-direction: column; gap: 10px; padding: 16px 14px; }
+.tl-lines i { height: 9px; border-radius: 5px; background: var(--sunken); }
+.tl-lines i:nth-child(2n) { width: 70%; } .tl-lines i:nth-child(3n) { width: 85%; }
+.tl-keys { animation: tl-keys 10s infinite; }
+@keyframes tl-z1 { 0%, 12% { opacity: 0; } 15%, 21% { opacity: 1; } 24%, 100% { opacity: 0; } }
+@keyframes tl-z2 { 0%, 52% { opacity: 0; } 55%, 61% { opacity: 1; } 64%, 100% { opacity: 0; } }
+@keyframes tl-win { 0%, 20% { width: 624px; height: 344px; } 28%, 60% { width: 308px; height: 344px; } 68%, 90% { width: 308px; height: 168px; }
+  97%, 100% { width: 624px; height: 344px; } }
+@keyframes tl-side { 0%, 20% { width: 150px; } 28%, 90% { width: 40px; } 97%, 100% { width: 150px; } }
+@keyframes tl-views { 0%, 20% { opacity: 1; max-width: 90px; padding: 4px 8px; } 26%, 90% { opacity: 0; max-width: 0; padding: 4px 0; }
+  97%, 100% { opacity: 1; max-width: 90px; padding: 4px 8px; } }
+@keyframes tl-o1 { 0%, 26% { opacity: 0; translate: 24px 0; } 32%, 90% { opacity: 1; translate: 0 0; } 95%, 100% { opacity: 0; translate: 24px 0; } }
+@keyframes tl-o2 { 0%, 66% { opacity: 0; translate: 0 18px; } 72%, 90% { opacity: 1; translate: 0 0; } 95%, 100% { opacity: 0; translate: 0 18px; } }
+@keyframes tl-keys { 0%, 8% { opacity: 0; } 11%, 24% { opacity: 1; } 28%, 100% { opacity: 0; } }
+
 /* Motion off (the visitor's choice or the system's): each picture rests on
    the moment that explains it best, not on its first frame. */
 [data-motion="off"] .hero-stage * { animation-delay: -2.8s !important; }
@@ -608,6 +651,7 @@
 [data-motion="off"] .d-archive * { animation-delay: -5s !important; }
 [data-motion="off"] .d-clean *, [data-motion="off"] .d-clean .cl-box .glyph { animation-delay: -4.2s !important; }
 [data-motion="off"] .d-panes * { animation-delay: -3.5s !important; }
+[data-motion="off"] .d-tiles * { animation-delay: -4.5s !important; }
 [data-motion="off"] .d-shelf * { animation-delay: -6.3s !important; }
 [data-motion="off"] .d-undo * { animation-delay: -3.2s !important; }
 [data-motion="off"] .d-peek * { animation-delay: -4s !important; }
