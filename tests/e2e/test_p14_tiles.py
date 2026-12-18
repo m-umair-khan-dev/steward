@@ -80,9 +80,11 @@ def test_E14_25_tiled_windows(app_factory, home):
             assert computer["extents"][1] + computer["extents"][3] <= rail["extents"][1] + rail["extents"][3]
     # Only navigation: the main menu offers Sort and View, and Filter This
     # Folder opens the filter.
-    app.mouse_click("Main menu", role="button")
+    # By the accessibility actions: the real pointer's coordinates assume the
+    # window at the top left of a 1280 x 800 screen, and here it is not.
+    app.a11y_click("Main menu", role="button")
     wait_for(lambda: app.find_node("Sort and View", role="menu item"), "Sort and View in the main menu")
-    app.mouse_click("Filter This Folder…", role="menu item")
+    app.a11y_click("Filter This Folder…", role="menu item")
     field = wait_for(lambda: (n := app.find_node("Filter this folder")) and n["extents"][2] > 100 and n,
                      "the filter open")
     assert field["extents"][0] + field["extents"][2] <= 480 + 1, field
