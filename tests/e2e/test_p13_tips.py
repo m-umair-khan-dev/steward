@@ -57,7 +57,7 @@ def test_E13_16_whats_new_names_the_optional_features(app):
     # its notes are scrolled into view first: down to their last line, as
     # the heading alone can leave the lines under it out of view.
     reveal(app, "Steward 1.6.0", role="heading")
-    reveal(app, "Tips for the three new features")
+    reveal(app, "Tips for the three new features, each with a button that opens Preferences › Optional.")
     wait_for(lambda: any("Previous versions" in n for n in app.a11y_names()),
              "the 1.6.0 notes list Previous versions")
     names = " ".join(app.a11y_names())
