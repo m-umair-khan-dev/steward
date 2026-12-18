@@ -142,6 +142,16 @@ FocusScope {
                     PillButton { text: p.t("Start Indexing"); primary: true; onClicked: p.activate("win.start-indexer", "") }
                 }
 
+                // Paused: new and changed files are not found, and an empty
+                // index finds nothing at all. Say so (P14-T38).
+                Row {
+                    visible: !!root.model.running && !!root.model.paused
+                    spacing: 10
+                    Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Indexing is paused.")
+                           color: Theme.ink; font.pixelSize: 14 }
+                    PillButton { text: p.t("Resume"); onClicked: p.activate("win.index-paused", "false") }
+                }
+
                 // Plain-language search (P13-T04): what the query was read as.
                 Text {
                     id: understoodLine

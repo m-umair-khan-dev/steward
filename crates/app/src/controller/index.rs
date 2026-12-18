@@ -322,7 +322,7 @@ impl Controller {
     pub fn set_index_paused(&mut self, paused: bool) {
         let _ = crate::settings::get().set_boolean("index-paused", paused);
         call(if paused { "Pause" } else { "Resume" });
-        self.mark(dirty::PREFS);
+        self.mark(dirty::PREFS | dirty::SEARCH);
     }
 
     pub fn rebuild_index(&mut self) {
