@@ -704,6 +704,7 @@ Window {
             { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
             { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
             { separator: true },
+            { text: p.t("Copy as Path"), icon: "copy", action: "win.copy-path", param: "" },
             { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },
             { text: win.folder.selectionStarred ? p.t("Unstar") : p.t("Star"), icon: "star", action: "win.star", param: "" },
             { tags: win.folder.tagColours || [], chosen: win.folder.selectionTags || [],
