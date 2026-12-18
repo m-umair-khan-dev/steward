@@ -27,7 +27,7 @@ Rectangle {
     radius: 16
     color: Theme.card
     border.width: 1
-    border.color: checked ? Qt.rgba(tint.r, tint.g, tint.b, 0.45) : Theme.line
+    border.color: checked ? Theme.alpha(tint, 0.45) : Theme.line
     Behavior on border.color { ColorAnimation { duration: 180 } }
 
     // A soft wash of the feature's colour while it is on.
@@ -38,8 +38,8 @@ Rectangle {
         Behavior on opacity { NumberAnimation { duration: 220 } }
         gradient: Gradient {
             orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Qt.rgba(card.tint.r, card.tint.g, card.tint.b, 0.10) }
-            GradientStop { position: 0.6; color: Qt.rgba(card.tint.r, card.tint.g, card.tint.b, 0.0) }
+            GradientStop { position: 0; color: Theme.alpha(card.tint, 0.10) }
+            GradientStop { position: 0.6; color: Theme.alpha(card.tint, 0.0) }
         }
     }
 
@@ -59,7 +59,7 @@ Rectangle {
                     GradientStop { position: 0; color: Qt.lighter(card.tint, 1.25) }
                     GradientStop { position: 1; color: card.tint }
                 }
-                Icon { anchors.centerIn: parent; name: card.icon; size: 22; color: "#ffffff" }
+                Icon { anchors.centerIn: parent; name: card.icon; size: 22; color: Theme.accentInk }
             }
             Column {
                 id: words
@@ -74,7 +74,7 @@ Rectangle {
                         visible: card.checked
                         anchors.verticalCenter: parent.verticalCenter
                         width: onWord.implicitWidth + 14; height: 18; radius: 9
-                        color: Qt.rgba(card.tint.r, card.tint.g, card.tint.b, 0.16)
+                        color: Theme.alpha(card.tint, 0.16)
                         Text { id: onWord; anchors.centerIn: parent; text: p.t("On")
                                color: Theme.ink; font.pixelSize: 11; font.weight: Font.DemiBold }
                     }

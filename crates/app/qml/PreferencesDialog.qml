@@ -338,8 +338,8 @@ Sheet {
             radius: 18
             gradient: Gradient {
                 orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16) }
-                GradientStop { position: 1; color: Qt.rgba(Theme.chart.r, Theme.chart.g, Theme.chart.b, 0.10) }
+                GradientStop { position: 0; color: Theme.alpha(Theme.accent, 0.16) }
+                GradientStop { position: 1; color: Theme.alpha(Theme.chart, 0.10) }
             }
             border.color: Theme.line
             Row {
@@ -366,7 +366,7 @@ Sheet {
         OptionalCard {
             title: p.t("Previous versions")
             icon: "history"
-            tint: "#3f7fd9"
+            tint: Theme.feature("versions")
             checked: !!root.prefs.versionsEnabled
             text: p.t("Properties gains a Versions tab with earlier copies from the snapshots your system keeps (ZFS, Snapper or Timeshift). Steward only reads them; it never makes or deletes snapshots.")
             onToggled: (on) => p.setpref("versions-enabled", on ? "true" : "false")
@@ -403,7 +403,7 @@ Sheet {
             id: gateCard
             title: p.t("AI assistant gate")
             icon: "shield"
-            tint: "#d26a2e"
+            tint: Theme.feature("gate")
             checked: !!root.prefs.agentsEnabled
             text: p.t("Assistants such as Claude reach your files through “steward mcp”. They see only the folders below; every change waits for your approval here, and deleting only ever means the Trash.")
             onToggled: (on) => p.setpref("agents-enabled", on ? "true" : "false")

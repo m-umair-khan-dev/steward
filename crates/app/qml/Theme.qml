@@ -249,6 +249,10 @@ QtObject {
         blue: "#3b82f6", purple: "#a35ad8", grey: "#8e8c99"
     })
     function tag(id) { return tagColours[id] || tagColours.grey }
+    // Preferences › Optional Features: each card's own colour (the icon
+    // tile, and a wash while the feature is on). Search uses the accent.
+    readonly property var featureTints: ({ versions: "#3f7fd9", gate: "#d26a2e" })
+    function feature(id) { return featureTints[id] || accent }
     // The drawn computer on About This Computer: [body, screen top, screen bottom, stand].
     readonly property var device: dark ? ["#2b2840", "#55536a", "#3a384c", "#55536a"]
                                        : ["#2b2840", "#d9d8e2", "#b9b7c6", "#c9c7d4"]
