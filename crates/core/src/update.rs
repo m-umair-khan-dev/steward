@@ -307,7 +307,7 @@ pub fn highlights(notes: &str, limit: usize) -> Vec<String> {
         let Some(item) = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")) else {
             continue;
         };
-        let text = plain(item);
+        let text = tidy(&plain(item));
         if !text.is_empty() {
             out.push(text);
         }
@@ -316,6 +316,33 @@ pub fn highlights(notes: &str, limit: usize) -> Vec<String> {
         }
     }
     out
+}
+
+/// A line of GitHub's generated notes, as a person would write it: no task
+/// ID in front ("P14-T18: rows can be dragged") and no "by @someone in
+/// https://…/pull/77" after.
+fn tidy(text: &str) -> String {
+    let mut text = text.trim();
+    if let Some(at) = text.rfind(" by @")
+        && text[at..].contains(" in https://")
+    {
+        text = text[..at].trim_end();
+    }
+    if let Some((id, rest)) = text.split_once(": ")
+        && let Some((phase, task)) = id.split_once("-T")
+        && phase.len() > 1
+        && phase.starts_with(|c: char| c.is_ascii_uppercase())
+        && phase[1..].chars().all(|c| c.is_ascii_digit())
+        && !task.is_empty()
+        && task.chars().all(|c| c.is_ascii_digit())
+    {
+        text = rest.trim_start();
+    }
+    let mut chars = text.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().chain(chars).collect(),
+        None => String::new(),
+    }
 }
 
 /// Markdown to plain text: `**bold**`, `code`, `[text](url)`, `![alt](url)`.
@@ -755,6 +782,19 @@ mod tests {
             ]
         );
         assert!(highlights("No list here.", 5).is_empty());
+    }
+
+    #[test]
+    fn highlights_drop_task_ids_and_authors() {
+        let notes = "## What's Changed\n* P14-T18: rows in the List view can be dragged by @someone in https://github.com/o/r/pull/77\n* Tests wait for what a person waits for by @someone in https://github.com/o/r/pull/82\n* P2: keep this";
+        assert_eq!(
+            highlights(notes, 5),
+            vec![
+                "Rows in the List view can be dragged",
+                "Tests wait for what a person waits for",
+                "P2: keep this"
+            ]
+        );
     }
 
     #[test]
