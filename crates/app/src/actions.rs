@@ -1076,6 +1076,10 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     with_string(&win, "index-paused", |v| {
         controller::with(|c| c.set_index_paused(v == "true"))
     });
+    // Filters only, and the search model's files go (P14-T39).
+    simple(&win, "smart-remove-model", || {
+        controller::with(|c| c.remove_smart_model())
+    });
     simple(&win, "index-rebuild", || {
         controller::with(|c| c.rebuild_index())
     });

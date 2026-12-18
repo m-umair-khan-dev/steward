@@ -75,22 +75,35 @@ def meaning(app) -> dict:
     return app.index_status()["meaning"]
 
 
-def test_E13_07_a_small_computer_keeps_the_word_rules(app_factory, home, tmp_path):
-    app = app_factory(extra_env={"STEWARD_MEANING_SPECS": specs(tmp_path, cores=2, memory_gb=2)})
+def test_E13_07_a_small_computer_gets_filters_and_may_still_choose_a_model(app_factory, home, tmp_path):
+    app = app_factory(extra_env={"STEWARD_MEANING_SPECS": specs(tmp_path, cores=2, memory_gb=2),
+                                 "STEWARD_MEANING_SOURCE": model_source(tmp_path)})
     app.wait_index_idle()
     assert app.state()["index"]["plan"] == "words:little-memory"
 
     # Preferences says so before anything is turned on, and offers no download.
     open_optional(app)
-    said = line(app, "too little memory")
+    said = line(app, "little memory")
     assert "download" not in said.lower(), said
 
+    # On: filters only, nothing downloaded, and every choice is still there,
+    # Light marked as heavy for this computer (P14-T39).
     app.a11y_click("Plain-language search", within="Preferences")
     wait_for(lambda: gsettings(app, "get", SCHEMA, "smart-search") == "true", "smart search on")
-    state = wait_for(lambda: (m := meaning(app)) and m["state"] == "words" and m, "the verdict")
-    assert state["tier"] == "words:little-memory", state
+    state = wait_for(lambda: (m := meaning(app)) and m["state"] == "filters" and m, "the verdict")
+    assert state["reason"] == "little-memory", state
+    assert state["fits"]["light"] == "heavy", state
     assert not (home / ".local/share/steward/model").exists(), "nothing was downloaded"
-    line(app, "too little memory")
+    line(app, "little memory")
+    for choice in ("Filters only", "Lightweight", "Standard", "Thorough"):
+        assert app.find_node(choice, role="radio button", within="Preferences"), choice
+
+    # The person may still choose a model: it downloads and runs.
+    app.a11y_click("Lightweight", role="radio button", within="Preferences")
+    wait_for(lambda: gsettings(app, "get", SCHEMA, "smart-search-model") == "'light'", "Light chosen")
+    state = wait_for(lambda: (m := meaning(app)) and m["state"] == "ready" and m, "the model ready",
+                     timeout=90)
+    assert state["tier"] == "light", state
 
     # The word rules still work.
     app.press("escape")
@@ -99,7 +112,6 @@ def test_E13_07_a_small_computer_keeps_the_word_rules(app_factory, home, tmp_pat
     app.wait_index_idle()
     found = search(app, "pdf from last week", understood=True)
     assert "report.pdf" in [r["name"] for r in found["results"]], found["results"]
-    assert found["meant"] == []
 
 
 def test_E13_08_tax_papers_finds_the_income_statement(app_factory, home, tmp_path):
@@ -136,9 +148,49 @@ def test_E13_08_tax_papers_finds_the_income_statement(app_factory, home, tmp_pat
     app.press("escape")
     wait_for(lambda: not app.state()["search"]["open"], "the overlay to close")
 
+    # Filters only: the model stops, its files stay for a quick way back
+    # (P14-T39), and Remove Download deletes them and every stored vector.
+    open_optional(app)
+    app.a11y_click("Filters only", role="radio button", within="Preferences")
+    wait_for(lambda: meaning(app)["state"] == "filters", "filters only")
+    assert (model / "e5-small.onnx").is_file(), "the files stay"
+    remove = line(app, "Remove Download")
+    app.a11y_click(remove, role="button", within="Preferences")
+    wait_for(lambda: not model.exists(), "the model folder removed")
+    assert gsettings(app, "get", SCHEMA, "smart-search-model") == "'filters'"
+    with sqlite3.connect(f"file:{home / '.cache/steward/index.db'}?mode=ro", uri=True) as db:
+        assert db.execute("SELECT count(*) FROM meaning").fetchone()[0] == 0
+    wait_for(lambda: not app.find_node(remove, role="button", within="Preferences"),
+             "Remove Download gone")
+
+
+def test_E13_17_a_slow_model_is_kept_and_offers_light(app_factory, home, tmp_path):
+    """The self-test advises and never switches (ADR 0025, amended
+    2026-12-18): a slow Standard model stays, Preferences says so and offers
+    Light; turning the feature off deletes the model and its vectors."""
+    plant(home / "Documents" / "e1317" / "Income statement 2025.pdf", 40_000, 3)
+    app = app_factory(extra_env={"STEWARD_MEANING_SPECS": specs(tmp_path),
+                                 "STEWARD_MEANING_SOURCE": model_source(tmp_path),
+                                 "STEWARD_MEANING_SELFTEST_MS": "5000"})
+    app.wait_index_idle()
+    open_optional(app)
+    app.a11y_click("Plain-language search", within="Preferences")
+    state = wait_for(lambda: (m := meaning(app)) and m["state"] == "ready" and m, "the model ready",
+                     timeout=90)
+    assert state["tier"] == "standard" and state["slow"] is True, state
+    line(app, "This model is slow on this computer")
+
+    app.a11y_click("Switch to Lightweight", role="button", within="Preferences")
+    state = wait_for(lambda: (m := meaning(app)) and m["state"] == "ready" and m.get("tier") == "light"
+                     and m, "Light ready", timeout=90)
+    assert gsettings(app, "get", SCHEMA, "smart-search-model") == "'light'"
+    wait_for(lambda: not any("Lightweight reads faster" in n for n in app.a11y_names()),
+             "the note for Standard gone")
+
     # Off: the model and every stored vector go.
     gsettings(app, "set", SCHEMA, "smart-search", "false")
     wait_for(lambda: meaning(app)["state"] == "off", "the model off")
+    model = home / ".local/share/steward/model"
     wait_for(lambda: not model.exists(), "the model folder removed")
     with sqlite3.connect(f"file:{home / '.cache/steward/index.db'}?mode=ro", uri=True) as db:
         assert db.execute("SELECT count(*) FROM meaning").fetchone()[0] == 0

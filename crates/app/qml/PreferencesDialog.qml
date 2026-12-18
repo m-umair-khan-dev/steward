@@ -383,27 +383,11 @@ Sheet {
             progress: root.prefs.smartProgress === undefined ? -1 : root.prefs.smartProgress
             busy: !!root.prefs.smartBusy
             onToggled: (on) => p.setpref("smart-search", on ? "true" : "false")
-            // Judged too small or too slow: the person may still want it.
-            Row {
-                visible: (!!root.prefs.smartCanForce && !root.prefs.smartAnyway) || !!root.prefs.smartAnyway
-                         || (!!root.prefs.indexPaused && !!root.prefs.smartSearch)
-                spacing: 8
-                PillButton {
-                    // Already chosen: clicking again would change nothing.
-                    visible: !!root.prefs.smartCanForce && !root.prefs.smartAnyway
-                    text: p.t("Use It Anyway")
-                    onClicked: p.setpref("smart-search-anyway", "true")
-                }
-                PillButton {
-                    visible: !!root.prefs.smartAnyway
-                    text: p.t("Use Word Rules Only")
-                    onClicked: p.setpref("smart-search-anyway", "false")
-                }
-                PillButton {
-                    visible: !!root.prefs.indexPaused
-                    text: p.t("Resume")
-                    onClicked: p.activate("win.index-paused", "false")
-                }
+            // Filters only or a model, each with how it fits (P14-T39).
+            SmartSearchOptions {
+                width: parent.width
+                smart: root.prefs.smart || ({})
+                indexPaused: !!root.prefs.indexPaused
             }
         }
         OptionalCard {

@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use super::{RUNTIME, RUNTIME_FILE, RUNTIME_LIBRARY, Remote, Tier};
+use super::{Model, RUNTIME, RUNTIME_FILE, RUNTIME_LIBRARY, Remote, Tier};
 
 /// Where the files come from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -235,6 +235,36 @@ pub fn install(
         weights,
         tokenizer,
     })
+}
+
+/// After a switch to another model, the other model's files go; the engine
+/// is shared and stays.
+pub fn remove_others(dir: &Path, keep: &Model) {
+    for other in [&crate::meaning::E5_SMALL, &crate::meaning::E5_BASE] {
+        if other.id == keep.id {
+            continue;
+        }
+        for file in [other.weights.file, other.tokenizer.file] {
+            if file != keep.weights.file && file != keep.tokenizer.file {
+                let removed = std::fs::remove_file(dir.join(file)); // E2-13 allow: Steward's model folder
+                let _ = removed;
+            }
+        }
+    }
+}
+
+/// Bytes the model folder takes, 0 when there is none.
+pub fn size_on_disk(dir: &Path) -> u64 {
+    std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .flatten()
+                .filter_map(|e| e.metadata().ok())
+                .filter(|m| m.is_file())
+                .map(|m| m.len())
+                .sum()
+        })
+        .unwrap_or(0)
 }
 
 /// Turning the feature off: the whole model folder goes.

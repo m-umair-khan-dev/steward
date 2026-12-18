@@ -114,6 +114,9 @@ msgstr "[À fîlé màñàgér för Übüñtü thàt kééps földérs tîdý. ~
 msgid "A folder to leave out, e.g. ~/Videos/Raw"
 msgstr "[À földér tö léàvé öüt, é.g. ~/Vîdéös/Ràw ~~~~~~~~~~~~~]"
 
+msgid "A larger model that matches meaning more closely."
+msgstr "[À làrgér mödél thàt màtçhés méàñîñg möré çlösélý. ~~~~~~~~~~~~~~~~]"
+
 msgid "A message (optional)"
 msgstr "[À méssàgé (öptîöñàl) ~~~~~~]"
 
@@ -243,11 +246,14 @@ msgstr "[Àllöwéd ~~]"
 msgid "Already in Bookmarks"
 msgstr "[Àlréàdý îñ Böökmàrks ~~~~~~]"
 
-msgid "Also finds files by meaning: “tax papers” finds “Income statement”. Turning this on downloads {size} once: {model} ({licence}), chosen for this computer. It runs here, and turning this off deletes it."
-msgstr "[Àlsö fîñds fîlés bý méàñîñg: “tàx pàpérs” fîñds “Îñçömé stàtéméñt”. Türñîñg thîs öñ döwñlöàds {size} öñçé: {model} ({licence}), çhöséñ för thîs çömpütér. Ît rüñs héré, àñd türñîñg thîs öff délétés ît. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+msgid "Also finds files by meaning: “tax papers” finds “Income statement”. Turning this on downloads {size} once: {model} ({licence}), chosen for this computer; you can choose another. It runs here, and turning this off deletes it."
+msgstr "[Àlsö fîñds fîlés bý méàñîñg: “tàx pàpérs” fîñds “Îñçömé stàtéméñt”. Türñîñg thîs öñ döwñlöàds {size} öñçé: {model} ({licence}), çhöséñ för thîs çömpütér; ýöü çàñ çhöösé àñöthér. Ît rüñs héré, àñd türñîñg thîs öff délétés ît. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
 
 msgid "Also move the files on this computer to the Trash"
 msgstr "[Àlsö mövé thé fîlés öñ thîs çömpütér tö thé Tràsh ~~~~~~~~~~~~~~~~]"
+
+msgid "Also reads the text inside documents."
+msgstr "[Àlsö réàds thé téxt îñsîdé döçüméñts. ~~~~~~~~~~~~]"
 
 msgid "Always Keep on This Device"
 msgstr "[Àlwàýs Kéép öñ Thîs Dévîçé ~~~~~~~~]"
@@ -437,6 +443,9 @@ msgstr "[Çàñçélléd ~~~]"
 
 msgid "Cannot tidy this folder:"
 msgstr "[Çàññöt tîdý thîs földér: ~~~~~~~~]"
+
+msgid "Can’t run here"
+msgstr "[Çàñ’t rüñ héré ~~~~]"
 
 msgid "Card size"
 msgstr "[Çàrd sîzé ~~~]"
@@ -1094,6 +1103,9 @@ msgstr "[Fîltér thîs földér ~~~~~~]"
 msgid "Filters"
 msgstr "[Fîltérs ~~]"
 
+msgid "Filters only"
+msgstr "[Fîltérs öñlý ~~~~]"
+
 msgid "Find Anything"
 msgstr "[Fîñd Àñýthîñg ~~~~]"
 
@@ -1124,11 +1136,14 @@ msgstr "[Fîñd àñýthîñg: földérs àñd fîlés ~~~~~~~~~~]"
 msgid "Find folders and files"
 msgstr "[Fîñd földérs àñd fîlés ~~~~~~~]"
 
-msgid "Finding files by meaning needs a 64-bit Intel or AMD processor, so this computer uses the word rules only."
-msgstr "[Fîñdîñg fîlés bý méàñîñg ñééds à 64-bît Îñtél ör ÀMD pröçéssör, sö thîs çömpütér üsés thé wörd rülés öñlý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+msgid "Finding files by meaning needs a 64-bit Intel or AMD processor, so search uses filters only here."
+msgstr "[Fîñdîñg fîlés bý méàñîñg ñééds à 64-bît Îñtél ör ÀMD pröçéssör, sö séàrçh üsés fîltérs öñlý héré. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
 
 msgid "Finds caches, old downloads and large files."
 msgstr "[Fîñds çàçhés, öld döwñlöàds àñd làrgé fîlés. ~~~~~~~~~~~~~~]"
+
+msgid "Finds files by meaning from their names. Gentle on older computers."
+msgstr "[Fîñds fîlés bý méàñîñg fröm théîr ñàmés. Géñtlé öñ öldér çömpütérs. ~~~~~~~~~~~~~~~~~~~~~~]"
 
 msgid "Finish Setting Up…"
 msgstr "[Fîñîsh Séttîñg Üp… ~~~~~~]"
@@ -1141,6 +1156,9 @@ msgstr "[Fîñîsh séttîñg üp ~~~~~]"
 
 msgid "Firewall"
 msgstr "[Fîréwàll ~~]"
+
+msgid "Fits this computer"
+msgstr "[Fîts thîs çömpütér ~~~~~~]"
 
 msgid "Flatpak"
 msgstr "[Flàtpàk ~~]"
@@ -1499,6 +1517,9 @@ msgstr "[Lîght ~~]"
 msgid "Lighter on battery"
 msgstr "[Lîghtér öñ bàttérý ~~~~~~]"
 
+msgid "Lightweight"
+msgstr "[Lîghtwéîght ~~~]"
+
 msgid "Link address"
 msgstr "[Lîñk àddréss ~~~~]"
 
@@ -1621,6 +1642,9 @@ msgstr "[Màxîmîzé ~~]"
 
 msgid "Maximum capacity"
 msgstr "[Màxîmüm çàpàçîtý ~~~~~]"
+
+msgid "May be slow here"
+msgstr "[Màý bé slöw héré ~~~~~]"
 
 msgid "May change"
 msgstr "[Màý çhàñgé ~~~]"
@@ -1801,6 +1825,9 @@ msgstr "[Ñö bröwsér wîñdöw? Öpéñ thé sîgñ-îñ pàgé ýöürsélf.
 
 msgid "No command matches."
 msgstr "[Ñö çömmàñd màtçhés. ~~~~~~]"
+
+msgid "No download"
+msgstr "[Ñö döwñlöàd ~~~]"
 
 msgid "No earlier copies: every snapshot holds this item as it is now."
 msgstr "[Ñö éàrlîér çöpîés: évérý sñàpshöt hölds thîs îtém às ît îs ñöw. ~~~~~~~~~~~~~~~~~~~~~]"
@@ -2213,6 +2240,9 @@ msgstr "[Pàttérñ ~~]"
 msgid "Pause"
 msgstr "[Pàüsé ~~]"
 
+msgid "Pause Reading"
+msgstr "[Pàüsé Réàdîñg ~~~~]"
+
 msgid "Pause for 2 Hours"
 msgstr "[Pàüsé för 2 Höürs ~~~~~]"
 
@@ -2459,8 +2489,14 @@ msgstr "[Réàd éàçh plàñ ît pröpösés, théñ Àpprövé ör Déçlîñ
 msgid "Read only"
 msgstr "[Réàd öñlý ~~~]"
 
+msgid "Reading is paused: {done} of {total} names read. Search uses what is read."
+msgstr "[Réàdîñg îs pàüséd: {done} öf {total} ñàmés réàd. Séàrçh üsés whàt îs réàd. ~~~~~~~~~~~~~~~~~~~~~~~~]"
+
 msgid "Reading your files’ names for meaning: {done} of {total}. Search already uses what is read."
 msgstr "[Réàdîñg ýöür fîlés’ ñàmés för méàñîñg: {done} öf {total}. Séàrçh àlréàdý üsés whàt îs réàd. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+
+msgid "Reads dates, sizes and kinds from what you type."
+msgstr "[Réàds dàtés, sîzés àñd kîñds fröm whàt ýöü týpé. ~~~~~~~~~~~~~~~~]"
 
 msgid "Ready: search also finds files by meaning ({model}, on this computer)."
 msgstr "[Réàdý: séàrçh àlsö fîñds fîlés bý méàñîñg ({model}, öñ thîs çömpütér). ~~~~~~~~~~~~~~~~~~~~~~~]"
@@ -2476,6 +2512,9 @@ msgstr "[Réçéñt àçtîvîtý ~~~~~]"
 
 msgid "Recent files"
 msgstr "[Réçéñt fîlés ~~~~]"
+
+msgid "Recommended"
+msgstr "[Réçömméñdéd ~~~]"
 
 msgid "Red"
 msgstr "[Réd ~~]"
@@ -2506,6 +2545,9 @@ msgstr "[Rélöàd ~~]"
 
 msgid "Remove"
 msgstr "[Rémövé ~~]"
+
+msgid "Remove Download (%1)"
+msgstr "[Rémövé Döwñlöàd (%1) ~~~~~~]"
 
 msgid "Remove Tags"
 msgstr "[Rémövé Tàgs ~~~]"
@@ -2575,6 +2617,12 @@ msgstr "[Réstöré thé çöpý fröm ~~~~~~~]"
 
 msgid "Resume"
 msgstr "[Résümé ~~]"
+
+msgid "Resume Indexing"
+msgstr "[Résümé Îñdéxîñg ~~~~~]"
+
+msgid "Resume Reading"
+msgstr "[Résümé Réàdîñg ~~~~]"
 
 msgid "Resume Syncing"
 msgstr "[Résümé Sýñçîñg ~~~~]"
@@ -2650,6 +2698,12 @@ msgstr "[Séàrçh àñd Îñdéx ~~~~~]"
 
 msgid "Search inside files"
 msgstr "[Séàrçh îñsîdé fîlés ~~~~~~]"
+
+msgid "Search model"
+msgstr "[Séàrçh mödél ~~~~]"
+
+msgid "Search reads dates, sizes and kinds from what you type. Choose a model below to also find files by meaning."
+msgstr "[Séàrçh réàds dàtés, sîzés àñd kîñds fröm whàt ýöü týpé. Çhöösé à mödél bélöw tö àlsö fîñd fîlés bý méàñîñg. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
 
 msgid "Search reads phrases such as “pdf from last week bigger than 1 MB” as filters, in any of Steward’s languages. Nothing leaves this computer."
 msgstr "[Séàrçh réàds phràsés süçh às “pdf fröm làst wéék bîggér thàñ 1 MB” às fîltérs, îñ àñý öf Stéwàrd’s làñgüàgés. Ñöthîñg léàvés thîs çömpütér. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
@@ -2933,6 +2987,9 @@ msgstr "[Splît thé Wîñdöw ~~~~~]"
 msgid "Split the window to compare two folders, or to copy and move files between them without dragging."
 msgstr "[Splît thé wîñdöw tö çömpàré twö földérs, ör tö çöpý àñd mövé fîlés bétwééñ thém wîthöüt dràggîñg. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
 
+msgid "Standard"
+msgstr "[Stàñdàrd ~~]"
+
 msgid "Star"
 msgstr "[Stàr ~~]"
 
@@ -3055,6 +3112,9 @@ msgstr "[Swàp thé twö pàñés ~~~~~~]"
 
 msgid "Switch pane"
 msgstr "[Swîtçh pàñé ~~~]"
+
+msgid "Switch to Lightweight"
+msgstr "[Swîtçh tö Lîghtwéîght ~~~~~~~]"
 
 msgid "Symbol "
 msgstr "[Sýmböl  ~~]"
@@ -3185,6 +3245,9 @@ msgstr "[Thé làrgést fîlés îñ ýöür hömé földér, dîsk îmàgés î
 msgid "The main menu says what Undo will put back."
 msgstr "[Thé màîñ méñü sàýs whàt Üñdö wîll püt bàçk. ~~~~~~~~~~~~~~]"
 
+msgid "The model is slow on this computer, so reading your files takes a while. Search works meanwhile, and you can pause reading."
+msgstr "[Thé mödél îs slöw öñ thîs çömpütér, sö réàdîñg ýöür fîlés tàkés à whîlé. Séàrçh wörks méàñwhîlé, àñd ýöü çàñ pàüsé réàdîñg. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+
 msgid "The next C and C++ builds are slower"
 msgstr "[Thé ñéxt Ç àñd Ç++ büîlds àré slöwér ~~~~~~~~~~~~]"
 
@@ -3202,9 +3265,6 @@ msgstr "[Thé séàrçh mödél çöüld ñöt bé fétçhéd: {error}. Türñ t
 
 msgid "The search model is ready and waits for the search index to list your files."
 msgstr "[Thé séàrçh mödél îs réàdý àñd wàîts för thé séàrçh îñdéx tö lîst ýöür fîlés. ~~~~~~~~~~~~~~~~~~~~~~~~~]"
-
-msgid "The search model was too slow on this computer, so it uses the word rules only."
-msgstr "[Thé séàrçh mödél wàs töö slöw öñ thîs çömpütér, sö ît üsés thé wörd rülés öñlý. ~~~~~~~~~~~~~~~~~~~~~~~~~~]"
 
 msgid "The shortcut"
 msgstr "[Thé shörtçüt ~~~~]"
@@ -3230,8 +3290,8 @@ msgstr "[Thé üpdàté wàs ñöt îñstàlléd. Stéwàrd wîll trý àgàîñ
 msgid "There is no workspace called"
 msgstr "[Théré îs ñö wörkspàçé çàlléd ~~~~~~~~~]"
 
-msgid "There is under 1 GB of free space for the search model, so this computer uses the word rules only."
-msgstr "[Théré îs üñdér 1 GB öf fréé spàçé för thé séàrçh mödél, sö thîs çömpütér üsés thé wörd rülés öñlý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+msgid "There is under 1 GB of free space for a search model, so search uses filters only."
+msgstr "[Théré îs üñdér 1 GB öf fréé spàçé för à séàrçh mödél, sö séàrçh üsés fîltérs öñlý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
 
 msgid "Thermal state"
 msgstr "[Thérmàl stàté ~~~~]"
@@ -3260,8 +3320,8 @@ msgstr "[Thîs büîld hàs ñö àpp régîstràtîöñ öf îts öwñ: sîgñ 
 msgid "This computer"
 msgstr "[Thîs çömpütér ~~~~]"
 
-msgid "This computer has too little memory for finding files by meaning, so it uses the word rules only."
-msgstr "[Thîs çömpütér hàs töö lîttlé mémörý för fîñdîñg fîlés bý méàñîñg, sö ît üsés thé wörd rülés öñlý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+msgid "This computer has little memory for a search model, so search uses filters only. You can still choose the Lightweight model."
+msgstr "[Thîs çömpütér hàs lîttlé mémörý för à séàrçh mödél, sö séàrçh üsés fîltérs öñlý. Ýöü çàñ stîll çhöösé thé Lîghtwéîght mödél. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
 
 msgid "This desktop has no custom shortcuts; open the Shelf with “steward shelf”"
 msgstr "[Thîs désktöp hàs ñö çüstöm shörtçüts; öpéñ thé Shélf wîth “stéwàrd shélf” ~~~~~~~~~~~~~~~~~~~~~~~~]"
@@ -3278,8 +3338,14 @@ msgstr "[Thîs dîsk üsés btrfs büt kééps ñö sñàpshöts. Îñstàll Sñ
 msgid "This folder is empty."
 msgstr "[Thîs földér îs émptý. ~~~~~~~]"
 
-msgid "This processor has too few cores for finding files by meaning, so this computer uses the word rules only."
-msgstr "[Thîs pröçéssör hàs töö féw çörés för fîñdîñg fîlés bý méàñîñg, sö thîs çömpütér üsés thé wörd rülés öñlý. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+msgid "This model is slow on this computer. Lightweight reads faster."
+msgstr "[Thîs mödél îs slöw öñ thîs çömpütér. Lîghtwéîght réàds fàstér. ~~~~~~~~~~~~~~~~~~~~]"
+
+msgid "This processor has too few cores for a search model, so search uses filters only. You can still choose the Lightweight model."
+msgstr "[Thîs pröçéssör hàs töö féw çörés för à séàrçh mödél, sö séàrçh üsés fîltérs öñlý. Ýöü çàñ stîll çhöösé thé Lîghtwéîght mödél. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
+
+msgid "Thorough"
+msgstr "[Thöröügh ~~]"
 
 msgid "Tick "
 msgstr "[Tîçk  ~~]"
@@ -3485,14 +3551,8 @@ msgstr "[Üsàgé îs réàd fröm Çlàüdé Çödé's lögs; öthér tööls k
 msgid "Use Aqua Splash"
 msgstr "[Üsé Àqüà Splàsh ~~~~~]"
 
-msgid "Use It Anyway"
-msgstr "[Üsé Ît Àñýwàý ~~~~]"
-
 msgid "Use My Own App Registration…"
 msgstr "[Üsé Mý Öwñ Àpp Régîstràtîöñ… ~~~~~~~~~]"
-
-msgid "Use Word Rules Only"
-msgstr "[Üsé Wörd Rülés Öñlý ~~~~~~]"
 
 msgid "Use as default file manager"
 msgstr "[Üsé às défàült fîlé màñàgér ~~~~~~~~~]"
@@ -3662,9 +3722,6 @@ msgstr "[Ýöü àré sîgñéd îñ. Sýñçîñg çöñtîñüés. ~~~~~~~~~~~
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr "[Ýöü çàñ çhàñgé thésé àñý tîmé îñ Préféréñçés (Ctrl+,). ~~~~~~~~~~~~~~~~~~]"
 
-msgid "You can use it anyway: searches may feel slower, and reading your files takes longer."
-msgstr "[Ýöü çàñ üsé ît àñýwàý: séàrçhés màý féél slöwér, àñd réàdîñg ýöür fîlés tàkés löñgér. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~]"
-
 msgid "You could free about"
 msgstr "[Ýöü çöüld fréé àböüt ~~~~~~]"
 
@@ -3691,6 +3748,16 @@ msgstr "[Ýöür öwñ çömmàñd… ~~~~~]"
 
 msgid "a secret file"
 msgstr "[à séçrét fîlé ~~~~]"
+
+msgid "about {} hour"
+msgid_plural "about {} hours"
+msgstr[0] "[àböüt {} höür ~~~~]"
+msgstr[1] "[àböüt {} höürs ~~~~]"
+
+msgid "about {} minute"
+msgid_plural "about {} minutes"
+msgstr[0] "[àböüt {} mîñüté ~~~~~]"
+msgstr[1] "[àböüt {} mîñütés ~~~~~]"
 
 msgid "added less than 2 minutes ago"
 msgstr "[àddéd léss thàñ 2 mîñütés àgö ~~~~~~~~~]"
@@ -3959,6 +4026,9 @@ msgstr "[tööl ~~]"
 msgid "tools"
 msgstr "[tööls ~~]"
 
+msgid "under a minute"
+msgstr "[üñdér à mîñüté ~~~~]"
+
 msgid "untitled document"
 msgstr "[üñtîtléd döçüméñt ~~~~~]"
 
@@ -4009,6 +4079,9 @@ msgstr "[ýöür çömmàñd ~~~~]"
 
 msgid "{name} hidden. Bring it back in Preferences › General."
 msgstr "[{name} hîddéñ. Brîñg ît bàçk îñ Préféréñçés › Géñéràl. ~~~~~~~~~~~~~~~~~~]"
+
+msgid "{time} left."
+msgstr "[{time} léft. ~~~~]"
 
 msgid "{} day ago"
 msgid_plural "{} days ago"

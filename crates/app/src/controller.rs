@@ -960,7 +960,7 @@ impl Controller {
                 self.search_again();
                 self.mark(dirty::PREFS);
             }
-            "smart-search-anyway" => self.mark(dirty::PREFS),
+            "smart-search-model" | "smart-search-paused" => self.mark(dirty::PREFS),
             "tray-icon" => crate::tray::show(settings.boolean(key)),
             "open-at-login" => crate::desktop::apply_open_at_login(),
             "shelf-shortcut-enabled" | "shelf-shortcut" => {
@@ -2510,8 +2510,8 @@ impl Controller {
         prefs["smartStatus"] = json!(self.smart_status_text());
         prefs["smartProgress"] = json!(self.smart_progress());
         prefs["smartBusy"] = json!(self.smart_busy());
-        prefs["smartCanForce"] = json!(self.smart_can_force());
-        prefs["smartAnyway"] = json!(s.boolean("smart-search-anyway"));
+        // The model choices, their fit and the buttons (P14-T39).
+        prefs["smart"] = self.smart_json();
         prefs
     }
 
