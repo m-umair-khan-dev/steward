@@ -172,7 +172,7 @@ msgstr "Un dossier en désordre, rangé"
 msgid "A name cannot contain “/”"
 msgstr "Un nom ne peut pas contenir « / »"
 
-#: crates/app/qml/AgentsPage.qml:16 crates/app/qml/Main.qml:333
+#: crates/app/qml/AgentsPage.qml:16 crates/app/qml/Main.qml:338
 #: crates/app/src/controller.rs:2255 crates/app/src/controller/features.rs:67
 msgid "AI Agents"
 msgstr "Agents IA"
@@ -201,11 +201,11 @@ msgstr "À propos"
 msgid "About "
 msgstr "À propos de "
 
-#: crates/app/qml/Header.qml:293 crates/app/src/actions.rs:322
+#: crates/app/qml/Header.qml:310 crates/app/src/actions.rs:322
 msgid "About Steward"
 msgstr "À propos de Steward"
 
-#: crates/app/qml/AboutPage.qml:15 crates/app/qml/Main.qml:332
+#: crates/app/qml/AboutPage.qml:15 crates/app/qml/Main.qml:337
 #: crates/app/qml/Sidebar.qml:327
 msgid "About This Computer"
 msgstr "À propos de cet ordinateur"
@@ -272,7 +272,7 @@ msgstr "Ajouter un dossier à “"
 msgid "Add a link to Bookmarks"
 msgstr "Ajouter un lien aux signets"
 
-#: crates/app/qml/Main.qml:733
+#: crates/app/qml/Main.qml:738
 msgid "Add to Holding"
 msgstr "Ajouter à la réserve"
 
@@ -280,7 +280,7 @@ msgstr "Ajouter à la réserve"
 msgid "Add to My OneDrive"
 msgstr "Ajouter à mon OneDrive"
 
-#: crates/app/qml/Main.qml:736
+#: crates/app/qml/Main.qml:741
 msgid "Add to Workspace"
 msgstr "Ajouter à l’espace de travail"
 
@@ -349,7 +349,7 @@ msgstr "Trouve aussi les fichiers par leur sens : « papiers d’impôts » trou
 msgid "Also move the files on this computer to the Trash"
 msgstr "Mettre aussi à la corbeille les fichiers de cet ordinateur"
 
-#: crates/app/qml/Main.qml:684
+#: crates/app/qml/Main.qml:689
 msgid "Always Keep on This Device"
 msgstr "Toujours conserver sur cet appareil"
 
@@ -518,7 +518,7 @@ msgstr "Les mises à jour automatiques restent désactivées : Ubuntu n’a pas 
 msgid "Available on this device"
 msgstr "Disponible sur cet appareil"
 
-#: crates/app/qml/Header.qml:52 crates/app/qml/WelcomeDialog.qml:234
+#: crates/app/qml/Header.qml:82 crates/app/qml/WelcomeDialog.qml:234
 #: crates/app/src/actions.rs:33
 msgid "Back"
 msgstr "Précédent"
@@ -561,7 +561,7 @@ msgstr "Collections de signets dans la recherche des Activités"
 msgid "Bookmark removed"
 msgstr "Signet supprimé"
 
-#: crates/app/qml/BookmarksPage.qml:17 crates/app/qml/Main.qml:334
+#: crates/app/qml/BookmarksPage.qml:17 crates/app/qml/Main.qml:339
 #: crates/app/qml/Sidebar.qml:119 crates/app/qml/Sidebar.qml:132
 msgid "Bookmarks"
 msgstr "Signets"
@@ -700,7 +700,7 @@ msgstr "Les modifications ici touchent tout l’ordinateur. Ouvrez des fichiers 
 msgid "Check Now"
 msgstr "Vérifier maintenant"
 
-#: crates/app/qml/Header.qml:290
+#: crates/app/qml/Header.qml:307
 msgid "Check for Updates…"
 msgstr "Rechercher des mises à jour…"
 
@@ -867,8 +867,8 @@ msgstr "Étiquettes de couleur"
 msgid "Column View"
 msgstr "Vue en colonnes"
 
-#: crates/app/qml/ColumnView.qml:36 crates/app/qml/Header.qml:113
-#: crates/app/qml/Header.qml:87 crates/app/qml/Main.qml:752
+#: crates/app/qml/ColumnView.qml:36 crates/app/qml/Header.qml:119
+#: crates/app/qml/Header.qml:47 crates/app/qml/Main.qml:757
 msgid "Columns"
 msgstr "Colonnes"
 
@@ -896,11 +896,11 @@ msgstr "Compresser la sélection"
 msgid "Compressed into"
 msgstr "Compressé dans"
 
-#: crates/app/qml/Main.qml:717
+#: crates/app/qml/Main.qml:722
 msgid "Compress…"
 msgstr "Compresser…"
 
-#: crates/app/qml/Rail.qml:64 crates/app/qml/Sidebar.qml:326
+#: crates/app/qml/Rail.qml:86 crates/app/qml/Sidebar.qml:326
 #: crates/app/qml/Sidebar.qml:335 crates/app/src/controller.rs:1821
 msgid "Computer"
 msgstr "Ordinateur"
@@ -965,7 +965,7 @@ msgstr[1] "{} chemins copiés"
 msgid "Copies open read-only. Restore puts the current item in the Trash; Undo brings it back."
 msgstr "Les copies s’ouvrent en lecture seule. Restaurer place l’élément actuel dans la corbeille ; Annuler le rétablit."
 
-#: crates/app/qml/CleanPage.qml:255 crates/app/qml/Main.qml:698
+#: crates/app/qml/CleanPage.qml:255 crates/app/qml/Main.qml:703
 #: crates/app/src/actions.rs:108 crates/app/src/controller/markdown.rs:56
 msgid "Copy"
 msgstr "Copier"
@@ -974,11 +974,11 @@ msgstr "Copier"
 msgid "Copy Details"
 msgstr "Copier les détails"
 
-#: crates/app/qml/CloudShareDialog.qml:70 crates/app/qml/Main.qml:676
+#: crates/app/qml/CloudShareDialog.qml:70 crates/app/qml/Main.qml:681
 msgid "Copy Link"
 msgstr "Copier le lien"
 
-#: crates/app/qml/Main.qml:719 crates/app/src/actions.rs:109
+#: crates/app/qml/Main.qml:724 crates/app/src/actions.rs:109
 msgid "Copy as Path"
 msgstr "Copier en tant que chemin"
 
@@ -1010,7 +1010,7 @@ msgstr "Copier la commande qui supprime "
 msgid "Copy to the other pane"
 msgstr "Copier dans l’autre volet"
 
-#: crates/app/qml/Main.qml:633
+#: crates/app/qml/Main.qml:638
 msgid "Copy to “"
 msgstr "Copier vers “"
 
@@ -1096,7 +1096,7 @@ msgstr "Créer"
 msgid "Create Archive"
 msgstr "Créer l’archive"
 
-#: crates/app/qml/Header.qml:102 crates/app/qml/Main.qml:764
+#: crates/app/qml/Header.qml:36 crates/app/qml/Main.qml:769
 #: crates/app/qml/PropertiesDialog.qml:84 crates/app/src/controller.rs:2307
 msgid "Created"
 msgstr "Créé"
@@ -1105,7 +1105,7 @@ msgstr "Créé"
 msgid "Ctrl+L to type a path"
 msgstr "Ctrl+L pour saisir un chemin"
 
-#: crates/app/qml/Main.qml:697 crates/app/src/actions.rs:110
+#: crates/app/qml/Main.qml:702 crates/app/src/actions.rs:110
 #: crates/app/src/controller/ops.rs:476
 msgid "Cut"
 msgstr "Couper"
@@ -1118,7 +1118,7 @@ msgstr "Cycles"
 msgid "Daily"
 msgstr "Tous les jours"
 
-#: crates/app/qml/Header.qml:282 crates/app/qml/PreferencesDialog.qml:731
+#: crates/app/qml/Header.qml:299 crates/app/qml/PreferencesDialog.qml:731
 #: crates/app/qml/WelcomeDialog.qml:194
 msgid "Dark"
 msgstr "Sombre"
@@ -1127,7 +1127,7 @@ msgstr "Sombre"
 msgid "Data that Flatpak and Snap apps left behind after they were removed, untouched for three months."
 msgstr "Données laissées par des applications Flatpak et Snap après leur suppression, intactes depuis trois mois."
 
-#: crates/app/qml/Header.qml:80
+#: crates/app/qml/Header.qml:112
 msgid "Date"
 msgstr "Date"
 
@@ -1161,7 +1161,7 @@ msgstr "Supprimer la collection"
 msgid "Delete Permanently?"
 msgstr "Supprimer définitivement ?"
 
-#: crates/app/qml/Main.qml:706 crates/app/qml/Main.qml:740
+#: crates/app/qml/Main.qml:711 crates/app/qml/Main.qml:745
 msgid "Delete Permanently…"
 msgstr "Supprimer définitivement…"
 
@@ -1173,7 +1173,7 @@ msgstr "Supprimer définitivement"
 msgid "Deleted for good:"
 msgstr "Supprimé définitivement :"
 
-#: crates/app/qml/Header.qml:105 crates/app/qml/Main.qml:767
+#: crates/app/qml/Header.qml:39 crates/app/qml/Main.qml:772
 msgid "Descending"
 msgstr "Décroissant"
 
@@ -1300,7 +1300,7 @@ msgstr "Déposez des fichiers dans Réserve pour les rassembler, puis glissez-le
 msgid "Dual Pane"
 msgstr "Deux volets"
 
-#: crates/app/qml/Main.qml:720 crates/app/src/controller/ops.rs:313
+#: crates/app/qml/Main.qml:725 crates/app/src/controller/ops.rs:313
 msgid "Duplicate"
 msgstr "Dupliquer"
 
@@ -1365,7 +1365,7 @@ msgstr "Corbeille vidée"
 msgid "Empty"
 msgstr "Vide"
 
-#: crates/app/qml/Main.qml:778
+#: crates/app/qml/Main.qml:783
 msgid "Empty Document"
 msgstr "Document vide"
 
@@ -1373,7 +1373,7 @@ msgstr "Document vide"
 msgid "Empty Trash"
 msgstr "Vider la corbeille"
 
-#: crates/app/qml/CleanPage.qml:275 crates/app/qml/Main.qml:746
+#: crates/app/qml/CleanPage.qml:275 crates/app/qml/Main.qml:751
 #: crates/app/qml/TrashBar.qml:28
 msgid "Empty Trash…"
 msgstr "Vider la corbeille…"
@@ -1406,11 +1406,11 @@ msgstr "Chaque commande, à quelques touches"
 msgid "Every file is kept on this computer. Works offline."
 msgstr "Chaque fichier est gardé sur cet ordinateur. Fonctionne hors ligne."
 
-#: crates/app/qml/Header.qml:274
+#: crates/app/qml/Header.qml:291
 msgid "Expand Sidebar"
 msgstr "Déplier la barre latérale"
 
-#: crates/app/qml/Rail.qml:35 crates/app/qml/Rail.qml:42
+#: crates/app/qml/Rail.qml:36 crates/app/qml/Rail.qml:43
 msgid "Expand sidebar"
 msgstr "Déplier la barre latérale"
 
@@ -1430,7 +1430,7 @@ msgstr "Extraire"
 msgid "Extract All"
 msgstr "Tout extraire"
 
-#: crates/app/qml/Main.qml:716
+#: crates/app/qml/Main.qml:721
 msgid "Extract Here"
 msgstr "Extraire ici"
 
@@ -1501,11 +1501,15 @@ msgstr "Les fichiers que vous ouvrez dans n’importe quelle application apparai
 msgid "Files you opened lately, in any app."
 msgstr "Fichiers ouverts récemment, dans n’importe quelle app."
 
+#: crates/app/qml/Header.qml:284
+msgid "Filter This Folder…"
+msgstr "Filtrer ce dossier…"
+
 #: crates/app/qml/ChipRow.qml:40
 msgid "Filter by kind"
 msgstr "Filtrer par type"
 
-#: crates/app/qml/Header.qml:137 crates/app/qml/Header.qml:142
+#: crates/app/qml/Header.qml:150 crates/app/qml/Header.qml:155
 #: crates/app/src/actions.rs:44
 msgid "Filter this folder"
 msgstr "Filtrer ce dossier"
@@ -1526,7 +1530,7 @@ msgstr "Chercher quelque chose"
 msgid "Find a Command"
 msgstr "Trouver une commande"
 
-#: crates/app/qml/Header.qml:286
+#: crates/app/qml/Header.qml:303
 msgid "Find a Command…"
 msgstr "Chercher une commande…"
 
@@ -1628,7 +1632,7 @@ msgstr "Les dossiers s’ouvrent dans Steward, et « Afficher dans le dossier »
 msgid "Folders with that name"
 msgstr "Dossiers portant ce nom"
 
-#: crates/app/qml/Header.qml:278
+#: crates/app/qml/Header.qml:295
 msgid "Follow System Style"
 msgstr "Suivre le style du système"
 
@@ -1640,7 +1644,7 @@ msgstr "Notes de bas de page"
 msgid "For apps you already have"
 msgstr "Pour des applications déjà installées"
 
-#: crates/app/qml/Header.qml:54 crates/app/src/actions.rs:34
+#: crates/app/qml/Header.qml:84 crates/app/src/actions.rs:34
 msgid "Forward"
 msgstr "Suivant"
 
@@ -1653,7 +1657,7 @@ msgid "Free"
 msgstr "Libre"
 
 #: crates/app/qml/AboutPage.qml:180 crates/app/qml/CleanPage.qml:18
-#: crates/app/qml/CleanPage.qml:42 crates/app/qml/Main.qml:332
+#: crates/app/qml/CleanPage.qml:42 crates/app/qml/Main.qml:337
 msgid "Free Up Space"
 msgstr "Libérer de l’espace"
 
@@ -1728,7 +1732,7 @@ msgid "Grey"
 msgstr "Gris"
 
 #: crates/app/qml/BookmarksPage.qml:47 crates/app/qml/BookmarksPage.qml:59
-#: crates/app/qml/Header.qml:114 crates/app/qml/Header.qml:88
+#: crates/app/qml/Header.qml:120 crates/app/qml/Header.qml:48
 msgid "Grid"
 msgstr "Grille"
 
@@ -1737,15 +1741,15 @@ msgstr "Grille"
 msgid "Group"
 msgstr "Groupe"
 
-#: crates/app/qml/Header.qml:79
+#: crates/app/qml/Header.qml:111
 msgid "Group by"
 msgstr "Grouper par"
 
-#: crates/app/qml/Header.qml:118
+#: crates/app/qml/Header.qml:52
 msgid "Group by Date"
 msgstr "Grouper par date"
 
-#: crates/app/qml/Header.qml:117
+#: crates/app/qml/Header.qml:51
 msgid "Group by Kind"
 msgstr "Grouper par type"
 
@@ -1836,7 +1840,7 @@ msgstr "Images qu’aucun conteneur n’utilise"
 msgid "Important"
 msgstr "Important"
 
-#: crates/app/qml/SearchOverlay.qml:233 crates/app/qml/SearchOverlay.qml:235
+#: crates/app/qml/SearchOverlay.qml:243 crates/app/qml/SearchOverlay.qml:245
 msgid "In OneDrive"
 msgstr "Dans OneDrive"
 
@@ -1874,6 +1878,7 @@ msgid "Indexing is paused, so your files are not read for meaning until it resum
 msgstr "L’indexation est en pause : vos fichiers ne sont pas lus pour leur sens tant qu’elle ne reprend pas."
 
 #: crates/app/qml/PreferencesDialog.qml:1123
+#: crates/app/qml/SearchOverlay.qml:150
 msgid "Indexing is paused."
 msgstr "L’indexation est suspendue."
 
@@ -1903,7 +1908,7 @@ msgstr "Installer la mise à jour"
 msgid "Install updates automatically"
 msgstr "Installer les mises à jour automatiquement"
 
-#: crates/app/qml/InstalledPage.qml:16 crates/app/qml/Main.qml:332
+#: crates/app/qml/InstalledPage.qml:16 crates/app/qml/Main.qml:337
 #: crates/app/src/controller.rs:2253 crates/app/src/controller/features.rs:61
 msgid "Installed"
 msgstr "Installé"
@@ -1932,7 +1937,7 @@ msgstr "Installation de Steward %1"
 msgid "Installing in the background. Keep working; Steward tells you when it is done."
 msgstr "Installation en arrière-plan. Continuez à travailler ; Steward vous prévient quand c’est fait."
 
-#: crates/app/qml/Header.qml:271
+#: crates/app/qml/Header.qml:288
 msgid "Invert Selection"
 msgstr "Inverser la sélection"
 
@@ -2010,7 +2015,7 @@ msgstr "Noyau"
 msgid "Key"
 msgstr "Touche"
 
-#: crates/app/qml/Header.qml:288 crates/app/qml/ShortcutsDialog.qml:11
+#: crates/app/qml/Header.qml:305 crates/app/qml/ShortcutsDialog.qml:11
 msgid "Keyboard Shortcuts"
 msgstr "Raccourcis clavier"
 
@@ -2018,8 +2023,8 @@ msgstr "Raccourcis clavier"
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
-#: crates/app/qml/FolderList.qml:86 crates/app/qml/Header.qml:103
-#: crates/app/qml/Header.qml:80 crates/app/qml/Main.qml:765
+#: crates/app/qml/FolderList.qml:86 crates/app/qml/Header.qml:112
+#: crates/app/qml/Header.qml:37 crates/app/qml/Main.qml:770
 msgid "Kind"
 msgstr "Type"
 
@@ -2032,7 +2037,7 @@ msgstr "RESTENT À LEUR PLACE"
 msgid "Large"
 msgstr "Grande"
 
-#: crates/app/qml/Header.qml:107 crates/app/qml/Main.qml:756
+#: crates/app/qml/Header.qml:41 crates/app/qml/Main.qml:761
 #: crates/app/src/actions.rs:54
 msgid "Larger"
 msgstr "Plus grand"
@@ -2070,7 +2075,7 @@ msgstr "Laisser un assistant IA aider, en sécurité"
 msgid "Libraries of the SharePoint sites you follow. Follow a site on the web to see it here."
 msgstr "Bibliothèques des sites SharePoint que vous suivez. Suivez un site sur le web pour le voir ici."
 
-#: crates/app/qml/Header.qml:280 crates/app/qml/PreferencesDialog.qml:731
+#: crates/app/qml/Header.qml:297 crates/app/qml/PreferencesDialog.qml:731
 #: crates/app/qml/WelcomeDialog.qml:194
 msgid "Light"
 msgstr "Clair"
@@ -2106,7 +2111,7 @@ msgid "Links in Activities search"
 msgstr "Liens dans la recherche des Activités"
 
 #: crates/app/qml/BookmarksPage.qml:47 crates/app/qml/BookmarksPage.qml:59
-#: crates/app/qml/Header.qml:112 crates/app/qml/Header.qml:87
+#: crates/app/qml/Header.qml:119 crates/app/qml/Header.qml:46
 msgid "List"
 msgstr "Liste"
 
@@ -2146,7 +2151,7 @@ msgstr "Journaux au-delà de 200 Mo ; les plus récents sont gardés"
 msgid "Look Again"
 msgstr "Chercher à nouveau"
 
-#: crates/app/qml/Main.qml:714 crates/app/qml/TipsDialog.qml:135
+#: crates/app/qml/Main.qml:719 crates/app/qml/TipsDialog.qml:135
 msgid "Look Inside"
 msgstr "Voir le contenu"
 
@@ -2191,11 +2196,11 @@ msgstr "Faible"
 msgid "MCP: "
 msgstr "MCP : "
 
-#: crates/app/qml/Header.qml:246
+#: crates/app/qml/Header.qml:259
 msgid "Main menu"
 msgstr "Menu principal"
 
-#: crates/app/qml/Header.qml:28
+#: crates/app/qml/Header.qml:58
 msgid "Main toolbar"
 msgstr "Barre d’outils principale"
 
@@ -2211,7 +2216,7 @@ msgstr "Personnalisez-le"
 msgid "Manage Access"
 msgstr "Gérer l’accès"
 
-#: crates/app/qml/CloudShareDialog.qml:68 crates/app/qml/Main.qml:677
+#: crates/app/qml/CloudShareDialog.qml:68 crates/app/qml/Main.qml:682
 msgid "Manage Access…"
 msgstr "Gérer l’accès…"
 
@@ -2243,7 +2248,7 @@ msgstr "Mosaïque"
 msgid "Math"
 msgstr "Formule"
 
-#: crates/app/qml/Header.qml:303
+#: crates/app/qml/Header.qml:320
 msgid "Maximize"
 msgstr "Agrandir"
 
@@ -2281,12 +2286,12 @@ msgstr "Message"
 msgid "Messy folder"
 msgstr "Dossier en désordre"
 
-#: crates/app/qml/Header.qml:301
+#: crates/app/qml/Header.qml:318
 msgid "Minimize"
 msgstr "Réduire"
 
-#: crates/app/qml/FolderList.qml:86 crates/app/qml/Header.qml:101
-#: crates/app/qml/Main.qml:763 crates/app/qml/PropertiesDialog.qml:82
+#: crates/app/qml/FolderList.qml:86 crates/app/qml/Header.qml:35
+#: crates/app/qml/Main.qml:768 crates/app/qml/PropertiesDialog.qml:82
 msgid "Modified"
 msgstr "Modifié"
 
@@ -2313,7 +2318,7 @@ msgstr "D’autres astuces à tout moment : Menu principal › Astuces."
 msgid "Move"
 msgstr "Déplacer"
 
-#: crates/app/qml/Main.qml:635
+#: crates/app/qml/Main.qml:640
 msgid "Move   F6"
 msgstr "Déplacer   F6"
 
@@ -2333,7 +2338,7 @@ msgstr "Monter"
 msgid "Move ticked items to the Trash"
 msgstr "Mettre les éléments cochés à la corbeille"
 
-#: crates/app/qml/CleanPage.qml:409 crates/app/qml/Main.qml:702
+#: crates/app/qml/CleanPage.qml:409 crates/app/qml/Main.qml:707
 #: crates/app/qml/PreviewPane.qml:119
 msgid "Move to Trash"
 msgstr "Mettre à la corbeille"
@@ -2359,8 +2364,8 @@ msgstr "Déplacer, renommer, mettre à la corbeille, compresser et modifier les 
 msgid "My organisation"
 msgstr "Mon organisation"
 
-#: crates/app/qml/FolderList.qml:86 crates/app/qml/Header.qml:99
-#: crates/app/qml/InstalledPage.qml:149 crates/app/qml/Main.qml:761
+#: crates/app/qml/FolderList.qml:86 crates/app/qml/Header.qml:33
+#: crates/app/qml/InstalledPage.qml:149 crates/app/qml/Main.qml:766
 msgid "Name"
 msgstr "Nom"
 
@@ -2398,11 +2403,11 @@ msgstr "Jamais"
 msgid "New Collection"
 msgstr "Nouvelle collection"
 
-#: crates/app/qml/Main.qml:776 crates/app/qml/Main.qml:777
+#: crates/app/qml/Main.qml:781 crates/app/qml/Main.qml:782
 msgid "New Document"
 msgstr "Nouveau document"
 
-#: crates/app/qml/Header.qml:265 crates/app/qml/Main.qml:774
+#: crates/app/qml/Header.qml:278 crates/app/qml/Main.qml:779
 msgid "New Folder"
 msgstr "Nouveau dossier"
 
@@ -2471,7 +2476,7 @@ msgstr "Bleus de ciel nocturne, violets et mauves doux."
 msgid "No"
 msgstr "Non"
 
-#: crates/app/qml/Header.qml:119
+#: crates/app/qml/Header.qml:53
 msgid "No Groups"
 msgstr "Aucun groupe"
 
@@ -2563,7 +2568,7 @@ msgstr "Aucun installateur de logiciels n’a ouvert la mise à jour. Elle se tr
 msgid "No terminal found. Choose one in Preferences › General."
 msgstr "Aucun terminal trouvé. Choisissez-en un dans Préférences › Général."
 
-#: crates/app/qml/Header.qml:80 crates/app/qml/PreferencesDialog.qml:1017
+#: crates/app/qml/Header.qml:112 crates/app/qml/PreferencesDialog.qml:1017
 #: crates/app/qml/PropertiesDialog.qml:127
 msgid "None"
 msgstr "Aucun"
@@ -2573,7 +2578,7 @@ msgstr "Aucun"
 msgid "Normal"
 msgstr "Normal"
 
-#: crates/app/qml/Header.qml:109 crates/app/qml/Main.qml:758
+#: crates/app/qml/Header.qml:43 crates/app/qml/Main.qml:763
 msgid "Normal Size"
 msgstr "Taille normale"
 
@@ -2633,7 +2638,7 @@ msgstr "Rien ne change avant votre accord. Supprimer n’est jamais possible : l
 msgid "Nothing downloaded yet."
 msgstr "Rien n’a encore été téléchargé."
 
-#: crates/app/qml/SearchOverlay.qml:192
+#: crates/app/qml/SearchOverlay.qml:202
 msgid "Nothing has that in its name or text."
 msgstr "Aucun nom ni texte ne contient cela."
 
@@ -2645,7 +2650,7 @@ msgstr "Rien ne correspond ici."
 msgid "Nothing here."
 msgstr "Rien ici."
 
-#: crates/app/qml/SearchOverlay.qml:192
+#: crates/app/qml/SearchOverlay.qml:202
 msgid "Nothing is called that."
 msgstr "Rien ne s’appelle ainsi."
 
@@ -2744,7 +2749,7 @@ msgid "On localhost"
 msgstr "Sur localhost"
 
 #: crates/app/qml/CloudFlyout.qml:47 crates/app/qml/CloudPage.qml:19
-#: crates/app/qml/CloudPage.qml:31 crates/app/qml/Main.qml:687
+#: crates/app/qml/CloudPage.qml:31 crates/app/qml/Main.qml:692
 msgid "OneDrive"
 msgstr "OneDrive"
 
@@ -2768,7 +2773,7 @@ msgstr "OneDrive synchronise"
 msgid "OneDrive paused"
 msgstr "OneDrive en pause"
 
-#: crates/app/qml/Header.qml:163 crates/app/qml/Header.qml:164
+#: crates/app/qml/Header.qml:176 crates/app/qml/Header.qml:177
 msgid "OneDrive status"
 msgstr "État de OneDrive"
 
@@ -2800,7 +2805,7 @@ msgstr "Seul le propriétaire peut les modifier."
 msgid "Only you can open it."
 msgstr "Vous seul pouvez l’ouvrir."
 
-#: crates/app/qml/AgentsPage.qml:234 crates/app/qml/Main.qml:708
+#: crates/app/qml/AgentsPage.qml:234 crates/app/qml/Main.qml:713
 #: crates/app/qml/PeekOverlay.qml:73 crates/app/qml/PropertiesDialog.qml:266
 msgid "Open"
 msgstr "Ouvrir"
@@ -2834,7 +2839,7 @@ msgstr "Ouvrez Favoris étoilés ou Récents avec les boutons à côté de Favor
 msgid "Open With"
 msgstr "Ouvrir avec"
 
-#: crates/app/qml/Main.qml:709
+#: crates/app/qml/Main.qml:714
 msgid "Open With…"
 msgstr "Ouvrir avec…"
 
@@ -2854,7 +2859,7 @@ msgstr "Ouvrez une archive comme un dossier"
 msgid "Open an earlier copy to look at it, or Restore it."
 msgstr "Ouvrez une copie antérieure pour la consulter, ou restaurez-la."
 
-#: crates/app/qml/Main.qml:712 crates/app/qml/Main.qml:784
+#: crates/app/qml/Main.qml:717 crates/app/qml/Main.qml:789
 msgid "Open as Administrator"
 msgstr "Ouvrir en tant qu’administrateur"
 
@@ -2870,15 +2875,15 @@ msgstr "Ouvrir en tant qu’administrateur"
 msgid "Open at login"
 msgstr "Ouvrir à la connexion"
 
-#: crates/app/qml/Main.qml:730 crates/app/qml/Main.qml:783
+#: crates/app/qml/Main.qml:735 crates/app/qml/Main.qml:788
 msgid "Open in Editor"
 msgstr "Ouvrir dans l’éditeur"
 
-#: crates/app/qml/Main.qml:710
+#: crates/app/qml/Main.qml:715
 msgid "Open in New Tab"
 msgstr "Ouvrir dans un nouvel onglet"
 
-#: crates/app/qml/Main.qml:728 crates/app/qml/Main.qml:782
+#: crates/app/qml/Main.qml:733 crates/app/qml/Main.qml:787
 msgid "Open in Terminal"
 msgstr "Ouvrir dans le terminal"
 
@@ -2975,7 +2980,7 @@ msgstr "Ouvert dans"
 msgid "Opens with"
 msgstr "S’ouvre avec"
 
-#: crates/app/qml/Header.qml:193 crates/app/qml/JobsPopup.qml:47
+#: crates/app/qml/Header.qml:206 crates/app/qml/JobsPopup.qml:47
 msgid "Operations"
 msgstr "Opérations"
 
@@ -3049,7 +3054,7 @@ msgstr "Volet"
 msgid "Password (optional; not every account allows it)"
 msgstr "Mot de passe (facultatif ; tous les comptes ne le permettent pas)"
 
-#: crates/app/qml/Header.qml:266 crates/app/qml/Main.qml:773
+#: crates/app/qml/Header.qml:279 crates/app/qml/Main.qml:778
 #: crates/app/src/actions.rs:111
 msgid "Paste"
 msgstr "Coller"
@@ -3151,7 +3156,7 @@ msgstr "Épinglez un dossier depuis son menu pour le voir ici."
 msgid "Pin or unpin the tab"
 msgstr "Épingler ou détacher l’onglet"
 
-#: crates/app/qml/Main.qml:734
+#: crates/app/qml/Main.qml:739
 msgid "Pin to Shelf"
 msgstr "Épingler sur l’étagère"
 
@@ -3203,7 +3208,7 @@ msgstr "Alimentation"
 msgid "Power adapter"
 msgstr "Adaptateur secteur"
 
-#: crates/app/qml/Header.qml:285 crates/app/qml/PreferencesDialog.qml:54
+#: crates/app/qml/Header.qml:302 crates/app/qml/PreferencesDialog.qml:54
 #: crates/app/src/actions.rs:26 crates/app/src/actions.rs:320
 msgid "Preferences"
 msgstr "Préférences"
@@ -3306,7 +3311,7 @@ msgstr "Pression"
 msgid "Preview"
 msgstr "Aperçu"
 
-#: crates/app/qml/Header.qml:126
+#: crates/app/qml/Header.qml:136
 msgid "Preview pane"
 msgstr "Volet d’aperçu"
 
@@ -3342,7 +3347,7 @@ msgstr "Progression"
 msgid "Projects"
 msgstr "Projets"
 
-#: crates/app/qml/Main.qml:739 crates/app/qml/Main.qml:789
+#: crates/app/qml/Main.qml:744 crates/app/qml/Main.qml:794
 #: crates/app/qml/PropertiesDialog.qml:13 crates/app/src/actions.rs:92
 msgid "Properties"
 msgstr "Propriétés"
@@ -3359,7 +3364,7 @@ msgstr "Sections des propriétés"
 msgid "Purple"
 msgstr "Violet"
 
-#: crates/app/qml/Main.qml:705 crates/app/qml/TrashBar.qml:27
+#: crates/app/qml/Main.qml:710 crates/app/qml/TrashBar.qml:27
 msgid "Put Back"
 msgstr "Remettre en place"
 
@@ -3371,7 +3376,7 @@ msgstr "Remis en place :"
 msgid "Quick access"
 msgstr "Accès rapide"
 
-#: crates/app/qml/Header.qml:295 crates/app/src/actions.rs:25
+#: crates/app/qml/Header.qml:312 crates/app/src/actions.rs:25
 msgid "Quit"
 msgstr "Quitter"
 
@@ -3407,7 +3412,7 @@ msgstr "Prêt : la recherche trouve aussi les fichiers par leur sens ({model}, s
 msgid "Rebuild"
 msgstr "Reconstruire"
 
-#: crates/app/qml/Main.qml:334 crates/app/src/controller/features.rs:31
+#: crates/app/qml/Main.qml:339 crates/app/src/controller/features.rs:31
 #: crates/app/src/controller/starred.rs:101
 #: crates/app/src/controller/starred.rs:157
 msgid "Recent"
@@ -3425,12 +3430,12 @@ msgstr "Fichiers récents"
 msgid "Red"
 msgstr "Rouge"
 
-#: crates/app/qml/Header.qml:263 crates/app/src/actions.rs:113
+#: crates/app/qml/Header.qml:276 crates/app/src/actions.rs:113
 #: crates/app/src/controller/ops.rs:618
 msgid "Redo"
 msgstr "Rétablir"
 
-#: crates/app/qml/Header.qml:263
+#: crates/app/qml/Header.qml:276
 msgid "Redo "
 msgstr "Rétablir : "
 
@@ -3454,7 +3459,7 @@ msgstr "Notes de version"
 msgid "Released %1"
 msgstr "Publiée : %1"
 
-#: crates/app/qml/Main.qml:769 crates/app/src/actions.rs:37
+#: crates/app/qml/Main.qml:774 crates/app/src/actions.rs:37
 msgid "Reload"
 msgstr "Recharger"
 
@@ -3462,7 +3467,7 @@ msgstr "Recharger"
 msgid "Remove"
 msgstr "Retirer"
 
-#: crates/app/qml/Main.qml:724
+#: crates/app/qml/Main.qml:729
 msgid "Remove Tags"
 msgstr "Retirer les étiquettes"
 
@@ -3478,7 +3483,7 @@ msgstr "Retiré des favoris étoilés"
 msgid "Removed the tag"
 msgstr "Étiquette retirée"
 
-#: crates/app/qml/Main.qml:699 crates/app/src/actions.rs:84
+#: crates/app/qml/Main.qml:704 crates/app/src/actions.rs:84
 #: crates/app/src/controller/assistants.rs:64
 #: crates/app/src/controller/ops.rs:281
 msgid "Rename"
@@ -3488,7 +3493,7 @@ msgstr "Renommer"
 msgid "Renamed to"
 msgstr "Renommé en"
 
-#: crates/app/qml/Main.qml:699
+#: crates/app/qml/Main.qml:704
 msgid "Rename…"
 msgstr "Renommer…"
 
@@ -3500,7 +3505,7 @@ msgstr "Remplacer"
 msgid "Replace puts the existing item in the Trash, so Undo can bring it back."
 msgstr "Remplacer met l’élément existant à la corbeille, pour qu’Annuler puisse le ramener."
 
-#: crates/app/qml/Header.qml:292 crates/app/qml/ReportDialog.qml:12
+#: crates/app/qml/Header.qml:309 crates/app/qml/ReportDialog.qml:12
 #: crates/app/src/actions.rs:323
 msgid "Report a Bug"
 msgstr "Signaler un problème"
@@ -3538,7 +3543,7 @@ msgstr "Restaurer"
 msgid "Restore Defaults"
 msgstr "Rétablir les valeurs par défaut"
 
-#: crates/app/qml/Header.qml:275 crates/app/qml/PreferencesDialog.qml:721
+#: crates/app/qml/Header.qml:292 crates/app/qml/PreferencesDialog.qml:721
 msgid "Restore Sidebar"
 msgstr "Rétablir la barre latérale"
 
@@ -3555,6 +3560,7 @@ msgid "Restore the copy from"
 msgstr "Restaurer la copie du"
 
 #: crates/app/qml/CloudFlyout.qml:129 crates/app/qml/PreferencesDialog.qml:404
+#: crates/app/qml/SearchOverlay.qml:152
 msgid "Resume"
 msgstr "Reprendre"
 
@@ -3704,8 +3710,8 @@ msgstr "Voyez où vous êtes, colonne par colonne"
 msgid "Select"
 msgstr "Sélectionner"
 
-#: crates/app/qml/Header.qml:267 crates/app/qml/Main.qml:747
-#: crates/app/qml/Main.qml:787
+#: crates/app/qml/Header.qml:280 crates/app/qml/Main.qml:752
+#: crates/app/qml/Main.qml:792
 msgid "Select All"
 msgstr "Tout sélectionner"
 
@@ -3714,7 +3720,7 @@ msgstr "Tout sélectionner"
 msgid "Select Matching"
 msgstr "Sélectionner selon un motif"
 
-#: crates/app/qml/Header.qml:270 crates/app/qml/Main.qml:788
+#: crates/app/qml/Header.qml:287 crates/app/qml/Main.qml:793
 msgid "Select Matching…"
 msgstr "Sélectionner selon un motif…"
 
@@ -3766,7 +3772,7 @@ msgstr "Configurer OneDrive"
 msgid "Settings"
 msgstr "Réglages"
 
-#: crates/app/qml/CloudShareDialog.qml:70 crates/app/qml/Main.qml:700
+#: crates/app/qml/CloudShareDialog.qml:70 crates/app/qml/Main.qml:705
 msgid "Share"
 msgstr "Partager"
 
@@ -3799,7 +3805,7 @@ msgstr "Dossiers partagés"
 msgid "Shared with me"
 msgstr "Partagés avec moi"
 
-#: crates/app/qml/Main.qml:675 crates/app/qml/Main.qml:700
+#: crates/app/qml/Main.qml:680 crates/app/qml/Main.qml:705
 msgid "Share…"
 msgstr "Partager…"
 
@@ -3836,7 +3842,7 @@ msgstr "Afficher "
 msgid "Show Columns"
 msgstr "Afficher les colonnes"
 
-#: crates/app/qml/Header.qml:273 crates/app/qml/Main.qml:790
+#: crates/app/qml/Header.qml:290 crates/app/qml/Main.qml:795
 msgid "Show Hidden Files"
 msgstr "Afficher les fichiers cachés"
 
@@ -3929,12 +3935,12 @@ msgstr "Déconnecté de OneDrive"
 msgid "Signed out: sign in again"
 msgstr "Déconnecté : reconnectez-vous"
 
-#: crates/app/qml/FolderList.qml:86 crates/app/qml/Header.qml:100
-#: crates/app/qml/InstalledPage.qml:152 crates/app/qml/Main.qml:762
+#: crates/app/qml/FolderList.qml:86 crates/app/qml/Header.qml:34
+#: crates/app/qml/InstalledPage.qml:152 crates/app/qml/Main.qml:767
 msgid "Size"
 msgstr "Taille"
 
-#: crates/app/qml/Main.qml:753
+#: crates/app/qml/Main.qml:758
 msgid "Size Columns to Fit"
 msgstr "Ajuster les colonnes au contenu"
 
@@ -3955,7 +3961,7 @@ msgstr "Ignorer cette version"
 msgid "Small"
 msgstr "Petite"
 
-#: crates/app/qml/Header.qml:108 crates/app/qml/Main.qml:757
+#: crates/app/qml/Header.qml:42 crates/app/qml/Main.qml:762
 #: crates/app/src/actions.rs:55
 msgid "Smaller"
 msgstr "Plus petit"
@@ -3996,7 +4002,7 @@ msgstr "Certains éléments sont peut-être à leur ancienne place."
 msgid "Someone"
 msgstr "Quelqu’un"
 
-#: crates/app/qml/Main.qml:760
+#: crates/app/qml/Main.qml:765
 msgid "Sort By"
 msgstr "Trier par"
 
@@ -4004,7 +4010,11 @@ msgstr "Trier par"
 msgid "Sort It"
 msgstr "Ranger"
 
-#: crates/app/qml/Header.qml:94
+#: crates/app/qml/Header.qml:283
+msgid "Sort and View"
+msgstr "Tri et affichage"
+
+#: crates/app/qml/Header.qml:126
 msgid "Sort and size"
 msgstr "Tri et taille"
 
@@ -4040,7 +4050,7 @@ msgstr "Diviser la fenêtre"
 msgid "Split the window to compare two folders, or to copy and move files between them without dragging."
 msgstr "Divisez la fenêtre pour comparer deux dossiers, ou pour copier et déplacer des fichiers de l’un à l’autre sans glisser."
 
-#: crates/app/qml/Main.qml:721
+#: crates/app/qml/Main.qml:726
 msgid "Star"
 msgstr "Marquer d’une étoile"
 
@@ -4056,7 +4066,7 @@ msgstr "Ajouter ou retirer l’étoile"
 msgid "Star the files and folders you keep coming back to. Recent lists what you opened lately, in any app."
 msgstr "Ajoutez une étoile aux fichiers et dossiers que vous rouvrez souvent. Récents liste ce que vous avez ouvert dernièrement, dans n’importe quelle application."
 
-#: crates/app/qml/Main.qml:334 crates/app/src/controller/features.rs:37
+#: crates/app/qml/Main.qml:339 crates/app/src/controller/features.rs:37
 #: crates/app/src/controller/starred.rs:103
 #: crates/app/src/controller/starred.rs:167
 msgid "Starred"
@@ -4183,7 +4193,7 @@ msgstr "Arrêter le serveur du port "
 msgid "Storage used"
 msgstr "Stockage utilisé"
 
-#: crates/app/qml/Header.qml:277 crates/app/qml/PreferencesDialog.qml:730
+#: crates/app/qml/Header.qml:294 crates/app/qml/PreferencesDialog.qml:730
 #: crates/app/qml/WelcomeDialog.qml:190 crates/app/qml/WelcomeDialog.qml:193
 msgid "Style"
 msgstr "Style"
@@ -4216,7 +4226,7 @@ msgstr "Symbole "
 msgid "Symbol and Colour"
 msgstr "Symbole et couleur"
 
-#: crates/app/qml/Main.qml:726
+#: crates/app/qml/Main.qml:731
 msgid "Symbol and Colour…"
 msgstr "Symbole et couleur…"
 
@@ -4251,7 +4261,7 @@ msgstr "Système et autres"
 msgid "System journal"
 msgstr "Journal système"
 
-#: crates/app/qml/Main.qml:640
+#: crates/app/qml/Main.qml:645
 msgid "Tab switches pane · drag to move, Ctrl-drag to copy"
 msgstr "Tab change de volet · glisser déplace, Ctrl-glisser copie"
 
@@ -4573,7 +4583,7 @@ msgstr "Ranger “"
 msgid "Tip"
 msgstr "Astuce"
 
-#: crates/app/qml/Header.qml:287 crates/app/qml/TipsDialog.qml:20
+#: crates/app/qml/Header.qml:304 crates/app/qml/TipsDialog.qml:20
 #: crates/app/src/actions.rs:316
 msgid "Tips"
 msgstr "Astuces"
@@ -4615,7 +4625,7 @@ msgstr "Outil"
 msgid "Tools"
 msgstr "Outils"
 
-#: crates/app/qml/Main.qml:702 crates/app/qml/TrashBar.qml:13
+#: crates/app/qml/Main.qml:707 crates/app/qml/TrashBar.qml:13
 #: crates/app/src/controller.rs:1817 crates/app/src/controller.rs:2394
 msgid "Trash"
 msgstr "Corbeille"
@@ -4689,16 +4699,16 @@ msgstr "Ubuntu"
 msgid "Ubuntu’s accent colour, from Settings › Appearance"
 msgstr "Couleur d’accentuation d’Ubuntu, dans Paramètres › Apparence"
 
-#: crates/app/qml/SearchOverlay.qml:153
+#: crates/app/qml/SearchOverlay.qml:163
 msgid "Understood as:"
 msgstr "Compris comme :"
 
-#: crates/app/qml/Header.qml:261 crates/app/qml/Main.qml:771
+#: crates/app/qml/Header.qml:274 crates/app/qml/Main.qml:776
 #: crates/app/qml/ShelfWindow.qml:79 crates/app/qml/TipsDialog.qml:87
 msgid "Undo"
 msgstr "Annuler"
 
-#: crates/app/qml/Header.qml:261 crates/app/qml/Main.qml:771
+#: crates/app/qml/Header.qml:274 crates/app/qml/Main.qml:776
 msgid "Undo "
 msgstr "Annuler : "
 
@@ -4730,7 +4740,7 @@ msgstr "Détachez l’onglet pour le fermer"
 msgid "Unsaved changes"
 msgstr "Modifications non enregistrées"
 
-#: crates/app/qml/Main.qml:721
+#: crates/app/qml/Main.qml:726
 msgid "Unstar"
 msgstr "Retirer l’étoile"
 
@@ -4755,7 +4765,7 @@ msgstr "À jour"
 msgid "Up to the parent folder"
 msgstr "Vers le dossier parent"
 
-#: crates/app/qml/Header.qml:235
+#: crates/app/qml/Header.qml:248
 msgid "Update"
 msgstr "Mettre à jour"
 
@@ -4763,11 +4773,11 @@ msgstr "Mettre à jour"
 msgid "Update checks are off in test builds."
 msgstr "La recherche de mises à jour est désactivée dans les versions de test."
 
-#: crates/app/qml/Header.qml:241
+#: crates/app/qml/Header.qml:254
 msgid "Update to Steward %1"
 msgstr "Mettre à jour vers Steward %1"
 
-#: crates/app/qml/Header.qml:289
+#: crates/app/qml/Header.qml:306
 msgid "Update to Steward %1…"
 msgstr "Mettre à jour vers Steward %1…"
 
@@ -4836,7 +4846,7 @@ msgstr "La version %1 est la plus récente pour votre édition."
 msgid "Version History"
 msgstr "Historique des versions"
 
-#: crates/app/qml/Main.qml:679
+#: crates/app/qml/Main.qml:684
 msgid "Version History…"
 msgstr "Historique des versions…"
 
@@ -4853,11 +4863,11 @@ msgid "Videos"
 msgstr "Vidéos"
 
 #: crates/app/qml/BookmarksPage.qml:58 crates/app/qml/CloudShareDialog.qml:41
-#: crates/app/qml/Header.qml:86 crates/app/qml/Main.qml:749
+#: crates/app/qml/Header.qml:118 crates/app/qml/Main.qml:754
 msgid "View"
 msgstr "Affichage"
 
-#: crates/app/qml/CloudPage.qml:112 crates/app/qml/Main.qml:678
+#: crates/app/qml/CloudPage.qml:112 crates/app/qml/Main.qml:683
 msgid "View Online"
 msgstr "Voir en ligne"
 
@@ -4963,7 +4973,7 @@ msgstr "En cours…"
 msgid "Works from any app. Steward adds it to GNOME’s keyboard shortcuts and removes it when you turn this off."
 msgstr "Fonctionne depuis n’importe quelle app. Steward l’ajoute aux raccourcis clavier de GNOME et la retire quand vous désactivez ceci."
 
-#: crates/app/qml/Main.qml:331 crates/app/src/search_provider.rs:71
+#: crates/app/qml/Main.qml:336 crates/app/src/search_provider.rs:71
 msgid "Workspace"
 msgstr "Espace de travail"
 
@@ -5151,7 +5161,7 @@ msgstr "p. ex. hx {}"
 msgid "estimate"
 msgstr "estimation"
 
-#: crates/app/src/controller/search.rs:434
+#: crates/app/src/controller/search.rs:435
 msgid "for"
 msgstr "pour"
 
@@ -5211,11 +5221,11 @@ msgstr "n’est pas installé"
 msgid "it is no longer there"
 msgstr "il n’est plus là"
 
-#: crates/app/src/controller/search.rs:433
+#: crates/app/src/controller/search.rs:434
 msgid "item"
 msgstr "élément"
 
-#: crates/app/src/controller/search.rs:433
+#: crates/app/src/controller/search.rs:434
 msgid "items"
 msgstr "éléments"
 
@@ -5343,11 +5353,11 @@ msgstr "Cache pip"
 msgid "pip downloads packages again"
 msgstr "pip retélécharge les paquets"
 
-#: crates/app/src/controller/search.rs:433
+#: crates/app/src/controller/search.rs:434
 msgid "result"
 msgstr "résultat"
 
-#: crates/app/src/controller/search.rs:433
+#: crates/app/src/controller/search.rs:434
 msgid "results"
 msgstr "résultats"
 
@@ -5554,7 +5564,7 @@ msgstr " ». Échap annule."
 msgid "‹ All suggestions"
 msgstr "‹ Toutes les suggestions"
 
-#: crates/app/qml/SearchOverlay.qml:281
+#: crates/app/qml/SearchOverlay.qml:291
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ se déplacer   ↵ ouvrir   Espace aperçu   Ctrl+↵ afficher dans le dossier"
 
