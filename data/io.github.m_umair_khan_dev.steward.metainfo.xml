@@ -69,6 +69,16 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.11.0" date="2026-12-18">
+      <description>
+        <p>Copy as Path, a preview you can click through, and Back that returns to tool pages.</p>
+        <ul>
+          <li>Copy as Path, in the item menu and on Ctrl+Shift+C: the full paths of the selected items, one per line</li>
+          <li>The preview's list of what is inside a folder can be clicked: a folder opens, a file is selected in its folder</li>
+          <li>Back returns to a tool page such as Starred, Recent or Free Up Space, and Forward goes the other way</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.10.0" date="2026-12-18">
       <description>
         <p>Optional Features as cards, search by meaning that shows its progress, and updates that fit their window.</p>
