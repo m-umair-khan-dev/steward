@@ -140,8 +140,11 @@ impl Meaning {
             .unwrap_or(fitting);
         // "Use It Anyway" on a computer judged too small or too slow: the
         // lightest model, on names only with one thread, and no verdict.
-        let anyway = self.anyway.load(Ordering::SeqCst) && forcible(tier);
-        if anyway {
+        // "Use It Anyway" holds whatever the tier: also after switching off
+        // and on, when the folder (and the verdict) went and the computer's
+        // own tier would be tested again.
+        let anyway = self.anyway.load(Ordering::SeqCst);
+        if anyway && forcible(tier) {
             tier = Tier::Light;
         }
         let mut slow_ms: Option<u128> = None;
@@ -242,9 +245,18 @@ impl Meaning {
                     }
                     std::thread::sleep(Duration::from_secs(3));
                 }
+                // Processor time, shared by the model's threads: the
+                // indexer runs at idle priority, so the clock on the wall
+                // counts every other program too.
                 let started = Instant::now();
+                let cpu = process_cpu();
                 tested = engine.embed.embed(&samples, false).map(|_| ());
-                took = took.min(started.elapsed());
+                let wall = started.elapsed();
+                let used = (process_cpu() - cpu) / tier.threads().max(1) as u32;
+                steward_core::log_info!(
+                    "self-test: {wall:?} on the clock, {used:?} of processor per thread"
+                );
+                took = took.min(used.min(wall));
             }
             if !self.current(generation) {
                 return;
@@ -404,6 +416,15 @@ impl Vectors {
 }
 
 /// Better > Standard > Light > words only.
+/// Processor time used by this process so far (all its threads).
+fn process_cpu() -> Duration {
+    let t = rustix::time::clock_gettime(rustix::time::ClockId::ProcessCPUTime);
+    Duration::new(
+        t.tv_sec.max(0) as u64,
+        t.tv_nsec.clamp(0, 999_999_999) as u32,
+    )
+}
+
 /// Word rules for a reason the person may overrule with "Use It Anyway".
 fn forcible(tier: Tier) -> bool {
     matches!(

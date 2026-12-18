@@ -423,6 +423,7 @@ impl Controller {
             "ran": self.search.ran,
             "contents": self.search.contents,
             "running": self.index.running,
+            "paused": crate::settings::get().boolean("index-paused"),
             "status": self.index_status_text(),
             "chips": if self.search.hits.is_empty() { Vec::new() } else { chips },
             "sections": sections,

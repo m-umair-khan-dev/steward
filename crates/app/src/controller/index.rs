@@ -322,7 +322,7 @@ impl Controller {
     pub fn set_index_paused(&mut self, paused: bool) {
         let _ = crate::settings::get().set_boolean("index-paused", paused);
         call(if paused { "Pause" } else { "Resume" });
-        self.mark(dirty::PREFS);
+        self.mark(dirty::PREFS | dirty::SEARCH);
     }
 
     pub fn rebuild_index(&mut self) {
@@ -484,6 +484,21 @@ impl Controller {
             };
         }
         let number = |key: &str| m[key].as_u64().unwrap_or(0);
+        // The model reads names only while indexing runs (P13-T05).
+        let paused = crate::settings::get().boolean("index-paused");
+        let waits = |text: String| {
+            if paused {
+                format!(
+                    "{} {}",
+                    text,
+                    gettext(
+                        "Indexing is paused, so your files are not read for meaning until it resumes."
+                    )
+                )
+            } else {
+                text
+            }
+        };
         match state.as_str() {
             "checking" => gettext("Checking what this computer can run…"),
             "downloading" => gettext("Downloading the search model ({model}): {done} of {total}")
@@ -494,11 +509,15 @@ impl Controller {
             "failed" => gettext("The search model could not be fetched: {error}. Turn this off and on to try again.")
                 .replace("{error}", m["error"].as_str().unwrap_or_default()),
             "testing" => gettext("Testing the search model on this computer…"),
-            "reading" => gettext("Reading your files’ names for meaning: {done} of {total}. Search already uses what is read.")
+            // Nothing listed yet (a new or paused index): not "0 of 0".
+            "reading" if number("total") == 0 => waits(gettext(
+                "The search model is ready and waits for the search index to list your files."
+            )),
+            "reading" => waits(gettext("Reading your files’ names for meaning: {done} of {total}. Search already uses what is read.")
                 .replace("{done}", &number("done").to_string())
-                .replace("{total}", &number("total").to_string()),
-            "ready" => gettext("Ready: search also finds files by meaning ({model}, on this computer).")
-                .replace("{model}", name),
+                .replace("{total}", &number("total").to_string())),
+            "ready" => waits(gettext("Ready: search also finds files by meaning ({model}, on this computer).")
+                .replace("{model}", name)),
             _ => match tier {
                 Tier::WordsOnly(reason) if m["canForce"].as_bool() == Some(true) => format!(
                     "{} {}",
@@ -539,7 +558,15 @@ impl Controller {
 
     /// The search model is working on something.
     pub fn smart_busy(&self) -> bool {
-        crate::settings::get().boolean("smart-search")
+        let s = crate::settings::get();
+        // Reading stops while indexing is paused, and there is nothing to
+        // read before the index lists files: no moving bar then.
+        if self.meaning_state() == "reading"
+            && (s.boolean("index-paused") || self.index.meaning["total"].as_u64().unwrap_or(0) == 0)
+        {
+            return false;
+        }
+        s.boolean("smart-search")
             && matches!(
                 self.meaning_state(),
                 "checking" | "downloading" | "testing" | "reading"
