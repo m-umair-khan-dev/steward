@@ -198,6 +198,8 @@ def test_E11_31_new_document_empty_and_from_a_template(app, home):
     letter = folder / "Letter.txt"
     # The copy is made and then filled: wait for what it holds.
     wait_for(lambda: letter.exists() and letter.read_text() == "Dear …", "a copy of the template")
+    # The name edit starts once the copy is listed: Escape before that ends nothing.
+    wait_for(lambda: (app.state()["ops"]["renaming"] or "").endswith("/Letter.txt"), "the copy named for editing")
     app.press("escape")
     wait_for(lambda: not app.state()["ops"]["renaming"], "the edit ended")
     app.action("win.undo")

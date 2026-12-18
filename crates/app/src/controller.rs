@@ -892,7 +892,11 @@ impl Controller {
             }
             "bookmark-view" | "bookmark-fetch" => self.mark(dirty::TOOLS),
             "versions-enabled" => self.properties_changed(),
-            "smart-search" => self.search_again(),
+            "smart-search" => {
+                self.search_again();
+                self.mark(dirty::PREFS);
+            }
+            "smart-search-anyway" => self.mark(dirty::PREFS),
             "tray-icon" => crate::tray::show(settings.boolean(key)),
             "open-at-login" => crate::desktop::apply_open_at_login(),
             "shelf-shortcut-enabled" | "shelf-shortcut" => {
@@ -2357,7 +2361,6 @@ impl Controller {
             // Optional features (P13-T01): all off until turned on.
             "versionsEnabled": s.boolean("versions-enabled"),
             "smartSearch": s.boolean("smart-search"),
-            "smartStatus": self.smart_status_text(),
             "agentsEnabled": s.boolean("agents-enabled"),
             "agentFolders": self.agent_folders_json(),
             "shelfShortcutEnabled": s.boolean("shelf-shortcut-enabled"),
@@ -2387,6 +2390,12 @@ impl Controller {
         prefs["features"] = self.features_prefs();
         // Check for Updates (P14-T05).
         prefs["update"] = self.update_json();
+        // The search model's line, bar and buttons (P13-T05).
+        prefs["smartStatus"] = json!(self.smart_status_text());
+        prefs["smartProgress"] = json!(self.smart_progress());
+        prefs["smartBusy"] = json!(self.smart_busy());
+        prefs["smartCanForce"] = json!(self.smart_can_force());
+        prefs["smartAnyway"] = json!(s.boolean("smart-search-anyway"));
         prefs
     }
 

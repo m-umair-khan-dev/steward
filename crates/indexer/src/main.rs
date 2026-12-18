@@ -345,6 +345,10 @@ impl Main {
     /// Plain-language search turned on or off (P13-T05).
     fn switch_meaning(&mut self) {
         let on = self.settings.boolean("smart-search");
+        self.shared.meaning.anyway.store(
+            self.settings.boolean("smart-search-anyway"),
+            Ordering::SeqCst,
+        );
         self.shared.meaning.switch(on, self.index_path.clone(), || {
             glib::MainContext::default().invoke(|| {
                 with(|m| m.queue(Work::Meaning));
@@ -514,6 +518,7 @@ impl Main {
             "onBattery": self.on_battery,
             "light": self.shared.light.load(Ordering::SeqCst),
             "pid": std::process::id(),
+            "version": env!("CARGO_PKG_VERSION"),
             "contents": { "ok": ok, "failed": failed, "timeout": timeout },
             "meaning": self.shared.meaning.status(),
         })
@@ -810,7 +815,7 @@ fn main() -> ExitCode {
         }
         // New roots or exclusions: start again with them (the app, or
         // systemd, starts the indexer again when it is needed).
-        "smart-search" => {
+        "smart-search" | "smart-search-anyway" => {
             glib::idle_add_local_once(|| {
                 with(|m| m.switch_meaning());
             });

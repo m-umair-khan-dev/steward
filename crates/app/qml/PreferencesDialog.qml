@@ -330,75 +330,86 @@ Sheet {
         id: optionalPage
         visible: root.page === "optional"
         width: parent.width
-        spacing: 8
-        Text { text: p.t("Optional Features"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold
-               Accessible.role: Accessible.Heading; Accessible.name: text }
-        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
-               text: p.t("These stay off until you turn them on. Each works on this computer only.") }
-        Item {
-            width: parent.width; height: versionsText.implicitHeight + 24
-            Column {
-                id: versionsText
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 70
-                spacing: 2
-                Text { text: p.t("Previous versions"); color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
-                       text: p.t("Properties gains a Versions tab with earlier copies from the snapshots your system keeps (ZFS, Snapper or Timeshift). Steward only reads them; it never makes or deletes snapshots.") }
+        spacing: 12
+        // A short welcome: what these are, in one line.
+        Rectangle {
+            width: parent.width
+            height: hero.implicitHeight + 36
+            radius: 18
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.alpha(Theme.accent, 0.16) }
+                GradientStop { position: 1; color: Theme.alpha(Theme.chart, 0.10) }
             }
-            Switch {
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                checked: !!root.prefs.versionsEnabled
-                Accessible.name: p.t("Previous versions")
-                onCheckedChanged: if (checked !== !!root.prefs.versionsEnabled) p.setpref("versions-enabled", checked ? "true" : "false")
-            }
-        }
-        Item {
-            width: parent.width; height: smartText.implicitHeight + 24
-            Column {
-                id: smartText
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 70
-                spacing: 2
-                Text { text: p.t("Plain-language search"); color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
-                       text: p.t("Search reads phrases such as “pdf from last week bigger than 1 MB” as filters, in any of Steward’s languages. Nothing leaves this computer.") }
-                // Search by meaning (P13-T05): what turning it on downloads,
-                // then how far it got. Worked out by the app, already translated.
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
-                       visible: !!root.prefs.smartStatus
-                       text: root.prefs.smartStatus || ""
-                       Accessible.name: text }
-            }
-            Switch {
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                checked: !!root.prefs.smartSearch
-                Accessible.name: p.t("Plain-language search")
-                onCheckedChanged: if (checked !== !!root.prefs.smartSearch) p.setpref("smart-search", checked ? "true" : "false")
+            border.color: Theme.line
+            Row {
+                id: hero
+                x: 18; y: 18
+                width: parent.width - 36
+                spacing: 14
+                Rectangle {
+                    width: 48; height: 48; radius: 24
+                    color: Theme.accentFill
+                    Icon { anchors.centerIn: parent; name: "star"; size: 22; color: Theme.accentInk }
+                }
+                Column {
+                    width: parent.width - 62
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 3
+                    Text { text: p.t("Optional Features"); color: Theme.ink; font.pixelSize: 17; font.weight: Font.DemiBold
+                           Accessible.role: Accessible.Heading; Accessible.name: text }
+                    Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+                           text: p.t("These stay off until you turn them on. Each works on this computer only.") }
+                }
             }
         }
-        Item {
-            width: parent.width; height: gateText.implicitHeight + 24
-            Column {
-                id: gateText
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 70
-                spacing: 2
-                Text { text: p.t("AI assistant gate"); color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
-                       text: p.t("Assistants such as Claude reach your files through “steward mcp”. They see only the folders below; every change waits for your approval here, and deleting only ever means the Trash.") }
-            }
-            Switch {
-                anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                checked: !!root.prefs.agentsEnabled
-                Accessible.name: p.t("AI assistant gate")
-                onCheckedChanged: if (checked !== !!root.prefs.agentsEnabled) p.setpref("agents-enabled", checked ? "true" : "false")
+        OptionalCard {
+            title: p.t("Previous versions")
+            icon: "history"
+            tint: Theme.feature("versions")
+            checked: !!root.prefs.versionsEnabled
+            text: p.t("Properties gains a Versions tab with earlier copies from the snapshots your system keeps (ZFS, Snapper or Timeshift). Steward only reads them; it never makes or deletes snapshots.")
+            onToggled: (on) => p.setpref("versions-enabled", on ? "true" : "false")
+        }
+        // Search by meaning (P13-T05): the line says what turning it on
+        // downloads, then how far it got, with a bar.
+        OptionalCard {
+            title: p.t("Plain-language search")
+            icon: "search"
+            tint: Theme.accent
+            checked: !!root.prefs.smartSearch
+            text: p.t("Search reads phrases such as “pdf from last week bigger than 1 MB” as filters, in any of Steward’s languages. Nothing leaves this computer.")
+            status: root.prefs.smartStatus || ""
+            progress: root.prefs.smartProgress === undefined ? -1 : root.prefs.smartProgress
+            busy: !!root.prefs.smartBusy
+            onToggled: (on) => p.setpref("smart-search", on ? "true" : "false")
+            // Judged too small or too slow: the person may still want it.
+            Row {
+                visible: !!root.prefs.smartCanForce || !!root.prefs.smartAnyway
+                spacing: 8
+                PillButton {
+                    visible: !!root.prefs.smartCanForce
+                    text: p.t("Use It Anyway")
+                    onClicked: p.setpref("smart-search-anyway", "true")
+                }
+                PillButton {
+                    visible: !!root.prefs.smartAnyway
+                    text: p.t("Use Word Rules Only")
+                    onClicked: p.setpref("smart-search-anyway", "false")
+                }
             }
         }
+        OptionalCard {
+            id: gateCard
+            title: p.t("AI assistant gate")
+            icon: "shield"
+            tint: Theme.feature("gate")
+            checked: !!root.prefs.agentsEnabled
+            text: p.t("Assistants such as Claude reach your files through “steward mcp”. They see only the folders below; every change waits for your approval here, and deleting only ever means the Trash.")
+            onToggled: (on) => p.setpref("agents-enabled", on ? "true" : "false")
         Column {
             id: gateFolders
-            visible: !!root.prefs.agentsEnabled
-            width: parent.width
+            width: gateCard.width - 32
             spacing: 6
             Text { text: p.t("Shared folders"); color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
             Text { visible: (root.prefs.agentFolders || []).length === 0; width: parent.width; wrapMode: Text.WordWrap
@@ -454,6 +465,7 @@ Sheet {
                    text: p.t("To connect an assistant, add an MCP server with the command “steward mcp”.") }
             Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
                    text: p.t("What the gate cannot do: Steward cannot stop an assistant that has another way to your disk, such as its own file tools or a terminal. Turn those off in the assistant.") }
+        }
         }
         FolderDialog {
             id: agentFolderDialog

@@ -74,6 +74,7 @@ const QML_FILES: &[&str] = &[
     "qml/FxBlur.qml",
     "qml/SymbolFolder.qml",
     "qml/TickBox.qml",
+    "qml/OptionalCard.qml",
     "qml/CleanPage.qml",
     "qml/InstalledPage.qml",
     "qml/AboutPage.qml",
