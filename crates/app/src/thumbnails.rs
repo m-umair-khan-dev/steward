@@ -63,6 +63,8 @@ pub struct Thumbnailer {
     sandbox: Option<PathBuf>,
     queue: RefCell<VecDeque<FileEntry>>,
     queued: RefCell<HashSet<String>>,
+    /// Files that gave no thumbnail, by [`version`]: a file that changes
+    /// afterwards (a recording that finished) is tried again.
     failed: RefCell<HashSet<String>>,
     attempts: RefCell<std::collections::HashMap<String, u32>>,
     running: Cell<usize>,
@@ -104,6 +106,12 @@ impl Thumbnailer {
         self.size.set(size);
     }
 
+    /// How many file versions gave no thumbnail (test state).
+    #[cfg(feature = "e2e")]
+    pub fn failed_count(&self) -> usize {
+        self.failed.borrow().len()
+    }
+
     /// The thumbnail size made now, in pixels.
     pub fn size(&self) -> u32 {
         self.size.get().1
@@ -123,7 +131,7 @@ impl Thumbnailer {
                 .path()
                 .is_some_and(|p| !steward_core::ops::sync::online_only(&p))
             && self.spec_for(&data.content_type).is_some()
-            && !self.failed.borrow().contains(&data.uri())
+            && !self.failed.borrow().contains(&version(entry))
     }
 
     /// Queues a thumbnail for `entry` if it needs one.
@@ -154,12 +162,13 @@ impl Thumbnailer {
             let this = self.clone();
             glib::spawn_future_local(async move {
                 let uri = entry.data().uri();
+                let tried = version(&entry);
                 match this.generate(&entry).await {
                     Ok(path) => entry.set_thumbnail_path(Some(&path.to_string_lossy())),
                     Err(reason) => {
                         let attempts = {
                             let mut map = this.attempts.borrow_mut();
-                            let n = map.entry(uri.clone()).or_insert(0);
+                            let n = map.entry(tried.clone()).or_insert(0);
                             *n += 1;
                             *n
                         };
@@ -168,7 +177,7 @@ impl Thumbnailer {
                             "no thumbnail for {uri} (attempt {attempts}): {reason}"
                         );
                         if attempts >= 2 {
-                            this.failed.borrow_mut().insert(uri.clone());
+                            this.failed.borrow_mut().insert(tried);
                         } else {
                             // Try once more at the back of the queue.
                             this.queue.borrow_mut().push_back(entry.clone());
@@ -255,6 +264,14 @@ impl Thumbnailer {
 
 /// The sandbox: read-only /usr, a private /tmp, the input bound read-only, one
 /// writable output folder, every namespace unshared (so no network), no /proc.
+/// A file as it is now: its address, size and time of change. A video that
+/// is still being recorded (an MP4 can't be read until it ends) has another
+/// version once it is finished.
+fn version(entry: &FileEntry) -> String {
+    let data = entry.data();
+    format!("{}\n{}:{}", data.uri(), data.size, data.modified)
+}
+
 fn sandbox_argv(
     bwrap: &Path,
     input: &Path,
