@@ -3228,7 +3228,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "steward"
-version = "1.9.0"
+version = "1.10.0"
 dependencies = [
  "cxx",
  "cxx-qt",
@@ -3243,14 +3243,14 @@ dependencies = [
 
 [[package]]
 name = "steward-cli"
-version = "1.9.0"
+version = "1.10.0"
 dependencies = [
  "steward-core",
 ]
 
 [[package]]
 name = "steward-cloud"
-version = "1.9.0"
+version = "1.10.0"
 dependencies = [
  "base64 0.23.1",
  "fuser",
@@ -3268,7 +3268,7 @@ dependencies = [
 
 [[package]]
 name = "steward-core"
-version = "1.9.0"
+version = "1.10.0"
 dependencies = [
  "ammonia",
  "blake3",
@@ -3290,7 +3290,7 @@ dependencies = [
 
 [[package]]
 name = "steward-indexer"
-version = "1.9.0"
+version = "1.10.0"
 dependencies = [
  "gio",
  "glib",
