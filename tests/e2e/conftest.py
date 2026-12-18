@@ -112,8 +112,11 @@ def home(fixture_source, tmp_path) -> Home:
 
 
 @pytest.fixture
-def session(home, tmp_path):
-    started = Session(tmp_path / "session", home.path)
+def session(home, tmp_path, request):
+    # @pytest.mark.screen("1920x1200"): a bigger screen than the usual
+    # 1280 x 800, for windows that must not open filling it (E14-25).
+    marker = request.node.get_closest_marker("screen")
+    started = Session(tmp_path / "session", home.path, *(marker.args if marker else ()))
     started.start()
     yield started
     started.stop()
