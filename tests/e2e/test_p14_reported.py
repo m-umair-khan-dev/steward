@@ -34,3 +34,35 @@ def test_E14_22_preview_contents_open(app, home):
     wait_for(lambda: app.folder()["path"] == str(home / "Reported")
              and app.folder()["selection"] == ["note.txt"], "the file, selected in its folder")
 
+
+def test_E14_23_back_returns_to_tool_pages(app, home):
+    """Issue #33: Back returns to a tool page left for a folder, and Forward
+    goes the other way."""
+    docs = str(home / "Documents")
+    app.open_folder(home.path)
+    page = lambda: app.state()["tools"]["page"]
+    path = lambda: app.folder()["path"]
+
+    app.action("win.tool-open", s("starred"))
+    wait_for(lambda: page() == "starred", "the Starred page")
+    app.action("win.go-to", s(docs))
+    wait_for(lambda: path() == docs and page() == "", "Documents")
+
+    app.action("win.back")
+    wait_for(lambda: page() == "starred" and path() == str(home.path), "back to the Starred page")
+    assert app.state()["navigation"]["can_go_forward"]
+    app.action("win.back")
+    wait_for(lambda: page() == "" and path() == str(home.path), "back to the home folder under it")
+
+    app.action("win.forward")
+    wait_for(lambda: page() == "starred", "forward to the Starred page")
+    app.action("win.forward")
+    wait_for(lambda: page() == "" and path() == docs, "forward to Documents")
+    assert not app.state()["navigation"]["can_go_forward"]
+
+    # Opening a page is a new step: what was ahead is dropped.
+    app.action("win.back")
+    wait_for(lambda: page() == "starred", "back to the Starred page")
+    app.action("win.tool-open", s("recent"))
+    wait_for(lambda: page() == "recent", "the Recent page")
+    assert not app.state()["navigation"]["can_go_forward"]
