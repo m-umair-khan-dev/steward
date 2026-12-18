@@ -13,7 +13,9 @@ START_COMPOSITOR = REPO / "docker" / "scripts" / "start-compositor"
 
 
 class Session:
-    def __init__(self, root: Path, home: Path) -> None:
+    def __init__(self, root: Path, home: Path, screen: str = "1280x800") -> None:
+        # The virtual screen, WIDTHxHEIGHT (@pytest.mark.screen).
+        self.screen = screen
         self.root = root
         self.home = home
         self.runtime = root / "runtime"
@@ -70,6 +72,7 @@ class Session:
             # Mutter keeps session state under XDG_DATA_HOME: not in the test home.
             "XDG_DATA_HOME": str(compositor_cache / "data"),
             "MESA_SHADER_CACHE_DIR": str(compositor_cache / "mesa"),
+            "STEWARD_SCREEN": self.screen,
         }
         result = subprocess.run([str(START_COMPOSITOR)], env=env, capture_output=True, text=True,
                                 timeout=30)
