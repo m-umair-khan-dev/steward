@@ -410,7 +410,7 @@ impl Controller {
             lines
                 .iter()
                 .map(|l| json!({
-                    "name": l.name, "depth": l.depth, "dir": l.is_dir,
+                    "name": l.name, "path": l.path.to_string_lossy(), "depth": l.depth, "dir": l.is_dir,
                     "items": if l.is_dir { format::items(l.items as u32) } else { String::new() },
                 }))
                 .collect(),

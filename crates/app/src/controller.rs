@@ -2251,6 +2251,9 @@ impl Controller {
             }
             return json!({
                 "visible": visible, "mode": "item", "name": self.shown_name(entry), "uri": data.uri(),
+                // The folder's own path: its contents rows open what they
+                // show (issue #34).
+                "path": path.as_deref().map(|p| p.to_string_lossy().into_owned()),
                 "dir": data.is_dir, "kind": data.kind.id(), "badge": tint::badge(&data.name, data.kind),
                 "thumb": self.thumbs.get(&data.uri()), "facts": facts,
                 "children": children.iter().take(12).collect::<Vec<_>>(),
