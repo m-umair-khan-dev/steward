@@ -69,6 +69,18 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.10.0" date="2026-12-18">
+      <description>
+        <p>Optional Features as cards, search by meaning that shows its progress, and updates that fit their window.</p>
+        <ul>
+          <li>Preferences › Optional Features is a page of cards: each feature with its own colour, an On badge and one line about it</li>
+          <li>Search by meaning shows what it is doing: a bar while it downloads and reads your file names</li>
+          <li>On a slower computer, search by meaning can be used anyway, with the lightest model</li>
+          <li>After an update, turning on search by meaning works at once: the old indexer no longer keeps running</li>
+          <li>Software Update fits its window: long release notes scroll, and Download and Install stay in reach</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.9.0" date="2026-12-17">
       <description>
         <p>Search by meaning, rows you can drag, and a Flatpak a sixth of the size.</p>
