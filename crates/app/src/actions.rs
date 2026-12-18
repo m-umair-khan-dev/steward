@@ -106,6 +106,7 @@ pub const ACCELS: &[(&str, &str, &[&str], &str)] = &[
         "Previous tab",
     ),
     ("win.copy", "", &["Ctrl+C"], "Copy"),
+    ("win.copy-path", "", &["Ctrl+Shift+C"], "Copy as Path"),
     ("win.cut", "", &["Ctrl+X"], "Cut"),
     ("win.paste", "", &["Ctrl+V"], "Paste"),
     ("win.undo", "", &["Ctrl+Z"], "Undo"),
@@ -160,6 +161,7 @@ const TEXT_KEYS: &[&str] = &[
     "win.trash",
     "win.delete-ask",
     "win.copy",
+    "win.copy-path",
     "win.cut",
     "win.paste",
     "win.undo",
@@ -533,6 +535,7 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "rename", || controller::with(|c| c.start_rename()));
     simple(&win, "trash", || controller::with(|c| c.trash_selected()));
     simple(&win, "duplicate", || controller::with(|c| c.duplicate()));
+    simple(&win, "copy-path", || controller::with(|c| c.copy_path()));
     simple(&win, "copy", || {
         controller::with(|c| c.copy_selection(false))
     });

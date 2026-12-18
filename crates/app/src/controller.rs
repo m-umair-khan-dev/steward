@@ -14,7 +14,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
 
-use gettextrs::gettext;
+use gettextrs::{gettext, ngettext};
 use gio::prelude::*;
 use serde_json::{Value, json};
 
@@ -245,6 +245,9 @@ pub struct Controller {
     preview_children: Option<(String, Vec<String>)>,
     last_toast: Option<String>,
     last_report: Option<String>,
+    /// What Copy as Path put on the clipboard (tests read it when the
+    /// clipboard is private to the focused window).
+    last_copied: Option<String>,
     ops: ops::Ops,
     index: index::IndexState,
     search: search::SearchState,
@@ -369,6 +372,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         preview_children: None,
         last_toast: None,
         last_report: None,
+        last_copied: None,
         ops: ops::Ops::default(),
         index: index::IndexState::default(),
         search: search::SearchState::default(),
@@ -1347,6 +1351,34 @@ impl Controller {
                 false,
             ));
         }
+    }
+
+    /// Copy as Path (discussion #91): the selected items' full paths as
+    /// text, one per line, to paste into a terminal, a dialog or a message.
+    /// Items with no local path (a network place) give their address.
+    pub fn copy_path(&mut self) {
+        let lines: Vec<String> = self
+            .selected()
+            .iter()
+            .map(|e| {
+                let file = &e.data().file;
+                file.path()
+                    .map(|p| p.to_string_lossy().into_owned())
+                    .unwrap_or_else(|| file.uri().to_string())
+            })
+            .collect();
+        if lines.is_empty() {
+            return;
+        }
+        let text = lines.join("\n");
+        copy_text(&text);
+        self.last_copied = Some(text);
+        let toast = match lines.len() {
+            1 => gettext("Copied the path"),
+            n => ngettext("Copied {} path", "Copied {} paths", n as u32)
+                .replace("{}", &n.to_string()),
+        };
+        self.emit(Event::Toast(toast, false));
     }
 
     pub fn report_copy(&mut self) {
@@ -2595,6 +2627,9 @@ impl Controller {
         state["dialog_data"] = self.dialog_data.clone();
         state["tabs"] = self.tabs_json();
         state["update"] = self.update_test_json();
+        // Set here: one more key in the json! above passes the macro's
+        // recursion limit.
+        state["last_copied"] = json!(self.last_copied);
         if matches!(self.tools.page.as_str(), "recent" | "starred" | "tagged") {
             let page = self.files_page_json(&self.tools.page);
             state["tools"]["files"] = page["items"]
