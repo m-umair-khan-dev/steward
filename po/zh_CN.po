@@ -3394,11 +3394,11 @@ msgstr "阅读它提出的每个计划，然后批准或拒绝。"
 msgid "Read only"
 msgstr "只读"
 
-#: crates/app/src/controller/index.rs:512
+#: crates/app/src/controller/index.rs:516
 msgid "Reading your files’ names for meaning: {done} of {total}. Search already uses what is read."
 msgstr "正在按含义读取文件名：{done} / {total}。已读取的部分已可用于搜索。"
 
-#: crates/app/src/controller/index.rs:515
+#: crates/app/src/controller/index.rs:519
 msgid "Ready: search also finds files by meaning ({model}, on this computer)."
 msgstr "就绪：搜索也能按含义查找文件（{model}，在这台电脑上）。"
 
@@ -4398,13 +4398,17 @@ msgstr "报告表单已在浏览器中打开"
 msgid "The same contents in more than one place. One copy is always kept, a filed one first. Only copies that look spare are ticked: in Downloads or on the Desktop, or named like a copy."
 msgstr "相同内容存在于多个位置。总会保留一份，优先保留已归档的那份。只勾选看起来多余的副本：位于“下载”或桌面，或名称像副本。"
 
-#: crates/app/src/controller/index.rs:568
+#: crates/app/src/controller/index.rs:580
 msgid "The search index is not running."
 msgstr "搜索索引未运行。"
 
 #: crates/app/src/controller/index.rs:509
 msgid "The search model could not be fetched: {error}. Turn this off and on to try again."
 msgstr "无法获取搜索模型：{error}。请关闭后再开启以重试。"
+
+#: crates/app/src/controller/index.rs:513
+msgid "The search model is ready and waits for the search index to list your files."
+msgstr "搜索模型已就绪，正在等待搜索索引列出你的文件。"
 
 #: crates/app/src/controller/index.rs:473
 msgid "The search model was too slow on this computer, so it uses the word rules only."
@@ -5031,7 +5035,7 @@ msgstr "你已登录，同步将继续。"
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr "你可以随时在首选项 (Ctrl+,) 中更改。"
 
-#: crates/app/src/controller/index.rs:521
+#: crates/app/src/controller/index.rs:525
 msgid "You can use it anyway: searches may feel slower, and reading your files takes longer."
 msgstr "你仍然可以使用：搜索可能会变慢，读取文件也需要更长时间。"
 

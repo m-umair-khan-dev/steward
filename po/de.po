@@ -3395,11 +3395,11 @@ msgstr "Lesen Sie jeden vorgeschlagenen Plan, dann Zustimmen oder Ablehnen."
 msgid "Read only"
 msgstr "Nur lesen"
 
-#: crates/app/src/controller/index.rs:512
+#: crates/app/src/controller/index.rs:516
 msgid "Reading your files’ names for meaning: {done} of {total}. Search already uses what is read."
 msgstr "Die Namen deiner Dateien werden nach Bedeutung gelesen: {done} von {total}. Die Suche nutzt schon, was gelesen ist."
 
-#: crates/app/src/controller/index.rs:515
+#: crates/app/src/controller/index.rs:519
 msgid "Ready: search also finds files by meaning ({model}, on this computer)."
 msgstr "Bereit: Die Suche findet Dateien auch nach Bedeutung ({model}, auf diesem Computer)."
 
@@ -4399,13 +4399,17 @@ msgstr "Das Berichtsformular ist in Ihrem Browser geöffnet"
 msgid "The same contents in more than one place. One copy is always kept, a filed one first. Only copies that look spare are ticked: in Downloads or on the Desktop, or named like a copy."
 msgstr "Derselbe Inhalt an mehr als einem Ort. Eine Kopie bleibt immer erhalten, eine abgelegte zuerst. Angehakt sind nur Kopien, die überflüssig aussehen: in Downloads oder auf dem Schreibtisch, oder wie eine Kopie benannt."
 
-#: crates/app/src/controller/index.rs:568
+#: crates/app/src/controller/index.rs:580
 msgid "The search index is not running."
 msgstr "Der Suchindex läuft nicht."
 
 #: crates/app/src/controller/index.rs:509
 msgid "The search model could not be fetched: {error}. Turn this off and on to try again."
 msgstr "Das Suchmodell konnte nicht geladen werden: {error}. Schalte die Funktion aus und wieder ein, um es erneut zu versuchen."
+
+#: crates/app/src/controller/index.rs:513
+msgid "The search model is ready and waits for the search index to list your files."
+msgstr "Das Suchmodell ist bereit und wartet darauf, dass der Suchindex deine Dateien auflistet."
 
 #: crates/app/src/controller/index.rs:473
 msgid "The search model was too slow on this computer, so it uses the word rules only."
@@ -5032,7 +5036,7 @@ msgstr "Sie sind angemeldet. Die Synchronisierung läuft weiter."
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr "Sie können das jederzeit in den Einstellungen ändern (Strg+,)."
 
-#: crates/app/src/controller/index.rs:521
+#: crates/app/src/controller/index.rs:525
 msgid "You can use it anyway: searches may feel slower, and reading your files takes longer."
 msgstr "Du kannst es trotzdem verwenden: Suchen können sich langsamer anfühlen, und das Lesen deiner Dateien dauert länger."
 

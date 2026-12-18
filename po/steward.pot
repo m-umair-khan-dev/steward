@@ -3274,11 +3274,11 @@ msgstr ""
 msgid "Read only"
 msgstr ""
 
-#: crates/app/src/controller/index.rs:512
+#: crates/app/src/controller/index.rs:516
 msgid "Reading your files’ names for meaning: {done} of {total}. Search already uses what is read."
 msgstr ""
 
-#: crates/app/src/controller/index.rs:515
+#: crates/app/src/controller/index.rs:519
 msgid "Ready: search also finds files by meaning ({model}, on this computer)."
 msgstr ""
 
@@ -4250,12 +4250,16 @@ msgstr ""
 msgid "The same contents in more than one place. One copy is always kept, a filed one first. Only copies that look spare are ticked: in Downloads or on the Desktop, or named like a copy."
 msgstr ""
 
-#: crates/app/src/controller/index.rs:568
+#: crates/app/src/controller/index.rs:580
 msgid "The search index is not running."
 msgstr ""
 
 #: crates/app/src/controller/index.rs:509
 msgid "The search model could not be fetched: {error}. Turn this off and on to try again."
+msgstr ""
+
+#: crates/app/src/controller/index.rs:513
+msgid "The search model is ready and waits for the search index to list your files."
 msgstr ""
 
 #: crates/app/src/controller/index.rs:473
@@ -4870,7 +4874,7 @@ msgstr ""
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr ""
 
-#: crates/app/src/controller/index.rs:521
+#: crates/app/src/controller/index.rs:525
 msgid "You can use it anyway: searches may feel slower, and reading your files takes longer."
 msgstr ""
 
