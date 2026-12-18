@@ -169,9 +169,14 @@ Window {
             width = Math.max(prefs.width, minimumWidth)
             height = Math.max(prefs.height, minimumHeight)
             if (prefs.maximized) showMaximized()
+            report()
         }
     }
-    function report() { p.window(width, height, active) }
+    // The size counts only once the saved one is restored: the window's
+    // first size is the default 1280 x 800, and saving that lost the size
+    // it was left at (found testing tiled windows, P14-T34). Before, 0 x 0
+    // goes, which is not saved.
+    function report() { p.window(sized ? width : 0, sized ? height : 0, active) }
     onWidthChanged: report()
     onHeightChanged: report()
     onActiveChanged: report()
