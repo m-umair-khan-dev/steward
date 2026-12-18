@@ -8,6 +8,7 @@ read as filters on this computer, with no model. Off (the default), the
 same words are searched as a name, as before.
 """
 
+import json
 import os
 import time
 
@@ -43,7 +44,7 @@ def search(app, query: str, understood: bool = False) -> dict:
                         f"results for {query!r}")
 
 
-def test_E13_06_pdf_from_last_week_bigger_than_1_mb(app_factory, home):
+def test_E13_06_pdf_from_last_week_bigger_than_1_mb(app_factory, home, tmp_path):
     folder = home / "Documents" / "e1306"
     plant(folder / "quarter-report.pdf", 2 * MB, 2)  # the one asked for
     plant(folder / "small-note.pdf", 10_000, 1)  # too small
@@ -51,7 +52,12 @@ def test_E13_06_pdf_from_last_week_bigger_than_1_mb(app_factory, home):
     plant(folder / "big-log.txt", 5 * MB, 1)  # not a PDF
     query = "pdf from last week bigger than 1 MB"
 
-    app = app_factory()
+    # The word rules only: a small computer, so no search model is fetched
+    # and no match by meaning joins the results (E13-07 and E13-08 test it).
+    facts = tmp_path / "specs.json"
+    facts.write_text(json.dumps({"arch": "x86_64", "cores": 2, "avx2": True, "vnni": False,
+                                 "memory_gb": 2, "free_disk_gb": 50}))
+    app = app_factory(extra_env={"STEWARD_MEANING_SPECS": str(facts)})
     app.wait_index_idle()
 
     # Off (the default): the words are a name, and no file is called that.
