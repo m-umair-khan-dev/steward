@@ -59,7 +59,10 @@ Column {
     Flow {
         width: parent.width
         spacing: 8
-        visible: pause.visible || resume.visible || remove.visible || resumeIndex.visible
+        // From the same facts as the buttons: a child of a hidden item reads
+        // as hidden itself, so "any button visible" would never turn true.
+        visible: !!root.smart.canPause || !!root.smart.canResume || !!root.smart.removeSize
+                 || root.indexPaused
         PillButton {
             id: pause
             visible: !!root.smart.canPause
