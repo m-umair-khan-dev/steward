@@ -69,6 +69,18 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.13.0" date="2026-12-18">
+      <description>
+        <p>Plain-language search lets you choose its model, and the smallest windows keep only what you need.</p>
+        <ul>
+          <li>Choose how search finds files by meaning: Filters only, Lightweight, Standard or Thorough, each with its download size and how well it suits this computer</li>
+          <li>A slow model is no longer switched off for you: Steward says it is slow, shows the time left and offers Lightweight, and reading can be paused</li>
+          <li>Filters only keeps the downloaded model for a quick way back; Remove Download deletes it</li>
+          <li>In the smallest windows the toolbar keeps only navigation and the folder name; Sort and the filter are in the main menu</li>
+          <li>Fixed: a video recorded while its folder is open now gets its thumbnail when the recording ends</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.12.0" date="2026-12-18">
       <description>
         <p>Steward fits tiled windows: half of a laptop screen, or a quarter of a large one.</p>
