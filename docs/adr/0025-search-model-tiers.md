@@ -87,3 +87,32 @@ Both e5 models need their own `onnx/tokenizer.json`, about 17 MB each.
   the app's own cache folder there.
 - An x86-64 assumption: ARM computers get "Words only" until an ARM build
   of ONNX Runtime is added.
+
+## Amendment (2026-12-18): the person chooses the model
+
+Found on the owner's computer (1.11.0): the self-test stepped a working
+model down to "words only", and "Use It Anyway" was the only way back. The
+owner asked for every choice to be shown, with what it means for this
+computer.
+
+- Preferences › Optional lists four choices under Plain-language search:
+  Filters only (no model), Lightweight, Standard and Thorough (`smart-search-model`:
+  `auto`, `filters`, `light`, `standard`, `better`). Each shows its download
+  size and how it fits: Recommended, Fits this computer, May be slow here, or
+  Can't run here. Only "Can't run here" (not x86-64, or under 1 GB free)
+  refuses; a model that needs more than the computer has runs, slower.
+- Automatic (the default) still picks the tier above, or filters only on a
+  small computer, which says why.
+- The self-test advises and never switches. A model slower than 2 s per 64
+  names is called slow, with "Switch to Lightweight" when it is not Lightweight already.
+  Reading shows the time left from the measured speed.
+- Pause Reading (`smart-search-paused`) stops reading and keeps the model.
+- Filters only keeps the model's files, so going back needs no download;
+  Remove Download (D-Bus `RemoveModel`) deletes them and the vectors.
+  Choosing another model deletes the other model's files.
+- "Words only" is called "Filters only" in the interface. "Use It Anyway"
+  and "Use Word Rules Only" are gone; a 1.11 `smart-search-anyway` becomes
+  the choice of Lightweight once.
+- Scenarios: E13-07 (a small computer gets filters and may still choose
+  Lightweight), E13-08 (Filters only keeps the files; Remove Download), E13-17 (a
+  slow model is kept and offers Lightweight).

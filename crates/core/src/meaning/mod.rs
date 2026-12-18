@@ -99,8 +99,11 @@ pub enum Reason {
     LittleMemory,
     /// Under 1 GB free where the model would go.
     LittleDisk,
-    /// The self-test after the download was too slow even for Light.
+    /// The self-test after the download was too slow even for Light
+    /// (before 1.12; kept so older state reads).
     TooSlow,
+    /// The person chose filters only in Preferences.
+    Chosen,
 }
 
 /// What this computer runs (ADR 0025).
@@ -165,6 +168,7 @@ impl Tier {
             Tier::WordsOnly(Reason::LittleMemory) => "words:little-memory",
             Tier::WordsOnly(Reason::LittleDisk) => "words:little-disk",
             Tier::WordsOnly(Reason::TooSlow) => "words:too-slow",
+            Tier::WordsOnly(Reason::Chosen) => "words:chosen",
         }
     }
 
@@ -178,6 +182,7 @@ impl Tier {
             Tier::WordsOnly(Reason::LittleMemory),
             Tier::WordsOnly(Reason::LittleDisk),
             Tier::WordsOnly(Reason::TooSlow),
+            Tier::WordsOnly(Reason::Chosen),
         ]
         .into_iter()
         .find(|t| t.key() == key)
@@ -303,6 +308,101 @@ pub fn choose(specs: &Specs) -> Tier {
     }
 }
 
+/// What a tier asks of the computer: cores, memory in GiB, and AVX2.
+pub fn needs(tier: Tier) -> Option<(u32, f64, bool)> {
+    match tier {
+        Tier::Better => Some((8, 15.0, true)),
+        Tier::Standard => Some((4, 7.0, true)),
+        Tier::Light => Some((2, 3.5, false)),
+        Tier::WordsOnly(_) => None,
+    }
+}
+
+/// How a tier fits this computer, shown beside each choice in Preferences
+/// (ADR 0025, amended 2026-12-18): advice, not a rule, except where the
+/// model cannot run at all.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Fit {
+    /// The tier Steward picks for this computer.
+    Recommended,
+    /// Within what this computer has.
+    Fits,
+    /// More than this computer has: it may run slowly, the person decides.
+    Heavy,
+    /// It cannot run here.
+    Unsupported(Reason),
+}
+
+pub fn fit(tier: Tier, specs: &Specs) -> Fit {
+    if specs.arch != "x86_64" {
+        return Fit::Unsupported(Reason::NotX86);
+    }
+    if specs.free_disk < GIB {
+        return Fit::Unsupported(Reason::LittleDisk);
+    }
+    if tier == choose(specs) {
+        return Fit::Recommended;
+    }
+    let Some((cores, memory, avx2)) = needs(tier) else {
+        return Fit::Fits;
+    };
+    let gib = specs.memory as f64 / GIB as f64;
+    if specs.cores >= cores && gib >= memory && (specs.avx2 || !avx2) {
+        Fit::Fits
+    } else {
+        Fit::Heavy
+    }
+}
+
+/// The person's choice in Preferences › Optional (`smart-search-model`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Choice {
+    /// The recommended tier for this computer (the default).
+    Auto,
+    /// No model: plain-language filters only.
+    Filters,
+    Tier(Tier),
+}
+
+impl Reason {
+    /// A stable name, for the app's state.
+    pub fn key(self) -> &'static str {
+        match self {
+            Reason::NotX86 => "not-x86",
+            Reason::FewCores => "few-cores",
+            Reason::LittleMemory => "little-memory",
+            Reason::LittleDisk => "little-disk",
+            Reason::TooSlow => "too-slow",
+            Reason::Chosen => "chosen",
+        }
+    }
+}
+
+impl Fit {
+    /// A stable name, for the app's state: `recommended`, `fits`, `heavy`
+    /// or `unsupported:<reason>`.
+    pub fn key(self) -> String {
+        match self {
+            Fit::Recommended => "recommended".into(),
+            Fit::Fits => "fits".into(),
+            Fit::Heavy => "heavy".into(),
+            Fit::Unsupported(reason) => format!("unsupported:{}", reason.key()),
+        }
+    }
+}
+
+impl Choice {
+    pub fn parse(key: &str) -> Choice {
+        match key {
+            "filters" => Choice::Filters,
+            "light" => Choice::Tier(Tier::Light),
+            "standard" => Choice::Tier(Tier::Standard),
+            "better" => Choice::Tier(Tier::Better),
+            _ => Choice::Auto,
+        }
+    }
+}
+
 /// Where the engine, the model and the tokenizer are kept:
 /// `$XDG_DATA_HOME/steward/model/`. Turning the feature off deletes it.
 pub fn folder() -> PathBuf {
@@ -322,6 +422,33 @@ mod tests {
             memory: (memory_gb * GIB as f64) as u64,
             free_disk: (free_gb * GIB as f64) as u64,
         }
+    }
+
+    #[test]
+    fn each_tier_says_how_it_fits() {
+        let laptop = specs(4, true, 7.6, 50.0);
+        assert_eq!(fit(Tier::Standard, &laptop), Fit::Recommended);
+        assert_eq!(fit(Tier::Light, &laptop), Fit::Fits);
+        assert_eq!(fit(Tier::Better, &laptop), Fit::Heavy);
+        let old = specs(2, false, 2.0, 50.0);
+        assert_eq!(
+            fit(Tier::Light, &old),
+            Fit::Heavy,
+            "too little memory, still a choice"
+        );
+        let full = specs(8, true, 16.0, 0.5);
+        assert_eq!(
+            fit(Tier::Light, &full),
+            Fit::Unsupported(Reason::LittleDisk)
+        );
+        let arm = Specs {
+            arch: "aarch64".into(),
+            ..laptop
+        };
+        assert_eq!(fit(Tier::Light, &arm), Fit::Unsupported(Reason::NotX86));
+        assert_eq!(Choice::parse("light"), Choice::Tier(Tier::Light));
+        assert_eq!(Choice::parse("filters"), Choice::Filters);
+        assert_eq!(Choice::parse(""), Choice::Auto);
     }
 
     #[test]

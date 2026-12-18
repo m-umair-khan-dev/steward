@@ -275,10 +275,27 @@
       <summary>Read plain-language searches as filters</summary>
       <description>“pdf from last week bigger than 1 MB” becomes filters. Runs on this computer only.</description>
     </key>
+    <key name="smart-search-model" type="s">
+      <choices>
+        <choice value="auto"/>
+        <choice value="filters"/>
+        <choice value="light"/>
+        <choice value="standard"/>
+        <choice value="better"/>
+      </choices>
+      <default>'auto'</default>
+      <summary>Which search model plain-language search uses</summary>
+      <description>“auto” picks the model that suits this computer; “filters” uses no model; “light”, “standard” and “better” name one. A model that needs more than the computer has still runs, more slowly.</description>
+    </key>
+    <key name="smart-search-paused" type="b">
+      <default>false</default>
+      <summary>Pause reading files for search by meaning</summary>
+      <description>The model stays ready and reads no more files until this is turned off.</description>
+    </key>
     <key name="smart-search-anyway" type="b">
       <default>false</default>
-      <summary>Use the search model on a computer judged too small or too slow for it</summary>
-      <description>Set from Preferences › Optional with “Use It Anyway”. The lightest model is used: file names only, one thread.</description>
+      <summary>Obsolete: replaced by smart-search-model</summary>
+      <description>Steward 1.11 set this with “Use It Anyway”. It is read once and turned into the choice of the Light model.</description>
     </key>
     <key name="agents-enabled" type="b">
       <default>false</default>

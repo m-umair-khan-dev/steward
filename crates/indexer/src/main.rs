@@ -45,6 +45,7 @@ const INTERFACE: &str = r#"
       <arg type="u" name="timeout_ms" direction="in"/><arg type="b" name="idle" direction="out"/>
     </method>
     <method name="Notify"><arg type="as" name="paths" direction="in"/></method>
+    <method name="RemoveModel"/>
     <method name="Meaning">
       <arg type="s" name="query" direction="in"/>
       <arg type="u" name="limit" direction="in"/>
@@ -253,9 +254,7 @@ fn worker(
         if shared.meaning.ready() && !shared.paused.load(Ordering::SeqCst) {
             set_state("understanding");
             let stop = || shared.paused.load(Ordering::SeqCst);
-            if shared.meaning.embed_some(&mut index, &stop)
-                && !shared.meaning.hold.load(Ordering::SeqCst)
-            {
+            if shared.meaning.embed_some(&mut index, &stop) && !shared.meaning.holding() {
                 glib::MainContext::default().invoke(|| {
                     with(|m| m.queue(Work::Meaning));
                 });
@@ -318,6 +317,12 @@ impl Main {
         if held && !(light || metered) && self.shared.meaning.ready() {
             self.queue(Work::Meaning);
         }
+        let reading = self.settings.boolean("smart-search-paused");
+        let was_reading = self.shared.meaning.holding();
+        self.shared.meaning.pause_reading(reading);
+        if was_reading && !self.shared.meaning.holding() && self.shared.meaning.ready() {
+            self.queue(Work::Meaning);
+        }
     }
 
     /// Paths most like `query` (P13-T05), as JSON: `[{"path", "score"}]`.
@@ -345,10 +350,9 @@ impl Main {
     /// Plain-language search turned on or off (P13-T05).
     fn switch_meaning(&mut self) {
         let on = self.settings.boolean("smart-search");
-        self.shared.meaning.anyway.store(
-            self.settings.boolean("smart-search-anyway"),
-            Ordering::SeqCst,
-        );
+        if let Ok(mut choice) = self.shared.meaning.choice.lock() {
+            *choice = self.settings.string("smart-search-model").to_string();
+        }
         self.shared.meaning.switch(on, self.index_path.clone(), || {
             glib::MainContext::default().invoke(|| {
                 with(|m| m.queue(Work::Meaning));
@@ -560,6 +564,14 @@ fn register(connection: &gio::DBusConnection) {
                     folders.push(path);
                 }
                 with(|m| m.touch(folders));
+                invocation.return_value(None);
+            }
+            "RemoveModel" => {
+                // Filters only, and the files go (Preferences › Optional).
+                with(|m| m.shared.meaning.remove_download(&m.index_path));
+                if let Some(settings) = with(|m| m.settings.clone()) {
+                    let _ = settings.set_string("smart-search-model", "filters");
+                }
                 invocation.return_value(None);
             }
             "Meaning" => {
@@ -808,14 +820,14 @@ fn main() -> ExitCode {
     // Settings can change inside one of our own calls (Pause sets one), so
     // the reaction waits for the next main-loop turn.
     settings.connect_changed(None, |settings, key| match key {
-        "index-paused" | "index-pause-on-battery" => {
+        "index-paused" | "index-pause-on-battery" | "smart-search-paused" => {
             glib::idle_add_local_once(|| {
                 with(|m| m.effective_pause());
             });
         }
         // New roots or exclusions: start again with them (the app, or
         // systemd, starts the indexer again when it is needed).
-        "smart-search" | "smart-search-anyway" => {
+        "smart-search" | "smart-search-model" => {
             glib::idle_add_local_once(|| {
                 with(|m| m.switch_meaning());
             });
@@ -828,6 +840,13 @@ fn main() -> ExitCode {
         _ => {}
     });
     with(|m| {
+        // "Use It Anyway" (1.11) becomes the choice of the Light model.
+        if m.settings.boolean("smart-search-anyway") {
+            if m.settings.string("smart-search-model") == "auto" {
+                let _ = m.settings.set_string("smart-search-model", "light");
+            }
+            let _ = m.settings.set_boolean("smart-search-anyway", false);
+        }
         m.effective_pause();
         if m.settings.boolean("smart-search") {
             m.switch_meaning();
