@@ -354,11 +354,11 @@ impl Meaning {
         if let Err(error) = fetch::remove(&folder()) {
             steward_core::log_warn!("could not remove the search model: {error}");
         }
-        if let Ok(mut facts) = self.facts.lock() {
-            if let Some(map) = facts.as_object_mut() {
-                map.remove("msPer64");
-                map.remove("slow");
-            }
+        if let Ok(mut facts) = self.facts.lock()
+            && let Some(map) = facts.as_object_mut()
+        {
+            map.remove("msPer64");
+            map.remove("slow");
         }
         self.set(serde_json::json!({ "state": "filters", "reason": "chosen" }));
     }

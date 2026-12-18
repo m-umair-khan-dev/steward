@@ -24,6 +24,68 @@ Column {
              : Theme.faint
     }
 
+    // Next to the status line they act on: the slow note, and Pause,
+    // Resume and Remove Download, so they are never scrolled out of sight
+    // below the choices.
+    // The model is slow here: say so, and offer the lighter one.
+    Rectangle {
+        visible: !!root.smart.slowNote
+        width: parent.width
+        height: slowRow.implicitHeight + 16
+        radius: 10
+        color: Theme.alpha(Theme.warning, 0.10)
+        Row {
+            id: slowRow
+            x: 12; y: 8
+            width: parent.width - 24
+            spacing: 10
+            Text {
+                width: parent.width - (lighter.visible ? lighter.width + 10 : 0)
+                anchors.verticalCenter: parent.verticalCenter
+                wrapMode: Text.WordWrap
+                text: root.smart.slowNote || ""
+                color: Theme.ink; font.pixelSize: 12
+                Accessible.name: text
+            }
+            PillButton {
+                id: lighter
+                visible: !!root.smart.switchLight
+                text: p.t("Switch to Lightweight")
+                onClicked: p.setpref("smart-search-model", "light")
+            }
+        }
+    }
+
+    Flow {
+        width: parent.width
+        spacing: 8
+        visible: pause.visible || resume.visible || remove.visible || resumeIndex.visible
+        PillButton {
+            id: pause
+            visible: !!root.smart.canPause
+            text: p.t("Pause Reading")
+            onClicked: p.setpref("smart-search-paused", "true")
+        }
+        PillButton {
+            id: resume
+            visible: !!root.smart.canResume
+            text: p.t("Resume Reading")
+            onClicked: p.setpref("smart-search-paused", "false")
+        }
+        PillButton {
+            id: resumeIndex
+            visible: root.indexPaused
+            text: p.t("Resume Indexing")
+            onClicked: p.activate("win.index-paused", "false")
+        }
+        PillButton {
+            id: remove
+            visible: !!root.smart.removeSize
+            text: p.t("Remove Download (%1)").arg(root.smart.removeSize || "")
+            onClicked: p.activate("win.smart-remove-model", "")
+        }
+    }
+
     Text {
         text: p.t("Search model")
         color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold
@@ -126,62 +188,4 @@ Column {
         }
     }
 
-    // The model is slow here: say so, and offer the lighter one.
-    Rectangle {
-        visible: !!root.smart.slowNote
-        width: parent.width
-        height: slowRow.implicitHeight + 16
-        radius: 10
-        color: Theme.alpha(Theme.warning, 0.10)
-        Row {
-            id: slowRow
-            x: 12; y: 8
-            width: parent.width - 24
-            spacing: 10
-            Text {
-                width: parent.width - (lighter.visible ? lighter.width + 10 : 0)
-                anchors.verticalCenter: parent.verticalCenter
-                wrapMode: Text.WordWrap
-                text: root.smart.slowNote || ""
-                color: Theme.ink; font.pixelSize: 12
-                Accessible.name: text
-            }
-            PillButton {
-                id: lighter
-                visible: !!root.smart.switchLight
-                text: p.t("Switch to Lightweight")
-                onClicked: p.setpref("smart-search-model", "light")
-            }
-        }
-    }
-
-    Flow {
-        width: parent.width
-        spacing: 8
-        visible: pause.visible || resume.visible || remove.visible || resumeIndex.visible
-        PillButton {
-            id: pause
-            visible: !!root.smart.canPause
-            text: p.t("Pause Reading")
-            onClicked: p.setpref("smart-search-paused", "true")
-        }
-        PillButton {
-            id: resume
-            visible: !!root.smart.canResume
-            text: p.t("Resume Reading")
-            onClicked: p.setpref("smart-search-paused", "false")
-        }
-        PillButton {
-            id: resumeIndex
-            visible: root.indexPaused
-            text: p.t("Resume Indexing")
-            onClicked: p.activate("win.index-paused", "false")
-        }
-        PillButton {
-            id: remove
-            visible: !!root.smart.removeSize
-            text: p.t("Remove Download (%1)").arg(root.smart.removeSize || "")
-            onClicked: p.activate("win.smart-remove-model", "")
-        }
-    }
 }
