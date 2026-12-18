@@ -484,6 +484,21 @@ impl Controller {
             };
         }
         let number = |key: &str| m[key].as_u64().unwrap_or(0);
+        // The model reads names only while indexing runs (P13-T05).
+        let paused = crate::settings::get().boolean("index-paused");
+        let waits = |text: String| {
+            if paused {
+                format!(
+                    "{} {}",
+                    text,
+                    gettext(
+                        "Indexing is paused, so your files are not read for meaning until it resumes."
+                    )
+                )
+            } else {
+                text
+            }
+        };
         match state.as_str() {
             "checking" => gettext("Checking what this computer can run…"),
             "downloading" => gettext("Downloading the search model ({model}): {done} of {total}")
@@ -494,11 +509,11 @@ impl Controller {
             "failed" => gettext("The search model could not be fetched: {error}. Turn this off and on to try again.")
                 .replace("{error}", m["error"].as_str().unwrap_or_default()),
             "testing" => gettext("Testing the search model on this computer…"),
-            "reading" => gettext("Reading your files’ names for meaning: {done} of {total}. Search already uses what is read.")
+            "reading" => waits(gettext("Reading your files’ names for meaning: {done} of {total}. Search already uses what is read.")
                 .replace("{done}", &number("done").to_string())
-                .replace("{total}", &number("total").to_string()),
-            "ready" => gettext("Ready: search also finds files by meaning ({model}, on this computer).")
-                .replace("{model}", name),
+                .replace("{total}", &number("total").to_string())),
+            "ready" => waits(gettext("Ready: search also finds files by meaning ({model}, on this computer).")
+                .replace("{model}", name)),
             _ => match tier {
                 Tier::WordsOnly(reason) if m["canForce"].as_bool() == Some(true) => format!(
                     "{} {}",
