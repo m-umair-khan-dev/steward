@@ -199,10 +199,20 @@ Rectangle {
                            font.letterSpacing: 0.6; bottomPadding: 4 }
                     Repeater {
                         model: root.model.tree || []
-                        delegate: Item {
+                        // Each line opens what it shows: a folder is entered,
+                        // a file is selected in its folder (issue #34).
+                        delegate: Rectangle {
+                            id: treeLine
                             required property var modelData
                             width: parent.width
                             height: 26
+                            radius: 6
+                            color: treeHover.hovered ? Theme.alpha(Theme.ink, 0.06) : "transparent"
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.name
+                            Accessible.onPressAction: p.activate("win.go-to", treeLine.modelData.path)
+                            HoverHandler { id: treeHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: p.activate("win.go-to", treeLine.modelData.path) }
                             Icon {
                                 x: 4 + parent.modelData.depth * 18
                                 anchors.verticalCenter: parent.verticalCenter
@@ -239,8 +249,17 @@ Rectangle {
                            font.letterSpacing: 0.6 }
                     Repeater {
                         model: root.model.children || []
-                        delegate: Text { required property string modelData; text: modelData; color: Theme.ink
-                                         font.pixelSize: 12; width: parent.width; elide: Text.ElideMiddle }
+                        delegate: Text {
+                            id: childLine
+                            required property string modelData
+                            text: modelData; color: childHover.hovered ? Theme.accentText : Theme.ink
+                            font.pixelSize: 12; width: parent.width; elide: Text.ElideMiddle
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData
+                            Accessible.onPressAction: p.activate("win.go-to", root.model.path + "/" + childLine.modelData)
+                            HoverHandler { id: childHover; cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: p.activate("win.go-to", root.model.path + "/" + childLine.modelData) }
+                        }
                     }
                     Text { visible: (root.model.more || 0) > 0; text: p.t("and ") + root.model.more + " more"
                            color: Theme.faint; font.pixelSize: 12 }

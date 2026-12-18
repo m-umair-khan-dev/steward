@@ -27,8 +27,8 @@ pub struct Tab {
     /// or a middle click, and opened again at the next start.
     pinned: bool,
     folder: gio::File,
-    back: Vec<gio::File>,
-    forward: Vec<gio::File>,
+    back: Vec<super::Stop>,
+    forward: Vec<super::Stop>,
     left: HashMap<String, Vec<String>>,
     selected: Vec<String>,
 }

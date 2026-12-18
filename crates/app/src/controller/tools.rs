@@ -30,9 +30,20 @@ pub const PAGES: [&str; 10] = [
 ];
 
 impl Controller {
+    /// Opens a tool page as a new step: what was ahead in Forward is
+    /// dropped, as going to a folder drops it.
     pub fn open_tool(&mut self, page: &str) {
+        if self.show_tool(page) {
+            self.forward.clear();
+            crate::actions::set_enabled("forward", false);
+        }
+    }
+
+    /// Opens a tool page, as a step of its own or from history. False if
+    /// the page can't be shown.
+    pub(super) fn show_tool(&mut self, page: &str) -> bool {
         if !PAGES.contains(&page) || (page == "markdown" && self.md_name().is_empty()) {
-            return;
+            return false;
         }
         self.workspace.open = None;
         self.close_search();
@@ -48,6 +59,7 @@ impl Controller {
             "recent" | "starred" | "archive" | "tagged" => {}
             _ => self.about_opened(),
         }
+        true
     }
 
     pub fn close_tool(&mut self) {

@@ -192,10 +192,19 @@ pub enum Event {
 
 type Notifier = Rc<dyn Fn()>;
 
+/// A place in Back and Forward history: a folder, and the tool page that
+/// was open over it ("" for none), so Back returns to a page such as Free
+/// Up Space or Recent and not only to the folder under it (issue #33).
+#[derive(Clone)]
+struct Stop {
+    folder: gio::File,
+    tool: String,
+}
+
 pub struct Controller {
     model: FolderModel,
-    back: Vec<gio::File>,
-    forward: Vec<gio::File>,
+    back: Vec<Stop>,
+    forward: Vec<Stop>,
     /// What was selected in each folder when it was left (folder URI ->
     /// item URIs), so Back and Forward return to it (P11-T34).
     left: HashMap<String, Vec<String>>,
@@ -562,6 +571,7 @@ impl Controller {
     }
 
     pub fn navigate(&mut self, folder: &gio::File, record: bool) {
+        let tool = self.page_to_return_to();
         self.close_tool();
         // Opening the Trash before anything was ever trashed: make it, so
         // the view shows an empty Trash rather than a missing folder.
@@ -587,7 +597,10 @@ impl Controller {
             }
             self.left.insert(current.uri().to_string(), selected);
             if record {
-                self.back.push(current);
+                self.back.push(Stop {
+                    folder: current,
+                    tool,
+                });
                 self.forward.clear();
             }
         }
@@ -632,31 +645,76 @@ impl Controller {
         }
     }
 
+    /// The tool page open now, if Back should return to it. OneDrive's
+    /// pages need their account and are not kept.
+    fn page_to_return_to(&self) -> String {
+        if tools::PAGES.contains(&self.tools.page.as_str()) {
+            self.tools.page.clone()
+        } else {
+            String::new()
+        }
+    }
+
     pub fn go_back(&mut self) {
-        // Back from a tool page returns to the folder under it.
+        // Back from a tool page returns to the folder under it; Forward
+        // opens the page again.
         if !self.tools.page.is_empty() {
+            let tool = self.page_to_return_to();
             self.close_tool();
+            if let Some(folder) = self.current()
+                && !tool.is_empty()
+            {
+                self.forward.push(Stop { folder, tool });
+                actions::set_enabled("forward", true);
+                self.mark(dirty::NAV);
+            }
             return;
         }
         if let Some(previous) = self.back.pop() {
             if let Some(current) = self.current() {
-                self.forward.push(current);
+                self.forward.push(Stop {
+                    folder: current,
+                    tool: String::new(),
+                });
             }
-            self.navigate(&previous, false);
-            let selected = self.left.remove(&previous.uri().to_string());
-            self.restore_when_listed(selected.unwrap_or_default());
+            self.visit(previous);
         }
     }
 
     pub fn go_forward(&mut self) {
         if let Some(next) = self.forward.pop() {
             if let Some(current) = self.current() {
-                self.back.push(current);
+                // A page over this same folder lies above it: Back from the
+                // page closes it, so the bare folder is not a stop of its own.
+                let same = current.equal(&next.folder) && self.tools.page.is_empty();
+                if !same {
+                    self.back.push(Stop {
+                        folder: current,
+                        tool: self.page_to_return_to(),
+                    });
+                }
             }
-            self.navigate(&next, false);
-            let selected = self.left.remove(&next.uri().to_string());
+            self.visit(next);
+        }
+    }
+
+    /// Goes to a place from history: its folder, with what was selected
+    /// there, and the tool page that was open over it.
+    fn visit(&mut self, stop: Stop) {
+        let here = self.current().is_some_and(|c| c.equal(&stop.folder));
+        if here {
+            self.close_tool();
+        } else {
+            self.navigate(&stop.folder, false);
+            let selected = self.left.remove(&stop.folder.uri().to_string());
             self.restore_when_listed(selected.unwrap_or_default());
         }
+        if !stop.tool.is_empty() {
+            self.show_tool(&stop.tool);
+        }
+        actions::set_enabled("back", !self.back.is_empty() || !self.tools.page.is_empty());
+        actions::set_enabled("forward", !self.forward.is_empty());
+        self.mark(dirty::NAV);
     }
 
     pub fn go_up(&mut self) {
@@ -2283,6 +2341,9 @@ impl Controller {
             }
             return json!({
                 "visible": visible, "mode": "item", "name": self.shown_name(entry), "uri": data.uri(),
+                // The folder's own path: its contents rows open what they
+                // show (issue #34).
+                "path": path.as_deref().map(|p| p.to_string_lossy().into_owned()),
                 "dir": data.is_dir, "kind": data.kind.id(), "badge": tint::badge(&data.name, data.kind),
                 "thumb": self.thumbs.get(&data.uri()), "facts": facts,
                 "children": children.iter().take(12).collect::<Vec<_>>(),
