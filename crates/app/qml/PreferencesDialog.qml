@@ -385,10 +385,12 @@ Sheet {
             onToggled: (on) => p.setpref("smart-search", on ? "true" : "false")
             // Judged too small or too slow: the person may still want it.
             Row {
-                visible: !!root.prefs.smartCanForce || !!root.prefs.smartAnyway
+                visible: (!!root.prefs.smartCanForce && !root.prefs.smartAnyway) || !!root.prefs.smartAnyway
+                         || (!!root.prefs.indexPaused && !!root.prefs.smartSearch)
                 spacing: 8
                 PillButton {
-                    visible: !!root.prefs.smartCanForce
+                    // Already chosen: clicking again would change nothing.
+                    visible: !!root.prefs.smartCanForce && !root.prefs.smartAnyway
                     text: p.t("Use It Anyway")
                     onClicked: p.setpref("smart-search-anyway", "true")
                 }
@@ -396,6 +398,11 @@ Sheet {
                     visible: !!root.prefs.smartAnyway
                     text: p.t("Use Word Rules Only")
                     onClicked: p.setpref("smart-search-anyway", "false")
+                }
+                PillButton {
+                    visible: !!root.prefs.indexPaused
+                    text: p.t("Resume")
+                    onClicked: p.activate("win.index-paused", "false")
                 }
             }
         }
