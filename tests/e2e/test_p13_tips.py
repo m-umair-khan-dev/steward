@@ -27,16 +27,18 @@ def tip(app):
 
 
 TIPS = [
-    ("versions", "Previous Versions", "Bring back an earlier copy"),
-    ("plain-search", "Plain-Language Search", "Search the way you would ask"),
-    ("assistants", "AI Assistant Gate", "Let an AI assistant help, safely"),
+    ("versions", "Safety and Space", "Previous Versions", "Bring back an earlier copy"),
+    ("plain-search", "Finding Files", "Plain-Language Search", "Search the way you would ask"),
+    ("assistants", "Safety and Space", "AI Assistant Gate", "Let an AI assistant help, safely"),
 ]
 
 
 def test_E13_15_tips_for_the_optional_features_open_preferences(app):
-    for tip_id, name, title in TIPS:
+    for tip_id, group, name, title in TIPS:
         app.action("win.tips", s(""))
         wait_for(lambda: tip(app) is not None, "Tips")
+        # Tips opens on the first tip, so the feature's group is folded.
+        app.mouse_click(group, role="button", within="Tips")
         app.mouse_click(name, role="list item", within="Tips")
         wait_for(lambda: tip(app) == tip_id, f"the {name} tip")
         assert title in app.a11y_names(), title
