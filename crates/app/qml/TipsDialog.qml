@@ -50,7 +50,11 @@ Sheet {
         opened = o
     }
     function openCurrent() {
-        const key = tip.group || ""
+        // Read from the list itself: this runs while the dialog is being
+        // built, before `tip` has a value.
+        const now = (tips || [])[index]
+        if (!now) return
+        const key = now.group || ""
         if (key === shownGroup && opened[key]) return
         const o = key === shownGroup ? Object.assign({}, opened) : ({})
         o[key] = true
@@ -315,7 +319,10 @@ Sheet {
                         width: parent.width
                         height: group.open ? rows.height : 0
                         clip: true
-                        visible: height > 0
+                        // Shown by the group's state, not by its height: the
+                        // height comes from rows that a hidden parent hides,
+                        // so it would stay 0.
+                        visible: group.open
                         Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                         Column {
                             id: rows
@@ -332,7 +339,6 @@ Sheet {
                                     readonly property bool current: at === root.index
                                     readonly property var words: root.textOf(root.tips[at].id)
                                     width: rows.width; height: 30; radius: 10
-                                    visible: group.open
                                     color: current ? Theme.alpha(Theme.accent, 0.14) : (rowHover.hovered ? Theme.hover : "transparent")
                                     Behavior on color { ColorAnimation { duration: 120 } }
                                     Accessible.role: Accessible.ListItem
