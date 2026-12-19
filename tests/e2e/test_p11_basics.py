@@ -295,9 +295,12 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.mouse_click("Tips", role="menu item")
     wait_for(lambda: tip(app) == "tabs", "Tips on the first tip")
     ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
-    assert ids == ["tabs", "dual-pane", "find", "shelf", "tidy", "peek", "undo", "starred", "clean",
-                   "palette", "columns", "select", "archives", "tags",
-                   "versions", "plain-search", "assistants"]
+    # In their groups since P14-T45: getting around, finding, organising,
+    # safety and space.
+    assert ids == ["tabs", "dual-pane", "columns", "palette",
+                   "find", "peek", "select", "plain-search",
+                   "shelf", "tidy", "tags", "starred", "archives",
+                   "undo", "versions", "clean", "assistants"]
     goes_nowhere(app, "Previous tip", "tabs")  # nothing before the first
     # Opened from the menu: no "Don't show at start-up" box.
     assert not app.state()["dialog_data"]["atStart"]
@@ -307,11 +310,13 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.mouse_click("Next tip", role="button", within="Tips")
     wait_for(lambda: tip(app) == "dual-pane", "the second tip")
     app.press("right")
-    wait_for(lambda: tip(app) == "find", "Right: the third tip")
+    wait_for(lambda: tip(app) == "columns", "Right: the third tip")
     app.press("left")
     wait_for(lambda: tip(app) == "dual-pane", "Left: back to the second")
 
-    # Each tip has its title, steps and shortcut on screen.
+    # Each tip has its title, steps and shortcut on screen. Peek is in a
+    # folded group: open it first.
+    app.mouse_click("Finding Files", role="button", within="Tips")
     app.mouse_click("Peek", role="list item", within="Tips")
     wait_for(lambda: tip(app) == "peek", "the Peek tip from the list")
     names = app.a11y_names()
@@ -327,6 +332,7 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     assert not app.find_node("Pause the animation", role="button", within="Tips")
 
     # Try It closes Tips and does it.
+    app.mouse_click("Organising", role="button", within="Tips")
     app.mouse_click("Starred and Recent", role="list item", within="Tips")
     wait_for(lambda: tip(app) == "starred", "the Starred tip")
     app.mouse_click("Show Starred", role="button", within="Tips")
@@ -344,10 +350,12 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     # and Try It on the column view.
     app.action("win.tips", s(""))
     wait_for(lambda: dialog(app) == "tips", "Tips again")
+    app.mouse_click("Organising", role="button", within="Tips")
     app.mouse_click("Colour Tags", role="list item", within="Tips")
     wait_for(lambda: tip(app) == "tags", "the Colour Tags tip")
     assert "Mark files with a colour" in app.a11y_names()
-    # The optional features' tips (P13) come last.
+    # The AI assistant gate's tip (P13) comes last.
+    app.mouse_click("Safety and Space", role="button", within="Tips")
     app.mouse_click("AI Assistant Gate", role="list item", within="Tips")
     wait_for(lambda: tip(app) == "assistants", "the last tip")
     goes_nowhere(app, "Next tip", "assistants")  # nothing after the last
