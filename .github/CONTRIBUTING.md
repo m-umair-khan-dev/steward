@@ -91,6 +91,11 @@ this: a direct push to `main` is refused.
   `steward-core::ops`, tests written with the feature and never weakened, and
   nothing copied from `fileosmac/`.
 
+## macOS and Windows
+
+Steward runs on Linux today. Porting it to macOS or Windows follows its own
+rules: see [docs/porting.md](../docs/porting.md).
+
 ## Decisions
 
 Anything that changes the architecture, or a finding that contradicts DESIGN.md,

@@ -33,6 +33,7 @@ pub mod pattern;
 pub mod places;
 pub mod plain;
 pub mod plan;
+pub mod platform;
 pub mod recent;
 pub mod sandbox;
 pub mod servers;
