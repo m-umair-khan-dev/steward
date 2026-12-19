@@ -15,29 +15,33 @@ use crate::settings;
 /// Tips opens by itself from this many opens of the window on (P11-T42).
 pub const TIPS_FROM: i32 = 3;
 
-/// The tips in the order they are shown: id, the action "Try It" runs and
-/// its parameter ("" when the tip has no Try It, because what it shows
-/// needs a file chosen first).
-pub const TIPS: &[(&str, &str, &str)] = &[
-    ("tabs", "win.new-tab", ""),
-    ("dual-pane", "win.dual-pane", ""),
-    ("find", "win.search", ""),
-    ("shelf", "app.shelf", ""),
-    ("tidy", "win.tidy", ""),
-    ("peek", "", ""),
-    ("undo", "", ""),
-    ("starred", "win.tool-open", "starred"),
-    ("clean", "win.tool-open", "clean"),
-    // The power features (P11-T52).
-    ("palette", "win.palette", ""),
-    ("columns", "win.view-mode", "columns"),
-    ("select", "win.select-matching-ask", ""),
-    ("archives", "", ""),
-    ("tags", "", ""),
-    // The optional features (P13): Try It opens Preferences › Optional.
-    ("versions", "win.optional-preferences", ""),
-    ("plain-search", "win.optional-preferences", ""),
-    ("assistants", "win.optional-preferences", ""),
+/// The tips in the order they are shown: id, its group in the list, the
+/// action "Try It" runs and its parameter ("" when the tip has no Try It,
+/// because what it shows needs a file chosen first). A group's tips stay
+/// together (P14-T45): the dialog folds each group under one header.
+pub const TIPS: &[(&str, &str, &str, &str)] = &[
+    // Getting around: tabs, panes, views and commands.
+    ("tabs", "around", "win.new-tab", ""),
+    ("dual-pane", "around", "win.dual-pane", ""),
+    ("columns", "around", "win.view-mode", "columns"),
+    ("palette", "around", "win.palette", ""),
+    // Finding files and looking inside them.
+    ("find", "find", "win.search", ""),
+    ("peek", "find", "", ""),
+    ("select", "find", "win.select-matching-ask", ""),
+    // Optional (P13): Try It opens Preferences › Optional.
+    ("plain-search", "find", "win.optional-preferences", ""),
+    // Organising.
+    ("shelf", "organise", "app.shelf", ""),
+    ("tidy", "organise", "win.tidy", ""),
+    ("tags", "organise", "", ""),
+    ("starred", "organise", "win.tool-open", "starred"),
+    ("archives", "organise", "", ""),
+    // Safety and space.
+    ("undo", "safety", "", ""),
+    ("versions", "safety", "win.optional-preferences", ""),
+    ("clean", "safety", "win.tool-open", "clean"),
+    ("assistants", "safety", "win.optional-preferences", ""),
 ];
 
 impl Controller {
@@ -78,10 +82,12 @@ impl Controller {
     }
 
     fn show_tips(&mut self, id: &str, at_start: bool) {
-        let at = TIPS.iter().position(|(t, _, _)| *t == id).unwrap_or(0);
+        let at = TIPS.iter().position(|(t, _, _, _)| *t == id).unwrap_or(0);
         let tips: Vec<_> = TIPS
             .iter()
-            .map(|(id, action, param)| json!({ "id": id, "action": action, "param": param }))
+            .map(|(id, group, action, param)| {
+                json!({ "id": id, "group": group, "action": action, "param": param })
+            })
             .collect();
         self.dialog_data = json!({
             "tips": tips, "current": TIPS[at].0, "index": at, "atStart": at_start,
@@ -101,9 +107,24 @@ mod tests {
         ids.sort();
         ids.dedup();
         assert_eq!(ids.len(), TIPS.len());
-        for (_, action, param) in TIPS {
+        for (_, _, action, param) in TIPS {
             assert!(action.is_empty() || action.starts_with("win.") || action.starts_with("app."));
             assert!(!action.is_empty() || param.is_empty());
+        }
+    }
+
+    #[test]
+    fn each_group_is_known_and_its_tips_sit_together() {
+        let mut seen: Vec<&str> = Vec::new();
+        for (_, group, _, _) in TIPS {
+            assert!(
+                ["around", "find", "organise", "safety"].contains(group),
+                "{group}"
+            );
+            if seen.last() != Some(group) {
+                assert!(!seen.contains(group), "the {group} tips are split");
+                seen.push(group);
+            }
         }
     }
 }
