@@ -40,15 +40,28 @@ export function sections(body: string): Record<string, string> {
   return out;
 }
 
+/** A review as plain words: pictures (HTML or Markdown) and other tags
+ * left out, as a card shows text only. */
+export function plain(text: string): string {
+  return text
+    .replace(/\r/g, "")
+    .replace(/<img\b[^>]*>/gi, "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function parseReview(
   body: string,
 ): { rating: number; text: string; ubuntu: string } | null {
   const s = sections(body);
   const rating = Number((s["rating"] ?? "").match(/[1-5]/)?.[0] ?? NaN);
-  const text = (s["your review"] ?? "").replace(/\r/g, "").trim();
+  const text = plain(s["your review"] ?? "");
   if (!(rating >= 1 && rating <= 5) || !text) return null;
+  // "None" is the form's own answer for no release given.
   const ubuntu = (s["ubuntu version"] ?? "")
-    .replace(/^_No response_$/, "")
+    .replace(/^(_No response_|None)$/i, "")
     .trim();
   return { rating, text, ubuntu };
 }
