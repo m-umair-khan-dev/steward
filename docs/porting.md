@@ -63,6 +63,30 @@ docs/
     and notarising, publishing a download, or calling a system supported.
     These cost money or need accounts (ADR 0026).
 
+## Does one codebase make the app heavier?
+
+No. Only the source repository grows, by a few small files; the app each
+person downloads does not.
+
+- **Code for other systems is removed when the app is built.** Code behind
+  `#[cfg(target_os = "macos")]` is left out of the Linux build by the Rust
+  compiler, and the other way round. The Linux `.deb` has no macOS or
+  Windows code in it.
+- **Libraries can be per system too.** List a library that only one system
+  needs under `[target.'cfg(target_os = "macos")'.dependencies]` (or
+  `windows`) in that crate's `Cargo.toml`. Other systems never download or
+  build it, and the Linux-only libraries (GIO, D-Bus) stay out of the
+  macOS and Windows builds the same way.
+- **The run-time check is tiny.** `platform::has(job)` looks in a list of
+  at most eleven items, fixed when the app is built.
+- **Each system gets its own package.** Nobody downloads the code for all
+  three.
+
+An app's size comes mostly from the Qt libraries, icons, images and
+translations, which are the same either way. Separate copies per system
+would not make any build smaller; every fix would just have to be made
+several times.
+
 ## Building natively
 
 On Linux everything runs in Docker (`make`). On macOS and Windows it cannot,
