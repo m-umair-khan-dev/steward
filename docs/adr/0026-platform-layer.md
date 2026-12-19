@@ -18,8 +18,9 @@ indexer service, the tray), `/proc`, `bwrap` or GNOME's keybindings.
 
 The owner first suggested a `platform/` folder with a subfolder for each
 system (Ubuntu, macOS, Windows, Arch), each holding that system's code.
-Arch is left out for now: it runs the Linux code, and only its packaging
-would differ.
+Another Linux distribution (Arch, Fedora, Red Hat, …) is not a separate
+platform: it runs the Linux code, and only its packaging differs.
+`docs/porting.md` sets the rules for both kinds.
 
 ## Decision
 
