@@ -1,19 +1,42 @@
 ---
 // What people say (P6-T17): the reviews written on GitHub, read when the
 // site is built, the average, and the repository's stars. Then the coffee.
+// On the home page every review drifts by in one row (P6-T33): slowly, and
+// still while the pointer or the keyboard is on it, the page's pause button
+// is pressed or the visitor asks for less motion; then the row scrolls by
+// hand. The reviews page lays them all out as a grid.
 import Coffee from "./Coffee.astro";
 import { getReviews } from "../lib/reviews";
 import { REPO } from "../lib/url";
-interface Props { limit?: number; heading?: string }
-const { limit = 6, heading = "What people say" } = Astro.props;
+interface Props { limit?: number; heading?: string; drift?: boolean }
+const { limit = 60, heading = "What people say", drift = true } = Astro.props;
 const data = await getReviews();
 const shown = [...data.reviews].sort((a, b) => b.upvotes - a.upvotes || b.date.localeCompare(a.date)).slice(0, limit);
+// The row loops: its reviews follow one another often enough to fill the
+// widest screen twice over, then slide back by one round, unseen.
+const drifting = drift && shown.length >= 3;
+const CARD = 352; // a card and the gap after it, in pixels
+const rounds = Math.max(2, Math.ceil(3000 / (shown.length * CARD)) + 1);
+const seconds = Math.round((shown.length * CARD) / 26);
+// Behind the section, quote marks and stars rise slowly through a soft glow:
+// the mark, how far across, seconds to rise, how far into the rise it starts, size.
+const SKY: [string, number, number, number, number][] = [
+  ["“", 4, 26, 3, 3.4], ["★", 15, 19, 11, 1.1], ["”", 27, 31, 20, 2.6], ["★", 39, 23, 6, 0.9],
+  ["“", 52, 28, 15, 2.2], ["★", 63, 21, 1, 1.3], ["”", 75, 33, 24, 3], ["★", 86, 18, 9, 1],
+  ["“", 95, 25, 17, 2.4],
+];
 const avg = data.average;
 const stars = (n: number) => "★★★★★".slice(0, Math.round(n)) + "☆☆☆☆☆".slice(0, 5 - Math.round(n));
 const initials = (login: string) => login.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase() || "?";
 const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 ---
 <section class="reviews reveal" id="reviews" aria-labelledby="reviews-title">
+  <div class="reviews-sky" aria-hidden="true">
+    <span class="glow glow-a"></span><span class="glow glow-b"></span>
+    {SKY.map(([ch, x, s, d, size]) => (
+      <span class="float" style={`--x: ${x}%; --s: ${s}s; --d: -${d}s; --z: ${size}rem`}>{ch}</span>
+    ))}
+  </div>
   <div class="reviews-head">
     <div>
       <h2 id="reviews-title">{heading}</h2>
@@ -32,7 +55,23 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "
       <a class="button plain magnet" href={REPO} target="_blank" rel="noopener"><span aria-hidden="true">☆</span> Star on GitHub{data.stars && data.stars >= 25 ? ` · ${data.stars}` : ""}</a>
     </p>
   </div>
-  {shown.length > 0 && (
+  {drifting ? (
+    <div class="review-drift" style={`--drift: ${seconds}s; --round: ${100 / rounds}%`}>
+      <ul class="review-track" aria-label="Reviews">
+        {Array.from({ length: rounds }, (_, round) => shown.map((r) => (
+          <li class="review" data-round={round} aria-hidden={round > 0 ? "true" : undefined} inert={round > 0}>
+            <p class="stars" aria-label={`${r.rating} out of 5 stars`}>{stars(r.rating)}</p>
+            {r.title && <h3>{r.title}</h3>}
+            <p class="review-text">{r.text}</p>
+            <p class="review-by">
+              <span class="avatar" aria-hidden="true">{initials(r.author)}</span>
+              <span><b>{r.author}</b>{r.ubuntu && ` · Ubuntu ${r.ubuntu}`}<br /><a href={r.url} target="_blank" rel="noopener">{date(r.date)}</a></span>
+            </p>
+          </li>
+        )))}
+      </ul>
+    </div>
+  ) : shown.length > 0 && (
     <ul class="review-list">
       {shown.map((r) => (
         <li class="review">
@@ -47,6 +86,6 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "
       ))}
     </ul>
   )}
-  {data.reviews.length > limit && <p class="reviews-more"><a href={data.listUrl} target="_blank" rel="noopener">All {data.reviews.length} reviews on GitHub →</a></p>}
+  {(drifting || data.reviews.length > limit) && <p class="reviews-more"><a href={data.listUrl} target="_blank" rel="noopener">All {data.reviews.length} reviews on GitHub →</a></p>}
   <Coffee stars={data.stars} />
 </section>

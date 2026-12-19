@@ -680,7 +680,29 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 .ld-title span::before { content: "· "; }
 
 /* --- Reviews and the coffee (P6-T17) ---------------------------------------- */
-.reviews { margin: 4rem 0; }
+.reviews { margin: 4rem 0; position: relative; isolation: isolate; }
+.reviews-sky { position: absolute; inset: -2.5rem 0; z-index: -1; overflow: hidden; pointer-events: none;
+  border-radius: calc(var(--radius) * 2);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 55%, transparent);
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 55%, transparent); }
+.reviews-sky .glow { position: absolute; width: 46%; aspect-ratio: 1; border-radius: 50%; filter: blur(60px); opacity: 0.22; }
+.reviews-sky .glow-a { background: var(--accent); left: 6%; top: 8%; animation: sky-wander 22s ease-in-out infinite alternate; }
+.reviews-sky .glow-b { background: var(--orange); right: 4%; bottom: 0; opacity: 0.16;
+  animation: sky-wander 27s ease-in-out -9s infinite alternate-reverse; }
+.reviews-sky .float { position: absolute; left: var(--x); bottom: -4rem; font-size: var(--z); line-height: 1;
+  font-family: Georgia, serif; color: var(--accent); opacity: 0;
+  animation: sky-rise var(--s) linear var(--d) infinite; }
+.reviews-sky .float:nth-child(even) { color: var(--amber); }
+@keyframes sky-wander { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(18%, 12%) scale(1.15); }
+  100% { transform: translate(-10%, 22%) scale(0.92); } }
+@keyframes sky-rise { 0% { transform: translateY(0) rotate(-8deg); opacity: 0; } 15% { opacity: 0.3; }
+  80% { opacity: 0.24; } 100% { transform: translateY(-34rem) rotate(10deg); opacity: 0; } }
+[data-motion="off"] .reviews-sky .glow, [data-motion="off"] .reviews-sky .float { animation: none; }
+[data-motion="off"] .reviews-sky .float { opacity: 0.1; bottom: auto; top: calc(var(--x) * 0.6 + 10%); }
+@media (prefers-reduced-motion: reduce) {
+  .reviews-sky .glow, .reviews-sky .float { animation: none; }
+  .reviews-sky .float { opacity: 0.1; bottom: auto; top: calc(var(--x) * 0.6 + 10%); }
+}
 .reviews-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; }
 .reviews-head h2 { margin: 0 0 0.3rem; font-size: clamp(1.7rem, 3.6vw, 2.4rem); }
 .reviews-score { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.7rem; margin: 0; color: var(--muted); }
@@ -698,6 +720,39 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 .avatar { width: 2.1rem; height: 2.1rem; border-radius: 50%; display: grid; place-items: center; flex: none;
   font-weight: 700; font-size: 0.78rem; color: #fff; background: linear-gradient(135deg, var(--accent), var(--orange)); }
 .reviews-more { margin: 1rem 0 0; }
+
+/* The home page's reviews drift by in one row (P6-T33). The track holds
+   every review a few times over and slides left by one round, then starts
+   again where it looks the same. The edges fade so cards arrive softly. It
+   stops under the pointer or the keyboard, and with the page's pause
+   button or the system's reduced motion it stays put and scrolls by hand. */
+.review-drift { margin: 1.6rem -1rem 0; padding: 0.4rem 1rem 1.6rem; overflow: hidden; contain: layout paint;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.review-track { list-style: none; margin: 0; padding: 0; display: flex; width: max-content;
+  animation: review-drift var(--drift, 90s) linear infinite; will-change: transform; }
+.review-track .review { width: 336px; flex: none; margin-right: 16px; transition: translate 0.35s ease, box-shadow 0.35s ease; }
+.review-track .review-text { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden;
+  flex: none; max-height: 7lh; }
+.review-track .review-by { margin-top: auto; }
+.review-drift:hover .review-track, .review-drift:focus-within .review-track { animation-play-state: paused; }
+.review-track .review:hover, .review-track .review:focus-within { translate: 0 -6px;
+  box-shadow: 0 24px 40px -26px rgba(60, 20, 55, 0.55); }
+@keyframes review-drift { to { transform: translateX(calc(-1 * var(--round, 50%))); } }
+/* Stars light up one by one as the section comes into view. */
+.js[data-motion="on"] .reviews.reveal .reviews-score .stars { background: linear-gradient(90deg, var(--amber) 50%, var(--line) 50%) right / 200% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.js[data-motion="on"] .reviews.reveal.in .reviews-score .stars { animation: review-stars 1.1s 0.3s ease-out forwards; }
+@keyframes review-stars { to { background-position: left; } }
+[data-motion="off"] .review-drift { overflow-x: auto; scroll-snap-type: x mandatory; -webkit-mask-image: none; mask-image: none; }
+[data-motion="off"] .review-track { animation: none; }
+[data-motion="off"] .review-track .review { scroll-snap-align: start; }
+[data-motion="off"] .review-track .review[data-round]:not([data-round="0"]) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .review-drift { overflow-x: auto; scroll-snap-type: x mandatory; -webkit-mask-image: none; mask-image: none; }
+  .review-track { animation: none; }
+  .review-track .review[data-round]:not([data-round="0"]) { display: none; }
+}
 
 .coffee { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.4rem; align-items: start; margin-top: 2.2rem;
   padding: clamp(1.2rem, 3vw, 2rem); border-radius: 24px; border: 1px solid var(--line);
