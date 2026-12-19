@@ -69,6 +69,15 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.14.0" date="2026-12-19">
+      <description>
+        <p>Tips are easier to browse, and the Shelf's key opens only the Shelf.</p>
+        <ul>
+          <li>The 17 tips sit in four groups you can open and close: Getting Around, Finding Files, Organising, and Safety and Space</li>
+          <li>Fixed: Ctrl+Alt+Space opened the main window along with the Shelf; now the window comes only when you open something from the Shelf</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.13.0" date="2026-12-18">
       <description>
         <p>Plain-language search lets you choose its model, and the smallest windows keep only what you need.</p>
