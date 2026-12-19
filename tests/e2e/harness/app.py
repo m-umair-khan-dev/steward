@@ -28,9 +28,11 @@ DEFAULT_BIN = "/var/cache/cargo-target/e2e/debug/steward"  # built by docker/scr
 
 class App:
     def __init__(self, session: Session, home, binary: str | None = None,
-                 extra_env: dict[str, str] | None = None) -> None:
+                 extra_env: dict[str, str] | None = None, args: list[str] | None = None) -> None:
         self.session = session
         self.home = home
+        # Command-line arguments, such as ["shelf"] (the Shelf's key).
+        self.args = list(args or [])
         self.binary = binary or os.environ.get("STEWARD_BIN", DEFAULT_BIN)
         self.extra_env = extra_env or {}
         self.log_path = session.logs / "app.log"
@@ -63,11 +65,13 @@ class App:
 
     def launch(self, wait: bool = True, timeout: float = 20.0) -> "App":
         log = open(self.log_path, "ab")
-        self.process = subprocess.Popen([self.binary], env=self.env(), stdout=log,
+        self.process = subprocess.Popen([self.binary, *self.args], env=self.env(), stdout=log,
                                         stderr=subprocess.STDOUT)
         if wait:
             wait_for(self._name_owned, "the app to own its D-Bus name", timeout)
-            wait_for(self._window_ready, "the main window to be shown", timeout)
+            # Started by the Shelf's key, Steward shows no main window.
+            if self.args != ["shelf"]:
+                wait_for(self._window_ready, "the main window to be shown", timeout)
         return self
 
     def running(self) -> bool:
