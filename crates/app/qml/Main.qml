@@ -21,8 +21,11 @@ Window {
     // Under 900: the sidebar becomes its icon rail (it slides out on hover,
     // and the setting is kept for when the window is wide again).
     readonly property bool compact: width < 900
-    // Started at login in the background (P8-T03): no window until asked.
+    // No window at start in the background (login and tray, P8-T03), or when Steward
+    // was started by the Shelf's key (`steward shelf`, P14-T44): then only
+    // the Shelf shows, and the window comes when the Shelf opens a folder.
     visible: Qt.application.arguments.indexOf("--background") < 0
+             && !(Qt.application.arguments.length === 2 && Qt.application.arguments[1] === "shelf")
     title: p.t("Steward")
     flags: Qt.Window | Qt.FramelessWindowHint
     color: Theme.bg

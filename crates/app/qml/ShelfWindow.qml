@@ -23,6 +23,10 @@ Window {
     height: column.implicitHeight + 36
     minimumWidth: 560
     flags: Qt.Window | Qt.FramelessWindowHint
+    // A window of its own, not the main window's child: a child brings its
+    // parent forward with it, and the Shelf's key showed the main window
+    // too (P14-T44).
+    transientParent: null
     color: "transparent"
     visible: !!model.open
     onVisibleChanged: if (visible) { requestActivate(); body.forceActiveFocus() }

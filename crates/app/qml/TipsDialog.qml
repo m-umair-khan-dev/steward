@@ -21,6 +21,49 @@ Sheet {
     cardWidth: 880
     cardHeight: 640
 
+    // The tips in their groups, in the order Rust lists them (P14-T45).
+    readonly property var groups: {
+        const out = []
+        for (let i = 0; i < tips.length; i++) {
+            const key = tips[i].group || ""
+            if (!out.length || out[out.length - 1].key !== key) out.push({ key: key, items: [] })
+            out[out.length - 1].items.push(i)
+        }
+        return out
+    }
+    function groupName(key) {
+        switch (key) {
+        case "around": return p.t("Getting Around")
+        case "find": return p.t("Finding Files")
+        case "organise": return p.t("Organising")
+        case "safety": return p.t("Safety and Space")
+        }
+        return key
+    }
+    // Which groups are open. Moving to a tip in another group opens that
+    // one and folds the rest; inside a group, the person's choice stays.
+    property var opened: ({})
+    property string shownGroup: ""
+    function toggle(key) {
+        const o = Object.assign({}, opened)
+        o[key] = !o[key]
+        opened = o
+    }
+    function openCurrent() {
+        // Read from the list itself: this runs while the dialog is being
+        // built, before `tip` has a value.
+        const now = (tips || [])[index]
+        if (!now) return
+        const key = now.group || ""
+        if (key === shownGroup && opened[key]) return
+        const o = key === shownGroup ? Object.assign({}, opened) : ({})
+        o[key] = true
+        shownGroup = key
+        opened = o
+    }
+    onIndexChanged: openCurrent()
+    onTipsChanged: openCurrent()
+
     function go(i) {
         if (i >= 0 && i < tips.length) p.activate("win.tips", tips[i].id)
     }
@@ -192,8 +235,10 @@ Sheet {
         Keys.onEscapePressed: root.close()
 
         // --- the list of tips ------------------------------------------------
-        // It scrolls once there are more tips than fit above the start-up
-        // box (17 since P13-T10), and keeps the tip on screen in view.
+        // Grouped (P14-T45): 17 tips in one list was a wall of names, so
+        // they sit in four groups that fold like an accordion. Each header
+        // says how many tips it holds; the group of the tip on screen opens
+        // by itself, and Previous/Next still walk through every tip.
         Flickable {
             id: listView
             width: list.width
@@ -202,51 +247,130 @@ Sheet {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             interactive: contentHeight > height
-            function reveal() {
-                const top = root.index * 31, bottom = top + 30
+            Behavior on contentY { enabled: Theme.motion; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            // Keeps a row in view, after its group has unfolded.
+            function reveal(item) {
+                const top = item.mapToItem(list, 0, 0).y, bottom = top + item.height
                 if (top < contentY) contentY = top
-                else if (bottom > contentY + height) contentY = bottom - height
+                else if (bottom > contentY + height) contentY = Math.min(bottom - height, Math.max(0, contentHeight - height))
             }
-            Connections { target: root; function onIndexChanged() { listView.reveal() } }
         Column {
             id: list
             width: 210
-            spacing: 1
+            spacing: 4
             Accessible.role: Accessible.List
             Accessible.name: p.t("All tips")
             Repeater {
-                model: root.tips
-                delegate: Rectangle {
-                    id: row
+                model: root.groups
+                delegate: Column {
+                    id: group
                     required property var modelData
-                    required property int index
-                    readonly property bool current: index === root.index
-                    readonly property var words: root.textOf(modelData.id)
-                    width: list.width; height: 30; radius: 10
-                    color: current ? Theme.alpha(Theme.accent, 0.14) : (rowHover.hovered ? Theme.hover : "transparent")
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Accessible.role: Accessible.ListItem
-                    Accessible.name: row.words.eyebrow
-                    Accessible.selected: current
-                    Accessible.onPressAction: root.go(index)
+                    readonly property bool open: !!root.opened[modelData.key]
+                    readonly property bool holdsCurrent: modelData.key === root.tip.group
+                    width: list.width
+                    spacing: 1
+
+                    // The header: the group's name, how many tips, and a
+                    // chevron that turns when it opens.
                     Rectangle {
-                        x: 8; anchors.verticalCenter: parent.verticalCenter
-                        width: 26; height: 26; radius: 8
-                        color: row.current ? Theme.accentFill : Theme.sunken
-                        Icon { anchors.centerIn: parent; name: row.words.icon; size: 14
-                               color: row.current ? Theme.accentInk : Theme.muted }
+                        width: parent.width; height: 32; radius: 10
+                        color: headHover.hovered ? Theme.hover : "transparent"
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: root.groupName(group.modelData.key)
+                        Accessible.description: group.open ? p.t("Expanded") : p.t("Collapsed")
+                        Accessible.onPressAction: root.toggle(group.modelData.key)
+                        Icon {
+                            x: 8; anchors.verticalCenter: parent.verticalCenter
+                            name: "chevron"; size: 12; color: Theme.muted
+                            rotation: group.open ? 90 : 0
+                            Behavior on rotation { enabled: Theme.motion; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                        }
+                        Text {
+                            x: 28; width: parent.width - x - count.width - 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: root.groupName(group.modelData.key)
+                            elide: Text.ElideRight
+                            color: group.holdsCurrent && !group.open ? Theme.accentText : Theme.ink
+                            font.pixelSize: 13; font.weight: Font.DemiBold
+                        }
+                        // The count, in a soft pill; it takes the accent when
+                        // the tip on screen is folded away inside.
+                        Rectangle {
+                            id: count
+                            anchors.right: parent.right; anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.max(22, countText.implicitWidth + 12); height: 20; radius: 10
+                            color: group.holdsCurrent && !group.open ? Theme.alpha(Theme.accent, 0.18) : Theme.sunken
+                            Text {
+                                id: countText
+                                anchors.centerIn: parent
+                                text: group.modelData.items.length
+                                color: group.holdsCurrent && !group.open ? Theme.accentText : Theme.muted
+                                font.pixelSize: 12; font.weight: Font.DemiBold
+                            }
+                        }
+                        HoverHandler { id: headHover }
+                        TapHandler { onTapped: root.toggle(group.modelData.key) }
                     }
-                    Text {
-                        x: 44; width: parent.width - 52
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: row.words.eyebrow
-                        elide: Text.ElideRight
-                        color: row.current ? Theme.accentText : Theme.ink
-                        font.pixelSize: 14
-                        font.weight: row.current ? Font.DemiBold : Font.Normal
+
+                    // The group's tips, folding in and out.
+                    Item {
+                        width: parent.width
+                        height: group.open ? rows.height : 0
+                        clip: true
+                        // Shown by the group's state, not by its height: the
+                        // height comes from rows that a hidden parent hides,
+                        // so it would stay 0.
+                        visible: group.open
+                        Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Column {
+                            id: rows
+                            width: parent.width
+                            spacing: 1
+                            opacity: group.open ? 1 : 0
+                            Behavior on opacity { enabled: Theme.motion; NumberAnimation { duration: 180 } }
+                            Repeater {
+                                model: group.modelData.items
+                                delegate: Rectangle {
+                                    id: row
+                                    required property int modelData
+                                    readonly property int at: modelData
+                                    readonly property bool current: at === root.index
+                                    readonly property var words: root.textOf(root.tips[at].id)
+                                    width: rows.width; height: 30; radius: 10
+                                    color: current ? Theme.alpha(Theme.accent, 0.14) : (rowHover.hovered ? Theme.hover : "transparent")
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Accessible.role: Accessible.ListItem
+                                    Accessible.name: row.words.eyebrow
+                                    Accessible.selected: current
+                                    Accessible.onPressAction: root.go(at)
+                                    function show() { if (current && group.open) Qt.callLater(listView.reveal, row) }
+                                    onCurrentChanged: show()
+                                    Component.onCompleted: show()
+                                    Connections { target: group; function onOpenChanged() { row.show() } }
+                                    Rectangle {
+                                        x: 14; anchors.verticalCenter: parent.verticalCenter
+                                        width: 26; height: 26; radius: 8
+                                        color: row.current ? Theme.accentFill : Theme.sunken
+                                        Icon { anchors.centerIn: parent; name: row.words.icon; size: 14
+                                               color: row.current ? Theme.accentInk : Theme.muted }
+                                    }
+                                    Text {
+                                        x: 50; width: parent.width - 58
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        text: row.words.eyebrow
+                                        elide: Text.ElideRight
+                                        color: row.current ? Theme.accentText : Theme.ink
+                                        font.pixelSize: 14
+                                        font.weight: row.current ? Font.DemiBold : Font.Normal
+                                    }
+                                    HoverHandler { id: rowHover }
+                                    TapHandler { onTapped: root.go(row.at) }
+                                }
+                            }
+                        }
                     }
-                    HoverHandler { id: rowHover }
-                    TapHandler { onTapped: root.go(row.index) }
                 }
             }
         }
