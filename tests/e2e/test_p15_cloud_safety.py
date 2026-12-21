@@ -225,7 +225,6 @@ def test_E15_10_a_deleted_folder_counts_as_the_files_in_it(app_factory, home, gr
     wait_for(lambda: status()["heldDeletions"] == [0, 60], "asked again for both", timeout=40)
     assert graph.files() == before, "nothing deleted on the old answer"
     app.action("win.cloud-deletions-ask", GLib.Variant("s", "fake-user"))
-    app.shot("deletions")
     app.action("win.cloud-deletions", GLib.Variant("s", "fake-user|delete"))
     wait_for(lambda: graph.files() == {"keep.txt": b"k"}, "deleted after the yes", timeout=40)
 
@@ -319,6 +318,11 @@ def test_E15_15_a_damaged_upload_is_sent_again(app_factory, home, graph):
 def test_E15_16_turning_folder_backup_off_deletes_nothing_in_onedrive(app_factory, home, graph):
     graph.put("keep.txt", "k")
     app, root = synced(app_factory, home, graph)
+    # Small folders: the fixture's hold hundreds of megabytes of build output.
+    for name in ("Desktop", "Documents", "Pictures"):
+        shutil.rmtree(home.path / name)
+        (home.path / name).mkdir()
+        (home.path / name / f"{name}.txt").write_text(name)
     documents = home.path / "Documents"
     (documents / "thesis.txt").write_text("years of work")
 
