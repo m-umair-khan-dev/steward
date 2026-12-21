@@ -356,6 +356,14 @@ impl Store {
         Ok(())
     }
 
+    pub fn clear_problems(&self) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE item SET state = 'ok', problem = NULL WHERE state = 'error'",
+            [],
+        )?;
+        Ok(())
+    }
+
     pub fn touch_opened(&self, path: &str, at: i64) -> rusqlite::Result<()> {
         self.conn.execute(
             "UPDATE item SET last_opened = ?2 WHERE path = ?1",

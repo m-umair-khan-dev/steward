@@ -8,6 +8,7 @@ meets the two changes together, then checks what every version became.
 """
 
 import contextlib
+import shutil
 
 import pytest
 from gi.repository import GLib
@@ -125,3 +126,42 @@ def test_E15_05_a_name_taken_by_an_unsynced_file_is_not_lost(app_factory, home, 
     assert files.pop("b.txt") == b"v1"
     assert list(files.values()) == [b"new here"]
     assert not cloud(app)["accounts"][0]["status"]["problems"]
+
+
+def test_E15_06_a_folder_that_cannot_be_read_keeps_its_files_in_onedrive(app_factory, home, graph):
+    for i in range(5):
+        graph.put(f"Private/f{i}.txt", f"{i}")
+    app, root = synced(app_factory, home, graph)
+    before = graph.files()
+    folder = root / "Private"
+    try:
+        folder.chmod(0)
+        (root / "poke.txt").write_text("x")
+        wait_for(lambda: "poke.txt" in graph.files(), "a pass while it is unreadable", timeout=40)
+        settled(app, graph)
+        assert graph.files() == before | {"poke.txt": b"x"}
+        problems = dict(cloud(app)["accounts"][0]["status"]["problems"])
+        assert "cannot be read" in problems["Private"]
+        graph.put("Private/f0.txt", "edited there")
+        settled(app, graph)
+    finally:
+        folder.chmod(0o755)
+    wait_for(lambda: (folder / "f0.txt").read_bytes() == b"edited there", "caught up afterwards", timeout=40)
+    settled(app, graph)
+    assert not cloud(app)["accounts"][0]["status"]["problems"]
+
+
+def test_E15_07_an_emptied_sync_folder_asks_first(app_factory, home, graph):
+    """As when the disk under it is not mounted: even a few files wait."""
+    graph.put("a.txt", "a")
+    graph.put("Docs/b.txt", "b")
+    app, root = synced(app_factory, home, graph)
+    before = graph.files()
+    with apart(app):
+        shutil.rmtree(root / "Docs")
+        (root / "a.txt").unlink()
+    wait_for(lambda: account_state(app) == "confirm", "held for an answer", timeout=30)
+    assert graph.files() == before
+    app.action("win.cloud-deletions", GLib.Variant("s", "fake-user|restore"))
+    wait_for(lambda: tree(root) == before, "put back", timeout=40)
+    assert graph.files() == before

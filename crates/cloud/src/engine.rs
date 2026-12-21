@@ -16,7 +16,8 @@
 //! - Deletions from OneDrive go to the desktop Trash; deletions here go to
 //!   OneDrive's recycle bin. Many deletions at once wait for the user.
 //! - A missing or emptied sync folder (an unplugged disk, a mistake) is
-//!   never taken as "the user deleted everything".
+//!   never taken as "the user deleted everything", and what cannot be read
+//!   is never taken as deleted: "not known" is not "not there".
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::Write;
@@ -67,6 +68,30 @@ pub struct LocalItem {
     pub inode: u64,
 }
 
+/// The sync folder as [`scan`] found it.
+#[derive(Debug, Clone, Default)]
+pub struct Scan {
+    pub items: BTreeMap<String, LocalItem>,
+    /// Could not be read, and why. What is in there is unknown.
+    pub unreadable: Vec<(String, String)>,
+    /// Links and devices: never followed or sent. One standing where a
+    /// synced item was says nothing about that item.
+    pub skipped: Vec<String>,
+}
+
+impl Scan {
+    /// Whether nothing can be said about what is at `path`.
+    fn unknown(&self, path: &str) -> bool {
+        !self.items.contains_key(path)
+            && (self.unreadable.iter().any(|(u, _)| is_under(path, u))
+                || self.skipped.iter().any(|u| is_under(path, u)))
+    }
+
+    fn holds_unreadable(&self, folder: &str) -> bool {
+        self.unreadable.iter().any(|(u, _)| is_under(u, folder))
+    }
+}
+
 /// What to do with one item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Op {
@@ -76,6 +101,9 @@ pub enum Op {
     Refresh,
     /// Deleted in OneDrive but changed here: send it again, as a new item.
     Resend,
+    /// OneDrive changed it, but this computer's copy cannot be touched or
+    /// judged now: the change stays on the list for a later pass.
+    Wait,
     /// Both sides already agree: record it.
     Adopt,
     /// No longer selected (or now excluded): the local copy goes to the
@@ -219,17 +247,18 @@ pub fn resolve(
 ///
 /// - `records`: the last agreed state, sorted by path.
 /// - `changed`: what OneDrive reported, by id (after [`resolve`]).
-/// - `local`: the sync folder now, by relative path.
+/// - `scan`: the sync folder now.
 /// - `hash_of`: a local file's quickXorHash (only asked when its size or
 ///   time changed).
 /// - `keep`: whether a path is synced at all (selection, exclusions, size).
 pub fn plan(
     records: &[Record],
     changed: &HashMap<String, CloudItem>,
-    local: &BTreeMap<String, LocalItem>,
+    scan: &Scan,
     hash_of: &mut dyn FnMut(&str) -> Option<String>,
     keep: &dyn Fn(&str, bool, u64) -> bool,
 ) -> Vec<Step> {
+    let local = &scan.items;
     let mut steps = Vec::new();
     let record_paths: HashSet<&str> = records.iter().map(|r| r.path.as_str()).collect();
     let record_ids: HashSet<&str> = records.iter().map(|r| r.id.as_str()).collect();
@@ -262,6 +291,13 @@ pub fn plan(
                 op,
             })
         };
+
+        if scan.unknown(&local_base) {
+            if cloud_item.is_some() {
+                step(&local_base, Op::Wait);
+            }
+            continue;
+        }
 
         // How OneDrive changed it.
         let cloud = match cloud_item {
@@ -352,6 +388,11 @@ pub fn plan(
                 actions = vec![Action::Upload];
             }
         }
+        if actions == [Action::TrashLocal] && scan.holds_unreadable(&local_base) {
+            step(&local_base, Op::Wait);
+            gone.push(r.path.clone());
+            continue;
+        }
         if let [Action::TrashLocal | Action::DeleteRemote | Action::Forget] = actions[..] {
             gone.push(r.path.clone());
         }
@@ -426,6 +467,7 @@ pub fn plan(
         }
         claimed.insert(path.clone());
         let op = match local.get(&path) {
+            None if scan.unknown(&path) => Op::Wait,
             None => Op::Sync(Action::Download),
             Some(l) if l.is_dir && c.is_dir => Op::Adopt,
             Some(l) if !l.is_dir && !c.is_dir && c.hash.is_some() && hash_of(&path) == c.hash => {
@@ -460,31 +502,47 @@ pub fn plan(
 
 /// The sync folder now: every file and folder, by relative path, without
 /// links, the engine's temporary files and excluded names.
-pub fn scan(root: &Path, skip: &dyn Fn(&str, bool) -> bool) -> BTreeMap<String, LocalItem> {
-    let mut out = BTreeMap::new();
+pub fn scan(root: &Path, skip: &dyn Fn(&str, bool) -> bool) -> Scan {
+    let mut out = Scan::default();
     let mut stack = vec![(root.to_path_buf(), String::new())];
     while let Some((dir, rel)) = stack.pop() {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
+        let entries = match std::fs::read_dir(&dir) {
+            Ok(entries) => entries,
+            Err(e) => {
+                out.unreadable.push((rel, err(e)));
+                continue;
+            }
         };
-        for entry in entries.flatten() {
+        for entry in entries {
+            let entry = match entry {
+                Ok(entry) => entry,
+                Err(e) => {
+                    out.unreadable.push((rel.clone(), err(e)));
+                    break;
+                }
+            };
             let Some(name) = entry.file_name().to_str().map(str::to_string) else {
                 continue; // not UTF-8: OneDrive cannot hold it
             };
             if ops_sync::is_part(&name) {
                 continue;
             }
-            let Ok(meta) = entry.path().symlink_metadata() else {
-                continue;
-            };
-            if meta.file_type().is_symlink() || !(meta.is_dir() || meta.is_file()) {
-                continue; // links, sockets, devices: never followed or sent
-            }
             let path = join(&rel, &name);
+            let meta = match entry.path().symlink_metadata() {
+                Ok(meta) => meta,
+                Err(e) => {
+                    out.unreadable.push((path, err(e)));
+                    continue;
+                }
+            };
             if skip(&path, meta.is_dir()) {
                 continue;
             }
-            out.insert(
+            if !(meta.is_dir() || meta.is_file()) {
+                out.skipped.push(path);
+                continue;
+            }
+            out.items.insert(
                 path.clone(),
                 LocalItem {
                     is_dir: meta.is_dir(),
@@ -716,13 +774,14 @@ impl Engine {
                     .iter()
                     .any(|pat| config::matches(pat, name_of(p)))
         });
-        // An emptied folder with many synced items is treated like a missing one.
-        let were_local = records.iter().filter(|r| r.local_size.is_some()).count();
-        if local.is_empty() && were_local > 10 {
-            return Err(Error::Network(
-                "the sync folder is empty although files were synced; nothing was changed".into(),
-            ));
+        if let Some((_, why)) = local.unreadable.iter().find(|(p, _)| p.is_empty()) {
+            return Err(Error::Network(format!(
+                "the sync folder cannot be read ({why}); nothing was changed"
+            )));
         }
+        // An emptied folder may be a disk that is not there: its deletions
+        // wait for a yes, however few they are.
+        let emptied = local.items.is_empty() && records.iter().any(|r| r.local_size.is_some());
 
         let root_abs = self.root.root().to_path_buf();
         let mut hash_of = |p: &str| hash_file(&root_abs.join(p));
@@ -739,12 +798,10 @@ impl Engine {
             .filter(|s| s.op == Op::Sync(Action::DeleteRemote))
             .count() as u32;
         let limit = self.settings.large_deletion;
-        let held = limit > 0
-            && (from_cloud > limit || from_here > limit)
-            && !self.status.approve_deletions.swap(false, Ordering::SeqCst);
-        let rejected = limit > 0
-            && (from_cloud > limit || from_here > limit)
-            && self.status.reject_deletions.swap(false, Ordering::SeqCst);
+        let many =
+            limit > 0 && (from_cloud > limit || from_here > limit) || emptied && from_here > 0;
+        let held = many && !self.status.approve_deletions.swap(false, Ordering::SeqCst);
+        let rejected = many && self.status.reject_deletions.swap(false, Ordering::SeqCst);
         let held = held && !rejected;
         if rejected {
             for s in &mut steps {
@@ -789,6 +846,11 @@ impl Engine {
             again: rejected,
             ..Summary::default()
         };
+        // What went wrong last time is listed again below if it still does.
+        let _ = self.store.clear_problems();
+        for (path, why) in &local.unreadable {
+            self.problem(path, format!("cannot be read ({why}); left alone"));
+        }
         let mut cloud_failed = false;
         // Items (and folders) whose move did not work: what was planned at
         // the new place waits for the next pass.
@@ -804,10 +866,18 @@ impl Engine {
             // position stays, and the same list comes back next time.
             let from_cloud = matches!(
                 step.op,
-                Op::Sync(
-                    Action::Download | Action::MoveLocal(_) | Action::TrashLocal | Action::Conflict
-                )
+                Op::Wait
+                    | Op::Sync(
+                        Action::Download
+                            | Action::MoveLocal(_)
+                            | Action::TrashLocal
+                            | Action::Conflict
+                    )
             );
+            if step.op == Op::Wait {
+                cloud_failed = true;
+                continue;
+            }
             if step.id.as_ref().is_some_and(|id| stuck_ids.contains(id))
                 || stuck_paths.iter().any(|p| is_under(&step.path, p))
             {
@@ -988,6 +1058,7 @@ impl Engine {
                 }
                 self.store.put(&r).map_err(err)
             }
+            Op::Wait => Ok(()),
             Op::Refresh => {
                 let (Some(r), Some(c)) = (record, cloud) else {
                     return Ok(());
@@ -1454,16 +1525,30 @@ mod tests {
         }
     }
 
+    fn by_id(items: Vec<CloudItem>) -> HashMap<String, CloudItem> {
+        items.into_iter().map(|c| (c.id.clone(), c)).collect()
+    }
+
     fn run(
         records: &[Record],
         changed: Vec<CloudItem>,
         local: Vec<(&str, LocalItem)>,
     ) -> Vec<(String, Op)> {
-        let changed = changed.into_iter().map(|c| (c.id.clone(), c)).collect();
-        let local: BTreeMap<String, LocalItem> =
-            local.into_iter().map(|(p, l)| (p.to_string(), l)).collect();
+        let changed = by_id(changed);
+        let scan = Scan {
+            items: local.into_iter().map(|(p, l)| (p.to_string(), l)).collect(),
+            ..Scan::default()
+        };
+        plan_for(records, &changed, &scan)
+    }
+
+    fn plan_for(
+        records: &[Record],
+        changed: &HashMap<String, CloudItem>,
+        scan: &Scan,
+    ) -> Vec<(String, Op)> {
         let mut hash_of = |_: &str| Some("local-hash".to_string());
-        plan(records, &changed, &local, &mut hash_of, &|p, _, _| {
+        plan(records, changed, scan, &mut hash_of, &|p, _, _| {
             !p.contains("node_modules")
         })
         .into_iter()
@@ -1675,6 +1760,40 @@ mod tests {
                 ("a".into(), Op::Sync(Action::DeleteRemote)),
                 ("a".into(), Op::Sync(Action::Upload)),
                 ("a/b.txt".into(), Op::Sync(Action::Upload)),
+            ]
+        );
+    }
+
+    #[test]
+    fn what_cannot_be_read_is_not_deleted() {
+        let records = vec![
+            rec("d", "Docs", true, 1),
+            rec("f", "Docs/a.txt", false, 2),
+            rec("l", "Pics", true, 3),
+            rec("p", "Pics/b.jpg", false, 4),
+        ];
+        let scan = Scan {
+            items: [("Docs".to_string(), here(true, 1))].into(),
+            unreadable: vec![("Docs".into(), "denied".into())],
+            // A link to another disk put in the folder's place.
+            skipped: vec!["Pics".into()],
+        };
+        assert_eq!(plan_for(&records, &HashMap::new(), &scan), vec![]);
+        // What OneDrive changed in there waits, and so does the whole
+        // folder when it was deleted there.
+        let mut gone = cloud("d", None, None);
+        gone.deleted = true;
+        let changed = by_id(vec![
+            gone,
+            cloud("p", Some("Pics/b.jpg"), Some("new")),
+            cloud("n", Some("Pics/new.jpg"), Some("h")),
+        ]);
+        assert_eq!(
+            plan_for(&records, &changed, &scan),
+            vec![
+                ("Docs".into(), Op::Wait),
+                ("Pics/b.jpg".into(), Op::Wait),
+                ("Pics/new.jpg".into(), Op::Wait),
             ]
         );
     }
