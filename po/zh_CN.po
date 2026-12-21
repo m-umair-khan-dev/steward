@@ -177,7 +177,7 @@ msgid "A name cannot contain “/”"
 msgstr "名称不能包含“/”"
 
 #: crates/app/qml/AgentsPage.qml:16 crates/app/qml/Main.qml:341
-#: crates/app/src/controller.rs:2278 crates/app/src/controller/features.rs:67
+#: crates/app/src/controller.rs:2284 crates/app/src/controller/features.rs:67
 msgid "AI Agents"
 msgstr "AI 智能体"
 
@@ -238,7 +238,7 @@ msgstr "账户"
 msgid "Active pane"
 msgstr "活动窗格"
 
-#: crates/app/qml/CloudFlyout.qml:139 crates/app/qml/CloudPage.qml:31
+#: crates/app/qml/CloudFlyout.qml:194 crates/app/qml/CloudPage.qml:31
 #: crates/app/qml/PreferencesDialog.qml:453 crates/app/qml/Sidebar.qml:512
 msgid "Activity"
 msgstr "活动"
@@ -297,7 +297,7 @@ msgstr "已添加"
 msgid "Added to Starred"
 msgstr "已加星标"
 
-#: crates/app/src/controller/cloud.rs:959
+#: crates/app/src/controller/cloud.rs:1026
 msgid "Added to your OneDrive"
 msgstr "已添加到你的 OneDrive"
 
@@ -309,9 +309,9 @@ msgstr "管理员"
 msgid "Administrator mode"
 msgstr "管理员模式"
 
-#: crates/app/qml/CloudPage.qml:48 crates/app/src/controller.rs:1950
+#: crates/app/qml/CloudPage.qml:48 crates/app/src/controller.rs:1956
 #: crates/app/src/controller/installed.rs:205
-#: crates/app/src/controller/search.rs:364
+#: crates/app/src/controller/search.rs:368
 msgid "All"
 msgstr "全部"
 
@@ -385,7 +385,7 @@ msgstr "动画："
 msgid "Animations follow the system: Settings › Accessibility › Seeing › Reduce Animation."
 msgstr "动画跟随系统设置：设置 › 辅助功能 › 视觉 › 减少动画。"
 
-#: crates/app/qml/CloudPrefs.qml:178
+#: crates/app/qml/CloudPrefs.qml:183
 msgid "Any size"
 msgstr "任意大小"
 
@@ -465,7 +465,7 @@ msgstr "归档名称"
 msgid "Archives"
 msgstr "压缩包"
 
-#: crates/app/qml/CloudPrefs.qml:162
+#: crates/app/qml/CloudPrefs.qml:167
 msgid "Ask before deleting more than"
 msgstr "删除超过以下数量前询问"
 
@@ -590,7 +590,7 @@ msgstr "已恢复以下项目的早期副本："
 msgid "Built from source"
 msgstr "从源代码构建"
 
-#: crates/app/src/controller.rs:2121
+#: crates/app/src/controller.rs:2127
 msgid "By kind"
 msgstr "按类型"
 
@@ -917,7 +917,7 @@ msgid "Compress…"
 msgstr "压缩…"
 
 #: crates/app/qml/Rail.qml:86 crates/app/qml/Sidebar.qml:326
-#: crates/app/qml/Sidebar.qml:335 crates/app/src/controller.rs:1844
+#: crates/app/qml/Sidebar.qml:335 crates/app/src/controller.rs:1850
 msgid "Computer"
 msgstr "电脑"
 
@@ -959,11 +959,11 @@ msgstr "已复制为文本"
 msgid "Copied the command. Paste it into a terminal to run it."
 msgstr "已复制命令。粘贴到终端中即可运行。"
 
-#: crates/app/src/controller.rs:1403
+#: crates/app/src/controller.rs:1409
 msgid "Copied the details"
 msgstr "已复制详细信息"
 
-#: crates/app/src/controller.rs:1394
+#: crates/app/src/controller.rs:1400
 msgid "Copied the path"
 msgstr "已复制路径"
 
@@ -971,7 +971,7 @@ msgstr "已复制路径"
 msgid "Copied the remove command. Paste it into a terminal to run it."
 msgstr "已复制卸载命令。粘贴到终端中即可运行。"
 
-#: crates/app/src/controller.rs:1395
+#: crates/app/src/controller.rs:1401
 msgid "Copied {} path"
 msgid_plural "Copied {} paths"
 msgstr[0] "已复制 {} 个路径"
@@ -1099,7 +1099,7 @@ msgstr "无法停止"
 msgid "Could not sync; see the cloud menu"
 msgstr "无法同步；请查看云菜单"
 
-#: crates/app/src/controller.rs:1875
+#: crates/app/src/controller.rs:1881
 msgid "Couldn't Open This Folder"
 msgstr "无法打开此文件夹"
 
@@ -1112,7 +1112,7 @@ msgid "Create Archive"
 msgstr "创建归档"
 
 #: crates/app/qml/Header.qml:36 crates/app/qml/Main.qml:772
-#: crates/app/qml/PropertiesDialog.qml:84 crates/app/src/controller.rs:2330
+#: crates/app/qml/PropertiesDialog.qml:84 crates/app/src/controller.rs:2336
 msgid "Created"
 msgstr "创建时间"
 
@@ -1242,7 +1242,7 @@ msgstr "对所有冲突执行相同操作"
 msgid "Documents"
 msgstr "文档"
 
-#: crates/app/src/controller/search.rs:387
+#: crates/app/src/controller/search.rs:391
 msgid "Documents and files"
 msgstr "文档和文件"
 
@@ -1282,7 +1282,7 @@ msgstr "正在下载 Steward %1"
 msgid "Downloading the search model ({model}): {done} of {total}"
 msgstr "正在下载搜索模型（{model}）：{done} / {total}"
 
-#: crates/app/src/controller/cloud.rs:933
+#: crates/app/src/controller/cloud.rs:1000
 msgid "Downloading…"
 msgstr "正在下载…"
 
@@ -1351,6 +1351,10 @@ msgstr "编辑"
 msgid "Edit "
 msgstr "编辑 "
 
+#: crates/app/qml/Toast.qml:15
+msgid "Edit Anyway"
+msgstr "仍要编辑"
+
 #: crates/app/qml/BookmarkDialog.qml:11
 msgid "Edit Bookmark"
 msgstr "编辑书签"
@@ -1380,7 +1384,7 @@ msgstr "电子邮件地址"
 msgid "Emptied the Trash"
 msgstr "已清空回收站"
 
-#: crates/app/src/controller.rs:1924
+#: crates/app/src/controller.rs:1930
 msgid "Empty"
 msgstr "空"
 
@@ -1495,7 +1499,7 @@ msgstr "文件操作不可用"
 msgid "File system"
 msgstr "文件系统"
 
-#: crates/app/src/controller.rs:2188
+#: crates/app/src/controller.rs:2194
 msgid "Files"
 msgstr "文件"
 
@@ -1507,7 +1511,7 @@ msgstr "已加星标的文件和文件夹。"
 msgid "Files are listed but download when you open them. Saves space."
 msgstr "文件会列出，打开时才下载，节省空间。"
 
-#: crates/app/qml/CloudPrefs.qml:177
+#: crates/app/qml/CloudPrefs.qml:182
 msgid "Files larger than"
 msgstr "大于以下大小的文件"
 
@@ -1626,12 +1630,12 @@ msgstr "适合这台电脑"
 msgid "Flatpak"
 msgstr "Flatpak"
 
-#: crates/app/src/controller.rs:2049 crates/app/src/controller.rs:2231
-#: crates/app/src/controller.rs:2321 crates/app/src/controller/properties.rs:88
+#: crates/app/src/controller.rs:2055 crates/app/src/controller.rs:2237
+#: crates/app/src/controller.rs:2327 crates/app/src/controller/properties.rs:88
 msgid "Folder"
 msgstr "文件夹"
 
-#: crates/app/src/controller.rs:1897
+#: crates/app/src/controller.rs:1903
 msgid "Folder Is Empty"
 msgstr "文件夹为空"
 
@@ -1649,8 +1653,8 @@ msgstr "这台电脑上的文件夹"
 msgid "Folder to leave out"
 msgstr "要排除的文件夹"
 
-#: crates/app/src/controller.rs:2103 crates/app/src/controller.rs:2180
-#: crates/app/src/controller/search.rs:385
+#: crates/app/src/controller.rs:2109 crates/app/src/controller.rs:2186
+#: crates/app/src/controller/search.rs:389
 #: crates/app/src/controller/workspaces.rs:388
 msgid "Folders"
 msgstr "文件夹"
@@ -1712,7 +1716,7 @@ msgstr "释放空间"
 msgid "Free up space for files not opened in"
 msgstr "为以下时间未打开的文件释放空间"
 
-#: crates/app/src/controller.rs:2046
+#: crates/app/src/controller.rs:2052
 msgid "From"
 msgstr "来源"
 
@@ -1828,7 +1832,7 @@ msgstr "高"
 msgid "Holding"
 msgstr "暂存"
 
-#: crates/app/qml/PreferencesDialog.qml:1137 crates/app/src/controller.rs:1843
+#: crates/app/qml/PreferencesDialog.qml:1137 crates/app/src/controller.rs:1849
 #: crates/app/src/controller/columns.rs:64
 #: crates/app/src/controller/shelf.rs:318
 msgid "Home"
@@ -1871,7 +1875,7 @@ msgstr "如果电脑保留了快照，Steward 会列出文件的早期副本。�
 msgid "Images"
 msgstr "图片"
 
-#: crates/app/src/controller/search.rs:386
+#: crates/app/src/controller/search.rs:390
 msgid "Images and videos"
 msgstr "图片和视频"
 
@@ -1952,7 +1956,7 @@ msgid "Install updates automatically"
 msgstr "自动安装更新"
 
 #: crates/app/qml/InstalledPage.qml:16 crates/app/qml/Main.qml:340
-#: crates/app/src/controller.rs:2276 crates/app/src/controller/features.rs:61
+#: crates/app/src/controller.rs:2282 crates/app/src/controller/features.rs:61
 msgid "Installed"
 msgstr "已安装"
 
@@ -1992,7 +1996,7 @@ msgstr "反向选择"
 msgid "It was downloaded and checked against its published checksum. Your software installer finishes it with one click."
 msgstr "已下载并按公布的校验和完成校验。软件安装器只需一次点击即可完成。"
 
-#: crates/app/src/controller.rs:1867
+#: crates/app/src/controller.rs:1873
 msgid "It was moved or deleted, or its drive is no longer connected."
 msgstr "它已被移动或删除，或其所在驱动器已断开。"
 
@@ -2015,6 +2019,10 @@ msgstr "保留 "
 #: crates/app/qml/ClashDialog.qml:58
 msgid "Keep Both"
 msgstr "都保留"
+
+#: crates/app/qml/CloudFlyout.qml:152
+msgid "Keep Theirs"
+msgstr "保留对方版本"
 
 #: crates/app/qml/CloudPrefs.qml:161
 msgid "Keep both"
@@ -2042,7 +2050,7 @@ msgstr "常用文件一键即达"
 msgid "Kept"
 msgstr "已保留"
 
-#: crates/app/src/controller/cloud.rs:836
+#: crates/app/src/controller/cloud.rs:903
 msgid "Kept on this device"
 msgstr "已保留在此设备上"
 
@@ -2190,6 +2198,14 @@ msgstr "位置"
 msgid "Locations"
 msgstr "位置"
 
+#: crates/app/qml/CloudPrefs.qml:165
+msgid "Lock documents while they are open"
+msgstr "打开文档时将其锁定"
+
+#: crates/app/qml/CloudFlyout.qml:108
+msgid "Locked for others while you have it open."
+msgstr "您打开此文件期间，其他人无法修改。"
+
 #: crates/app/src/controller/clean.rs:538
 msgid "Logs over 200 MB; the newest are kept"
 msgstr "超过 200 MB 的日志；最新的会保留"
@@ -2271,7 +2287,7 @@ msgstr "管理访问权限…"
 msgid "Many Deletions"
 msgstr "大量删除"
 
-#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1098
+#: crates/app/qml/CloudFlyout.qml:34 crates/app/src/controller/cloud.rs:1165
 msgid "Many deletions are waiting for your answer"
 msgstr "大量删除正在等待你的答复"
 
@@ -2428,11 +2444,11 @@ msgstr "名称，例如：阅读"
 msgid "Name, e.g. Taxes 2026"
 msgstr "名称，例如 2026 年税务"
 
-#: crates/app/qml/CloudPrefs.qml:173
+#: crates/app/qml/CloudPrefs.qml:178
 msgid "Names and patterns not to sync"
 msgstr "不同步的名称和模式"
 
-#: crates/app/qml/CloudPrefs.qml:167
+#: crates/app/qml/CloudPrefs.qml:172
 msgid "Names and patterns, separated by commas; * matches anything."
 msgstr "名称和模式，用逗号分隔；* 匹配任意内容。"
 
@@ -2441,7 +2457,7 @@ msgstr "名称和模式，用逗号分隔；* 匹配任意内容。"
 msgid "Needs administrator"
 msgstr "需要管理员"
 
-#: crates/app/qml/CloudFlyout.qml:35 crates/app/src/controller/cloud.rs:1097
+#: crates/app/qml/CloudFlyout.qml:35 crates/app/src/controller/cloud.rs:1164
 msgid "Needs attention"
 msgstr "需要处理"
 
@@ -2531,11 +2547,11 @@ msgstr "否"
 msgid "No Groups"
 msgstr "不分组"
 
-#: crates/app/src/controller.rs:1881
+#: crates/app/src/controller.rs:1887
 msgid "No Matches"
 msgstr "没有匹配项"
 
-#: crates/app/src/controller.rs:1255
+#: crates/app/src/controller.rs:1257
 msgid "No app could open"
 msgstr "没有应用能打开"
 
@@ -2547,7 +2563,7 @@ msgstr "没有应用能以管理员身份打开此文件"
 msgid "No assistant has asked for anything yet."
 msgstr "还没有助手提出任何请求。"
 
-#: crates/app/src/controller.rs:1367
+#: crates/app/src/controller.rs:1373
 msgid "No browser could be opened. The link is copied: paste it into one."
 msgstr "无法打开浏览器。链接已复制，请粘贴到浏览器中。"
 
@@ -2571,7 +2587,7 @@ msgstr "没有早期副本：每个快照中的此项目都与现在相同。"
 msgid "No editor found. Choose one in Preferences › General."
 msgstr "未找到编辑器。请在首选项 › 常规中选择。"
 
-#: crates/app/src/controller.rs:1523 crates/app/src/controller/downloads.rs:135
+#: crates/app/src/controller.rs:1529 crates/app/src/controller/downloads.rs:135
 msgid "No folder called"
 msgstr "没有名为以下的文件夹："
 
@@ -2583,11 +2599,11 @@ msgstr "这里没有文件夹"
 msgid "No folders yet: assistants see nothing until you add one."
 msgstr "还没有文件夹：在您添加之前，助手什么都看不到。"
 
-#: crates/app/src/controller.rs:1284
+#: crates/app/src/controller.rs:1287
 msgid "No installed app can open this kind of file"
 msgstr "没有已安装的应用能打开此类文件"
 
-#: crates/app/src/controller.rs:1890
+#: crates/app/src/controller.rs:1896
 msgid "No items in this folder are"
 msgstr "此文件夹中没有以下类型的项目："
 
@@ -2599,7 +2615,7 @@ msgstr "未找到文档库。"
 msgid "No links here yet. Paste a link with Ctrl+V, drop one onto this page, or choose Add Link."
 msgstr "这里还没有链接。按 Ctrl+V 粘贴链接、将链接拖到此页面，或选择“添加链接”。"
 
-#: crates/app/src/controller.rs:1882
+#: crates/app/src/controller.rs:1888
 msgid "No names in this folder contain what you typed."
 msgstr "此文件夹中没有名称包含你输入的内容。"
 
@@ -2669,7 +2685,7 @@ msgstr "90 天未打开"
 msgid "Not opened in 90 days"
 msgstr "90 天未打开"
 
-#: crates/app/qml/CloudPrefs.qml:165
+#: crates/app/qml/CloudPrefs.qml:170
 msgid "Not synced"
 msgstr "不同步"
 
@@ -2713,7 +2729,7 @@ msgstr "没有叫这个名字的项目。"
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr "不会删除任何内容，撤销即可全部还原。"
 
-#: crates/app/src/controller.rs:1898
+#: crates/app/src/controller.rs:1904
 msgid "Nothing is in this folder yet."
 msgstr "此文件夹还是空的。"
 
@@ -2725,7 +2741,7 @@ msgstr "这里不保存任何内容；在 Steward 中浏览 OneDrive。"
 msgid "Nothing is running."
 msgstr "没有正在运行的操作。"
 
-#: crates/app/src/controller.rs:1887
+#: crates/app/src/controller.rs:1893
 msgid "Nothing of This Kind"
 msgstr "没有这类项目"
 
@@ -2766,7 +2782,7 @@ msgstr "关"
 msgid "Off: no tag dots in menus, on files or in the sidebar."
 msgstr "关闭：菜单、文件和侧边栏中不显示标签圆点。"
 
-#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1092
+#: crates/app/qml/CloudFlyout.qml:32 crates/app/src/controller/cloud.rs:1159
 msgid "Offline; changes will sync later"
 msgstr "离线；更改将稍后同步"
 
@@ -2803,6 +2819,10 @@ msgstr "开"
 msgid "On localhost"
 msgstr "本机 localhost"
 
+#: crates/app/qml/CloudPrefs.qml:161
+msgid "One file"
+msgstr "一个文件"
+
 #: crates/app/qml/CloudFlyout.qml:47 crates/app/qml/CloudPage.qml:19
 #: crates/app/qml/CloudPage.qml:31 crates/app/qml/Main.qml:695
 msgid "OneDrive"
@@ -2835,6 +2855,10 @@ msgstr "OneDrive 状态"
 #: crates/app/qml/CloudPrefs.qml:161
 msgid "OneDrive’s"
 msgstr "OneDrive 的"
+
+#: crates/app/qml/CloudPrefs.qml:164
+msgid "OneDrive’s version stays, and yours goes into the file’s Version History."
+msgstr "保留 OneDrive 中的版本，您的版本会存入该文件的版本历史记录。"
 
 #: crates/app/qml/CloudAccountDialog.qml:135 crates/app/qml/CloudPrefs.qml:93
 msgid "Online only"
@@ -2869,7 +2893,7 @@ msgstr "打开"
 msgid "Open "
 msgstr "打开 "
 
-#: crates/app/qml/CloudFlyout.qml:138
+#: crates/app/qml/CloudFlyout.qml:193
 msgid "Open Folder"
 msgstr "打开文件夹"
 
@@ -2950,7 +2974,7 @@ msgstr "在新窗口中打开"
 msgid "Open in the browser: port "
 msgstr "在浏览器中打开：端口 "
 
-#: crates/app/src/controller.rs:1872
+#: crates/app/src/controller.rs:1878
 msgid "Open it from the folder that contains it."
 msgstr "请从包含它的文件夹中打开。"
 
@@ -3069,6 +3093,10 @@ msgstr "其他"
 msgid "Others"
 msgstr "其他人"
 
+#: crates/app/qml/CloudPrefs.qml:166
+msgid "Others can open them, but not change them, until you close them."
+msgstr "在您关闭之前，其他人可以打开，但不能修改。"
+
 #: crates/app/qml/MarkdownPage.qml:140 crates/app/qml/MarkdownPage.qml:149
 msgid "Outline"
 msgstr "大纲"
@@ -3101,7 +3129,7 @@ msgstr "apt 安装后保留的软件包"
 msgid "Page "
 msgstr "第 "
 
-#: crates/app/src/controller/peek.rs:224
+#: crates/app/src/controller/peek.rs:227
 msgid "Pages"
 msgstr "页"
 
@@ -3138,15 +3166,15 @@ msgstr "暂停读取"
 msgid "Pause for 2 Hours"
 msgstr "暂停 2 小时"
 
-#: crates/app/qml/CloudFlyout.qml:146
+#: crates/app/qml/CloudFlyout.qml:201
 msgid "Pause for 2 hours"
 msgstr "暂停 2 小时"
 
-#: crates/app/qml/CloudFlyout.qml:148
+#: crates/app/qml/CloudFlyout.qml:203
 msgid "Pause for 24 hours"
 msgstr "暂停 24 小时"
 
-#: crates/app/qml/CloudFlyout.qml:147
+#: crates/app/qml/CloudFlyout.qml:202
 msgid "Pause for 8 hours"
 msgstr "暂停 8 小时"
 
@@ -3167,11 +3195,11 @@ msgstr "在按流量计费的连接上暂停"
 msgid "Pause the animation"
 msgstr "暂停动画"
 
-#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1091
+#: crates/app/qml/CloudFlyout.qml:31 crates/app/src/controller/cloud.rs:1158
 msgid "Paused"
 msgstr "已暂停"
 
-#: crates/app/qml/CloudFlyout.qml:141
+#: crates/app/qml/CloudFlyout.qml:196
 msgid "Pause…"
 msgstr "暂停…"
 
@@ -3493,7 +3521,7 @@ msgstr "重建"
 msgid "Recent"
 msgstr "最近"
 
-#: crates/app/qml/CloudFlyout.qml:115 crates/app/qml/CloudFlyout.qml:121
+#: crates/app/qml/CloudFlyout.qml:170 crates/app/qml/CloudFlyout.qml:176
 msgid "Recent activity"
 msgstr "最近活动"
 
@@ -3642,7 +3670,7 @@ msgstr "恢复早期副本："
 msgid "Restore the copy from"
 msgstr "恢复此时间的副本："
 
-#: crates/app/qml/CloudFlyout.qml:141 crates/app/qml/SearchOverlay.qml:152
+#: crates/app/qml/CloudFlyout.qml:196 crates/app/qml/SearchOverlay.qml:152
 msgid "Resume"
 msgstr "继续"
 
@@ -3871,7 +3899,7 @@ msgstr "建议维修"
 msgid "Set Up OneDrive"
 msgstr "设置 OneDrive"
 
-#: crates/app/qml/CloudFlyout.qml:152
+#: crates/app/qml/CloudFlyout.qml:207
 msgid "Settings"
 msgstr "设置"
 
@@ -4034,7 +4062,7 @@ msgstr "已使用你自己的应用注册登录"
 msgid "Signed out of OneDrive"
 msgstr "已退出 OneDrive 登录"
 
-#: crates/app/qml/CloudFlyout.qml:33 crates/app/src/controller/cloud.rs:1093
+#: crates/app/qml/CloudFlyout.qml:33 crates/app/src/controller/cloud.rs:1160
 msgid "Signed out: sign in again"
 msgstr "已退出：请重新登录"
 
@@ -4093,7 +4121,7 @@ msgstr "软件更新"
 msgid "Some"
 msgstr "中等"
 
-#: crates/app/src/controller/cloud.rs:1100
+#: crates/app/src/controller/cloud.rs:1167
 msgid "Some items could not sync"
 msgstr "部分项目无法同步"
 
@@ -4104,6 +4132,10 @@ msgstr "部分项目可能还在原处。"
 #: crates/app/qml/CloudAccessDialog.qml:21
 msgid "Someone"
 msgstr "某人"
+
+#: crates/app/qml/CloudFlyout.qml:143
+msgid "Someone else changed this too. Your version is in its Version History."
+msgstr "其他人也更改了此文件。您的版本在版本历史记录中。"
 
 #: crates/app/qml/Main.qml:768
 msgid "Sort By"
@@ -4125,7 +4157,7 @@ msgstr "排序与大小"
 msgid "Sorted folder"
 msgstr "整理好的文件夹"
 
-#: crates/app/src/controller/cloud.rs:834
+#: crates/app/src/controller/cloud.rs:901
 msgid "Space is freed in a moment"
 msgstr "空间即将释放"
 
@@ -4260,7 +4292,7 @@ msgstr "Steward 会记录出错的情况。“显示日志”会打开其所在�
 msgid "Steward never runs these. Copy a command and run it in a terminal if you want to."
 msgstr "Steward 从不运行这些命令。如有需要，请复制命令并在终端中运行。"
 
-#: crates/app/src/controller.rs:1565
+#: crates/app/src/controller.rs:1571
 msgid "Steward runs in"
 msgstr "Steward 运行在"
 
@@ -4350,11 +4382,11 @@ msgid "Sync Now"
 msgstr "立即同步"
 
 #: crates/app/qml/CloudBadge.qml:19 crates/app/qml/CloudFlyout.qml:30
-#: crates/app/src/controller/cloud.rs:1088
+#: crates/app/src/controller/cloud.rs:1155
 msgid "Syncing"
 msgstr "正在同步"
 
-#: crates/app/src/controller/cloud.rs:1086
+#: crates/app/src/controller/cloud.rs:1153
 msgid "Syncing, items left:"
 msgstr "正在同步，剩余项目："
 
@@ -4456,7 +4488,7 @@ msgstr "Snap Store 会为您安装，通常在发布后一天内完成。"
 msgid "The Snap is no longer installed"
 msgstr "该 Snap 已不再安装"
 
-#: crates/app/src/controller.rs:1566
+#: crates/app/src/controller.rs:1572
 msgid "The Steward package from Ubuntu’s apt repository can show this."
 msgstr "通过 Ubuntu apt 软件源安装的 Steward 软件包可以显示此内容。"
 
@@ -4516,7 +4548,7 @@ msgstr "模型在这台电脑上较慢，读取文件需要一段时间。期间
 msgid "The next C and C++ builds are slower"
 msgstr "下次 C 和 C++ 构建会变慢"
 
-#: crates/app/src/controller.rs:1361
+#: crates/app/src/controller.rs:1367
 msgid "The report form is open in your browser"
 msgstr "报告表单已在浏览器中打开"
 
@@ -4589,11 +4621,11 @@ msgstr "他们可以"
 msgid "They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there."
 msgstr "它们会移入 OneDrive，并在应用所需的位置保留链接。关闭此选项后，它们会移回原处，OneDrive 中的副本会保留。"
 
-#: crates/app/src/controller.rs:1866
+#: crates/app/src/controller.rs:1872
 msgid "This Folder Is Gone"
 msgstr "此文件夹已不存在"
 
-#: crates/app/src/controller.rs:1871
+#: crates/app/src/controller.rs:1877
 msgid "This Is Not a Folder"
 msgstr "这不是文件夹"
 
@@ -4682,7 +4714,7 @@ msgstr "整理文件夹"
 msgid "Tidy a messy folder in one step"
 msgstr "一步整理杂乱的文件夹"
 
-#: crates/app/src/controller/cloud.rs:1061
+#: crates/app/src/controller/cloud.rs:1128
 msgid "Tidy is off in OneDrive folders, where its moves would sync everywhere. Grouped by kind instead."
 msgstr "整理在 OneDrive 文件夹中已关闭，因为它的移动会同步到所有地方。已改为按类型分组。"
 
@@ -4745,7 +4777,7 @@ msgid "Tools"
 msgstr "工具"
 
 #: crates/app/qml/Main.qml:710 crates/app/qml/TrashBar.qml:13
-#: crates/app/src/controller.rs:1840 crates/app/src/controller.rs:2417
+#: crates/app/src/controller.rs:1846 crates/app/src/controller.rs:2423
 msgid "Trash"
 msgstr "回收站"
 
@@ -4876,7 +4908,7 @@ msgstr "未使用的 Docker 镜像"
 msgid "Up"
 msgstr "已运行"
 
-#: crates/app/qml/CloudFlyout.qml:37 crates/app/src/controller/cloud.rs:1102
+#: crates/app/qml/CloudFlyout.qml:37 crates/app/src/controller/cloud.rs:1169
 msgid "Up to date"
 msgstr "已是最新"
 
@@ -4923,6 +4955,10 @@ msgstr "用量读取自 Claude Code 的日志；其他工具尚未保存 Steward
 #: crates/app/qml/PreferencesDialog.qml:842
 msgid "Use Aqua Splash"
 msgstr "使用 Aqua Splash"
+
+#: crates/app/qml/CloudFlyout.qml:150
+msgid "Use Mine"
+msgstr "使用我的版本"
 
 #: crates/app/qml/CloudPrefs.qml:142
 msgid "Use My Own App Registration…"
@@ -4978,7 +5014,8 @@ msgstr "视频"
 msgid "View"
 msgstr "视图"
 
-#: crates/app/qml/CloudPage.qml:112 crates/app/qml/Main.qml:686
+#: crates/app/qml/CloudFlyout.qml:129 crates/app/qml/CloudPage.qml:112
+#: crates/app/qml/Main.qml:686
 msgid "View Online"
 msgstr "在线查看"
 
@@ -4997,6 +5034,10 @@ msgstr "等待中"
 #: crates/app/qml/CloudBadge.qml:21
 msgid "Waiting to sync"
 msgstr "等待同步"
+
+#: crates/app/qml/CloudFlyout.qml:124
+msgid "Waiting: in use by someone else. Your changes are sent once it is free. To work on it together, view it online."
+msgstr "正在等待：其他人正在使用。文件空闲后会发送您的更改。若要一起编辑，请在线查看。"
 
 #: crates/app/src/controller/about.rs:284
 msgid "Warm"
@@ -5058,8 +5099,8 @@ msgstr "关闭后，侧边栏会缩成一列图标，指向时滑出。"
 msgid "When you save a bookmark, Steward contacts that link’s site for its title and picture."
 msgstr "保存书签时，Steward 会访问该链接的网站以获取其标题和图片。"
 
-#: crates/app/qml/PropertiesDialog.qml:80 crates/app/src/controller.rs:2332
-#: crates/app/src/controller/peek.rs:227
+#: crates/app/qml/PropertiesDialog.qml:80 crates/app/src/controller.rs:2338
+#: crates/app/src/controller/peek.rs:230
 msgid "Where"
 msgstr "位置"
 
@@ -5145,7 +5186,7 @@ msgstr "昨天 %H:%M"
 msgid "You (owner)"
 msgstr "你（所有者）"
 
-#: crates/app/src/controller.rs:1861
+#: crates/app/src/controller.rs:1867
 msgid "You Can't Open This Folder"
 msgstr "你无法打开此文件夹"
 
@@ -5157,11 +5198,15 @@ msgstr "你已登录，同步将继续。"
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr "你可以随时在首选项 (Ctrl+,) 中更改。"
 
+#: crates/app/src/controller/cloud.rs:843
+msgid "You can edit it now. If it still says read-only, close it and open it again."
+msgstr "现在可以编辑了。如果仍显示为只读，请关闭后重新打开。"
+
 #: crates/app/src/controller/clean.rs:640
 msgid "You could free about"
 msgstr "大约可释放"
 
-#: crates/app/src/controller.rs:1862
+#: crates/app/src/controller.rs:1868
 msgid "You don't have permission to see what's inside."
 msgstr "你没有查看其内容的权限。"
 
@@ -5190,6 +5235,10 @@ msgstr "在任何应用中使用你的文件夹"
 msgid "Your own command…"
 msgstr "自定义命令…"
 
+#: crates/app/src/controller/cloud.rs:806
+msgid "You’re offline, so this opens read-only: others may be changing it."
+msgstr "您处于离线状态，因此以只读方式打开：其他人可能正在更改它。"
+
 #: crates/app/src/controller/assistants.rs:256
 msgid "a secret file"
 msgstr "机密文件"
@@ -5216,7 +5265,7 @@ msgstr "已"
 msgid "and "
 msgstr "还有 "
 
-#: crates/app/src/controller.rs:1945
+#: crates/app/src/controller.rs:1951
 msgid "available"
 msgstr "可用"
 
@@ -5278,11 +5327,11 @@ msgstr "例如 hx {}"
 msgid "estimate"
 msgstr "估计"
 
-#: crates/app/src/controller/search.rs:435
+#: crates/app/src/controller/search.rs:439
 msgid "for"
 msgstr "用于"
 
-#: crates/app/src/controller.rs:2267
+#: crates/app/src/controller.rs:2273
 msgid "free"
 msgstr "可用"
 
@@ -5338,11 +5387,11 @@ msgstr "未安装"
 msgid "it is no longer there"
 msgstr "它已不存在"
 
-#: crates/app/src/controller/search.rs:434
+#: crates/app/src/controller/search.rs:438
 msgid "item"
 msgstr "项"
 
-#: crates/app/src/controller/search.rs:434
+#: crates/app/src/controller/search.rs:438
 msgid "items"
 msgstr "项"
 
@@ -5430,7 +5479,7 @@ msgstr "npm、pip、Cargo 等"
 
 #: crates/app/src/controller/about.rs:231
 #: crates/app/src/controller/about.rs:278 crates/app/src/controller/ops.rs:989
-#: crates/app/src/controller/pane.rs:338
+#: crates/app/src/controller/pane.rs:342
 msgid "of"
 msgstr "/"
 
@@ -5470,15 +5519,15 @@ msgstr "pip 缓存"
 msgid "pip downloads packages again"
 msgstr "pip 会重新下载软件包"
 
-#: crates/app/src/controller/search.rs:434
+#: crates/app/src/controller/search.rs:438
 msgid "result"
 msgstr "个结果"
 
-#: crates/app/src/controller/search.rs:434
+#: crates/app/src/controller/search.rs:438
 msgid "results"
 msgstr "个结果"
 
-#: crates/app/src/controller.rs:1942 crates/app/src/controller/pane.rs:339
+#: crates/app/src/controller.rs:1948 crates/app/src/controller/pane.rs:343
 msgid "selected"
 msgstr "已选"
 
@@ -5601,19 +5650,19 @@ msgstr "已用"
 msgid "used of"
 msgstr "已用，共"
 
-#: crates/app/src/controller.rs:1560
+#: crates/app/src/controller.rs:1566
 msgid "which keeps it from asking the system’s own tools."
 msgstr "因此无法调用系统自身的工具。"
 
-#: crates/app/src/controller.rs:1551
+#: crates/app/src/controller.rs:1557
 msgid "which keeps it from reading the system’s list of installed software."
 msgstr "因此无法读取系统已安装软件列表。"
 
-#: crates/app/src/controller.rs:1557
+#: crates/app/src/controller.rs:1563
 msgid "which keeps it from seeing which apps are installed."
 msgstr "因此无法查看已安装哪些应用。"
 
-#: crates/app/src/controller.rs:1554
+#: crates/app/src/controller.rs:1560
 msgid "which keeps it from seeing which packages are installed."
 msgstr "因此无法查看已安装哪些软件包。"
 
@@ -5641,7 +5690,7 @@ msgstr "重复存在"
 msgid "your command"
 msgstr "自定义命令"
 
-#: crates/app/src/controller.rs:1797
+#: crates/app/src/controller.rs:1803
 msgid "{name} hidden. Bring it back in Preferences › General."
 msgstr "已隐藏{name}。可在首选项 › 常规中恢复。"
 

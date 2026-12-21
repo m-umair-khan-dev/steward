@@ -110,6 +110,12 @@ const INTERFACE: &str = r#"
     <method name="RestoreVersion">
       <arg type="s" name="path" direction="in"/><arg type="s" name="id" direction="in"/>
     </method>
+    <method name="AnswerClash">
+      <arg type="s" name="path" direction="in"/><arg type="b" name="use_mine" direction="in"/>
+    </method>
+    <method name="ReadOnly">
+      <arg type="s" name="path" direction="in"/><arg type="b" name="on" direction="in"/>
+    </method>
     <method name="DownloadVersion">
       <arg type="s" name="path" direction="in"/><arg type="s" name="id" direction="in"/>
       <arg type="s" name="saved" direction="out"/>
@@ -547,6 +553,30 @@ impl Daemon {
                 &name,
                 &status.message,
             ),
+            _ if !status.in_use.is_empty() => {
+                let body = format!(
+                    "“{}” is in use by someone else. Your changes will be sent once it is free. To work on it together, choose View Online in Steward.",
+                    status.in_use[0]
+                );
+                self.notify(
+                    id,
+                    &format!("in-use:{}", status.in_use.join("|")),
+                    &name,
+                    &body,
+                );
+            }
+            _ if !status.clashes.is_empty() => {
+                let body = format!(
+                    "Someone else changed “{}” too. Your version is in its Version History; open Steward to use it instead.",
+                    status.clashes[0]
+                );
+                self.notify(
+                    id,
+                    &format!("clash:{}", status.clashes.join("|")),
+                    &name,
+                    &body,
+                );
+            }
             _ if status.quota_total > 0 && status.quota_used * 100 / status.quota_total >= 95 => {
                 self.notify(id, "quota", &name, "OneDrive is almost full.")
             }
@@ -754,6 +784,35 @@ impl Daemon {
         }
     }
 
+    /// Unlocks the documents an account keeps locked, within a few seconds:
+    /// nobody is to stay locked out by a computer that is switched off.
+    fn unlock_documents(&mut self, ids: &[String]) {
+        let (done, wait) = channel::<()>();
+        let mut any = false;
+        for id in ids {
+            let Some(drive) = self.config.account(id).map(|a| a.drive_id.clone()) else {
+                continue;
+            };
+            let path = Store::path_for(id);
+            let locked = self.store(id).is_some_and(|s| !s.metas("lock:").is_empty());
+            let Some(client) = locked.then(|| self.client(id).ok()).flatten() else {
+                continue;
+            };
+            any = true;
+            let done = done.clone();
+            std::thread::spawn(move || {
+                if let Ok(store) = Store::open(&path) {
+                    steward_cloud::engine::unlock_all(&store, &client, &drive);
+                }
+                drop(done);
+            });
+        }
+        drop(done);
+        if any {
+            let _ = wait.recv_timeout(Duration::from_secs(8));
+        }
+    }
+
     fn sign_out(&mut self, id: &str, remove_files: bool) -> Result<(), String> {
         let account = self.config.account(id).cloned().ok_or("no such account")?;
         // Its libraries go with it.
@@ -764,6 +823,7 @@ impl Daemon {
             .filter(|a| a.id == id || a.parent.as_deref() == Some(id))
             .map(|a| a.id.clone())
             .collect();
+        self.unlock_documents(&ids);
         for each in &ids {
             let a = self.config.account(each).cloned();
             self.stop_worker(each);
@@ -1517,6 +1577,71 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                 _ => invocation.return_dbus_error(ERROR, "no such account"),
             }
         }
+        // Both sides changed a file: put this computer's version back on top
+        // (OneDrive's is then the earlier one), or leave it as it is.
+        "AnswerClash" => {
+            let path = s(0);
+            let mine: bool = params.child_value(1).get().unwrap_or(false);
+            let found = with(|d| {
+                let (account, client, item) = d.item_for(&path)?;
+                let key = format!("clash:{item}");
+                let version = d.store(&account.id).and_then(|s| s.meta(&key));
+                Ok((account, client, item, version.ok_or("already answered")?))
+            });
+            let (account, client, item, version) =
+                match found.unwrap_or(Err::<_, String>("not ready".into())) {
+                    Ok(v) => v,
+                    Err(e) => return invocation.return_dbus_error(ERROR, &e),
+                };
+            reply_async(invocation, move || {
+                if mine {
+                    client
+                        .restore_version(&account.drive_id, &item, &version)
+                        .map_err(|e| e.to_string())?;
+                }
+                glib::MainContext::default().invoke(move || {
+                    with(|d| {
+                        if let Some(store) = d.store(&account.id) {
+                            let _ = store.set_meta(&format!("clash:{item}"), None);
+                        }
+                        d.wake(&account.id);
+                    });
+                });
+                Ok(().to_variant())
+            });
+        }
+        // A document opened while offline: nobody can be kept from changing
+        // it, so it is read-only until OneDrive is reached again.
+        "ReadOnly" => {
+            let path = s(0);
+            let on: bool = params.child_value(1).get().unwrap_or(false);
+            let result = with(|d| {
+                let (account, rel) = d
+                    .config
+                    .locate(Path::new(&path))
+                    .map(|(a, r)| (a.clone(), r))
+                    .ok_or("not inside a OneDrive folder")?;
+                let rel = check_relative(&rel)?;
+                let root = SyncRoot::new(config::local_dir(&account));
+                let store = d.store(&account.id).ok_or("no such account")?;
+                let key = format!("readonly:{rel}");
+                // One the user made read-only is not made writable later.
+                let abs = root.resolve(&rel).map_err(|e| e.to_string())?;
+                let writable = abs.metadata().is_ok_and(|m| !m.permissions().readonly());
+                if on && !writable || !on && store.meta(&key).is_none() {
+                    return Ok(None);
+                }
+                if on {
+                    let _ = store.set_meta(&key, Some("1"));
+                }
+                root.set_read_only(&abs, on).map_err(|e| e.to_string())?;
+                if !on {
+                    let _ = store.set_meta(&key, None);
+                }
+                Ok(None)
+            });
+            answer(invocation, result.unwrap_or(Err("not ready".into())));
+        }
         "ShareLink" | "Invite" | "Permissions" | "RemovePermission" | "Versions"
         | "RestoreVersion" | "DownloadVersion" | "WebUrl" | "Thumbnail" => {
             let path = s(0);
@@ -1874,6 +1999,16 @@ fn register(connection: &gio::DBusConnection) {
 fn watch_power(metered: Arc<AtomicBool>, on_battery: Arc<AtomicBool>) {
     let monitor = gio::NetworkMonitor::default();
     metered.store(monitor.is_network_metered(), Ordering::SeqCst);
+    // Going offline, or back online, shows at once.
+    monitor.connect_network_available_notify(|_| {
+        glib::idle_add_local_once(|| {
+            with(|d| {
+                for id in d.workers.keys().cloned().collect::<Vec<_>>() {
+                    d.wake(&id);
+                }
+            });
+        });
+    });
     monitor.connect_network_metered_notify(move |m| {
         metered.store(m.is_network_metered(), Ordering::SeqCst);
         glib::idle_add_local_once(|| {
@@ -1975,8 +2110,13 @@ fn main() -> ExitCode {
             quit.quit();
         },
     );
+    // Logging out or switching off ends the service with SIGTERM.
+    let end = main_loop.clone();
+    glib_unix::unix_signal_add_once(15, move || end.quit());
     main_loop.run();
     with(|d| {
+        let ids: Vec<String> = d.workers.keys().cloned().collect();
+        d.unlock_documents(&ids);
         for id in d.workers.keys().cloned().collect::<Vec<_>>() {
             d.stop_worker(&id);
         }

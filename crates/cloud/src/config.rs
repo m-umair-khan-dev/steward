@@ -34,9 +34,14 @@ pub enum Kind {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum ConflictPolicy {
-    /// Keep both: this computer's copy renamed with the computer's name.
+    /// One file: OneDrive's version stays, and this computer's becomes an
+    /// earlier version of the same file. It is the default, as keeping both
+    /// files was before, so settings that say so now mean this one.
     #[default]
-    KeepBoth,
+    #[serde(alias = "keep-both")]
+    OneFile,
+    /// Two files: this computer's copy renamed with the computer's name.
+    BothFiles,
     PreferNewer,
     PreferCloud,
 }
@@ -89,6 +94,9 @@ pub struct Settings {
     pub upload_limit: u32,
     pub download_limit: u32,
     pub conflicts: ConflictPolicy,
+    /// Check documents out in OneDrive while they are open here, so nobody
+    /// else changes them meanwhile.
+    pub lock_open: bool,
     /// Names and patterns never synced (`*` and `?` wildcards).
     pub exclude: Vec<String>,
     /// Files larger than this many MB are not synced; 0 is no limit.
@@ -107,7 +115,8 @@ impl Default for Settings {
             pause_on_battery: false,
             upload_limit: 0,
             download_limit: 0,
-            conflicts: ConflictPolicy::KeepBoth,
+            conflicts: ConflictPolicy::OneFile,
+            lock_open: true,
             exclude: vec![
                 "node_modules".into(),
                 ".git".into(),

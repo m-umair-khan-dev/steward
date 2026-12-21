@@ -35,7 +35,7 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use steward_core::ops::sync::{self as ops_sync, SyncRoot};
 
-use crate::client::{Client, Error, Target};
+use crate::client::{Client, Error, IN_USE, Target};
 use crate::config::{self, Account, ConflictPolicy, Settings};
 use crate::graph::{self, DriveItem};
 use crate::names;
@@ -800,6 +800,13 @@ pub struct StatusData {
     pub held_list: Vec<String>,
     /// Open documents a newer version from OneDrive waits for.
     pub waiting: Vec<String>,
+    /// Documents someone else is using: what was changed here waits.
+    pub in_use: Vec<String>,
+    /// Documents open here, locked for everyone else meanwhile.
+    pub locked: Vec<String>,
+    /// Files both sides changed, whose version from here is an earlier
+    /// version of the file now.
+    pub clashes: Vec<String>,
     pub quota_used: u64,
     pub quota_total: u64,
 }
@@ -927,6 +934,50 @@ pub struct Engine {
     root_id: String,
     /// Documents open now (as of the scan).
     open: HashSet<String>,
+    /// Documents someone else is using, found in this pass.
+    in_use: Vec<String>,
+    /// Items OneDrive does not lock (asked once each).
+    unlockable: HashSet<String>,
+}
+
+/// What became of this computer's version of a file both sides changed.
+enum Kept {
+    /// It is in the file's history (or the next pass tries again).
+    InHistory,
+    /// OneDrive keeps no history here: it has to stay beside the file.
+    /// With the item as it is now.
+    Beside(Box<CloudItem>),
+}
+
+/// A clash being settled: put away before anything is sent, so that one cut
+/// short is taken up again.
+#[derive(Debug, Serialize, Deserialize)]
+struct Swap {
+    /// The version id of OneDrive's side.
+    theirs: String,
+    /// The content of this computer's side.
+    mine: Option<String>,
+}
+
+/// Unlocks every document: the account is signed out, or the daemon stops.
+pub fn unlock_all(store: &Store, client: &Client, drive: &str) {
+    for (id, was) in store.metas("lock:") {
+        unlock(store, client, drive, &id, &was);
+    }
+}
+
+/// Unlocks one: `was` is the content it had when it was locked.
+fn unlock(store: &Store, client: &Client, drive: &str, id: &str, was: &str) {
+    let now = store.by_id(id).and_then(|r| r.hash).unwrap_or_default();
+    let result = if now == was {
+        client.discard_check_out(drive, id)
+    } else {
+        client.check_in(drive, id)
+    };
+    // Refused: it is not locked (any more), or no longer there.
+    if matches!(result, Ok(()) | Err(Error::Status(400..=428, _))) {
+        let _ = store.set_meta(&format!("lock:{id}"), None);
+    }
 }
 
 /// In test builds, dies here when a scenario asks for it (once): between a
@@ -966,6 +1017,105 @@ impl Engine {
             status,
             root_id,
             open: HashSet::new(),
+            in_use: Vec::new(),
+            unlockable: HashSet::new(),
+        }
+    }
+
+    /// Locks the documents opened since the last pass.
+    fn lock_open(&mut self) {
+        self.in_use.clear();
+        if !self.settings.lock_open {
+            return;
+        }
+        let drive = self.account.drive_id.clone();
+        let mut open: Vec<String> = self.open.iter().cloned().collect();
+        open.sort();
+        for path in open {
+            let Some(r) = self.store.by_path(&path) else {
+                continue;
+            };
+            let key = format!("lock:{}", r.id);
+            if self.unlockable.contains(&r.id) || self.store.meta(&key).is_some() {
+                continue;
+            }
+            // Noted first: a lock never outlives a crash unnoticed.
+            let _ = self
+                .store
+                .set_meta(&key, Some(r.hash.as_deref().unwrap_or_default()));
+            match self.client.check_out(&drive, &r.id) {
+                Ok(()) => crash_point("lock"),
+                Err(e) => {
+                    let _ = self.store.set_meta(&key, None);
+                    match e {
+                        Error::Status(423, _) => self.in_use.push(path),
+                        Error::Status(400..=428, _) => {
+                            self.unlockable.insert(r.id);
+                        }
+                        _ => {} // the next pass asks again
+                    }
+                }
+            }
+        }
+    }
+
+    /// Unlocks the documents closed since, once what was saved is sent.
+    fn unlock_closed(&self) {
+        for (id, was) in self.store.metas("lock:") {
+            if let Some(r) = self.store.by_id(&id).filter(|_| self.settings.lock_open) {
+                let here = self.root.resolve(&r.path).ok();
+                let here = here.and_then(|p| p.symlink_metadata().ok());
+                let unsent = here.is_some_and(|m| {
+                    Some(m.len()) != r.local_size || Some(ops_sync::mtime_of(&m)) != r.local_mtime
+                });
+                if self.open.contains(&r.path) || unsent && r.problem.is_none() {
+                    continue;
+                }
+            }
+            unlock(&self.store, &self.client, &self.account.drive_id, &id, &was);
+        }
+    }
+
+    /// Paths of the items noted under `prefix`.
+    fn noted(&self, prefix: &str) -> Vec<String> {
+        let ids = self.store.metas(prefix).into_iter();
+        let mut paths: Vec<String> = ids
+            .filter_map(|(id, _)| self.store.by_id(&id).map(|r| r.path))
+            .collect();
+        paths.sort();
+        paths
+    }
+
+    /// Clashes cut short (see `keep_in_history`): this computer's version is on
+    /// top. OneDrive's goes back there, and the pass settles it as usual.
+    fn resume_swaps(&self) {
+        let drive = &self.account.drive_id;
+        for (id, text) in self.store.metas("swap:") {
+            let key = format!("swap:{id}");
+            let done = match serde_json::from_str::<Swap>(&text) {
+                Ok(swap) => match self.client.item_by_id(drive, &id) {
+                    Ok(now) if now.quick_xor_hash() == swap.mine.as_deref() => {
+                        let back = self.client.restore_version(drive, &id, &swap.theirs);
+                        matches!(back, Ok(()) | Err(Error::Status(400..=422, _)))
+                    }
+                    Ok(_) | Err(Error::Status(404, _)) => true,
+                    Err(_) => false,
+                },
+                Err(_) => true,
+            };
+            if done {
+                let _ = self.store.set_meta(&key, None);
+            }
+        }
+    }
+
+    /// Documents opened read-only while offline can be edited again.
+    fn make_writable(&self) {
+        for (path, _) in self.store.metas("readonly:") {
+            if let Ok(abs) = self.root.resolve(&path) {
+                let _ = self.root.set_read_only(&abs, false);
+            }
+            let _ = self.store.set_meta(&format!("readonly:{path}"), None);
         }
     }
 
@@ -1038,6 +1188,7 @@ impl Engine {
 
         // OneDrive's changes. An expired position means a full listing,
         // after which anything not listed was deleted there.
+        self.resume_swaps();
         let saved = self.store.meta("delta");
         let (items, link, full) = match self.client.delta_all(&drive, saved.as_deref()) {
             Ok((items, link)) => (items, link, saved.is_none()),
@@ -1048,6 +1199,7 @@ impl Engine {
             }
             Err(e) => return Err(e),
         };
+        self.make_writable();
         let mut changed = resolve(items, &records, &self.root_id);
         if full {
             for r in &records {
@@ -1177,6 +1329,7 @@ impl Engine {
             ..Summary::default()
         };
         self.open = local.open.clone();
+        self.lock_open();
         // What went wrong last time is listed again below if it still does.
         let _ = self.store.clear_problems();
         for (path, why) in &local.unreadable {
@@ -1226,10 +1379,25 @@ impl Engine {
                 if message.starts_with("sign-in needed") {
                     return Err(Error::SignIn(message));
                 }
-                self.problem(&step.path, message);
+                if message == IN_USE {
+                    summary.failed -= 1;
+                    if !self.in_use.contains(&step.path) {
+                        self.in_use.push(step.path.clone());
+                    }
+                } else {
+                    self.problem(&step.path, message);
+                }
             }
             self.status.set(|s| s.done += 1);
         }
+        self.unlock_closed();
+        let (in_use, locked) = (std::mem::take(&mut self.in_use), self.noted("lock:"));
+        let clashes = self.noted("clash:");
+        self.status.set(|s| {
+            s.in_use = in_use;
+            s.locked = locked;
+            s.clashes = clashes;
+        });
         // Keep the new position only when every change from OneDrive was
         // applied (or held): otherwise the same list comes back next time.
         if !cloud_failed && !link.is_empty() && !held && !rejected {
@@ -1616,7 +1784,27 @@ impl Engine {
             let r = self.local_record(Self::record_of(c, path), path);
             return self.store.put(&r).map_err(err);
         }
-        let mut part = self.root.begin(&target).map_err(err)?;
+        let (part, got) = self.fetch(c, &target)?;
+        self.root
+            .finish(part, &target, Some(c.mtime), expected)
+            .map_err(|e| format!("not replaced: {e}"))?;
+        crash_point("download");
+        let mut r = self.local_record(Self::record_of(c, path), path);
+        r.hash = Some(got);
+        // Keep "always keep on this device"; a fetched online file is now local.
+        r.pin = match self.store.by_id(&c.id).map(|old| old.pin) {
+            Some(p) if p == "pinned" => p,
+            _ => "local".into(),
+        };
+        self.store.put(&r).map_err(err)?;
+        self.store.log(ops_sync::now(), "download", path, None);
+        Ok(())
+    }
+
+    /// A file's content from OneDrive, whole and checked, beside its place;
+    /// and its hash.
+    fn fetch(&self, c: &CloudItem, target: &Path) -> Result<(ops_sync::Download, String), String> {
+        let mut part = self.root.begin(target).map_err(err)?;
         let status = self.status.clone();
         let result = {
             let mut writer = Hashing {
@@ -1645,20 +1833,7 @@ impl Engine {
                     .into(),
             );
         }
-        self.root
-            .finish(part, &target, Some(c.mtime), expected)
-            .map_err(|e| format!("not replaced: {e}"))?;
-        crash_point("download");
-        let mut r = self.local_record(Self::record_of(c, path), path);
-        r.hash = Some(got);
-        // Keep "always keep on this device"; a fetched online file is now local.
-        r.pin = match self.store.by_id(&c.id).map(|old| old.pin) {
-            Some(p) if p == "pinned" => p,
-            _ => "local".into(),
-        };
-        self.store.put(&r).map_err(err)?;
-        self.store.log(ops_sync::now(), "download", path, None);
-        Ok(())
+        Ok((part, got))
     }
 
     /// Sends a file's content: small ones at once, larger ones in pieces.
@@ -1870,6 +2045,148 @@ impl Engine {
         Ok(())
     }
 
+    /// Both sides changed a file they share: OneDrive's version stays, and
+    /// this computer's becomes an earlier version of the same file. It is
+    /// sent, then OneDrive's goes back on top, each only if nobody else
+    /// changed the file in between.
+    fn keep_in_history(
+        &mut self,
+        c: &CloudItem,
+        path: &str,
+        summary: &mut Summary,
+    ) -> Result<Kept, String> {
+        let drive = self.account.drive_id.clone();
+        // A file that was changed since it was shared and has one version
+        // only: no history is kept here.
+        let before = self.client.version_ids(&drive, &c.id).map_err(err)?;
+        if before.len() < 2 {
+            return Ok(Kept::Beside(Box::new(c.clone())));
+        }
+        let abs = self.root.resolve(path).map_err(err)?;
+        let meta = abs.symlink_metadata().map_err(err)?;
+        let stamp = Stamp::of(&meta);
+        let unchanged = || {
+            abs.symlink_metadata()
+                .is_ok_and(|now| Stamp::of(&now) == stamp)
+        };
+        let file = std::fs::File::open(&abs).map_err(err)?;
+        let swap = Swap {
+            theirs: before[0].clone(),
+            mine: hash_file(&abs),
+        };
+        let (part, theirs) = self.fetch(c, &abs)?;
+        let key = format!("swap:{}", c.id);
+        let _ = self
+            .store
+            .set_meta(&key, serde_json::to_string(&swap).ok().as_deref());
+
+        let to = |etag: Option<String>| Target::Item {
+            id: c.id.clone(),
+            etag,
+        };
+        let mine = match self.send_file(path, &file, stamp, &to(c.etag.clone()), &unchanged) {
+            Ok(item) => item,
+            Err(e) => {
+                self.root.discard(part);
+                return match e {
+                    // Refused: nothing was sent.
+                    Error::Status(..) | Error::Changed => {
+                        let _ = self.store.set_meta(&key, None);
+                        if matches!(e, Error::Changed | Error::Status(409 | 412, _)) {
+                            // Changed again meanwhile: the next pass looks anew.
+                            summary.again = true;
+                            return Ok(Kept::InHistory);
+                        }
+                        Err(err(e))
+                    }
+                    // Perhaps it was: `resume_swaps` finds out.
+                    e => Err(err(e)),
+                };
+            }
+        };
+        crash_point("history");
+        let ids = self.client.version_ids(&drive, &c.id).unwrap_or_default();
+        let version = ids.first().cloned();
+
+        let back = part.content().map_err(err).and_then(|content| {
+            let stamp = Stamp::of(&content.metadata().map_err(err)?);
+            let send = |etag| self.send_file(path, &content, stamp, &to(etag), &|| true);
+            let sent = send(mine.etag.clone());
+            if let Err(Error::Status(412, _)) = &sent {
+                // SharePoint may touch a file just after it arrived.
+                let now = self.client.item_by_id(&drive, &c.id).map_err(err)?;
+                if now.quick_xor_hash() == mine.quick_xor_hash() {
+                    return Ok(send(now.etag));
+                }
+            }
+            Ok(sent)
+        });
+        let item = match back {
+            Ok(Ok(item)) => item,
+            Ok(Err(Error::Status(412, _))) => {
+                // Someone went on from this computer's version. Theirs is
+                // current then, and both of these are in the history.
+                self.root.discard(part);
+                let _ = self.store.set_meta(&key, None);
+                let mut r = Self::record_of(&Self::cloud_item(&mine), path);
+                r.local_hash = swap.mine.filter(|h| Some(h) != r.hash.as_ref());
+                let seen = self.local_record(r.clone(), path);
+                if unchanged() {
+                    r = seen;
+                }
+                self.store.put(&r).map_err(err)?;
+                let _ = self.store.set_meta("delta", None);
+                summary.again = true;
+                return Ok(Kept::InHistory);
+            }
+            Ok(Err(e)) => {
+                self.root.discard(part);
+                return Err(err(e));
+            }
+            Err(e) => {
+                self.root.discard(part);
+                return Err(e);
+            }
+        };
+        let _ = self.store.set_meta(&key, None);
+        let item = self
+            .client
+            .set_mtime(&drive, &item.id, c.mtime)
+            .unwrap_or(item);
+        let now = Self::cloud_item(&item);
+        let ids = self.client.version_ids(&drive, &c.id).unwrap_or_default();
+        let Some(version) = version.filter(|v| ids.contains(v)) else {
+            self.root.discard(part);
+            return Ok(Kept::Beside(Box::new(now)));
+        };
+        let expected = (stamp.size, ops_sync::mtime_of(&meta));
+        if self
+            .root
+            .finish(part, &abs, Some(c.mtime), Some(expected))
+            .is_err()
+        {
+            // Saved once more meanwhile: that version is next.
+            summary.again = true;
+            return Ok(Kept::InHistory);
+        }
+        let mut r = self.local_record(Self::record_of(&now, path), path);
+        r.local_hash = Some(theirs).filter(|h| Some(h) != r.hash.as_ref());
+        if let Some(old) = self.store.by_id(&c.id).filter(|old| old.pin == "pinned") {
+            r.pin = old.pin;
+        }
+        self.store.put(&r).map_err(err)?;
+        let _ = self
+            .store
+            .set_meta(&format!("clash:{}", c.id), Some(&version));
+        self.store.log(
+            ops_sync::now(),
+            "conflict",
+            path,
+            Some("both changed; this computer's version is in the version history"),
+        );
+        Ok(Kept::InHistory)
+    }
+
     fn conflict(
         &mut self,
         c: &CloudItem,
@@ -1907,6 +2224,14 @@ impl Engine {
             );
             return Ok(());
         }
+        let mut now = c.clone();
+        if policy == ConflictPolicy::OneFile && !c.is_dir && record.is_some_and(|r| !r.is_dir) {
+            match self.keep_in_history(c, path, summary)? {
+                Kept::InHistory => return Ok(()),
+                Kept::Beside(item) => now = *item,
+            }
+        }
+        let c = &now;
         // The record lets go of the file first. Otherwise, after a crash here,
         // the set-aside copy would pass for the user's own rename.
         if let Some(r) = record.and_then(|r| self.store.by_id(&r.id)) {
@@ -1919,7 +2244,8 @@ impl Engine {
         let aside = self.step_aside(&abs)?;
         crash_point("aside");
         let aside_name = aside.file_name().unwrap_or_default().to_string_lossy();
-        let keep_both = policy == ConflictPolicy::KeepBoth || c.is_dir;
+        let keep_both =
+            matches!(policy, ConflictPolicy::OneFile | ConflictPolicy::BothFiles) || c.is_dir;
         if !keep_both {
             self.root.trash_item(&aside).map_err(err)?;
         }

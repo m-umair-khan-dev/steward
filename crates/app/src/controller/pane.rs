@@ -206,10 +206,14 @@ impl Controller {
             }
         } else {
             let uri = entry.data().uri();
-            glib::spawn_future_local(async move {
-                let _ =
-                    gio::AppInfo::launch_default_for_uri_future(&uri, gio::AppLaunchContext::NONE)
-                        .await;
+            self.launch_file(entry.data().file.path(), move || {
+                glib::spawn_future_local(async move {
+                    let _ = gio::AppInfo::launch_default_for_uri_future(
+                        &uri,
+                        gio::AppLaunchContext::NONE,
+                    )
+                    .await;
+                });
             });
         }
     }

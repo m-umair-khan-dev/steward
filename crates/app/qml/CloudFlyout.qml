@@ -99,6 +99,61 @@ Popup {
                 font.pixelSize: 12
             }
         }
+        // Documents locked for others while they are open here
+        Repeater {
+            model: (root.status.locked || []).slice(0, 5)
+            delegate: Text {
+                required property string modelData
+                width: 328; wrapMode: Text.WordWrap
+                text: modelData + " — " + p.t("Locked for others while you have it open.")
+                textFormat: Text.PlainText
+                color: Theme.muted
+                font.pixelSize: 12
+            }
+        }
+        // Documents someone else is using
+        Repeater {
+            model: (root.status.inUse || []).slice(0, 3)
+            delegate: Column {
+                id: busy
+                required property string modelData
+                width: 328
+                spacing: 6
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: busy.modelData + " — " + p.t("Waiting: in use by someone else. Your changes are sent once it is free. To work on it together, view it online.")
+                    textFormat: Text.PlainText
+                    color: Theme.ink
+                    font.pixelSize: 12
+                }
+                PillButton { text: p.t("View Online"); Accessible.name: p.t("View Online") + " " + busy.modelData
+                             onClicked: { root.close(); p.activate("win.cloud-view-online", root.account.root + "/" + busy.modelData) } }
+            }
+        }
+        // Files both sides changed: this computer's version is in the history
+        Repeater {
+            model: (root.status.clashes || []).slice(0, 3)
+            delegate: Column {
+                id: clash
+                required property string modelData
+                width: 328
+                spacing: 6
+                Text {
+                    width: parent.width; wrapMode: Text.WordWrap
+                    text: clash.modelData + " — " + p.t("Someone else changed this too. Your version is in its Version History.")
+                    textFormat: Text.PlainText
+                    color: Theme.ink
+                    font.pixelSize: 12
+                }
+                Row {
+                    spacing: 6
+                    PillButton { text: p.t("Use Mine"); Accessible.name: p.t("Use Mine") + " " + clash.modelData
+                                 onClicked: p.activate("win.cloud-clash", root.account.root + "/" + clash.modelData + "|mine") }
+                    PillButton { text: p.t("Keep Theirs"); Accessible.name: p.t("Keep Theirs") + " " + clash.modelData
+                                 onClicked: p.activate("win.cloud-clash", root.account.root + "/" + clash.modelData + "|theirs") }
+                }
+            }
+        }
         // Problems (names OneDrive refuses, files that failed)
         Repeater {
             model: (root.status.problems || []).slice(0, 5)

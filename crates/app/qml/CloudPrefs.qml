@@ -158,7 +158,12 @@ Column {
 
     Heading_ { text: p.t("Conflicts") }
     Pick { label: p.t("When a file changed in both places"); key: "conflicts"
-           options: [{ id: "keep-both", label: p.t("Keep both") }, { id: "prefer-newer", label: p.t("Newer") }, { id: "prefer-cloud", label: p.t("OneDrive’s") }] }
+           options: [{ id: "one-file", label: p.t("One file") }, { id: "both-files", label: p.t("Keep both") }, { id: "prefer-newer", label: p.t("Newer") }, { id: "prefer-cloud", label: p.t("OneDrive’s") }] }
+    Text { width: root.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+           visible: (root.settings.conflicts || "one-file") === "one-file"
+           text: p.t("OneDrive’s version stays, and yours goes into the file’s Version History.") }
+    Toggle { label: p.t("Lock documents while they are open"); key: "lockOpen"
+             hint: p.t("Others can open them, but not change them, until you close them.") }
     Pick { label: p.t("Ask before deleting more than"); key: "largeDeletion"
            options: [{ id: "25", label: "25" }, { id: "100", label: "100" }, { id: "500", label: "500" }] }
 

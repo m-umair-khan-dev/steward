@@ -617,7 +617,8 @@ locally (owner: "only locally").
 ## Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21)
 
 An audit of the OneDrive client at 1.14.0 found ways to lose or damage
-files. ADR 0027 has the rules that came out of it.
+files. ADR 0027 has the rules that came out of it, and ADR 0028 those for
+documents two people work on.
 
 | ID | Task | Status | Notes |
 |---|---|---|---|
@@ -631,6 +632,10 @@ files. ADR 0027 has the rules that came out of it.
 | P15-T08 | Turning folder backup off deletes nothing in OneDrive; pause stops at once | done | E15-16, E15-17. E15-16 first waited for the fixture's Documents, hundreds of megabytes, to upload; it now makes small folders of its own. |
 | P15-T09 | A document open in an office program is left alone | done | Known by its lock file; a newer version waits until it is closed. E15-18, E15-19. |
 | P15-T10 | Each step is recorded at once; a crash loses and repeats nothing | done | No journal of intentions is needed (ADR 0027). E15-20 kills the daemon at eight points and found one bug, fixed here: a copy set aside passed for the user's rename. E15-21: an upload goes on after kill -9. |
+| P15-T11 | Both sides changed a file: one file stays | done | The default now: OneDrive's version stays and this computer's goes into the file's version history, with Use Mine. E15-22 to E15-24, and the crash point "history" in E15-20. E12-02, E15-02, E15-18 and the crash point "aside" now choose "Keep both", the behaviour they are about. |
+| P15-T12 | A file someone else is using waits | done | A refusal because of a lock (423) is no error; it is sent once it is free. E15-27. |
+| P15-T13 | A document is locked for others while it is open here | done | Check-out and check-in, unlocked at sign-out, at the end of the service and after a crash. E15-25, E15-26, E15-28. |
+| P15-T14 | Offline, a document opens read-only | done | With Edit Anyway; from Steward only. E15-29. |
 
 Still to do from the audit: downloads that take over 120 seconds, one item
 that fails blocking the change list, the Files on Demand mount under the
@@ -647,6 +652,10 @@ open in the programs installed on the computer.
   synced SharePoint library and check that it is sent once, with no conflict
   copy; edit it on the web while it is open in LibreOffice and check that
   the newer version arrives after LibreOffice is closed.
+  Then for ADR 0028: open a document in LibreOffice and check that Word shows
+  it as locked; open it in Word first and check that Steward says it is in
+  use; change it on both sides and check the version history. Once more with
+  a personal account.
 
 - **P6-T17, done by the owner (2026-12-15):** the Reviews category exists and Sponsorships is ticked, so reviews and the Sponsor button work.
 
