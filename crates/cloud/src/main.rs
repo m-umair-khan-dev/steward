@@ -900,8 +900,13 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
                         ));
                     }
                     Err(e) => {
+                        // Only a refused sign-in is answered by signing in.
+                        let state = match e {
+                            Error::SignIn(_) => "signin",
+                            _ => "error",
+                        };
                         env.status.set(|s| {
-                            s.state = "signin".into();
+                            s.state = state.into();
                             s.message = e.to_string();
                         });
                         tell_main(&account.id);
