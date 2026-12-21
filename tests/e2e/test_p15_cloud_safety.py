@@ -8,6 +8,7 @@ meets the two changes together, then checks what every version became.
 """
 
 import contextlib
+import os
 import shutil
 
 import pytest
@@ -225,3 +226,64 @@ def test_E15_10_a_deleted_folder_counts_as_the_files_in_it(app_factory, home, gr
     app.shot("deletions")
     app.action("win.cloud-deletions", GLib.Variant("s", "fake-user|delete"))
     wait_for(lambda: graph.files() == {"keep.txt": b"k"}, "deleted after the yes", timeout=40)
+
+
+BIG = 25 * 1024 * 1024  # three pieces
+
+
+def which(content, versions):
+    """Which version each MB of `content` is from, e.g. "AAAB"."""
+    mb = 1024 * 1024
+    return "".join(next((name for name, v in versions.items() if v[i:i + mb] == content[i:i + mb]), "?")
+                   for i in range(0, len(content), mb))
+
+
+def test_E15_11_a_large_file_changed_while_it_is_sent_is_never_mixed(app_factory, home, graph):
+    """OneDrive's copy is one version or the other, never pieces of both."""
+    versions = {name: os.urandom(BIG) for name in "ABC"}
+    app, root = synced(app_factory, home, graph)
+    seen = []
+    keep = graph._touch
+    graph._touch = lambda item: (keep(item), seen.append(which(item.content, versions)) if item.name == "big.bin" else None)
+
+    def pieces():
+        return max((s["pieces"] for s in graph.sessions.values()), default=0)
+
+    graph.piece_wait = 1.5
+    (root / "big.bin").write_bytes(versions["A"])
+    wait_for(lambda: pieces() >= 1, "one piece sent", timeout=40)
+    (root / "big.bin").write_bytes(versions["B"])  # same size, while being sent
+    wait_for(lambda: graph.files().get("big.bin") == versions["B"], "the second version arrived", timeout=60)
+    settled(app, graph)
+    # An existing file too, and an upload stopped half way.
+    (root / "big.bin").write_bytes(versions["C"])
+    wait_for(lambda: pieces() >= 1, "one piece of the third", timeout=40)
+    with apart(app):
+        (root / "big.bin").write_bytes(versions["A"])
+    wait_for(lambda: graph.files().get("big.bin") == versions["A"], "the newest version arrived", timeout=60)
+    settled(app, graph)
+    assert set(tree(root)) == {"big.bin"} and set(graph.files()) == {"big.bin"}, "no extra copies"
+    assert all(len(set(s)) <= 1 for s in seen), seen
+
+
+def test_E15_12_a_name_taken_in_onedrive_meanwhile_is_not_overwritten(app_factory, home, graph):
+    app, root = synced(app_factory, home, graph)
+    for size, name in ((10, "small.txt"), (BIG, "large.bin")):
+        mine, theirs = os.urandom(size), os.urandom(20)
+        graph.before_upload = lambda: graph.put(name, theirs)
+        (root / name).write_bytes(mine)
+        wait_for(lambda: mine in graph.files().values() and theirs in graph.files().values(),
+                 f"both copies of {name}", timeout=60)
+        assert same(root, graph)[name] == theirs
+        assert not next(i for i in graph.items.values() if i.name == name).versions, "never replaced"
+
+
+def test_E15_13_a_lost_answer_makes_no_second_copy(app_factory, home, graph):
+    graph.put("known.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+    for name in ("new.txt", "known.txt"):
+        graph.lose_next_answer = True
+        (root / name).write_text(f"{name} from here")
+        wait_for(lambda: graph.files().get(name) == f"{name} from here".encode(), "saved", timeout=40)
+        settled(app, graph)
+    assert same(root, graph) == {"new.txt": b"new.txt from here", "known.txt": b"known.txt from here"}

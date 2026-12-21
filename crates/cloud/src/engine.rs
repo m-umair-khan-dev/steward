@@ -26,10 +26,10 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use steward_core::ops::sync::{self as ops_sync, SyncRoot};
 
-use crate::client::{Client, Error};
+use crate::client::{Client, Error, Target};
 use crate::config::{self, Account, ConflictPolicy, Settings};
 use crate::graph::{self, DriveItem};
 use crate::names;
@@ -678,6 +678,36 @@ pub fn hash_file(path: &Path) -> Option<String> {
     }
 }
 
+/// Exactly which version of a file on disk was read: any write changes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+struct Stamp {
+    size: u64,
+    inode: u64,
+    mtime: (i64, i64),
+    ctime: (i64, i64),
+}
+
+impl Stamp {
+    fn of(m: &std::fs::Metadata) -> Self {
+        Self {
+            size: m.len(),
+            inode: m.ino(),
+            mtime: (m.mtime(), m.mtime_nsec()),
+            ctime: (m.ctime(), m.ctime_nsec()),
+        }
+    }
+}
+
+/// An unfinished upload, kept in the state database so that it continues
+/// after a restart: only for the same version of the file, onto the same
+/// version in OneDrive.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Session {
+    url: String,
+    stamp: Stamp,
+    etag: Option<String>,
+}
+
 /// What the daemon shows for an account (sent over D-Bus as JSON).
 #[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1258,7 +1288,7 @@ impl Engine {
                 if let Some(r) = &record {
                     self.store.remove(&r.id).map_err(err)?;
                 }
-                self.upload(&path, None)?;
+                self.upload(&path, None, summary)?;
                 summary.uploaded += 1;
                 Ok(())
             }
@@ -1322,7 +1352,7 @@ impl Engine {
                 Ok(())
             }
             Op::Sync(Action::Upload) => {
-                self.upload(&path, record.as_ref())?;
+                self.upload(&path, record.as_ref(), summary)?;
                 summary.uploaded += 1;
                 Ok(())
             }
@@ -1342,16 +1372,20 @@ impl Engine {
             Op::Sync(Action::DeleteRemote) => {
                 let r = record.ok_or("no record")?;
                 let if_match = if r.is_dir { None } else { r.etag.as_deref() };
-                let drive = &self.account.drive_id;
-                let deleted = self.client.delete(drive, &r.id, if_match); // E2-13 allow: OneDrive item, not a file
+                let drive = self.account.drive_id.clone();
+                let deleted = self.client.delete(&drive, &r.id, if_match); // E2-13 allow: OneDrive item, not a file
                 match deleted {
                     Ok(()) => {}
-                    // Changed in OneDrive meanwhile: download it again instead.
                     Err(Error::Status(412, _)) => {
-                        self.store.remove_tree(&path).map_err(err)?;
-                        let _ = self.store.set_meta("delta", None);
-                        summary.again = true;
-                        return Ok(());
+                        let now = self.client.item_by_id(&drive, &r.id).map_err(err)?;
+                        let now = Self::cloud_item(&now);
+                        if !same_content(&now, &r) {
+                            // Edited in OneDrive meanwhile: it comes back.
+                            return self.download(&now, &path, None);
+                        }
+                        self.client
+                            .delete(&drive, &r.id, now.etag.as_deref()) // E2-13 allow: OneDrive item, not a file
+                            .map_err(err)?;
                     }
                     Err(e) => return Err(err(e)),
                 }
@@ -1513,7 +1547,77 @@ impl Engine {
         Ok(())
     }
 
-    fn upload(&mut self, path: &str, record: Option<&Record>) -> Result<(), String> {
+    /// Sends a file's content: small ones at once, larger ones in pieces.
+    fn send_file(
+        &self,
+        path: &str,
+        file: &std::fs::File,
+        stamp: Stamp,
+        target: &Target,
+        unchanged: &dyn Fn() -> bool,
+    ) -> Result<DriveItem, Error> {
+        let drive = &self.account.drive_id;
+        let failed = |e: std::io::Error| Error::Network(e.to_string());
+        if stamp.size <= graph::SIMPLE_UPLOAD_MAX {
+            let mut bytes = vec![0u8; stamp.size as usize];
+            file.read_exact_at(&mut bytes, 0).map_err(failed)?;
+            if !unchanged() {
+                return Err(Error::Changed);
+            }
+            return self.client.upload_small(drive, target, &bytes);
+        }
+        let etag = match target {
+            Target::Item { etag, .. } => etag.clone(),
+            Target::New { .. } => None,
+        };
+        let key = format!("upload:{path}");
+        let saved = self.store.meta(&key);
+        let session = saved.and_then(|text| serde_json::from_str::<Session>(&text).ok());
+        let session = match session {
+            Some(s) if s.stamp == stamp && s.etag == etag => s,
+            old => {
+                if let Some(old) = old {
+                    self.client.cancel_session(&old.url);
+                }
+                let new = Session {
+                    url: self.client.upload_session(drive, target)?,
+                    stamp,
+                    etag,
+                };
+                let _ = self
+                    .store
+                    .set_meta(&key, serde_json::to_string(&new).ok().as_deref());
+                new
+            }
+        };
+        let result = self.client.upload_large(
+            &session.url,
+            stamp.size,
+            &mut |offset, buf| file.read_exact_at(buf, offset),
+            unchanged,
+            &|| self.cancelled(),
+        );
+        match &result {
+            // Interrupted: it can go on from there.
+            Err(Error::Cancelled | Error::Network(_) | Error::SignIn(_)) => {}
+            Err(Error::Status(429 | 500.., _)) => {}
+            Err(Error::Changed) => {
+                self.client.cancel_session(&session.url);
+                let _ = self.store.set_meta(&key, None);
+            }
+            _ => {
+                let _ = self.store.set_meta(&key, None);
+            }
+        }
+        result
+    }
+
+    fn upload(
+        &mut self,
+        path: &str,
+        record: Option<&Record>,
+        summary: &mut Summary,
+    ) -> Result<(), String> {
         if let Some(problem) = names::check_path(path) {
             return Err(format!(
                 "OneDrive does not allow this name ({problem:?}); try “{}”",
@@ -1558,50 +1662,64 @@ impl Engine {
             return self.store.put(&r).map_err(err);
         }
 
-        let size = meta.len();
         let mtime = ops_sync::mtime_of(&meta);
-        let if_match = record.and_then(|r| r.etag.clone());
-        let file = std::fs::File::open(&abs).map_err(err)?;
-        let (item, local_hash) = if size <= graph::SIMPLE_UPLOAD_MAX {
-            let mut bytes = vec![0u8; size as usize];
-            file.read_exact_at(&mut bytes, 0).map_err(err)?;
-            let mut hash = QuickXor::new();
-            hash.update(&bytes);
-            let item = self
-                .client
-                .upload_small(&drive, &parent_id, &name, &bytes, if_match.as_deref())
-                .map_err(err)?;
-            (item, hash.finish())
-        } else {
-            let key = format!("upload:{path}");
-            let session = self.store.meta(&key);
-            let status = self.status.clone();
-            let store = &self.store;
-            let mut read_at = |offset: u64, buf: &mut [u8]| file.read_exact_at(buf, offset);
-            let result = self.client.upload_large(
-                &drive,
-                &parent_id,
-                &name,
-                size,
-                if_match.as_deref(),
-                session,
-                &mut read_at,
-                &|url| {
-                    let _ = store.set_meta(&key, Some(url));
-                },
-                &|| status.cancel.load(Ordering::SeqCst),
-            );
-            if matches!(result, Err(Error::Status(404, _))) {
-                let _ = self.store.set_meta(&key, None);
-            }
-            let item = result.map_err(err)?;
-            let _ = self.store.set_meta(&key, None);
-            // Hashed from disk: a resumed upload sent only the later pieces.
-            let local_hash = hash_file(&abs).ok_or("the file could not be read again")?;
-            (item, local_hash)
+        let stamp = Stamp::of(&meta);
+        // Whether it is still the version that is being sent.
+        let unchanged = || {
+            abs.symlink_metadata()
+                .is_ok_and(|now| Stamp::of(&now) == stamp)
         };
-        if let Some(remote) = item.quick_xor_hash()
-            && remote != local_hash
+        let mut target = match record {
+            Some(r) => Target::Item {
+                id: r.id.clone(),
+                etag: r.etag.clone(),
+            },
+            None => Target::New {
+                parent: parent_id.clone(),
+                name: name.clone(),
+            },
+        };
+        let file = std::fs::File::open(&abs).map_err(err)?;
+        let mut sent = self.send_file(path, &file, stamp, &target, &unchanged);
+        if let (Err(Error::Status(412, _)), Some(r)) = (&sent, record) {
+            // Someone changed the item. If its content is still what was
+            // last synced, only its details changed: send to that version.
+            let now = self.client.item_by_id(&drive, &r.id).map_err(err)?;
+            let now = Self::cloud_item(&now);
+            if !now.deleted && same_content(&now, r) {
+                target = Target::Item {
+                    id: now.id,
+                    etag: now.etag,
+                };
+                sent = self.send_file(path, &file, stamp, &target, &unchanged);
+            }
+        }
+        let item = match sent {
+            Ok(item) => item,
+            // The next pass sends the new version.
+            Err(Error::Changed) => {
+                summary.again = true;
+                return Ok(());
+            }
+            // The name was taken, or the item edited, a moment ago. Or it
+            // was this very upload, and only its answer was lost: a
+            // conflict between equal contents is none.
+            Err(Error::Status(409 | 412, _)) => {
+                let there = match record {
+                    Some(r) => self.client.item_by_id(&drive, &r.id).map(Some),
+                    None => self.client.item_by_name(&drive, &parent_id, &name),
+                };
+                let there = there.map_err(err)?;
+                let there = there.ok_or("OneDrive refused the name; it will be tried again")?;
+                return self.conflict(&Self::cloud_item(&there), path, record, summary);
+            }
+            Err(e) => return Err(err(e)),
+        };
+        let local_hash = hash_file(&abs)
+            .filter(|_| unchanged())
+            .or_else(|| item.quick_xor_hash().map(str::to_string));
+        if let (Some(remote), Some(here)) = (item.quick_xor_hash(), &local_hash)
+            && remote != here
         {
             return Err(
                 "OneDrive received a different file than was sent; it will be sent again".into(),
@@ -1614,12 +1732,12 @@ impl Engine {
             .unwrap_or(item);
         let c = Self::cloud_item(&item);
         let mut r = Self::record_of(&c, path);
-        r.hash = Some(local_hash);
+        r.hash = local_hash;
         // Changed while it was being sent: leave the local stats unset so
         // the next pass sends it again.
-        let after = abs.symlink_metadata().map_err(err)?;
-        if after.len() == size && ops_sync::mtime_of(&after) == mtime {
-            r = self.local_record(r, path);
+        let now = self.local_record(r.clone(), path);
+        if unchanged() {
+            r = now;
         }
         self.store.put(&r).map_err(err)?;
         self.store.log(ops_sync::now(), "upload", path, None);
@@ -1634,6 +1752,14 @@ impl Engine {
         summary: &mut Summary,
     ) -> Result<(), String> {
         let abs = self.root.resolve(path).map_err(err)?;
+        // The same content on both sides needs no second copy.
+        if !c.is_dir && c.hash.is_some() && hash_file(&abs) == c.hash {
+            let mut same = self.local_record(Self::record_of(c, path), path);
+            if let Some(r) = record {
+                same.pin = r.pin.clone();
+            }
+            return self.store.put(&same).map_err(err);
+        }
         let local_mtime = abs
             .symlink_metadata()
             .ok()
@@ -1646,7 +1772,7 @@ impl Engine {
             let base = record.cloned().unwrap_or_else(|| Self::record_of(c, path));
             let base = Record { etag: None, ..base };
             self.store.put(&base).map_err(err)?;
-            self.upload(path, Some(&base))?;
+            self.upload(path, Some(&base), summary)?;
             self.store.log(
                 ops_sync::now(),
                 "conflict",

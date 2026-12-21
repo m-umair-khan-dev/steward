@@ -35,6 +35,8 @@ pub enum Error {
     /// Signed out, or the sign-in no longer works: ask again.
     SignIn(String),
     Cancelled,
+    /// The file being sent is no longer the one the upload began with.
+    Changed,
 }
 
 impl std::fmt::Display for Error {
@@ -44,6 +46,7 @@ impl std::fmt::Display for Error {
             Error::Network(message) => write!(f, "network: {message}"),
             Error::SignIn(message) => write!(f, "sign-in needed: {message}"),
             Error::Cancelled => write!(f, "cancelled"),
+            Error::Changed => write!(f, "the file changed while it was being sent"),
         }
     }
 }
@@ -170,6 +173,37 @@ pub fn token_request(login: &str, body: &str, now: i64) -> Result<Tokens> {
         .read_to_string()
         .map_err(|e| Error::Network(network_kind(&e)))?;
     Tokens::from_response(&text, now).map_err(Error::SignIn)
+}
+
+fn escaped(name: &str) -> String {
+    percent_encoding::utf8_percent_encode(name, percent_encoding::NON_ALPHANUMERIC).to_string()
+}
+
+/// What an upload becomes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+    /// A new version of an item, only if it is still the version `etag`.
+    Item { id: String, etag: Option<String> },
+    /// A new item: refused (409) if the name is taken by now.
+    New { parent: String, name: String },
+}
+
+impl Target {
+    fn address(&self, drive_id: &str) -> String {
+        match self {
+            Target::Item { id, .. } => format!("/drives/{drive_id}/items/{id}"),
+            Target::New { parent, name } => {
+                format!("/drives/{drive_id}/items/{parent}:/{}:", escaped(name))
+            }
+        }
+    }
+
+    fn headers(&self) -> Vec<(&'static str, String)> {
+        match self {
+            Target::Item { etag: Some(e), .. } => vec![("If-Match", e.clone())],
+            _ => Vec::new(),
+        }
+    }
 }
 
 /// A Graph client for one account.
@@ -406,6 +440,23 @@ impl Client {
         Self::item(self.get(&format!("/drives/{drive_id}/items/{item_id}"))?)
     }
 
+    /// The item with this name in a folder, if there is one.
+    pub fn item_by_name(
+        &self,
+        drive_id: &str,
+        parent_id: &str,
+        name: &str,
+    ) -> Result<Option<DriveItem>> {
+        match self.get(&format!(
+            "/drives/{drive_id}/items/{parent_id}:/{}",
+            escaped(name)
+        )) {
+            Ok(value) => Self::item(value).map(Some),
+            Err(Error::Status(404, _)) => Ok(None),
+            Err(e) => Err(e),
+        }
+    }
+
     fn item(value: Value) -> Result<DriveItem> {
         serde_json::from_value(value).map_err(|e| Error::Network(format!("bad item: {e}")))
     }
@@ -584,86 +635,65 @@ impl Client {
     }
 
     /// Uploads a small file (up to 4 MB) in one request.
-    pub fn upload_small(
-        &self,
-        drive_id: &str,
-        parent_id: &str,
-        name: &str,
-        bytes: &[u8],
-        if_match: Option<&str>,
-    ) -> Result<DriveItem> {
-        let mut headers: Vec<(&str, String)> = Vec::new();
-        if let Some(e) = if_match {
-            headers.push(("If-Match", e.to_string()));
+    pub fn upload_small(&self, drive_id: &str, to: &Target, bytes: &[u8]) -> Result<DriveItem> {
+        let mut path = format!("{}/content", to.address(drive_id));
+        if let Target::New { .. } = to {
+            path.push_str("?@microsoft.graph.conflictBehavior=fail");
         }
-        let path = format!(
-            "/drives/{drive_id}/items/{parent_id}:/{}:/content",
-            percent_encoding::utf8_percent_encode(name, percent_encoding::NON_ALPHANUMERIC)
-        );
         Self::item(self.json(
             "PUT",
             &path,
             Body::Bytes(bytes, Some("application/octet-stream".into())),
-            &headers,
+            &to.headers(),
         )?)
     }
 
-    /// Uploads a larger file through an upload session, piece by piece
-    /// (resumable: `session` is the saved upload URL, if any). `read_at`
-    /// fills a buffer from an offset; `save_session` keeps the URL for a
-    /// restart.
-    #[allow(clippy::too_many_arguments)]
+    /// Starts an upload session for a larger file; returns its address,
+    /// which is a secret (whoever has it can upload).
+    pub fn upload_session(&self, drive_id: &str, to: &Target) -> Result<String> {
+        let taken = match to {
+            Target::New { .. } => "fail",
+            Target::Item { .. } => "replace",
+        };
+        let value = self.json(
+            "POST",
+            &format!("{}/createUploadSession", to.address(drive_id)),
+            Body::Json(json!({ "item": { "@microsoft.graph.conflictBehavior": taken } })),
+            &to.headers(),
+        )?;
+        value["uploadUrl"]
+            .as_str()
+            .map(str::to_string)
+            .ok_or_else(|| Error::Network("no upload URL".into()))
+    }
+
+    /// Drops an unfinished upload. A failure is no matter: OneDrive drops
+    /// it by itself after some days.
+    pub fn cancel_session(&self, session: &str) {
+        if allowed(session) {
+            let _ = self.send("DELETE", session, Body::None, &[], false);
+        }
+    }
+
+    /// Sends a file through an upload session, piece by piece, from where
+    /// the session left off. `read_at` fills a buffer from an offset.
+    /// OneDrive has the file once the last piece arrives, so `unchanged` is
+    /// asked just before that: pieces of two versions never become one file.
     pub fn upload_large(
         &self,
-        drive_id: &str,
-        parent_id: &str,
-        name: &str,
+        session: &str,
         size: u64,
-        if_match: Option<&str>,
-        session: Option<String>,
         read_at: &mut dyn FnMut(u64, &mut [u8]) -> std::io::Result<()>,
-        save_session: &dyn Fn(&str),
+        unchanged: &dyn Fn() -> bool,
         cancelled: &dyn Fn() -> bool,
     ) -> Result<DriveItem> {
-        let upload_url = match session {
-            Some(url) if !allowed(&url) => {
-                return Err(Error::Network(
-                    "refused: the upload address is not HTTPS".into(),
-                ));
-            }
-            Some(url) => url,
-            None => {
-                let mut headers: Vec<(&str, String)> = Vec::new();
-                if let Some(e) = if_match {
-                    headers.push(("If-Match", e.to_string()));
-                }
-                let path = format!(
-                    "/drives/{drive_id}/items/{parent_id}:/{}:/createUploadSession",
-                    percent_encoding::utf8_percent_encode(name, percent_encoding::NON_ALPHANUMERIC)
-                );
-                let value = self.json(
-                    "POST",
-                    &path,
-                    Body::Json(
-                        json!({ "item": { "@microsoft.graph.conflictBehavior": "replace" } }),
-                    ),
-                    &headers,
-                )?;
-                let url = value["uploadUrl"]
-                    .as_str()
-                    .ok_or_else(|| Error::Network("no upload URL".into()))?
-                    .to_string();
-                if !allowed(&url) {
-                    return Err(Error::Network(
-                        "refused: the upload address is not HTTPS".into(),
-                    ));
-                }
-                save_session(&url);
-                url
-            }
-        };
+        if !allowed(session) {
+            return Err(Error::Network(
+                "refused: the upload address is not HTTPS".into(),
+            ));
+        }
         // Where to continue: the session says which ranges it still needs.
-        let status = self.send("GET", &upload_url, Body::None, &[], false);
+        let status = self.send("GET", session, Body::None, &[], false);
         let mut next = 0u64;
         if let Ok(mut response) = status {
             let text = response.body_mut().read_to_string().unwrap_or_default();
@@ -686,9 +716,12 @@ impl Client {
             let first = first.max(next);
             let mut buf = vec![0u8; (last - first + 1) as usize];
             read_at(first, &mut buf).map_err(|e| Error::Network(e.to_string()))?;
+            if last + 1 == size && !unchanged() {
+                return Err(Error::Changed);
+            }
             let headers = vec![("Content-Range", graph::content_range(first, last, size))];
             let mut response =
-                self.send("PUT", &upload_url, Body::Bytes(&buf, None), &headers, false)?;
+                self.send("PUT", session, Body::Bytes(&buf, None), &headers, false)?;
             let code = response.status().as_u16();
             if code == 200 || code == 201 {
                 let text = response.body_mut().read_to_string().unwrap_or_default();
