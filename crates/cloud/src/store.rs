@@ -321,6 +321,13 @@ impl Store {
         Ok(())
     }
 
+    /// Forgets one item, not what is under it.
+    pub fn remove(&self, id: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("DELETE FROM item WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     pub fn remove_tree(&self, path: &str) -> rusqlite::Result<()> {
         self.conn.execute(
             "DELETE FROM item WHERE path = ?1 OR (path > ?2 AND path < ?3)",
@@ -475,7 +482,10 @@ mod tests {
         let store = Store::setup(version_1()).unwrap();
         let a = store.by_path("Docs/a.txt").unwrap();
         assert_eq!((a.id.as_str(), a.pin.as_str()), ("a", "pinned"));
-        assert_eq!((a.etag.as_deref(), a.hash.as_deref()), (Some("e1"), Some("h1")));
+        assert_eq!(
+            (a.etag.as_deref(), a.hash.as_deref()),
+            (Some("e1"), Some("h1"))
+        );
         assert_eq!((a.local_size, a.local_inode), (Some(5), Some(7)));
         assert_eq!(store.meta("delta").as_deref(), Some("link"));
         assert_eq!(store.recent(10).len(), 1);
@@ -487,7 +497,11 @@ mod tests {
         let rows = || conn.query_row("SELECT count(*) FROM item", [], |r| r.get::<_, i64>(0));
         let at = || conn.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0));
         // The second new step is broken: the first one is undone with it.
-        let steps = [SCHEMA_1, "ALTER TABLE item ADD COLUMN extra TEXT", "nonsense"];
+        let steps = [
+            SCHEMA_1,
+            "ALTER TABLE item ADD COLUMN extra TEXT",
+            "nonsense",
+        ];
         assert!(migrate(&conn, &steps).is_err());
         assert!(conn.prepare("SELECT extra FROM item").is_err());
         assert_eq!((rows().unwrap(), at().unwrap()), (1, 1));

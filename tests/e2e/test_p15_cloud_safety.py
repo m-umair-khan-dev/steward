@@ -1,0 +1,127 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Phase 15: OneDrive never loses an edit, against the fake Graph server.
+
+Each scenario changes both sides while syncing is paused, so the next pass
+meets the two changes together, then checks what every version became.
+"""
+
+import contextlib
+
+import pytest
+from gi.repository import GLib
+
+from harness.fake_graph import FakeGraph
+from harness.wait import wait_for
+from test_p12_cloud import account_state, cloud, start
+
+
+@pytest.fixture
+def graph():
+    fake = FakeGraph().start()
+    yield fake
+    fake.stop()
+
+
+def synced(app_factory, home, graph, **plant):
+    """The app after its first pass, and the sync folder."""
+    app = start(app_factory, home, graph, **plant)
+    root = home.path / "OneDrive"
+    wait_for(lambda: set(tree(root)) >= set(graph.files()), "everything downloaded", timeout=40)
+    settled(app, graph)
+    return app, root
+
+
+def settled(app, graph, passes=2):
+    """Idle again, with `passes` further looks at OneDrive that change nothing more."""
+    def looks():
+        return len([c for c in graph.requests if c[1].endswith("/root/delta")])
+    at = looks()
+    wait_for(lambda: looks() >= at + passes and account_state(app) == "idle", "settled", timeout=60)
+
+
+@contextlib.contextmanager
+def apart(app):
+    """What happens inside meets in one pass afterwards."""
+    app.action("win.cloud-pause", GLib.Variant("s", "|3600"))
+    wait_for(lambda: account_state(app) == "paused", "paused", timeout=20)
+    yield
+    app.action("win.cloud-resume", GLib.Variant("s", ""))
+
+
+def tree(root):
+    """Every file and folder: path -> content (None for folders)."""
+    return {str(p.relative_to(root)): None if p.is_dir() else p.read_bytes() for p in root.rglob("*")}
+
+
+def same(root, graph):
+    wait_for(lambda: tree(root) == graph.files(), "both sides the same", timeout=40)
+    return graph.files()
+
+
+def test_E15_01_an_edit_survives_a_rename_in_onedrive(app_factory, home, graph):
+    graph.put("a.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+    with apart(app):
+        (root / "a.txt").write_text("edited here")
+        graph.move("a.txt", "Papers/b.txt")
+    assert same(root, graph) == {"Papers": None, "Papers/b.txt": b"edited here"}
+
+
+def test_E15_02_renamed_and_edited_there_edited_here_keeps_both(app_factory, home, graph):
+    graph.put("a.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+    with apart(app):
+        (root / "a.txt").write_text("edited here")
+        graph.move("a.txt", "b.txt")
+        graph.put("b.txt", "edited there")
+    wait_for(lambda: len(graph.files()) == 2, "the kept copy sent", timeout=40)
+    files = same(root, graph)
+    assert files.pop("b.txt") == b"edited there"
+    assert list(files.values()) == [b"edited here"], "this computer's copy kept beside it"
+
+
+def test_E15_03_renamed_here_edited_there(app_factory, home, graph):
+    graph.put("only-renamed.txt", "v1")
+    graph.put("edited-too.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+    with apart(app):
+        (root / "only-renamed.txt").rename(root / "one.txt")
+        (root / "edited-too.txt").rename(root / "two.txt")
+        (root / "two.txt").write_text("edited here")
+        graph.put("only-renamed.txt", "edited there")
+        graph.put("edited-too.txt", "edited there")
+    wait_for(lambda: len(graph.files()) == 3, "the kept copy sent", timeout=40)
+    files = same(root, graph)
+    assert files.pop("one.txt") == b"edited there", "the edit follows the new name"
+    assert files.pop("two.txt") == b"edited there"
+    assert list(files.values()) == [b"edited here"], "never written over the edit in OneDrive"
+
+
+def test_E15_04_renamed_differently_on_both_sides(app_factory, home, graph):
+    graph.put("a.txt", "v1")
+    graph.put("Docs/in.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+    with apart(app):
+        (root / "a.txt").rename(root / "here.txt")
+        (root / "here.txt").write_text("edited here")
+        graph.move("a.txt", "there.txt")
+        (root / "Docs").rename(root / "Docs here")
+        (root / "Docs here" / "in.txt").write_text("edited here")
+        graph.move("Docs", "Docs there")
+    assert same(root, graph) == {
+        "there.txt": b"edited here", "Docs there": None, "Docs there/in.txt": b"edited here"}
+
+
+def test_E15_05_a_name_taken_by_an_unsynced_file_is_not_lost(app_factory, home, graph):
+    graph.put("a.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+    with apart(app):
+        (root / "b.txt").write_text("new here")
+        graph.move("a.txt", "b.txt")
+    wait_for(lambda: len(graph.files()) == 2, "the new file sent too", timeout=40)
+    files = same(root, graph)
+    assert files.pop("b.txt") == b"v1"
+    assert list(files.values()) == [b"new here"]
+    assert not cloud(app)["accounts"][0]["status"]["problems"]

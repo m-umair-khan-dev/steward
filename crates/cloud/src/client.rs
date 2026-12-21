@@ -401,6 +401,11 @@ impl Client {
         self.json("GET", path, Body::None, &[])
     }
 
+    /// One item as it is now.
+    pub fn item_by_id(&self, drive_id: &str, item_id: &str) -> Result<DriveItem> {
+        Self::item(self.get(&format!("/drives/{drive_id}/items/{item_id}"))?)
+    }
+
     fn item(value: Value) -> Result<DriveItem> {
         serde_json::from_value(value).map_err(|e| Error::Network(format!("bad item: {e}")))
     }
