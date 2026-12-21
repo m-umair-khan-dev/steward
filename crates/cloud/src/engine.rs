@@ -171,6 +171,21 @@ fn same_content(c: &CloudItem, r: &Record) -> bool {
     }
 }
 
+fn same_stats(l: &LocalItem, r: &Record) -> bool {
+    Some(l.size) == r.local_size && Some(l.mtime) == r.local_mtime
+}
+
+/// Whether a file on this computer has other content than at the last sync
+/// (read only when its size or time changed).
+fn differs(
+    l: &LocalItem,
+    r: &Record,
+    path: &str,
+    hash_of: &mut dyn FnMut(&str) -> Option<String>,
+) -> bool {
+    !same_stats(l, r) && !(r.hash.is_some() && hash_of(path) == r.hash)
+}
+
 /// Turns Graph items into [`CloudItem`]s with paths, using the records for
 /// parents the change list did not repeat. `root_id` is the drive's root.
 pub fn resolve(
@@ -261,7 +276,7 @@ pub fn plan(
     let local = &scan.items;
     let mut steps = Vec::new();
     let record_paths: HashSet<&str> = records.iter().map(|r| r.path.as_str()).collect();
-    let record_ids: HashSet<&str> = records.iter().map(|r| r.id.as_str()).collect();
+    let by_id: HashMap<&str, &Record> = records.iter().map(|r| (r.id.as_str(), r)).collect();
     let by_inode: HashMap<u64, &str> = local
         .iter()
         .filter(|(p, _)| !record_paths.contains(p.as_str()))
@@ -276,9 +291,23 @@ pub fn plan(
     let mut placed: Vec<(String, String)> = Vec::new();
     // Folders deleted (or unselected) as a whole: skip what is inside.
     let mut gone: Vec<String> = Vec::new();
+    // Folders deleted once what moved out of them is out (their steps come
+    // last), and those whose contents are looked at one by one.
+    let mut emptying: Vec<String> = Vec::new();
+    let mut last: Vec<Step> = Vec::new();
+    let mut deleted_there: Vec<String> = Vec::new();
+    // Deleted on one side but moved on the other: all of it stays.
+    let mut kept: Vec<String> = Vec::new();
+    let under = |path: &str, folders: &[String]| folders.iter().any(|f| is_under(path, f));
+    // Where an item went on this computer, if it is not at its old place.
+    let moved_here = |r: &Record| {
+        r.local_inode
+            .and_then(|i| by_inode.get(&i))
+            .filter(|p| local[**p].is_dir == r.is_dir)
+    };
 
     for r in records {
-        if gone.iter().any(|g| is_under(&r.path, g)) {
+        if under(&r.path, &gone) {
             continue;
         }
         let local_base = shift(&r.path, &local_moves);
@@ -301,7 +330,10 @@ pub fn plan(
 
         // How OneDrive changed it.
         let cloud = match cloud_item {
-            None => Change::default(),
+            None => Change {
+                deleted: under(&r.path, &deleted_there),
+                ..Change::default()
+            },
             // Moved somewhere it cannot be placed: as good as gone here.
             Some(c) if c.deleted || c.path.is_none() => Change {
                 deleted: true,
@@ -323,11 +355,9 @@ pub fn plan(
             if l.is_dir != r.is_dir {
                 return true;
             }
-            if r.is_dir || (Some(l.size) == r.local_size && Some(l.mtime) == r.local_mtime) {
-                return false;
-            }
-            stats_only = r.hash.is_some() && hash_of(path) == r.hash;
-            !stats_only
+            let touched = !r.is_dir && !same_stats(l, r);
+            stats_only = touched && !differs(l, r, path, hash_of);
+            touched && !stats_only
         };
         let here = match local.get(&local_base) {
             None if r.pin == "removed" => Change {
@@ -354,8 +384,8 @@ pub fn plan(
                     ..Change::default()
                 }
             }
-            None => match r.local_inode.and_then(|i| by_inode.get(&i)) {
-                Some(p) if local[*p].is_dir == r.is_dir => {
+            None => match moved_here(r) {
+                Some(p) => {
                     claimed.insert(p.to_string());
                     Change {
                         deleted: false,
@@ -377,15 +407,17 @@ pub fn plan(
             continue;
         }
 
+        // In a folder about to go, only what moved out has steps of its own.
+        if under(&r.path, &emptying) && cloud.moved.is_none() && here.moved.is_none() {
+            continue;
+        }
+
         let mut actions = reconcile::decide(&cloud, &here);
-        // A folder deleted in OneDrive that holds new files from here: keep
-        // it (sent again) rather than trash what was never uploaded.
-        if actions == [Action::TrashLocal] && r.is_dir {
-            let holds_new = local.keys().any(|p| {
-                is_under(p, &local_base) && p != &local_base && !record_paths.contains(p.as_str())
-            });
-            if holds_new {
-                actions = vec![Action::Upload];
+        if under(&r.path, &kept) {
+            match actions[..] {
+                [Action::TrashLocal] => actions = vec![Action::Upload],
+                [Action::DeleteRemote] => actions = vec![Action::Download],
+                _ => {}
             }
         }
         if actions == [Action::TrashLocal] && scan.holds_unreadable(&local_base) {
@@ -393,8 +425,76 @@ pub fn plan(
             gone.push(r.path.clone());
             continue;
         }
-        if let [Action::TrashLocal | Action::DeleteRemote | Action::Forget] = actions[..] {
-            gone.push(r.path.clone());
+        // A folder is deleted as a whole only when nothing in it changed on
+        // the other side. Otherwise it stays with what changed, and the rest
+        // of it is deleted item by item.
+        if r.is_dir {
+            let inside = || {
+                let within = |x: &&Record| x.path != r.path && is_under(&x.path, &r.path);
+                records.iter().filter(within)
+            };
+            let below = |path: &str, folder: &str| path != folder && is_under(path, folder);
+            match actions[..] {
+                [Action::TrashLocal] => {
+                    // The paths its known items have on this computer.
+                    let known: HashMap<String, &Record> = inside()
+                        .map(|x| (format!("{local_base}{}", &x.path[r.path.len()..]), x))
+                        .collect();
+                    let stays = local.iter().any(|(p, l)| {
+                        below(p, &local_base)
+                            && known.get(p).is_none_or(|x| {
+                                l.is_dir != x.is_dir || !x.is_dir && differs(l, x, p, hash_of)
+                            })
+                    });
+                    let leaves = inside()
+                        .any(|x| changed.get(&x.id).and_then(|c| c.path.as_ref()).is_some());
+                    if stays {
+                        actions = vec![Action::Upload];
+                        deleted_there.push(r.path.clone());
+                    } else if leaves {
+                        emptying.push(r.path.clone());
+                    } else {
+                        gone.push(r.path.clone());
+                    }
+                }
+                [Action::DeleteRemote] => {
+                    let stays = changed.values().any(|c| {
+                        c.path.as_ref().is_some_and(|p| below(p, &cloud_base))
+                            && by_id.get(c.id.as_str()).is_none_or(|x| {
+                                !x.is_dir && !same_content(c, x)
+                                    || c.path.as_deref() != Some(&shift(&x.path, &cloud_moves))
+                            })
+                    });
+                    if stays {
+                        actions = vec![Action::Download];
+                    } else if inside().any(|x| moved_here(x).is_some()) {
+                        emptying.push(r.path.clone());
+                    } else {
+                        gone.push(r.path.clone());
+                    }
+                }
+                [Action::Forget] => gone.push(r.path.clone()),
+                // Moved on the side that kept it.
+                [Action::Upload] if cloud.deleted => {
+                    deleted_there.push(r.path.clone());
+                    kept.push(r.path.clone());
+                }
+                [Action::Download] if here.deleted => {
+                    if let Some(to) = &cloud.moved {
+                        placed.push((shift(&local_base, &placed), to.clone()));
+                    }
+                    kept.push(r.path.clone());
+                }
+                _ => {}
+            }
+            if emptying.last() == Some(&r.path) {
+                last.push(Step {
+                    id: Some(r.id.clone()),
+                    path: local_base,
+                    op: Op::Sync(actions.remove(0)),
+                });
+                continue;
+            }
         }
 
         // Where it is on this computer by the time its own steps run.
@@ -456,17 +556,18 @@ pub fn plan(
     // New in OneDrive.
     let mut fresh: Vec<&CloudItem> = changed
         .values()
-        .filter(|c| !c.deleted && !record_ids.contains(c.id.as_str()))
+        .filter(|c| !c.deleted && !by_id.contains_key(c.id.as_str()))
         .filter(|c| c.path.is_some())
         .collect();
     fresh.sort_by(|a, b| a.path.cmp(&b.path));
     for c in fresh {
         let path = c.path.clone().unwrap_or_default();
-        if gone.iter().any(|g| is_under(&path, g)) || !keep(&path, c.is_dir, c.size) {
+        if !keep(&path, c.is_dir, c.size) {
             continue;
         }
         claimed.insert(path.clone());
-        let op = match local.get(&path) {
+        // A new item may have the name of one just deleted.
+        let op = match local.get(&path).filter(|_| !under(&path, &gone)) {
             None if scan.unknown(&path) => Op::Wait,
             None => Op::Sync(Action::Download),
             Some(l) if l.is_dir && c.is_dir => Op::Adopt,
@@ -486,7 +587,7 @@ pub fn plan(
     for (path, l) in local {
         if claimed.contains(path)
             || !replaced.iter().any(|r| is_under(path, r))
-                && (record_paths.contains(path.as_str()) || gone.iter().any(|g| is_under(path, g)))
+                && (record_paths.contains(path.as_str()) || under(path, &gone))
             || !keep(path, l.is_dir, l.size)
         {
             continue;
@@ -497,6 +598,8 @@ pub fn plan(
             op: Op::Sync(Action::Upload),
         });
     }
+    // The deepest folder first.
+    steps.extend(last.into_iter().rev());
     steps
 }
 
@@ -788,6 +891,33 @@ impl Engine {
         let keep = |p: &str, d: bool, s: u64| self.keep(p, d, s);
         let mut steps = plan(&records, &changed, &local, &mut hash_of, &keep);
 
+        // A folder is about to be deleted in OneDrive with all it holds:
+        // look once more, so nothing that arrived there since is lost.
+        let whole: Vec<&Record> = steps
+            .iter()
+            .filter(|s| s.op == Op::Sync(Action::DeleteRemote))
+            .filter_map(|s| records.iter().find(|r| Some(&r.id) == s.id.as_ref()))
+            .filter(|r| r.is_dir)
+            .collect();
+        let mut look_again = false;
+        if !whole.is_empty() {
+            let (since, _) = self.client.delta_all(&drive, Some(&link))?;
+            let since = resolve(since, &records, &self.root_id);
+            let busy: HashSet<&str> = whole
+                .iter()
+                .filter(|r| {
+                    let inside = |p: &String| p != &r.path && is_under(p, &r.path);
+                    since.values().any(|c| c.path.as_ref().is_some_and(inside))
+                })
+                .map(|r| r.id.as_str())
+                .collect();
+            look_again = !busy.is_empty();
+            steps.retain(|s| {
+                s.op != Op::Sync(Action::DeleteRemote)
+                    || s.id.as_deref().is_none_or(|id| !busy.contains(id))
+            });
+        }
+
         // Large deletions wait for a yes.
         let from_cloud = steps
             .iter()
@@ -843,7 +973,7 @@ impl Engine {
         });
 
         let mut summary = Summary {
-            again: rejected,
+            again: rejected || look_again,
             ..Summary::default()
         };
         // What went wrong last time is listed again below if it still does.
@@ -1794,6 +1924,152 @@ mod tests {
                 ("Docs".into(), Op::Wait),
                 ("Pics/b.jpg".into(), Op::Wait),
                 ("Pics/new.jpg".into(), Op::Wait),
+            ]
+        );
+    }
+
+    fn docs() -> Vec<Record> {
+        vec![
+            rec("d", "Docs", true, 1),
+            rec("f", "Docs/a.txt", false, 2),
+            rec("g", "Docs/b.txt", false, 3),
+        ]
+    }
+
+    fn deleted(id: &str) -> CloudItem {
+        CloudItem {
+            deleted: true,
+            ..cloud(id, None, None)
+        }
+    }
+
+    #[test]
+    fn a_folder_deleted_in_onedrive_keeps_what_was_edited_here() {
+        let mut edited = here(false, 2);
+        edited.size = 9;
+        // Graph may list the folder alone, or each item in it.
+        for listed in [
+            vec![deleted("d")],
+            vec![deleted("d"), deleted("f"), deleted("g")],
+        ] {
+            let steps = run(
+                &docs(),
+                listed,
+                vec![
+                    ("Docs", here(true, 1)),
+                    ("Docs/a.txt", edited),
+                    ("Docs/b.txt", here(false, 3)),
+                ],
+            );
+            assert_eq!(
+                steps,
+                vec![
+                    ("Docs".into(), Op::Resend),
+                    ("Docs/a.txt".into(), Op::Resend),
+                    ("Docs/b.txt".into(), Op::Sync(Action::TrashLocal)),
+                ]
+            );
+        }
+    }
+
+    #[test]
+    fn a_folder_deleted_here_keeps_what_was_changed_in_onedrive() {
+        let steps = run(
+            &docs(),
+            vec![
+                cloud("d", Some("Docs"), None),
+                cloud("f", Some("Docs/a.txt"), Some("new")),
+                cloud("n", Some("Docs/new.txt"), Some("h")),
+            ],
+            vec![],
+        );
+        assert_eq!(
+            steps,
+            vec![
+                ("Docs".into(), Op::Sync(Action::Download)),
+                ("Docs/a.txt".into(), Op::Sync(Action::Download)),
+                ("Docs/b.txt".into(), Op::Sync(Action::DeleteRemote)),
+                ("Docs/new.txt".into(), Op::Sync(Action::Download)),
+            ]
+        );
+    }
+
+    #[test]
+    fn what_moved_out_of_a_deleted_folder_moves_first() {
+        let steps = run(
+            &docs(),
+            vec![deleted("d"), cloud("f", Some("a.txt"), Some("h-f"))],
+            vec![
+                ("Docs", here(true, 1)),
+                ("Docs/a.txt", here(false, 2)),
+                ("Docs/b.txt", here(false, 3)),
+            ],
+        );
+        assert_eq!(
+            steps,
+            vec![
+                (
+                    "Docs/a.txt".into(),
+                    Op::Sync(Action::MoveLocal("a.txt".into()))
+                ),
+                ("Docs".into(), Op::Sync(Action::TrashLocal)),
+            ]
+        );
+        let steps = run(&docs(), vec![], vec![("a.txt", here(false, 2))]);
+        assert_eq!(
+            steps,
+            vec![
+                (
+                    "Docs/a.txt".into(),
+                    Op::Sync(Action::MoveRemote("a.txt".into()))
+                ),
+                ("Docs".into(), Op::Sync(Action::DeleteRemote)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_folder_moved_on_one_side_and_deleted_on_the_other_stays_whole() {
+        let steps = run(&docs(), vec![cloud("d", Some("Papers"), None)], vec![]);
+        assert_eq!(
+            steps,
+            vec![
+                ("Papers".into(), Op::Sync(Action::Download)),
+                ("Papers/a.txt".into(), Op::Sync(Action::Download)),
+                ("Papers/b.txt".into(), Op::Sync(Action::Download)),
+            ]
+        );
+        let steps = run(
+            &docs(),
+            vec![deleted("d")],
+            vec![
+                ("Papers", here(true, 1)),
+                ("Papers/a.txt", here(false, 2)),
+                ("Papers/b.txt", here(false, 3)),
+            ],
+        );
+        assert_eq!(
+            steps,
+            vec![
+                ("Papers".into(), Op::Resend),
+                ("Papers/a.txt".into(), Op::Resend),
+                ("Papers/b.txt".into(), Op::Resend),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_folder_deleted_and_made_again_in_onedrive_is_downloaded() {
+        let steps = run(
+            &docs()[..1],
+            vec![deleted("d"), cloud("e", Some("Docs"), None)],
+            vec![("Docs", here(true, 1))],
+        );
+        assert_eq!(
+            steps,
+            vec![
+                ("Docs".into(), Op::Sync(Action::TrashLocal)),
+                ("Docs".into(), Op::Sync(Action::Download)),
             ]
         );
     }

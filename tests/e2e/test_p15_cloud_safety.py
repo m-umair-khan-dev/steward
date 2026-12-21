@@ -165,3 +165,37 @@ def test_E15_07_an_emptied_sync_folder_asks_first(app_factory, home, graph):
     app.action("win.cloud-deletions", GLib.Variant("s", "fake-user|restore"))
     wait_for(lambda: tree(root) == before, "put back", timeout=40)
     assert graph.files() == before
+
+
+def test_E15_08_a_folder_deleted_here_keeps_changes_made_in_onedrive(app_factory, home, graph):
+    for name in ("edited", "same"):
+        graph.put(f"Docs/{name}.txt", "v1")
+    graph.put("keep.txt", "k")
+    app, root = synced(app_factory, home, graph)
+    with apart(app):
+        shutil.rmtree(root / "Docs")
+        graph.put("Docs/edited.txt", "edited there")
+        graph.put("Docs/new.txt", "new there")
+    wait_for(lambda: "Docs/same.txt" not in graph.files(), "the unchanged one deleted", timeout=40)
+    assert same(root, graph) == {
+        "keep.txt": b"k", "Docs": None, "Docs/edited.txt": b"edited there", "Docs/new.txt": b"new there"}
+
+
+def test_E15_09_a_folder_deleted_in_onedrive_keeps_changes_made_here(app_factory, home, graph):
+    for name in ("edited", "same", "moved"):
+        graph.put(f"Docs/{name}.txt", "v1")
+    graph.put("Old/moved out.txt", "v1")
+    graph.put("Old/same.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+    with apart(app):
+        (root / "Docs" / "edited.txt").write_text("edited here")
+        (root / "Docs" / "new.txt").write_text("new here")
+        (root / "Docs" / "moved.txt").rename(root / "moved.txt")
+        graph.delete("Docs")
+        graph.move("Old/moved out.txt", "moved out.txt")
+        graph.delete("Old")
+    wait_for(lambda: not (root / "Docs" / "same.txt").exists() and not (root / "Old").exists(),
+             "the unchanged ones deleted", timeout=40)
+    assert same(root, graph) == {
+        "Docs": None, "Docs/edited.txt": b"edited here", "Docs/new.txt": b"new here",
+        "moved.txt": b"v1", "moved out.txt": b"v1"}
