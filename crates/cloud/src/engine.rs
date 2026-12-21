@@ -782,6 +782,11 @@ pub fn deletions(steps: &[Step], records: &[Record]) -> Deletions {
 pub struct Status {
     pub data: Mutex<StatusData>,
     pub cancel: AtomicBool,
+    /// Folders kept in OneDrive only, as in the account's settings. Shared,
+    /// not sent: it must hold from the moment they leave the sync folder.
+    pub online_only: Mutex<Vec<String>>,
+    /// The next pass reads the full listing (folders were chosen again).
+    pub relist: AtomicBool,
     /// The deletions the user is being asked about (ids).
     asked: Mutex<HashSet<String>>,
     /// The answer, and the deletions it was given for: it never covers
@@ -879,6 +884,10 @@ impl Engine {
         if config::excluded(&self.settings, &self.account, path) {
             return false;
         }
+        let online = self.status.online_only.lock().ok();
+        if online.is_some_and(|o| o.iter().any(|f| is_under(path, f))) {
+            return false;
+        }
         is_dir || self.settings.max_file_mb == 0 || size <= self.settings.max_file_mb * 1024 * 1024
     }
 
@@ -933,6 +942,10 @@ impl Engine {
                 .map_err(|e| Error::Network(err(e)))?;
         }
         self.root.clean_parts();
+
+        if self.status.relist.swap(false, Ordering::SeqCst) {
+            let _ = self.store.set_meta("delta", None);
+        }
 
         // OneDrive's changes. An expired position means a full listing,
         // after which anything not listed was deleted there.

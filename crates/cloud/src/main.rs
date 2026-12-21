@@ -173,6 +173,7 @@ struct Worker {
     tx: Sender<Cmd>,
     status: Arc<Status>,
     client: Arc<Mutex<Option<Arc<Client>>>>,
+    thread: std::thread::JoinHandle<()>,
 }
 
 struct Daemon {
@@ -186,6 +187,8 @@ struct Daemon {
     metered: Arc<AtomicBool>,
     on_battery: Arc<AtomicBool>,
     signin_cancel: Option<Arc<AtomicBool>>,
+    /// Workers told to stop, until the account's next one has waited for them.
+    stopping: HashMap<String, std::thread::JoinHandle<()>>,
     /// Notifications already shown, so a state is announced once.
     announced: HashMap<String, String>,
 }
@@ -346,6 +349,9 @@ impl Daemon {
         }
         let (tx, rx) = channel();
         let status = Arc::new(Status::default());
+        if let Ok(mut o) = status.online_only.lock() {
+            *o = account.online_only.clone();
+        }
         let client = Arc::new(Mutex::new(None));
         let shared = WorkerEnv {
             tx: tx.clone(),
@@ -357,23 +363,37 @@ impl Daemon {
         let account_copy = account.clone();
         let settings = self.config.settings.clone();
         let name = format!("cloud-{}", account.id.chars().take(8).collect::<String>());
-        if std::thread::Builder::new()
-            .name(name)
-            .spawn(move || worker(account_copy, settings, rx, shared))
-            .is_err()
-        {
+        let last = self.stopping.remove(&account.id);
+        let thread = std::thread::Builder::new().name(name).spawn(move || {
+            // Never two at once on one folder: the last one finishes the
+            // step it is in first.
+            if let Some(last) = last {
+                let _ = last.join();
+            }
+            worker(account_copy, settings, rx, shared)
+        });
+        let Ok(thread) = thread else {
             steward_core::log_warn!("could not start a worker");
             return;
-        }
-        self.workers
-            .insert(account.id.clone(), Worker { tx, status, client });
+        };
+        self.workers.insert(
+            account.id.clone(),
+            Worker {
+                tx,
+                status,
+                client,
+                thread,
+            },
+        );
         self.watch(&account.id);
     }
 
     fn stop_worker(&mut self, id: &str) {
         if let Some(w) = self.workers.remove(id) {
-            w.status.cancel.store(true, Ordering::SeqCst);
+            // In this order: see `worker`.
             let _ = w.tx.send(Cmd::Stop);
+            w.status.cancel.store(true, Ordering::SeqCst);
+            self.stopping.insert(id.to_string(), w.thread);
         }
         self.monitors.remove(id);
         if let Some(source) = self.settle.remove(id) {
@@ -651,13 +671,10 @@ impl Daemon {
                 list.push(check_relative(s.as_str().unwrap_or_default())?);
             }
             list.retain(|s| !s.is_empty());
-            if list != account.selected {
-                next.selected = list;
-                // Newly chosen folders come with a full listing.
-                if let Some(store) = self.store(id) {
-                    let _ = store.set_meta("delta", None);
-                }
-            }
+            // Chosen again (or everything is): back on this computer too.
+            next.online_only
+                .retain(|f| !list.is_empty() && !list.contains(f));
+            next.selected = list;
         }
         if change.get("finishSetup").and_then(Value::as_bool) == Some(true) && pending {
             next.paused_until = None;
@@ -674,8 +691,42 @@ impl Daemon {
             if next.mode == Mode::Browse || next.paused_until == Some(SETUP_PENDING) {
                 return Err("finish setting up the account first".into());
             }
-            backup_folders(&next.root, backup)?;
+            if backup {
+                backup_folders(&next.root, true)?;
+                next.online_only.clear();
+            } else {
+                // Their copies stay in OneDrive: known to the worker before
+                // the folders leave, so it never takes them as deleted.
+                for (_, name) in usual_folders() {
+                    if !next.online_only.contains(&name) {
+                        next.online_only.push(name);
+                    }
+                }
+                self.online_only(id, &next.online_only);
+                let moved = backup_folders(&next.root, false);
+                // Those that did not move go on syncing.
+                let sync = &next.root;
+                next.online_only.retain(|n| !sync.join(n).exists());
+                if let Err(e) = moved {
+                    self.online_only(id, &next.online_only);
+                    if let Some(a) = self.config.account_mut(id) {
+                        a.online_only = next.online_only;
+                    }
+                    self.save();
+                    return Err(e);
+                }
+            }
             next.backup_folders = backup;
+        }
+        self.online_only(id, &next.online_only);
+        if next.selected != account.selected || next.online_only.len() < account.online_only.len() {
+            // Newly chosen folders come with a full listing.
+            if let Some(store) = self.store(id) {
+                let _ = store.set_meta("delta", None);
+            }
+            if let Some(w) = self.workers.get(id) {
+                w.status.relist.store(true, Ordering::SeqCst);
+            }
         }
         let restart = next.mode != account.mode || next.root != account.root;
         if let Some(a) = self.config.account_mut(id) {
@@ -693,6 +744,14 @@ impl Daemon {
         }
         self.emit("AccountsChanged", None);
         Ok(())
+    }
+
+    fn online_only(&self, id: &str, folders: &[String]) {
+        if let Some(w) = self.workers.get(id)
+            && let Ok(mut o) = w.status.online_only.lock()
+        {
+            *o = folders.to_vec();
+        }
     }
 
     fn sign_out(&mut self, id: &str, remove_files: bool) -> Result<(), String> {
@@ -749,21 +808,24 @@ fn start_at_login(on: bool) {
         .status();
 }
 
+/// Desktop, Documents and Pictures: where they are and their names.
+fn usual_folders() -> Vec<(PathBuf, String)> {
+    BACKUP_FOLDERS
+        .into_iter()
+        .filter_map(glib::user_special_dir)
+        .filter(|folder| *folder != home())
+        .filter_map(|folder| {
+            let name = folder.file_name()?.to_string_lossy().into_owned();
+            Some((folder, name))
+        })
+        .collect()
+}
+
 /// Moves the usual folders into the sync folder (or back), each through
 /// `ops::sync`; stops at the first problem, saying which folder.
 fn backup_folders(root: &Path, on: bool) -> Result<(), String> {
     let sync = SyncRoot::new(root.to_path_buf());
-    for dir in BACKUP_FOLDERS {
-        let Some(folder) = glib::user_special_dir(dir) else {
-            continue;
-        };
-        let name = folder
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        if folder == home() || name.is_empty() {
-            continue;
-        }
+    for (folder, name) in usual_folders() {
         let result = if on {
             if folder
                 .symlink_metadata()
@@ -841,7 +903,37 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
     let mut view: Option<fuser::BackgroundSession> = None;
     let mut wait = poll_every();
     let mut failures = 0u32;
+    let mut waiting: Option<Cmd> = None;
     loop {
+        // Every message first: a wake-up must not start a pass while a pause
+        // or a stop is behind it. Those send their message before they set
+        // `cancel`, so either the message is seen here or `cancel` is set
+        // after this line and ends the pass.
+        env.status.cancel.store(false, Ordering::SeqCst);
+        while let Some(cmd) = waiting.take().or_else(|| rx.try_recv().ok()) {
+            match cmd {
+                Cmd::Wake => {}
+                Cmd::Reload(a, s) => {
+                    account = *a;
+                    settings = *s;
+                    if let Some(e) = engine.as_mut() {
+                        e.account = account.clone();
+                        e.settings = settings.clone();
+                    }
+                    // Limits live in the client: build it again.
+                    if engine.as_ref().is_some_and(|e| {
+                        e.client.upload_limit != settings.upload_limit
+                            || e.client.download_limit != settings.download_limit
+                    }) {
+                        engine = None;
+                    }
+                }
+                Cmd::Stop => {
+                    drop(view.take());
+                    return;
+                }
+            }
+        }
         // Paused?
         let paused = if account.paused_until.is_some_and(|t| t > now()) {
             Some("paused")
@@ -914,7 +1006,6 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
                 }
             }
             if let Some(engine) = engine.as_mut() {
-                env.status.cancel.store(false, Ordering::SeqCst);
                 env.status.set(|s| s.state = "syncing".into());
                 tell_main(&account.id);
                 match engine.run_once() {
@@ -956,26 +1047,9 @@ fn worker(mut account: Account, mut settings: Settings, rx: Receiver<Cmd>, env: 
             }
         }
         match rx.recv_timeout(wait) {
-            Ok(Cmd::Wake) | Err(RecvTimeoutError::Timeout) => {}
-            Ok(Cmd::Reload(a, s)) => {
-                account = *a;
-                settings = *s;
-                if let Some(e) = engine.as_mut() {
-                    e.account = account.clone();
-                    e.settings = settings.clone();
-                }
-                // Limits live in the client: build it again.
-                if engine.as_ref().is_some_and(|e| {
-                    e.client.upload_limit != settings.upload_limit
-                        || e.client.download_limit != settings.download_limit
-                }) {
-                    engine = None;
-                }
-            }
-            Ok(Cmd::Stop) | Err(RecvTimeoutError::Disconnected) => {
-                drop(view.take());
-                return;
-            }
+            Ok(cmd) => waiting = Some(cmd),
+            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Disconnected) => waiting = Some(Cmd::Stop),
         }
     }
 }
@@ -1092,6 +1166,7 @@ fn new_account(registration: &signin::Registration, tokens: Tokens) -> Result<Ac
         selected: Vec::new(),
         parent: None,
         backup_folders: false,
+        online_only: Vec::new(),
         paused_until: Some(SETUP_PENDING),
         client_id: own.then(|| registration.client_id.clone()),
         tenant: if own {
@@ -1708,6 +1783,7 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
                     selected: Vec::new(),
                     parent: Some(parent.clone()),
                     backup_folders: false,
+                    online_only: Vec::new(),
                     paused_until: Some(SETUP_PENDING),
                     // A library signs in as its account does.
                     client_id: account.client_id.clone(),
@@ -1870,6 +1946,7 @@ fn main() -> ExitCode {
             metered: metered.clone(),
             on_battery: on_battery.clone(),
             signin_cancel: None,
+            stopping: HashMap::new(),
             announced: HashMap::new(),
         })
     });

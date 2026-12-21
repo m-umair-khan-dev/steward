@@ -9,6 +9,7 @@ meets the two changes together, then checks what every version became.
 
 import contextlib
 import itertools
+import json
 import os
 import shutil
 
@@ -313,3 +314,52 @@ def test_E15_15_a_damaged_upload_is_sent_again(app_factory, home, graph):
     wait_for(lambda: graph.files() == {"photo.jpg": b"picture"}, "whole in the end", timeout=40)
     settled(app, graph)
     assert tree(root) == {"photo.jpg": b"picture"}
+
+
+def test_E15_16_turning_folder_backup_off_deletes_nothing_in_onedrive(app_factory, home, graph):
+    graph.put("keep.txt", "k")
+    app, root = synced(app_factory, home, graph)
+    documents = home.path / "Documents"
+    (documents / "thesis.txt").write_text("years of work")
+
+    def backup(on):
+        app.action("win.cloud-setup", GLib.Variant("s", json.dumps({"id": "fake-user", "backupFolders": on})))
+        wait_for(lambda: cloud(app)["accounts"][0]["backupFolders"] is on, f"backup {on}", timeout=30)
+
+    backup(True)
+    assert documents.is_symlink()
+    wait_for(lambda: set(graph.files()) >= set(tree(root)), "all of it backed up", timeout=60)
+    settled(app, graph)
+    before = graph.files()
+    assert before["Documents/thesis.txt"] == b"years of work"
+
+    backup(False)
+    assert not documents.is_symlink() and (documents / "thesis.txt").read_text() == "years of work"
+    (root / "keep.txt").write_text("edited")
+    wait_for(lambda: graph.files()["keep.txt"] == b"edited", "still syncing the rest", timeout=40)
+    settled(app, graph)
+    assert graph.files() == before | {"keep.txt": b"edited"}, "nothing deleted in OneDrive"
+    assert account_state(app) == "idle", "and nothing to answer"
+    assert not (root / "Documents").exists(), "nor downloaded a second time"
+
+    # Backed up again: the two copies become one.
+    (documents / "thesis.txt").write_text("one more year")
+    backup(True)
+    wait_for(lambda: b"one more year" in graph.files().values(), "sent", timeout=60)
+    assert b"years of work" in graph.files().values(), "both versions kept"
+
+
+def test_E15_17_pausing_stops_a_running_upload(app_factory, home, graph):
+    app, root = synced(app_factory, home, graph)
+    graph.piece_wait = 1.5
+    (root / "big.bin").write_bytes(os.urandom(BIG * 2))
+    wait_for(lambda: any(s["pieces"] for s in graph.sessions.values()), "one piece sent", timeout=40)
+    app.action("win.cloud-pause", GLib.Variant("s", "|3600"))
+    wait_for(lambda: account_state(app) == "paused", "paused", timeout=20)
+    session = next(iter(graph.sessions.values()))
+    assert session["pieces"] < 5, "stopped on the way"
+    at = len(graph.requests)
+    app.action("win.cloud-resume", GLib.Variant("s", ""))
+    graph.piece_wait = 0
+    wait_for(lambda: "big.bin" in graph.files(), "finished afterwards", timeout=40)
+    assert not [c for c in graph.requests[at:] if c[1].endswith("createUploadSession")], "from where it stopped"

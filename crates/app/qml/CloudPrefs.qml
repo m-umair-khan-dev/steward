@@ -105,7 +105,7 @@ Column {
                         width: parent.width - 70
                         Text { text: p.t("Back up Desktop, Documents and Pictures"); color: Theme.ink; font.pixelSize: 13 }
                         Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 11
-                               text: p.t("They move into OneDrive; a link keeps them where apps expect them.") }
+                               text: p.t("They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there.") }
                     }
                     Switch {
                         anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
