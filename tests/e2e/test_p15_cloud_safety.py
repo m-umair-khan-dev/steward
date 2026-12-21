@@ -12,11 +12,13 @@ import itertools
 import json
 import os
 import shutil
+import subprocess
+from pathlib import Path
 
 import pytest
 from gi.repository import GLib
 
-from harness.fake_graph import FakeGraph
+from harness.fake_graph import FakeGraph, cloud_env
 from harness.wait import wait_for
 from test_p12_cloud import account_state, cloud, start
 
@@ -405,3 +407,70 @@ def test_E15_19_a_lock_left_by_a_crash_holds_nothing_up(app_factory, home, graph
     os.utime(lock, (1_000_000_000, 1_000_000_000))  # from before this computer started
     graph.put("report.odt", "v2")
     wait_for(lambda: (root / "report.odt").read_text() == "v2", "downloaded", timeout=40)
+
+
+def again(app_factory, home, graph, app):
+    """The app and its daemon started anew after the daemon died."""
+    app.stop()
+    app = start(app_factory, home, graph)
+    settled(app, graph)
+    return app
+
+
+CRASHES = {
+    "download": lambda root, graph: graph.put("a.txt", "v2"),
+    "upload": lambda root, graph: (root / "a.txt").write_text("edited here"),
+    "folder": lambda root, graph: ((root / "New").mkdir(), (root / "New" / "n.txt").write_text("n")),
+    "move-here": lambda root, graph: (graph.move("a.txt", "b.txt"), (root / "a.txt").write_text("edited here")),
+    "move-there": lambda root, graph: ((root / "a.txt").rename(root / "b.txt"), (root / "b.txt").write_text("edited here")),
+    "trash": lambda root, graph: graph.delete("Docs"),
+    "delete": lambda root, graph: shutil.rmtree(root / "Docs"),
+    "aside": lambda root, graph: (graph.put("a.txt", "edited there"), (root / "a.txt").write_text("edited here")),
+}
+AFTER = {
+    "download": {"a.txt": b"v2"},
+    "upload": {"a.txt": b"edited here"},
+    "folder": {"a.txt": b"v1", "New": None, "New/n.txt": b"n"},
+    "move-here": {"b.txt": b"edited here"},
+    "move-there": {"b.txt": b"edited here"},
+    "trash": {"a.txt": b"v1"},
+    "delete": {"a.txt": b"v1"},
+    "aside": {"a.txt": b"edited there", "aside": b"edited here"},
+}
+
+
+@pytest.mark.parametrize("point", CRASHES)
+def test_E15_20_a_crash_between_a_change_and_its_record(app_factory, home, graph, point):
+    """The daemon dies right after making a change: nothing is lost or made twice."""
+    crash = Path(cloud_env(home, graph)["STEWARD_CLOUD_CRASH_FILE"])
+    graph.put("a.txt", "v1")
+    graph.put("Docs/d.txt", "d")
+    app, root = synced(app_factory, home, graph)
+    with apart(app):
+        CRASHES[point](root, graph)
+        crash.write_text(point)
+    wait_for(lambda: not crash.exists(), "the daemon died there", timeout=40)
+    app = again(app_factory, home, graph, app)
+    files = same(root, graph)
+    aside = [name for name in files if "(" in name]
+    assert len(aside) == (point == "aside"), files
+    if aside:
+        files["aside"] = files.pop(aside[0])
+    if point not in ("trash", "delete"):
+        assert files.pop("Docs/d.txt") == b"d" and files.pop("Docs", 0) is None
+    assert files == AFTER[point]
+    assert not cloud(app)["accounts"][0]["status"]["problems"]
+
+
+def test_E15_21_an_upload_goes_on_after_the_daemon_dies(app_factory, home, graph):
+    app, root = synced(app_factory, home, graph)
+    graph.piece_wait = 1.5
+    content = os.urandom(BIG * 2)
+    (root / "big.bin").write_bytes(content)
+    wait_for(lambda: any(s["pieces"] >= 2 for s in graph.sessions.values()), "two pieces sent", timeout=40)
+    subprocess.run(["pkill", "-9", "-x", "steward-cloud"], check=True)
+    graph.piece_wait = 0
+    at = len(graph.requests)
+    again(app_factory, home, graph, app)
+    assert same(root, graph) == {"big.bin": content}
+    assert not [c for c in graph.requests[at:] if c[1].endswith("createUploadSession")], "from where it stopped"

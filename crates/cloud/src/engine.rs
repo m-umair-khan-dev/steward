@@ -15,6 +15,9 @@
 //! - A local file is replaced only if it is still the version last seen.
 //! - Deletions from OneDrive go to the desktop Trash; deletions here go to
 //!   OneDrive's recycle bin. Many deletions at once wait for the user.
+//! - Each step is recorded as soon as it is made. If the daemon dies between
+//!   the two, the next pass finds both sides already changed alike (same
+//!   place, same content) and only records it: nothing is made twice.
 //! - A document open in an office program is left as it is: a newer version
 //!   from OneDrive waits until it is closed, or the program would save its
 //!   older one over it.
@@ -926,6 +929,18 @@ pub struct Engine {
     open: HashSet<String>,
 }
 
+/// In test builds, dies here when a scenario asks for it (once): between a
+/// change and its record.
+fn crash_point(at: &str) {
+    if cfg!(feature = "e2e")
+        && let Some(file) = std::env::var_os("STEWARD_CLOUD_CRASH_FILE")
+        && std::fs::read_to_string(&file).is_ok_and(|wanted| wanted.trim() == at)
+    {
+        let _ = std::fs::remove_file(&file); // E2-13 allow: the test's own request
+        std::process::abort();
+    }
+}
+
 fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
@@ -1172,7 +1187,6 @@ impl Engine {
         // the new place waits for the next pass.
         let mut stuck_ids: HashSet<String> = HashSet::new();
         let mut stuck_paths: Vec<String> = Vec::new();
-        self.store.begin();
         for step in &steps {
             if self.cancelled() {
                 cloud_failed = true;
@@ -1210,7 +1224,6 @@ impl Engine {
                     stuck_paths.push(to.clone());
                 }
                 if message.starts_with("sign-in needed") {
-                    self.store.commit();
                     return Err(Error::SignIn(message));
                 }
                 self.problem(&step.path, message);
@@ -1222,7 +1235,6 @@ impl Engine {
         if !cloud_failed && !link.is_empty() && !held && !rejected {
             let _ = self.store.set_meta("delta", Some(&link));
         }
-        self.store.commit();
 
         if let Ok(d) = self.client.drive(&drive) {
             self.status.set(|s| {
@@ -1458,6 +1470,7 @@ impl Engine {
                 if abs.symlink_metadata().is_ok() {
                     self.root.trash_item(&abs).map_err(err)?;
                 }
+                crash_point("trash");
                 self.store.log(
                     ops_sync::now(),
                     "delete",
@@ -1486,6 +1499,7 @@ impl Engine {
                     }
                     Err(e) => return Err(err(e)),
                 }
+                crash_point("delete");
                 self.store.log(
                     ops_sync::now(),
                     "delete",
@@ -1507,6 +1521,7 @@ impl Engine {
                             summary.again = true;
                         }
                         self.root.move_item(&from, &dest).map_err(err)?;
+                        crash_point("move-here");
                     }
                 }
                 if &r.path != to {
@@ -1558,6 +1573,7 @@ impl Engine {
                     }
                     other => other.map_err(err)?,
                 };
+                crash_point("move-there");
                 self.store.move_tree(&r.path, to).map_err(err)?;
                 self.store.log(ops_sync::now(), "move", to, Some(&r.path));
                 // The local size and time, as for a local move, stay those
@@ -1632,6 +1648,7 @@ impl Engine {
         self.root
             .finish(part, &target, Some(c.mtime), expected)
             .map_err(|e| format!("not replaced: {e}"))?;
+        crash_point("download");
         let mut r = self.local_record(Self::record_of(c, path), path);
         r.hash = Some(got);
         // Keep "always keep on this device"; a fetched online file is now local.
@@ -1754,6 +1771,7 @@ impl Engine {
                     .ok_or("the folder exists in OneDrive but could not be found")?,
                 Err(e) => return Err(err(e)),
             };
+            crash_point("folder");
             let c = Self::cloud_item(&item);
             let r = self.local_record(Self::record_of(&c, path), path);
             return self.store.put(&r).map_err(err);
@@ -1814,6 +1832,7 @@ impl Engine {
             }
             Err(e) => return Err(err(e)),
         };
+        crash_point("upload");
         let here = hash_file(&abs).filter(|_| unchanged());
         let there = item.quick_xor_hash().map(str::to_string);
         // OneDrive for Business and SharePoint write their own details into
@@ -1888,7 +1907,17 @@ impl Engine {
             );
             return Ok(());
         }
+        // The record lets go of the file first. Otherwise, after a crash here,
+        // the set-aside copy would pass for the user's own rename.
+        if let Some(r) = record.and_then(|r| self.store.by_id(&r.id)) {
+            let r = Record {
+                local_inode: None,
+                ..r
+            };
+            self.store.put(&r).map_err(err)?;
+        }
         let aside = self.step_aside(&abs)?;
+        crash_point("aside");
         let aside_name = aside.file_name().unwrap_or_default().to_string_lossy();
         let keep_both = policy == ConflictPolicy::KeepBoth || c.is_dir;
         if !keep_both {

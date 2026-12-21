@@ -626,4 +626,6 @@ def plant_account(home, graph: FakeGraph, mode: str = "full-sync", root: str = "
 def cloud_env(home, graph: FakeGraph) -> dict[str, str]:
     return graph.env() | {
         "STEWARD_CLOUD_SECRETS_FILE": str(home.path / ".local" / "share" / "steward-test-tokens.json"),
+        # Holds the name of the point where the daemon is to die, once.
+        "STEWARD_CLOUD_CRASH_FILE": str(home.path / ".local" / "share" / "steward-test-crash"),
     }

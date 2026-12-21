@@ -279,11 +279,12 @@ impl Store {
     pub fn put(&self, r: &Record) -> rusqlite::Result<()> {
         // A different item may hold this path (a rename onto an old name):
         // the newer record wins.
-        self.conn.execute(
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
             "DELETE FROM item WHERE path = ?1 AND id != ?2",
             params![r.path, r.id],
         )?;
-        self.conn.execute(
+        tx.execute(
             &format!(
                 "INSERT INTO item ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
                  ON CONFLICT(id) DO UPDATE SET parent_id = excluded.parent_id, path = excluded.path,
@@ -314,7 +315,7 @@ impl Store {
                 r.local_hash
             ],
         )?;
-        Ok(())
+        tx.commit()
     }
 
     /// Moves a record and everything under it to a new path.
@@ -431,14 +432,6 @@ impl Store {
         })
         .map(|rows| rows.flatten().collect())
         .unwrap_or_default()
-    }
-
-    pub fn begin(&self) {
-        let _ = self.conn.execute_batch("BEGIN");
-    }
-
-    pub fn commit(&self) {
-        let _ = self.conn.execute_batch("COMMIT");
     }
 }
 
