@@ -363,3 +363,41 @@ def test_E15_17_pausing_stops_a_running_upload(app_factory, home, graph):
     graph.piece_wait = 0
     wait_for(lambda: "big.bin" in graph.files(), "finished afterwards", timeout=40)
     assert not [c for c in graph.requests[at:] if c[1].endswith("createUploadSession")], "from where it stopped"
+
+
+@pytest.mark.parametrize("name,lock", [("report.odt", ".~lock.report.odt#"), ("Report.docx", "~$port.docx")])
+def test_E15_18_an_open_document_is_not_replaced(app_factory, home, graph, name, lock):
+    """The program that has it open would save its older version over the newer one."""
+    graph.put(name, "v1")
+    graph.put("other.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+
+    def status():
+        return cloud(app)["accounts"][0]["status"]
+
+    (root / lock).write_text("me")
+    graph.put(name, "v1, edited there")
+    graph.put("other.txt", "v2")
+    wait_for(lambda: status()["waiting"] == [name], "the newer version waits", timeout=40)
+    wait_for(lambda: tree(root)["other.txt"] == b"v2", "other files go on", timeout=40)
+    assert (root / name).read_text() == "v1" and not status()["problems"]
+    # Saved by the program: neither version goes over the other.
+    (root / name).write_text("v1, edited here at length")
+    settled(app, graph)
+    assert graph.files()[name] == b"v1, edited there"
+    (root / lock).unlink()
+    wait_for(lambda: len(graph.files()) == 3, "both versions after it is closed", timeout=40)
+    files = same(root, graph)
+    assert files.pop(name) == b"v1, edited there"
+    assert b"v1, edited here at length" in files.values()
+    wait_for(lambda: status()["waiting"] == [], "nothing waits", timeout=20)
+
+
+def test_E15_19_a_lock_left_by_a_crash_holds_nothing_up(app_factory, home, graph):
+    graph.put("report.odt", "v1")
+    _, root = synced(app_factory, home, graph)
+    lock = root / ".~lock.report.odt#"
+    lock.write_text("me")
+    os.utime(lock, (1_000_000_000, 1_000_000_000))  # from before this computer started
+    graph.put("report.odt", "v2")
+    wait_for(lambda: (root / "report.odt").read_text() == "v2", "downloaded", timeout=40)

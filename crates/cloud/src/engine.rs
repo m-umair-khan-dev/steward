@@ -15,6 +15,9 @@
 //! - A local file is replaced only if it is still the version last seen.
 //! - Deletions from OneDrive go to the desktop Trash; deletions here go to
 //!   OneDrive's recycle bin. Many deletions at once wait for the user.
+//! - A document open in an office program is left as it is: a newer version
+//!   from OneDrive waits until it is closed, or the program would save its
+//!   older one over it.
 //! - A missing or emptied sync folder (an unplugged disk, a mistake) is
 //!   never taken as "the user deleted everything", and what cannot be read
 //!   is never taken as deleted: "not known" is not "not there".
@@ -77,6 +80,9 @@ pub struct Scan {
     /// Links and devices: never followed or sent. One standing where a
     /// synced item was says nothing about that item.
     pub skipped: Vec<String>,
+    /// Documents open in an office program, by the lock files it keeps
+    /// beside them.
+    pub open: HashSet<String>,
 }
 
 impl Scan {
@@ -85,6 +91,11 @@ impl Scan {
         !self.items.contains_key(path)
             && (self.unreadable.iter().any(|(u, _)| is_under(path, u))
                 || self.skipped.iter().any(|u| is_under(path, u)))
+    }
+
+    /// Whether it is an open document, or a folder with one in it.
+    fn holds_open(&self, path: &str) -> bool {
+        self.open.iter().any(|o| is_under(o, path))
     }
 
     fn holds_unreadable(&self, folder: &str) -> bool {
@@ -296,6 +307,8 @@ pub fn plan(
     // last), and those whose contents are looked at one by one.
     let mut emptying: Vec<String> = Vec::new();
     let mut last: Vec<Step> = Vec::new();
+    // Where folders go in OneDrive that cannot move here yet.
+    let mut later: Vec<String> = Vec::new();
     let mut deleted_there: Vec<String> = Vec::new();
     // Deleted on one side but moved on the other: all of it stays.
     let mut kept: Vec<String> = Vec::new();
@@ -424,6 +437,23 @@ pub fn plan(
         if actions == [Action::TrashLocal] && scan.holds_unreadable(&local_base) {
             step(&local_base, Op::Wait);
             gone.push(r.path.clone());
+            continue;
+        }
+        // Anything that would change an open document waits, the folders it
+        // is in included.
+        let place = here.moved.as_ref().unwrap_or(&local_base);
+        let touches = actions.iter().any(|a| {
+            matches!(
+                a,
+                Action::TrashLocal | Action::MoveLocal(_) | Action::Conflict | Action::Download
+            )
+        });
+        if touches && !here.deleted && scan.holds_open(place) {
+            step(place, Op::Wait);
+            if r.is_dir {
+                gone.push(r.path.clone());
+                later.extend(cloud.moved.clone());
+            }
             continue;
         }
         // A folder is deleted as a whole only when nothing in it changed on
@@ -569,7 +599,8 @@ pub fn plan(
         claimed.insert(path.clone());
         // A new item may have the name of one just deleted.
         let op = match local.get(&path).filter(|_| !under(&path, &gone)) {
-            None if scan.unknown(&path) => Op::Wait,
+            None if scan.unknown(&path) || under(&path, &later) => Op::Wait,
+            Some(_) if scan.holds_open(&path) => Op::Wait,
             None => Op::Sync(Action::Download),
             Some(l) if l.is_dir && c.is_dir => Op::Adopt,
             Some(l) if !l.is_dir && !c.is_dir && c.hash.is_some() && hash_of(&path) == c.hash => {
@@ -604,10 +635,34 @@ pub fn plan(
     steps
 }
 
+/// When this computer started (seconds since the epoch), if known.
+fn started() -> Option<i64> {
+    let stat = std::fs::read_to_string("/proc/stat").ok()?;
+    let line = stat.lines().find_map(|l| l.strip_prefix("btime "))?;
+    line.trim().parse().ok()
+}
+
+/// Whether `lock` is the lock file an office program keeps beside `name`
+/// while it is open: `.~lock.Report.odt#` (LibreOffice, Collabora Office) or
+/// `~$Report.docx` (Microsoft Office, which leaves out the first two letters
+/// of longer names: `~$port.docx`).
+fn locks(lock: &str, name: &str) -> bool {
+    if let Some(rest) = lock.strip_prefix(".~lock.") {
+        return rest.strip_suffix('#') == Some(name);
+    }
+    let Some(rest) = lock.strip_prefix("~$") else {
+        return false;
+    };
+    let cut = name.char_indices().nth(2).map(|(i, _)| &name[i..]);
+    !rest.is_empty() && (rest == name || Some(rest) == cut)
+}
+
 /// The sync folder now: every file and folder, by relative path, without
 /// links, the engine's temporary files and excluded names.
 pub fn scan(root: &Path, skip: &dyn Fn(&str, bool) -> bool) -> Scan {
     let mut out = Scan::default();
+    let started = started().unwrap_or(0);
+    let mut found_locks: Vec<(String, String)> = Vec::new();
     let mut stack = vec![(root.to_path_buf(), String::new())];
     while let Some((dir, rel)) = stack.pop() {
         let entries = match std::fs::read_dir(&dir) {
@@ -639,6 +694,12 @@ pub fn scan(root: &Path, skip: &dyn Fn(&str, bool) -> bool) -> Scan {
                     continue;
                 }
             };
+            // One from before this computer started was left by a crash.
+            if (name.starts_with(".~lock.") || name.starts_with("~$"))
+                && ops_sync::mtime_of(&meta) >= started
+            {
+                found_locks.push((rel.clone(), name.clone()));
+            }
             if skip(&path, meta.is_dir()) {
                 continue;
             }
@@ -659,6 +720,14 @@ pub fn scan(root: &Path, skip: &dyn Fn(&str, bool) -> bool) -> Scan {
                 stack.push((entry.path(), path));
             }
         }
+    }
+    for (folder, lock) in found_locks {
+        let open = out
+            .items
+            .iter()
+            .filter(|(p, l)| !l.is_dir && parent_of(p) == folder && locks(&lock, name_of(p)))
+            .map(|(p, _)| p.clone());
+        out.open.extend(open);
     }
     out
 }
@@ -726,6 +795,8 @@ pub struct StatusData {
     pub held_deletions: (u32, u32),
     /// Their paths, at most [`LISTED`].
     pub held_list: Vec<String>,
+    /// Open documents a newer version from OneDrive waits for.
+    pub waiting: Vec<String>,
     pub quota_used: u64,
     pub quota_total: u64,
 }
@@ -851,6 +922,8 @@ pub struct Engine {
     pub computer: String,
     pub status: Arc<Status>,
     root_id: String,
+    /// Documents open now (as of the scan).
+    open: HashSet<String>,
 }
 
 fn err(e: impl std::fmt::Display) -> String {
@@ -877,6 +950,7 @@ impl Engine {
             computer,
             status,
             root_id,
+            open: HashSet::new(),
         }
     }
 
@@ -1076,12 +1150,18 @@ impl Engine {
             s.done = 0;
             s.total = steps.len() as u64;
             s.problems.clear();
+            s.waiting = steps
+                .iter()
+                .filter(|s| s.op == Op::Wait && local.holds_open(&s.path))
+                .map(|s| s.path.clone())
+                .collect();
         });
 
         let mut summary = Summary {
             again: rejected || look_again,
             ..Summary::default()
         };
+        self.open = local.open.clone();
         // What went wrong last time is listed again below if it still does.
         let _ = self.store.clear_problems();
         for (path, why) in &local.unreadable {
@@ -1721,6 +1801,8 @@ impl Engine {
             // The name was taken, or the item edited, a moment ago. Or it
             // was this very upload, and only its answer was lost: a
             // conflict between equal contents is none.
+            // Not while the document is open; the change is on the next list.
+            Err(Error::Status(412, _)) if self.open.contains(path) => return Ok(()),
             Err(Error::Status(409 | 412, _)) => {
                 let there = match record {
                     Some(r) => self.client.item_by_id(&drive, &r.id).map(Some),
@@ -2117,6 +2199,7 @@ mod tests {
             unreadable: vec![("Docs".into(), "denied".into())],
             // A link to another disk put in the folder's place.
             skipped: vec!["Pics".into()],
+            ..Scan::default()
         };
         assert_eq!(plan_for(&records, &HashMap::new(), &scan), vec![]);
         // What OneDrive changed in there waits, and so does the whole
@@ -2318,6 +2401,60 @@ mod tests {
         assert_eq!(
             run(&[r], vec![], vec![("a.docx", touched)]),
             vec![("a.docx".into(), Op::Sync(Action::Upload))]
+        );
+    }
+
+    #[test]
+    fn lock_files_name_the_open_document() {
+        assert!(locks(".~lock.Report.odt#", "Report.odt"));
+        assert!(!locks(".~lock.Report.odt#", "Report 2.odt"));
+        assert!(locks("~$a.docx", "a.docx"));
+        assert!(locks("~$port.docx", "Report.docx"));
+        assert!(!locks("~$port.docx", "Airport.docx"));
+        assert!(!locks("Report.odt", "Report.odt"));
+    }
+
+    #[test]
+    fn an_open_document_waits_for_its_newer_version() {
+        let mut scan = Scan {
+            items: [
+                ("Docs".to_string(), here(true, 1)),
+                ("Docs/a.txt".to_string(), here(false, 2)),
+                ("Docs/b.txt".to_string(), here(false, 3)),
+            ]
+            .into(),
+            open: ["Docs/a.txt".to_string()].into(),
+            ..Scan::default()
+        };
+        let wait = |path: &str| (path.to_string(), Op::Wait);
+        let newer = by_id(vec![
+            cloud("f", Some("Docs/a.txt"), Some("new")),
+            cloud("g", Some("Docs/b.txt"), Some("new")),
+        ]);
+        assert_eq!(
+            plan_for(&docs(), &newer, &scan),
+            vec![
+                wait("Docs/a.txt"),
+                ("Docs/b.txt".into(), Op::Sync(Action::Download)),
+            ]
+        );
+        assert_eq!(
+            plan_for(&docs(), &by_id(vec![deleted("d")]), &scan),
+            vec![wait("Docs")]
+        );
+        let moved = by_id(vec![
+            cloud("d", Some("Papers"), None),
+            cloud("n", Some("Papers/new.txt"), Some("h")),
+        ]);
+        assert_eq!(
+            plan_for(&docs(), &moved, &scan),
+            vec![wait("Docs"), wait("Papers/new.txt")]
+        );
+        // Saved here while nothing changed there: sent as usual.
+        scan.items.get_mut("Docs/a.txt").unwrap().size = 9;
+        assert_eq!(
+            plan_for(&docs(), &HashMap::new(), &scan),
+            vec![("Docs/a.txt".into(), Op::Sync(Action::Upload))]
         );
     }
 
