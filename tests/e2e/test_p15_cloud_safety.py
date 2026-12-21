@@ -199,3 +199,29 @@ def test_E15_09_a_folder_deleted_in_onedrive_keeps_changes_made_here(app_factory
     assert same(root, graph) == {
         "Docs": None, "Docs/edited.txt": b"edited here", "Docs/new.txt": b"new here",
         "moved.txt": b"v1", "moved out.txt": b"v1"}
+
+
+def test_E15_10_a_deleted_folder_counts_as_the_files_in_it(app_factory, home, graph):
+    for folder in ("One", "Two"):
+        for i in range(30):
+            graph.put(f"{folder}/f{i}.txt", f"{i}")
+    graph.put("keep.txt", "k")
+    app, root = synced(app_factory, home, graph, settings={"largeDeletion": 25})
+    before = graph.files()
+
+    def status():
+        return cloud(app)["accounts"][0]["status"]
+
+    shutil.rmtree(root / "One")
+    wait_for(lambda: status()["heldDeletions"] == [0, 30], "one folder held, as 30 files", timeout=40)
+    assert "One/f7.txt" in status()["heldList"]
+    # The answer is given for the first folder; a second is gone by then.
+    with apart(app):
+        shutil.rmtree(root / "Two")
+        app.action("win.cloud-deletions", GLib.Variant("s", "fake-user|delete"))
+    wait_for(lambda: status()["heldDeletions"] == [0, 60], "asked again for both", timeout=40)
+    assert graph.files() == before, "nothing deleted on the old answer"
+    app.action("win.cloud-deletions-ask", GLib.Variant("s", "fake-user"))
+    app.shot("deletions")
+    app.action("win.cloud-deletions", GLib.Variant("s", "fake-user|delete"))
+    wait_for(lambda: graph.files() == {"keep.txt": b"k"}, "deleted after the yes", timeout=40)

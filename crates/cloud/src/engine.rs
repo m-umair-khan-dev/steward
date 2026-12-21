@@ -693,8 +693,57 @@ pub struct StatusData {
     pub problems: Vec<(String, String)>,
     /// Deletions waiting for the user's yes: (from OneDrive, from here).
     pub held_deletions: (u32, u32),
+    /// Their paths, at most [`LISTED`].
+    pub held_list: Vec<String>,
     pub quota_used: u64,
     pub quota_total: u64,
+}
+
+/// How many waiting deletions are listed by name.
+const LISTED: usize = 200;
+
+/// Deletions a pass is about to make, folders with all they hold.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Deletions {
+    /// Every item, by its OneDrive id.
+    pub ids: HashSet<String>,
+    /// The files: how many from OneDrive, how many from here, and which.
+    pub from_cloud: u32,
+    pub from_here: u32,
+    pub paths: Vec<String>,
+}
+
+/// The deletions among `steps`: a folder counts as the files in it.
+pub fn deletions(steps: &[Step], records: &[Record]) -> Deletions {
+    let mut out = Deletions::default();
+    for s in steps {
+        let from_cloud = match s.op {
+            Op::Sync(Action::TrashLocal) => true,
+            Op::Sync(Action::DeleteRemote) => false,
+            _ => continue,
+        };
+        let Some(r) = records.iter().find(|r| Some(&r.id) == s.id.as_ref()) else {
+            continue;
+        };
+        let mut paths = Vec::new();
+        for x in records.iter().filter(|x| is_under(&x.path, &r.path)) {
+            out.ids.insert(x.id.clone());
+            if !x.is_dir {
+                paths.push(x.path.clone());
+            }
+        }
+        if paths.is_empty() {
+            paths.push(r.path.clone()); // an empty folder
+        }
+        let count = if from_cloud {
+            &mut out.from_cloud
+        } else {
+            &mut out.from_here
+        };
+        *count += paths.len() as u32;
+        out.paths.append(&mut paths);
+    }
+    out
 }
 
 /// Shared between the daemon's main thread and an account's worker.
@@ -702,14 +751,22 @@ pub struct StatusData {
 pub struct Status {
     pub data: Mutex<StatusData>,
     pub cancel: AtomicBool,
-    /// The user said yes to the held deletions.
-    pub approve_deletions: AtomicBool,
-    /// The user said no: put the deleted items back where they were
-    /// deleted (sent to OneDrive again, or downloaded again).
-    pub reject_deletions: AtomicBool,
+    /// The deletions the user is being asked about (ids).
+    asked: Mutex<HashSet<String>>,
+    /// The answer, and the deletions it was given for: it never covers
+    /// others that came later.
+    answer: Mutex<Option<(bool, HashSet<String>)>>,
 }
 
 impl Status {
+    /// The user's answer to the held deletions: yes, or no (put them back
+    /// where they were deleted).
+    pub fn answer_deletions(&self, delete: bool) {
+        if let (Ok(asked), Ok(mut answer)) = (self.asked.lock(), self.answer.lock()) {
+            *answer = (!asked.is_empty()).then(|| (delete, asked.clone()));
+        }
+    }
+
     pub fn set(&self, f: impl FnOnce(&mut StatusData)) {
         if let Ok(mut d) = self.data.lock() {
             f(&mut d);
@@ -919,20 +976,23 @@ impl Engine {
         }
 
         // Large deletions wait for a yes.
-        let from_cloud = steps
-            .iter()
-            .filter(|s| s.op == Op::Sync(Action::TrashLocal))
-            .count() as u32;
-        let from_here = steps
-            .iter()
-            .filter(|s| s.op == Op::Sync(Action::DeleteRemote))
-            .count() as u32;
+        let planned = deletions(&steps, &records);
         let limit = self.settings.large_deletion;
-        let many =
-            limit > 0 && (from_cloud > limit || from_here > limit) || emptied && from_here > 0;
-        let held = many && !self.status.approve_deletions.swap(false, Ordering::SeqCst);
-        let rejected = many && self.status.reject_deletions.swap(false, Ordering::SeqCst);
-        let held = held && !rejected;
+        let many = limit > 0 && (planned.from_cloud > limit || planned.from_here > limit)
+            || emptied && planned.from_here > 0;
+        let answer = self.status.answer.lock().ok().and_then(|mut a| a.take());
+        let answer = answer
+            .filter(|(_, asked)| planned.ids.is_subset(asked))
+            .map(|(delete, _)| delete);
+        let held = many && answer.is_none();
+        let rejected = many && answer == Some(false);
+        if let Ok(mut asked) = self.status.asked.lock() {
+            *asked = if held {
+                planned.ids.clone()
+            } else {
+                HashSet::new()
+            };
+        }
         if rejected {
             for s in &mut steps {
                 match s.op {
@@ -961,10 +1021,12 @@ impl Engine {
             steps.retain(|s| !matches!(s.op, Op::Sync(Action::TrashLocal | Action::DeleteRemote)));
         }
         self.status.set(|s| {
-            s.held_deletions = if held {
-                (from_cloud, from_here)
+            (s.held_deletions, s.held_list) = if held {
+                let mut list = planned.paths.clone();
+                list.truncate(LISTED);
+                ((planned.from_cloud, planned.from_here), list)
             } else {
-                (0, 0)
+                Default::default()
             };
             s.state = "syncing".into();
             s.done = 0;
@@ -1051,9 +1113,6 @@ impl Engine {
             } else {
                 "idle".into()
             };
-            if rejected {
-                s.held_deletions = (0, 0);
-            }
             s.current.clear();
             s.last_sync = now;
         });
@@ -2072,6 +2131,25 @@ mod tests {
                 ("Docs".into(), Op::Sync(Action::Download)),
             ]
         );
+    }
+
+    #[test]
+    fn a_folder_counts_as_the_files_in_it() {
+        let mut records = docs();
+        records.push(rec("e", "Empty", true, 9));
+        let step = |id: &str, op| Step {
+            id: Some(id.into()),
+            path: String::new(),
+            op: Op::Sync(op),
+        };
+        let steps = [
+            step("d", Action::DeleteRemote),
+            step("e", Action::TrashLocal),
+        ];
+        let found = deletions(&steps, &records);
+        assert_eq!((found.from_cloud, found.from_here), (1, 2));
+        assert_eq!(found.paths, ["Docs/a.txt", "Docs/b.txt", "Empty"]);
+        assert_eq!(found.ids.len(), 4);
     }
 
     #[test]

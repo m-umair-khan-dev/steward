@@ -1362,12 +1362,7 @@ fn handle(method: &str, params: &glib::Variant, invocation: gio::DBusMethodInvoc
             let delete: bool = params.child_value(1).get().unwrap_or(false);
             with(|d| {
                 if let Some(w) = d.workers.get(&id) {
-                    let flag = if delete {
-                        &w.status.approve_deletions
-                    } else {
-                        &w.status.reject_deletions
-                    };
-                    flag.store(true, Ordering::SeqCst);
+                    w.status.answer_deletions(delete);
                     let _ = w.tx.send(Cmd::Wake);
                 }
             });
