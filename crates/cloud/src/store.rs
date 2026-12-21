@@ -15,7 +15,7 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 /// the end. The state says what was already synced, so it is always carried
 /// over, never dropped: without it a deletion made while Steward was closed
 /// would come back, and an edit could look like a conflict.
-const MIGRATIONS: &[&str] = &[SCHEMA_1];
+const MIGRATIONS: &[&str] = &[SCHEMA_1, "ALTER TABLE item ADD COLUMN local_hash TEXT"];
 
 const SCHEMA_1: &str = "
 CREATE TABLE item (
@@ -64,7 +64,11 @@ pub struct Record {
     pub ctag: Option<String>,
     pub size: u64,
     pub cloud_mtime: i64,
+    /// The content's quickXorHash in OneDrive.
     pub hash: Option<String>,
+    /// This computer's, when it differs although both are in step:
+    /// OneDrive for Business writes its own details into Office files.
+    pub local_hash: Option<String>,
     pub local_size: Option<u64>,
     pub local_mtime: Option<i64>,
     pub local_inode: Option<u64>,
@@ -106,11 +110,12 @@ fn row_to_record(r: &rusqlite::Row) -> rusqlite::Result<Record> {
         problem: r.get(14)?,
         shared: r.get(15)?,
         web_url: r.get(16)?,
+        local_hash: r.get(17)?,
     })
 }
 
 const COLUMNS: &str = "id, parent_id, path, is_dir, etag, ctag, size, cloud_mtime, hash, \
-     local_size, local_mtime, local_inode, pin, state, problem, shared, web_url";
+     local_size, local_mtime, local_inode, pin, state, problem, shared, web_url, local_hash";
 
 /// Brings a database up to the latest of `steps`, all or nothing. One from
 /// a newer Steward is refused and left as it is.
@@ -280,13 +285,13 @@ impl Store {
         )?;
         self.conn.execute(
             &format!(
-                "INSERT INTO item ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+                "INSERT INTO item ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
                  ON CONFLICT(id) DO UPDATE SET parent_id = excluded.parent_id, path = excluded.path,
                    is_dir = excluded.is_dir, etag = excluded.etag, ctag = excluded.ctag, size = excluded.size,
                    cloud_mtime = excluded.cloud_mtime, hash = excluded.hash, local_size = excluded.local_size,
                    local_mtime = excluded.local_mtime, local_inode = excluded.local_inode, pin = excluded.pin,
                    state = excluded.state, problem = excluded.problem, shared = excluded.shared,
-                   web_url = excluded.web_url"
+                   web_url = excluded.web_url, local_hash = excluded.local_hash"
             ),
             params![
                 r.id,
@@ -305,7 +310,8 @@ impl Store {
                 r.state,
                 r.problem,
                 r.shared,
-                r.web_url
+                r.web_url,
+                r.local_hash
             ],
         )?;
         Ok(())

@@ -183,7 +183,8 @@ fn differs(
     path: &str,
     hash_of: &mut dyn FnMut(&str) -> Option<String>,
 ) -> bool {
-    !same_stats(l, r) && !(r.hash.is_some() && hash_of(path) == r.hash)
+    let synced = r.local_hash.as_ref().or(r.hash.as_ref());
+    !same_stats(l, r) && !(synced.is_some() && hash_of(path).as_ref() == synced)
 }
 
 /// Turns Graph items into [`CloudItem`]s with paths, using the records for
@@ -1271,6 +1272,9 @@ impl Engine {
                 let mut r = self.local_record(base, &path);
                 if let Some(old) = record {
                     r.pin = old.pin;
+                    if r.hash == old.hash {
+                        r.local_hash = old.local_hash;
+                    }
                 }
                 if !r.is_dir && r.hash.is_none() {
                     r.hash = self.root.resolve(&path).ok().and_then(|p| hash_file(&p));
@@ -1715,12 +1719,19 @@ impl Engine {
             }
             Err(e) => return Err(err(e)),
         };
-        let local_hash = hash_file(&abs)
-            .filter(|_| unchanged())
-            .or_else(|| item.quick_xor_hash().map(str::to_string));
-        if let (Some(remote), Some(here)) = (item.quick_xor_hash(), &local_hash)
-            && remote != here
-        {
+        let here = hash_file(&abs).filter(|_| unchanged());
+        let there = item.quick_xor_hash().map(str::to_string);
+        // OneDrive for Business and SharePoint write their own details into
+        // Office files as they arrive. The two then differ and are in step
+        // all the same. With any other file, or a personal account, it is
+        // damage: sent again, unless the very same thing came back twice.
+        let altered = here.is_some() && there.is_some() && here != there;
+        let accepted = self.account.kind != config::Kind::Personal && names::is_office(&name)
+            || record.is_some_and(|r| r.hash == there);
+        if altered && !accepted {
+            let mut r = Self::record_of(&Self::cloud_item(&item), path);
+            r.local_hash = Some(String::new()); // no content matches: still to be sent
+            self.store.put(&r).map_err(err)?;
             return Err(
                 "OneDrive received a different file than was sent; it will be sent again".into(),
             );
@@ -1732,7 +1743,8 @@ impl Engine {
             .unwrap_or(item);
         let c = Self::cloud_item(&item);
         let mut r = Self::record_of(&c, path);
-        r.hash = local_hash;
+        r.hash = there.or_else(|| here.clone());
+        r.local_hash = here.filter(|_| altered);
         // Changed while it was being sent: leave the local stats unset so
         // the next pass sends it again.
         let now = self.local_record(r.clone(), path);
@@ -2276,6 +2288,24 @@ mod tests {
         assert_eq!((found.from_cloud, found.from_here), (1, 2));
         assert_eq!(found.paths, ["Docs/a.txt", "Docs/b.txt", "Empty"]);
         assert_eq!(found.ids.len(), 4);
+    }
+
+    #[test]
+    fn a_file_onedrive_altered_on_arrival_is_in_step() {
+        let mut r = rec("f", "a.docx", false, 2);
+        r.local_hash = Some("local-hash".into());
+        let mut touched = here(false, 2);
+        touched.mtime = 200;
+        assert_eq!(
+            run(&[r.clone()], vec![], vec![("a.docx", touched)]),
+            vec![("a.docx".into(), Op::Adopt)],
+            "the content sent last time"
+        );
+        r.local_hash = Some("other".into());
+        assert_eq!(
+            run(&[r], vec![], vec![("a.docx", touched)]),
+            vec![("a.docx".into(), Op::Sync(Action::Upload))]
+        );
     }
 
     #[test]

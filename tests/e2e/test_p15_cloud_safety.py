@@ -8,6 +8,7 @@ meets the two changes together, then checks what every version became.
 """
 
 import contextlib
+import itertools
 import os
 import shutil
 
@@ -287,3 +288,28 @@ def test_E15_13_a_lost_answer_makes_no_second_copy(app_factory, home, graph):
         wait_for(lambda: graph.files().get(name) == f"{name} from here".encode(), "saved", timeout=40)
         settled(app, graph)
     assert same(root, graph) == {"new.txt": b"new.txt from here", "known.txt": b"known.txt from here"}
+
+
+def test_E15_14_office_files_altered_by_sharepoint_make_no_copies(app_factory, home, graph):
+    stamps = itertools.count()
+    graph.alter = lambda name, body: body + b"<%d>" % next(stamps) if name.endswith(".docx") else body
+    app, root = synced(app_factory, home, graph, kind="business")
+    for text in ("first", "second, longer"):
+        (root / "letter.docx").write_text(text)
+        wait_for(lambda: (graph.files().get("letter.docx") or b"").startswith(text.encode()), "sent", timeout=40)
+        settled(app, graph, passes=4)
+        assert list(graph.files()) == ["letter.docx"] and list(tree(root)) == ["letter.docx"]
+    assert next(stamps) == 2, "sent once each time"
+    # An edit in OneDrive still comes down.
+    graph.put("letter.docx", "edited there")
+    wait_for(lambda: tree(root) == {"letter.docx": b"edited there"}, "downloaded", timeout=40)
+
+
+def test_E15_15_a_damaged_upload_is_sent_again(app_factory, home, graph):
+    damage = [b"#", b"", b""]
+    graph.alter = lambda name, body: body + (damage.pop(0) if damage else b"")
+    app, root = synced(app_factory, home, graph)
+    (root / "photo.jpg").write_bytes(b"picture")
+    wait_for(lambda: graph.files() == {"photo.jpg": b"picture"}, "whole in the end", timeout=40)
+    settled(app, graph)
+    assert tree(root) == {"photo.jpg": b"picture"}

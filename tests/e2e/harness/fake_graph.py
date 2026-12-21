@@ -89,6 +89,7 @@ class FakeGraph:
         self.drop_upload_after: int | None = None
         self.piece_wait = 0.0               # seconds each upload piece takes
         self.lose_next_answer = False       # an upload is saved, its answer never arrives
+        self.alter = None                   # (name, content) -> content, as saved (SharePoint edits Office files)
         self.before_upload = None           # called once, as another device just before an upload
         root = Item(ROOT, "root", None, True)
         self.items[ROOT] = root
@@ -534,6 +535,8 @@ class FakeGraph:
 
             def _store(self, parent_id, name, existing, body):
                 g = graph
+                if g.alter:
+                    body = g.alter(name, body)
                 item = existing
                 if existing:
                     existing.versions.append((f"{len(existing.versions) + 1}.0", existing.content, existing.mtime))
@@ -605,14 +608,14 @@ class FakeGraph:
 
 
 def plant_account(home, graph: FakeGraph, mode: str = "full-sync", root: str = "OneDrive",
-                  settings: dict | None = None) -> None:
+                  settings: dict | None = None, kind: str = "personal") -> None:
     """A signed-in account in the fixture home, as after sign-in and setup:
     the settings file, and the refresh token in the test token file (never
     the keyring)."""
     config_dir = home.path / ".config" / "steward"
     config_dir.mkdir(parents=True, exist_ok=True)
     (home.path / root).mkdir(exist_ok=True)
-    account = {"id": "fake-user", "kind": "personal", "name": "OneDrive - Personal", "email": "test@example.com",
+    account = {"id": "fake-user", "kind": kind, "name": "OneDrive - Personal", "email": "test@example.com",
                "driveId": DRIVE, "root": str(home.path / root), "mode": mode, "selected": [], "backupFolders": False}
     (config_dir / "cloud.json").write_text(json.dumps({"accounts": [account], "settings": settings or {}}))
     tokens = home.path / ".local" / "share" / "steward-test-tokens.json"
