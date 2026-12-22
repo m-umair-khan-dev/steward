@@ -334,7 +334,7 @@ pre.cmd .copy:hover { border-color: var(--accent); }
 .downloads .card, .store { position: relative; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   /* The cards and the App Center come in one after another. */
-  .js[data-motion="on"] .dl { animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+  .js[data-motion="on"] .dl { animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
   /* A light under the mouse, a glowing edge and a small lift. */
   .js[data-motion="on"] .downloads .card { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s ease, box-shadow 0.35s ease; }
   .js[data-motion="on"] .downloads .card::before, .js[data-motion="on"] .store::before { content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -458,10 +458,10 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 @media (prefers-reduced-motion: no-preference) {
   /* The arrival animations stay in the list, so they do not play again. */
   .js.to-dark .downloads .card, .js.to-light .downloads .card {
-    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) backwards;
     animation-delay: calc(var(--i, 0) * 90ms + 80ms), calc(var(--i, 0) * 110ms + 250ms); }
   .js.to-dark .store, .js.to-light .store {
-    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) backwards;
     animation-delay: calc(var(--i, 0) * 90ms + 80ms), 0.7s; }
 }
 @keyframes card-turn { 0% { transform: perspective(900px) rotateY(0); } 50% { transform: perspective(900px) rotateY(10deg) scale(0.97); }
@@ -514,6 +514,12 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 @keyframes card-tip { from { opacity: 0.2; transform: perspective(1000px) rotateX(24deg) translateY(50px) scale(0.94); } to { opacity: 1; transform: none; } }
 @keyframes swing-left { from { opacity: 0; transform: perspective(1200px) translateX(80px) rotateY(-14deg); } to { opacity: 1; transform: none; } }
 @keyframes swing-right { from { opacity: 0; transform: perspective(1200px) translateX(-80px) rotateY(14deg); } to { opacity: 1; transform: none; } }
+/* On a phone the screenshots rise into place instead: sliding in from the
+   side pushed the page wider than the screen while they arrived. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 860px) {
+  .js[data-motion="on"] .feature > :not(.text), .js[data-motion="on"] .feature.flip > :not(.text) { animation-name: swing-up; }
+}
+@keyframes swing-up { from { opacity: 0; transform: perspective(1200px) translateY(48px) rotateX(10deg); } to { opacity: 1; transform: none; } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes badge-pop { from { transform: scale(0.6) rotate(-12deg); } 70% { transform: scale(1.12) rotate(3deg); } to { transform: none; } }
 @keyframes key-press { 0%, 100% { transform: none; } 50% { transform: translateY(2px); } }
@@ -1291,6 +1297,30 @@ main .section-head { margin-top: 4.5rem; }
 }
 @keyframes intro-out { to { opacity: 0; transform: translateY(-10px); } }
 @keyframes intro-done { to { visibility: visible; } }
+/* The Steward in the welcome (P6-T39): under the name, on its own layer so
+   the welcome's layout does not move; one of six entrances per visit, then
+   it leaves with the tagline. */
+.intro-steward { position: absolute; left: 50%; bottom: 7vh; width: clamp(68px, 11vw, 124px); margin-left: calc(clamp(68px, 11vw, 124px) / -2);
+  animation: intro-out 0.3s ease 2.45s forwards; }
+.intro-steward .is-mascot { width: 100%; }
+.intro-steward[data-way="slide"] .is-mascot { transform: scaleX(-1); }
+.is-move { will-change: transform; }
+[data-way="rise"] .is-move { animation: is-rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.35s both; }
+[data-way="drop"] .is-move { animation: is-drop 0.9s cubic-bezier(0.3, 0, 0.5, 1) 0.3s both; }
+[data-way="walk"] .is-move { animation: is-walk 1.2s cubic-bezier(0.3, 0, 0.6, 1) 0.25s both; }
+[data-way="slide"] .is-move { animation: is-slide 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) 0.4s both; }
+[data-way="think"] .is-move { animation: is-fade 0.6s ease 0.35s both; }
+[data-way="peek"] .is-move { animation: is-peek 1.7s ease-in-out 0.2s both; }
+.intro-steward[data-way="peek"] { clip-path: inset(-60% -60% 0 -60%); }
+@media (max-height: 560px) { .intro-steward { left: 4vw; margin-left: 0; bottom: 5vh; width: clamp(56px, 9vw, 90px); } }
+@keyframes is-rise { from { opacity: 0; transform: translateY(70%) scale(0.8); } }
+@keyframes is-drop { 0% { opacity: 0; transform: translateY(-45vh); } 15% { opacity: 1; } 60% { transform: translateY(0) scale(1.08, 0.9); }
+  75% { transform: translateY(-16%) scale(0.96, 1.04); } 100% { transform: translateY(0); } }
+@keyframes is-walk { from { opacity: 0; transform: translateX(-42vw); } 20% { opacity: 1; } }
+@keyframes is-slide { from { opacity: 0; transform: translateX(32vw); } }
+@keyframes is-fade { from { opacity: 0; transform: translateY(10px); } }
+@keyframes is-peek { 0% { transform: translateY(100%); } 25%, 55% { transform: translateY(45%); } 68% { transform: translateY(100%); }
+  85% { transform: translateY(-8%); } 100% { transform: translateY(0); } }
 [data-theme="dark"] .intro-icon img { filter: drop-shadow(0 10px 26px rgba(233, 84, 32, 0.3)); }
 /* The logo has landed: the header's own logo takes over with a small pop. */
 .brand.landed img { animation: brand-pop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
@@ -1543,3 +1573,195 @@ main .section-head { margin-top: 4.5rem; }
   .js[data-motion="on"] .news-cheer.ringing .m-brows { animation: m-brows 0.5s 2.35s ease both; }
 }
 @keyframes m-brows { 50% { transform: translateY(-2px); } }
+
+/* The Steward in more places (P6-T35): only where it helps someone take
+   the next step. Each pose moves gently while it is on screen and stands
+   still with motion off. */
+.m-missing { fill: none; stroke: #b9a893; stroke-width: 1.6; stroke-dasharray: 4 3; }
+.m-ask path { fill: none; stroke: var(--accent); stroke-width: 3.4; stroke-linecap: round; }
+.m-ask circle { fill: var(--accent); }
+.m-speed path { stroke: #b9a893; stroke-width: 2.4; stroke-linecap: round; opacity: 0.7; }
+.pose-deliver .m-eyes { opacity: 0; }
+.pose-deliver .m-happy { opacity: 1; }
+
+/* Page not found. */
+.lost { max-width: 34rem; margin: 2rem auto 1rem; text-align: center; }
+.lost-mascot { width: min(15rem, 60vw); height: auto; margin: 0 auto 0.5rem; display: block; overflow: visible; }
+.lost h1 { margin-bottom: 0.6rem; }
+.lost p { color: var(--muted); }
+.lost-ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1.2rem; margin-top: 1.4rem; }
+
+/* A search that found nothing. */
+.sx-empty { display: flex; align-items: center; gap: 1rem; max-width: 36rem; margin: 1.2rem auto 0; padding: 0.9rem 1.2rem 0.9rem 0.6rem;
+  text-align: left; border: 1px solid var(--line); border-radius: 20px; background: color-mix(in srgb, var(--pane) 88%, transparent);
+  box-shadow: 0 16px 36px -22px rgba(80, 20, 70, 0.45); position: relative; z-index: 1; }
+.sx-empty[hidden] { display: none; }
+.sx-empty .steward-mascot { flex: none; width: 7.5rem; height: auto; overflow: visible; }
+.sx-empty b { font-size: 1.05rem; color: var(--ink); }
+.sx-empty p { margin: 0.25rem 0 0.6rem; color: var(--muted); font-size: 0.92rem; }
+.sx-empty-picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.sx.is-empty #search .pagefind-ui__message { display: none; }
+@media (max-width: 560px) { .sx-empty { flex-direction: column; text-align: center; padding: 1rem; } .sx-empty-picks { justify-content: center; } }
+
+/* A download started: the Steward celebrates, full screen, on near-black
+   lit in the platform's colours (--brand, --brand2 from .dl-<platform>),
+   then points to the install steps. */
+.cele-open { overflow: hidden; }
+.dl-cele { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 1.5rem; color: #f8f2ea; overflow-y: auto; }
+.dl-cele[hidden] { display: none; }
+.dl-cele-sky { position: fixed; inset: 0; background:
+  radial-gradient(55% 45% at 50% 36%, color-mix(in srgb, var(--brand) 30%, transparent), transparent 72%),
+  radial-gradient(45% 40% at 78% 78%, color-mix(in srgb, var(--brand2) 26%, transparent), transparent 70%),
+  radial-gradient(40% 40% at 18% 82%, color-mix(in srgb, #77216f 30%, transparent), transparent 70%),
+  #0d090e; }
+.dl-cele-bits { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.dl-cele-bits i { position: absolute; top: -4vh; left: var(--x); width: 0.55rem; height: 0.9rem; border-radius: 2px; background: var(--c); opacity: 0; }
+.dl-cele-bits i.b1 { width: 0.5rem; height: 0.5rem; border-radius: 999px; }
+.dl-cele-bits i.b2 { width: 0.3rem; height: 1.1rem; border-radius: 999px; }
+.dl-cele-card { position: relative; z-index: 1; width: min(34rem, 100%); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.dl-cele-stage { position: relative; width: min(17rem, 62vw); aspect-ratio: 160 / 140; margin-bottom: 0.4rem; }
+.dl-cele-mascot { position: relative; width: 100%; height: auto; overflow: visible; }
+.dl-cele .m-shadow { fill: rgba(0, 0, 0, 0.45); }
+.dl-cele-glow { position: absolute; left: 50%; top: 52%; width: 125%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--brand) 45%, transparent), color-mix(in srgb, var(--brand2) 18%, transparent) 45%, transparent 68%); filter: blur(6px); }
+.dl-cele-star { position: absolute; width: 1rem; height: 1rem; background: #ffd27a;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); }
+.dl-cele-star.t1 { left: 4%; top: 12%; } .dl-cele-star.t2 { right: 2%; top: 4%; width: 1.3rem; height: 1.3rem; background: var(--brand); }
+.dl-cele-star.t3 { right: 10%; bottom: 22%; width: 0.7rem; height: 0.7rem; } .dl-cele-star.t4 { left: 14%; bottom: 8%; width: 0.8rem; height: 0.8rem; background: #f8f2ea; }
+.dl-cele-kind { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0; padding: 0.3rem 0.8rem 0.3rem 0.35rem; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14); }
+.dl-cele-logo { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px; background: #f8f2ea; color: var(--brand); }
+.dl-cele-logo svg { width: 1rem; height: 1rem; }
+.dl-cele h2 { margin: 0.3rem 0 0; font-size: clamp(1.6rem, 4.5vw, 2.3rem); line-height: 1.15; color: #fff; letter-spacing: -0.01em; }
+.dl-cele-file { margin: 0; font-family: var(--mono); font-size: 0.8rem; color: rgba(248, 242, 234, 0.6); overflow-wrap: anywhere; }
+.dl-cele-hint { margin: 0.2rem 0 0.6rem; color: rgba(248, 242, 234, 0.82); }
+.dl-cele-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
+.dl-cele-next { background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand2) 80%, var(--brand))); color: #fff;
+  box-shadow: 0 12px 30px -12px var(--brand); }
+.dl-cele-close { font: inherit; font-weight: 600; padding: 0.7rem 1.2rem; border-radius: 999px; cursor: pointer;
+  color: #f8f2ea; background: #1d1620; border: 1px solid rgba(255, 255, 255, 0.22); }
+.dl-cele-close:hover { background: #2a2130; }
+.dl-cele :focus-visible { outline: 2px solid #ffd27a; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .dl-cele.show .dl-cele-sky { animation: cele-sky 0.5s ease both; }
+  .js[data-motion="on"] .dl-cele.leaving { animation: cele-out 0.32s ease both; }
+  .js[data-motion="on"] .dl-cele.show .dl-cele-glow { animation: cele-glow 0.8s 0.1s ease both, cele-breathe 3.2s 1s ease-in-out infinite; }
+  .js[data-motion="on"] .dl-cele.show .dl-cele-mascot { animation: cele-arrive 0.7s 0.15s cubic-bezier(0.3, 1.45, 0.5, 1) both; }
+  .js[data-motion="on"] .dl-cele.show .m-body { animation: cele-jump 0.62s 0.95s cubic-bezier(0.3, 0.9, 0.5, 1) 2, m-carry 1.4s 2.3s ease-in-out infinite; transform-origin: 68px 122px; }
+  .js[data-motion="on"] .dl-cele.show .m-shadow { animation: cele-shadow 0.62s 0.95s ease-in-out 2; transform-origin: 68px 131px; }
+  .js[data-motion="on"] .dl-cele.show .m-speed path { animation: m-speed 0.42s 0.2s ease-out 2 both; }
+  .js[data-motion="on"] .dl-cele.show .dl-cele-star { animation: cele-twinkle 2.4s ease-in-out infinite both; }
+  .js[data-motion="on"] .dl-cele.show .t2 { animation-delay: 0.5s; } .js[data-motion="on"] .dl-cele.show .t3 { animation-delay: 1.1s; } .js[data-motion="on"] .dl-cele.show .t4 { animation-delay: 1.6s; }
+  .js[data-motion="on"] .dl-cele.show .dl-cele-bits i { animation: cele-fall var(--fall) var(--delay) cubic-bezier(0.25, 0.4, 0.6, 1) both; }
+  .js[data-motion="on"] .dl-cele.show :is(.dl-cele-kind, h2, .dl-cele-file, .dl-cele-hint, .dl-cele-actions) { animation: cheer-text 0.5s ease both; }
+  .js[data-motion="on"] .dl-cele.show .dl-cele-kind { animation-delay: 0.45s; } .js[data-motion="on"] .dl-cele.show h2 { animation-delay: 0.55s; }
+  .js[data-motion="on"] .dl-cele.show .dl-cele-file { animation-delay: 0.65s; } .js[data-motion="on"] .dl-cele.show .dl-cele-hint { animation-delay: 0.72s; }
+  .js[data-motion="on"] .dl-cele.show .dl-cele-actions { animation-delay: 0.8s; }
+
+  .js[data-motion="on"] .sx-empty:not([hidden]) { animation: cheer-text 0.45s ease both; }
+  .js[data-motion="on"] .sx-empty .m-glass { animation: m-peer 3.4s 0.3s ease-in-out infinite; }
+  .js[data-motion="on"] .sx-empty .m-eyes { animation: m-look 3.4s 0.3s ease-in-out infinite; }
+
+  .js[data-motion="on"] .lost .m-head { animation: m-tilt 4.5s ease-in-out infinite; transform-origin: 68px 118px; }
+  .js[data-motion="on"] .lost .m-eyes { animation: m-glance 4.5s ease-in-out infinite; }
+  .js[data-motion="on"] .lost .m-ask { animation: m-ask 2.6s ease-in-out infinite; transform-origin: 130px 36px; }
+  .js[data-motion="on"] .lost .m-missing { animation: m-dash 1.6s linear infinite; }
+}
+@keyframes cele-sky { from { opacity: 0; } }
+@keyframes cele-out { to { opacity: 0; } }
+@keyframes cele-glow { from { opacity: 0; transform: translate(-50%, -50%) scale(0.5); } }
+@keyframes cele-breathe { 50% { transform: translate(-50%, -50%) scale(1.07); opacity: 0.85; } }
+@keyframes cele-arrive { 0% { opacity: 0; transform: translateY(40px) scale(0.85); } 100% { opacity: 1; transform: none; } }
+@keyframes cele-jump { 0%, 100% { transform: translateY(0) scale(1); } 15% { transform: translateY(2px) scale(1.06, 0.92); }
+  50% { transform: translateY(-16px) scale(0.96, 1.05) rotate(-2deg); } 85% { transform: translateY(1px) scale(1.04, 0.96); } }
+@keyframes cele-shadow { 50% { transform: scale(0.7); opacity: 0.5; } }
+@keyframes cele-twinkle { 0%, 100% { opacity: 0.25; transform: scale(0.7) rotate(0); } 50% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+@keyframes cele-fall { 0% { opacity: 0; transform: translate(0, 0) rotate(0); } 8% { opacity: 1; }
+  85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--drift), 108vh) rotate(var(--spin)); } }
+@keyframes m-carry { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px) rotate(-1.5deg); } }
+@keyframes m-carry-shadow { 50% { transform: scale(0.85); opacity: 0.7; } }
+@keyframes m-speed { 0% { opacity: 0; transform: translateX(6px); } 40% { opacity: 0.8; } 100% { opacity: 0; transform: translateX(-6px); } }
+@keyframes m-peer { 0%, 100% { transform: translateX(0); } 40%, 55% { transform: translateX(-28px) translateY(-2px); } }
+@keyframes m-look { 0%, 100% { transform: translateX(1.5px); } 40%, 55% { transform: translateX(-1.5px); } }
+@keyframes m-tilt { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@keyframes m-glance { 0%, 20%, 100% { transform: translateX(-1.5px); } 50%, 70% { transform: translateX(1.5px); } }
+@keyframes m-ask { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(6deg); } }
+@keyframes m-dash { to { stroke-dashoffset: -14; } }
+
+/* The Steward on the homepage (P6-T36): behind the page (body level, under
+   main), so the cards it hides behind cover it; moved by
+   public/home-steward.js in page coordinates, sized to the screen. Each act
+   shows one arm; with motion off it stands still at each section's spot. */
+.home-steward { position: absolute; left: 0; top: 0; width: 100%; overflow: clip; z-index: 0; pointer-events: none; --hs-size: 120px; }
+.home-steward[hidden] { display: none; }
+.hs-move { transition: transform 0.7s cubic-bezier(0.45, 0, 0.25, 1); will-change: transform; }
+.hs-move.now { transition: none; }
+.hs-mascot { display: block; width: var(--hs-size); height: auto; overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(38, 25, 31, 0.12)); }
+.hs-mascot.face-left { transform: scaleX(-1); }
+.hs-mascot .m-feet ellipse { fill: #4a1645; }
+.hs-mascot .m-finger { stroke: #a8957f; stroke-width: 3; stroke-linecap: round; }
+.hs-mascot .x-zz path { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hs-mascot .x-think circle { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+.hs-mascot .x-joy path { fill: #f6a31b; }
+.hs-mascot :is(.x-zz, .x-think, .x-joy, .a-wave, .a-point, .a-chin) { display: none; }
+.hs-mascot .m-eyes { transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform 0.3s ease; }
+.hs-mascot.blink .m-eyes { transform: translate(var(--lx, 0px), var(--ly, 0px)) scaleY(0.1); transform-origin: 68px 88px; transition: transform 0.08s; }
+/* Peeking round a side, it leans out. */
+[data-state="peek"]:is([data-edge="left"], [data-edge="right"]) .hs-mascot .m-body { transform: rotate(-9deg); transform-origin: 68px 124px; }
+[data-act="wave"] .hs-mascot .a-wave, [data-act="point"] .hs-mascot .a-point, [data-act="think"] .hs-mascot .a-chin { display: inline; }
+[data-act="wave"] .hs-mascot .a-rest, [data-act="point"] .hs-mascot .a-rest, [data-act="think"] .hs-mascot .a-rest { display: none; }
+[data-act="think"] .hs-mascot .x-think, [data-act="sleep"] .hs-mascot .x-zz, [data-act="joy"] .hs-mascot .x-joy { display: inline; }
+[data-act="sleep"] .hs-mascot .m-eyes, [data-act="joy"] .hs-mascot .m-eyes { opacity: 0; }
+[data-act="sleep"] .hs-mascot .m-happy, [data-act="joy"] .hs-mascot .m-happy { opacity: 1; }
+[data-act="sleep"] .hs-mascot .m-happy { transform: scaleY(-1); transform-origin: 68px 87px; }
+[data-act="look"] .hs-mascot .m-body { transform: rotate(5deg); transform-origin: 68px 122px; }
+[data-act="look"] .hs-mascot .m-eyes { transform: translateX(2px); }
+[data-act="sit"] .hs-mascot .m-body { transform: translateY(7px) scale(1.04, 0.95); transform-origin: 68px 124px; }
+[data-act="sit"] .hs-mascot .m-feet { transform: translateY(-1px) scaleX(1.18); transform-origin: 68px 124px; }
+[data-act="sit"] .hs-mascot .m-shadow { transform: scaleX(1.1); transform-origin: 68px 131px; }
+.hs-mascot .m-body, .hs-mascot .m-feet, .hs-mascot .m-shadow { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .hs-hop.hopping { animation: hs-hop 0.95s cubic-bezier(0.3, 0.7, 0.4, 1); }
+  .js[data-motion="on"] [data-act="walk"] .hs-mascot .f1 { animation: hs-step 0.36s ease-in-out infinite; transform-origin: 52px 124px; }
+  .js[data-motion="on"] [data-act="walk"] .hs-mascot .f2 { animation: hs-step 0.36s 0.18s ease-in-out infinite; transform-origin: 84px 124px; }
+  .js[data-motion="on"] [data-act="walk"] .hs-mascot .m-body { animation: hs-bob 0.36s ease-in-out infinite; }
+  .js[data-motion="on"] [data-act="wave"] .hs-mascot .a-wave { animation: hs-wave 0.5s ease-in-out infinite alternate; transform-origin: 114px 96px; }
+  .js[data-motion="on"] [data-act="point"] .hs-mascot .a-point { animation: hs-nudge 2.4s ease-in-out infinite; transform-origin: 115px 95px; }
+  .js[data-motion="on"] [data-act="joy"] .hs-mascot .m-body { animation: hs-joy 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 2; transform-origin: 68px 124px; }
+  .js[data-motion="on"] [data-act="joy"] .hs-mascot .x-joy path { animation: cele-twinkle 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .js[data-motion="on"] [data-act="think"] .hs-mascot .x-think circle { animation: hs-think 1.8s ease-in-out infinite; }
+  .js[data-motion="on"] [data-act="think"] .hs-mascot .x-think circle:nth-child(2) { animation-delay: 0.3s; }
+  .js[data-motion="on"] [data-act="think"] .hs-mascot .x-think circle:nth-child(3) { animation-delay: 0.6s; }
+  .js[data-motion="on"] [data-act="sleep"] .hs-mascot .m-body { animation: hs-breathe 3.2s ease-in-out infinite; transform-origin: 68px 124px; }
+  .js[data-motion="on"] [data-act="sleep"] .hs-mascot .x-zz path { animation: hs-zz 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .js[data-motion="on"] [data-act="sleep"] .hs-mascot .x-zz path:nth-child(2) { animation-delay: 0.6s; }
+  .js[data-motion="on"] [data-act="sleep"] .hs-mascot .x-zz path:nth-child(3) { animation-delay: 1.2s; }
+  .js[data-motion="on"] :is([data-act="rest"], [data-act="sit"], [data-act="look"]) .hs-mascot .m-head { animation: hs-idle 4.6s ease-in-out infinite; transform-origin: 68px 118px; }
+}
+@media (prefers-reduced-motion: reduce) { .hs-move, .hs-hop, .hs-mascot * { transition: none !important; } }
+[data-motion="off"] .hs-move, [data-motion="off"] .hs-hop { transition: none; }
+@keyframes hs-hop { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-34px); } 50% { transform: translateY(0); } 75% { transform: translateY(-18px); } }
+@keyframes hs-step { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-12deg); } }
+@keyframes hs-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes hs-wave { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes hs-nudge { 0%, 70%, 100% { transform: translateX(0); } 80% { transform: translateX(4px); } 90% { transform: translateX(0); } }
+@keyframes hs-joy { 0%, 100% { transform: translateY(0) scale(1); } 20% { transform: translateY(2px) scale(1.06, 0.92); } 55% { transform: translateY(-12px) scale(0.97, 1.04); } }
+@keyframes hs-think { 0%, 100% { opacity: 0.35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+@keyframes hs-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.97) translateY(1.5px); } }
+@keyframes hs-zz { 0%, 100% { opacity: 0.2; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-3px); } }
+@keyframes hs-idle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.5deg); } 70% { transform: rotate(1.5deg); } }
+@media print { .home-steward { display: none; } }
+/* Facing left, the "z z z" still reads the right way round. */
+.hs-mascot.face-left .x-zz { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
+/* Short screens (a phone on its side): the whole celebration in one view. */
+@media (max-height: 520px) {
+  .dl-cele { padding: 0.8rem 1.5rem; }
+  .dl-cele-card { gap: 0.3rem; }
+  .dl-cele-stage { width: 7.5rem; margin-bottom: 0; }
+  .dl-cele h2 { font-size: 1.4rem; margin-top: 0.1rem; }
+  .dl-cele-hint { margin: 0 0 0.3rem; font-size: 0.9rem; }
+  .dl-cele-close, .dl-cele-next { padding-block: 0.5rem; }
+}

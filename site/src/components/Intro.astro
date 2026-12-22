@@ -9,6 +9,10 @@
 // JavaScript; any
 // key, click or the Skip button ends it. The page underneath is already
 // loaded and unchanged.
+import Mascot from "./Mascot.astro";
+// The Steward (P6-T39) joins the welcome under the name, with a different
+// entrance each visit (never the same twice running); the welcome itself is
+// unchanged. Website only, like every Steward.
 const word = "Steward".split("");
 // Where each letter starts: scattered, turned, as if tipped out of a folder.
 const start = [
@@ -33,6 +37,7 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
     <div class="intro-layers"><i></i><i></i><i></i></div>
     <p class="intro-line">The file manager that keeps folders tidy</p>
   </div>
+  <div class="intro-steward" aria-hidden="true"><div class="is-move"><Mascot pose="home" class="hs-mascot is-mascot" /></div></div>
   <button class="intro-skip" type="button">Skip intro</button>
 </div>
 <script is:inline>
@@ -50,6 +55,19 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
       document.removeEventListener("keydown", key);
     }
     box.addEventListener("animationend", function (e) { if (e.animationName === "intro-fly") flew = true; });
+    // Pick today's entrance: any but the last one. [entrance, first act, later act, when]
+    var ways = [["rise", "wave"], ["drop", "joy"], ["walk", "walk", "wave", 1500], ["slide", "point"],
+      ["think", "think", "joy", 1500], ["peek", "look", "joy", 1350]];
+    var stew = box.querySelector(".intro-steward"), last = -1;
+    try { last = parseInt(localStorage.getItem("intro-steward"), 10); } catch (e) {}
+    var pick = Math.floor(Math.random() * (ways.length - 1));
+    if (pick >= last && last >= 0) pick++;
+    pick = Math.min(pick, ways.length - 1);
+    try { localStorage.setItem("intro-steward", String(pick)); } catch (e) {}
+    var way = ways[pick];
+    stew.dataset.way = way[0];
+    stew.dataset.act = way[1];
+    if (way[2]) setTimeout(function () { stew.dataset.act = way[2]; }, way[3]);
     function key(e) { if (e.key !== "Tab" && e.key !== "Shift") { e.preventDefault(); end(); } }
     box.addEventListener("animationend", function (e) { if (e.animationName === "intro-done") end(); });
     // Just before the way out, measure where the header's logo is, so the
