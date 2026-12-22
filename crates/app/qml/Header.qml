@@ -17,6 +17,7 @@ Rectangle {
     property alias filterField: filter
     /// A tool page's title ("Free Up Space"): the folder controls hide.
     property string tool: ""
+    property bool twoPanes: false
     // A tiled window (P14-T34): what doesn't fit folds into the Sort menu,
     // and the filter shrinks to its icon until it is used.
     readonly property bool groupShown: width >= 820
@@ -289,6 +290,9 @@ Rectangle {
                     { separator: true },
                     { text: p.t("Show Hidden Files"), action: "win.show-hidden", param: "", checked: !!root.prefs.showHidden },
                     { text: p.t("Expand Sidebar"), action: "win.toggle-sidebar", param: "", checked: !!root.prefs.sidebar },
+                    // Beside the other layout switches, with its key (F3) shown.
+                    { text: p.t("Two Panes"), action: "win.dual-pane", param: "", checked: root.twoPanes,
+                      visible: !root.tool },
                     { text: p.t("Restore Sidebar"), action: "win.sidebar-reset", param: "" },
                     { separator: true },
                     { text: p.t("Style"), choices: [

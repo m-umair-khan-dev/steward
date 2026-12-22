@@ -334,6 +334,7 @@ Window {
             nav: win.nav
             prefs: win.prefs
             ops: win.ops
+            twoPanes: !!win.pane.open
             // A tool page or an open workspace covers the folder: its own
             // title, and the folder's controls hide.
             tool: win.workspace.open && !win.tools.page ? (win.workspace.name || p.t("Workspace"))
@@ -612,6 +613,9 @@ Window {
                 width: body.stacked ? parent.width : parent.width - content.width
                 height: body.stacked ? parent.height - content.height : parent.height
                 model: win.pane
+                // The button goes with the pane: the keys go back to the
+                // folder that stays.
+                onCloseRequested: { p.activate("win.dual-pane", ""); content.forceActiveFocus() }
             }
 
             PreviewPane {

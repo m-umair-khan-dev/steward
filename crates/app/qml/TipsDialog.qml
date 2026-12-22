@@ -92,7 +92,8 @@ Sheet {
             body: p.t("Split the window to compare two folders, or to copy and move files between them without dragging."),
             steps: [p.t("Press F3 to split the window into two panes."),
                     p.t("Press Tab to switch to the other pane."),
-                    p.t("Select files and press F5 to copy them across, or F6 to move them.")],
+                    p.t("Select files and press F5 to copy them across, or F6 to move them."),
+                    p.t("Press F3 again, or click × on the right pane, to go back to one pane.")],
             keys: ["F3", "F5", "F6"], tryLabel: p.t("Split the Window") }
         case "find": return {
             icon: "search", eyebrow: p.t("Find Anything"),
