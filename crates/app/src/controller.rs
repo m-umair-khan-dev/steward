@@ -1245,18 +1245,21 @@ impl Controller {
         }
         let uri = entry.data().uri();
         let name = entry.display_name().to_string();
-        glib::spawn_future_local(async move {
-            if let Err(error) =
-                gio::AppInfo::launch_default_for_uri_future(&uri, gio::AppLaunchContext::NONE).await
-            {
-                glib::g_warning!("steward", "could not open {uri}: {error}");
-                later(move |c| {
-                    c.emit(Event::Toast(
-                        format!("{} “{name}”", gettext("No app could open")),
-                        false,
-                    ))
-                });
-            }
+        self.launch_file(entry.data().file.path(), move || {
+            glib::spawn_future_local(async move {
+                if let Err(error) =
+                    gio::AppInfo::launch_default_for_uri_future(&uri, gio::AppLaunchContext::NONE)
+                        .await
+                {
+                    glib::g_warning!("steward", "could not open {uri}: {error}");
+                    later(move |c| {
+                        c.emit(Event::Toast(
+                            format!("{} “{name}”", gettext("No app could open")),
+                            false,
+                        ))
+                    });
+                }
+            });
         });
     }
 
@@ -1295,11 +1298,14 @@ impl Controller {
     }
 
     pub fn launch_app(&mut self, index: usize) {
-        let uri = self.selected().first().map(|e| e.data().uri());
-        if let (Some(app), Some(uri)) = (self.open_with_apps.get(index), uri)
-            && let Err(error) = app.launch_uris(&[uri.as_str()], gio::AppLaunchContext::NONE)
-        {
-            glib::g_warning!("steward", "could not launch: {error}");
+        let entry = self.selected().first().map(|e| e.data());
+        let entry = entry.map(|d| (d.uri(), d.file.path()));
+        if let (Some(app), Some((uri, path))) = (self.open_with_apps.get(index).cloned(), entry) {
+            self.launch_file(path, move || {
+                if let Err(error) = app.launch_uris(&[uri.as_str()], gio::AppLaunchContext::NONE) {
+                    glib::g_warning!("steward", "could not launch: {error}");
+                }
+            });
         }
         self.close_dialog();
     }

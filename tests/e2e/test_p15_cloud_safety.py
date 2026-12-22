@@ -30,6 +30,10 @@ def graph():
     fake.stop()
 
 
+# The choice to keep a second file when both sides changed one.
+TWO_FILES = {"conflicts": "both-files"}
+
+
 def synced(app_factory, home, graph, **plant):
     """The app after its first pass, and the sync folder."""
     app = start(app_factory, home, graph, **plant)
@@ -77,7 +81,7 @@ def test_E15_01_an_edit_survives_a_rename_in_onedrive(app_factory, home, graph):
 
 def test_E15_02_renamed_and_edited_there_edited_here_keeps_both(app_factory, home, graph):
     graph.put("a.txt", "v1")
-    app, root = synced(app_factory, home, graph)
+    app, root = synced(app_factory, home, graph, settings=TWO_FILES)
     with apart(app):
         (root / "a.txt").write_text("edited here")
         graph.move("a.txt", "b.txt")
@@ -98,11 +102,12 @@ def test_E15_03_renamed_here_edited_there(app_factory, home, graph):
         (root / "two.txt").write_text("edited here")
         graph.put("only-renamed.txt", "edited there")
         graph.put("edited-too.txt", "edited there")
-    wait_for(lambda: len(graph.files()) == 3, "the kept copy sent", timeout=40)
-    files = same(root, graph)
-    assert files.pop("one.txt") == b"edited there", "the edit follows the new name"
-    assert files.pop("two.txt") == b"edited there"
-    assert list(files.values()) == [b"edited here"], "never written over the edit in OneDrive"
+    # Both sides changed two.txt: one file stays, OneDrive's version current
+    # and the edit from here in its history (ADR 0028).
+    wait_for(lambda: b"edited here" in graph.versions("two.txt"), "the edit from here kept", timeout=40)
+    settled(app, graph)
+    assert same(root, graph) == {"one.txt": b"edited there", "two.txt": b"edited there"}, \
+        "the edit follows the new name, and never written over the edit in OneDrive"
 
 
 def test_E15_04_renamed_differently_on_both_sides(app_factory, home, graph):
@@ -376,7 +381,7 @@ def test_E15_18_an_open_document_is_not_replaced(app_factory, home, graph, name,
     """The program that has it open would save its older version over the newer one."""
     graph.put(name, "v1")
     graph.put("other.txt", "v1")
-    app, root = synced(app_factory, home, graph)
+    app, root = synced(app_factory, home, graph, settings=TWO_FILES)
 
     def status():
         return cloud(app)["accounts"][0]["status"]
@@ -409,10 +414,10 @@ def test_E15_19_a_lock_left_by_a_crash_holds_nothing_up(app_factory, home, graph
     wait_for(lambda: (root / "report.odt").read_text() == "v2", "downloaded", timeout=40)
 
 
-def again(app_factory, home, graph, app):
+def again(app_factory, home, graph, app, **plant):
     """The app and its daemon started anew after the daemon died."""
     app.stop()
-    app = start(app_factory, home, graph)
+    app = start(app_factory, home, graph, **plant)
     settled(app, graph)
     return app
 
@@ -426,6 +431,7 @@ CRASHES = {
     "trash": lambda root, graph: graph.delete("Docs"),
     "delete": lambda root, graph: shutil.rmtree(root / "Docs"),
     "aside": lambda root, graph: (graph.put("a.txt", "edited there"), (root / "a.txt").write_text("edited here")),
+    "history": lambda root, graph: (graph.put("a.txt", "edited there"), (root / "a.txt").write_text("edited here")),
 }
 AFTER = {
     "download": {"a.txt": b"v2"},
@@ -436,6 +442,7 @@ AFTER = {
     "trash": {"a.txt": b"v1"},
     "delete": {"a.txt": b"v1"},
     "aside": {"a.txt": b"edited there", "aside": b"edited here"},
+    "history": {"a.txt": b"edited there"},
 }
 
 
@@ -445,17 +452,20 @@ def test_E15_20_a_crash_between_a_change_and_its_record(app_factory, home, graph
     crash = Path(cloud_env(home, graph)["STEWARD_CLOUD_CRASH_FILE"])
     graph.put("a.txt", "v1")
     graph.put("Docs/d.txt", "d")
-    app, root = synced(app_factory, home, graph)
+    settings = TWO_FILES if point == "aside" else None
+    app, root = synced(app_factory, home, graph, settings=settings)
     with apart(app):
         CRASHES[point](root, graph)
         crash.write_text(point)
     wait_for(lambda: not crash.exists(), "the daemon died there", timeout=40)
-    app = again(app_factory, home, graph, app)
+    app = again(app_factory, home, graph, app, settings=settings)
     files = same(root, graph)
     aside = [name for name in files if "(" in name]
     assert len(aside) == (point == "aside"), files
     if aside:
         files["aside"] = files.pop(aside[0])
+    if point == "history":
+        assert b"edited here" in graph.versions("a.txt")
     if point not in ("trash", "delete"):
         assert files.pop("Docs/d.txt") == b"d" and files.pop("Docs", 0) is None
     assert files == AFTER[point]

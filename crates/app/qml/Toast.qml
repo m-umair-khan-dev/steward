@@ -12,6 +12,7 @@ Rectangle {
     // about something else (a hidden sidebar entry passes its own action).
     property string undoAction: "win.undo"
     property string undoParam: ""
+    readonly property string undoText: undoAction === "win.cloud-edit-anyway" ? p.t("Edit Anyway") : p.t("Undo")
     function show(message, withUndo, action, param) {
         text = message
         undo = !!withUndo
@@ -50,9 +51,9 @@ Rectangle {
             width: undoLabel.implicitWidth + 22; height: 28; radius: 14
             color: undoHover.hovered ? Theme.fillInk(0.22) : Theme.fillInk(0.12)
             Accessible.role: Accessible.Button
-            Accessible.name: p.t("Undo")
+            Accessible.name: root.undoText
             Accessible.onPressAction: { root.shown = false; p.activate(root.undoAction, root.undoParam) }
-            Text { id: undoLabel; anchors.centerIn: parent; text: p.t("Undo"); color: Theme.fillInk(1); font.pixelSize: 13; font.weight: Font.Bold }
+            Text { id: undoLabel; anchors.centerIn: parent; text: root.undoText; color: Theme.fillInk(1); font.pixelSize: 13; font.weight: Font.Bold }
             HoverHandler { id: undoHover }
             TapHandler { onTapped: { root.shown = false; p.activate(root.undoAction, root.undoParam) } }
         }

@@ -61,7 +61,7 @@ def test_E12_01_first_sync_and_a_change_each_way(app_factory, home, graph):
 
 def test_E12_02_a_conflict_keeps_both_copies(app_factory, home, graph):
     graph.put("report.txt", "v1")
-    app = start(app_factory, home, graph)
+    app = start(app_factory, home, graph, settings={"conflicts": "both-files"})
     root = home.path / "OneDrive"
     wait_for(lambda: (root / "report.txt").exists(), "downloaded", timeout=30)
     wait_for(lambda: account_state(app) == "idle", "first pass done", timeout=30)

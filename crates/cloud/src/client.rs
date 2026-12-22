@@ -39,9 +39,13 @@ pub enum Error {
     Changed,
 }
 
+/// What a refusal because of someone else's lock (423) reads as.
+pub const IN_USE: &str = "in use by someone else";
+
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Error::Status(423, _) => write!(f, "{IN_USE}"),
             Error::Status(code, message) => write!(f, "{message} ({code})"),
             Error::Network(message) => write!(f, "network: {message}"),
             Error::SignIn(message) => write!(f, "sign-in needed: {message}"),
@@ -362,7 +366,7 @@ impl Client {
                     }
                     return Ok(response);
                 }
-                Err(_) if attempt < backoff::MAX_ATTEMPTS => {
+                Err(_) if attempt < backoff::NETWORK_ATTEMPTS => {
                     std::thread::sleep(backoff::delay(attempt, None, 0.5));
                 }
                 // The error text can quote the URL (an upload session's URL
@@ -808,6 +812,37 @@ impl Client {
             &[],
         )?;
         Ok(())
+    }
+
+    fn lock_call(&self, drive_id: &str, item_id: &str, what: &str, body: Body) -> Result<()> {
+        let address = format!("/drives/{drive_id}/items/{item_id}/{what}");
+        self.send("POST", &address, body, &[], true)?;
+        Ok(())
+    }
+
+    /// Locks a file for everyone else (423: someone is using it).
+    pub fn check_out(&self, drive_id: &str, item_id: &str) -> Result<()> {
+        self.lock_call(drive_id, item_id, "checkout", Body::None)
+    }
+
+    /// Unlocks it, and shows everyone what was sent meanwhile.
+    pub fn check_in(&self, drive_id: &str, item_id: &str) -> Result<()> {
+        let body = serde_json::json!({ "checkInAs": "published", "comment": "" });
+        self.lock_call(drive_id, item_id, "checkin", Body::Json(body))
+    }
+
+    /// Unlocks it when nothing was sent meanwhile.
+    pub fn discard_check_out(&self, drive_id: &str, item_id: &str) -> Result<()> {
+        self.lock_call(drive_id, item_id, "discardCheckout", Body::None)
+    }
+
+    /// The ids of a file's versions, the current one first.
+    pub fn version_ids(&self, drive_id: &str, item_id: &str) -> Result<Vec<String>> {
+        let list = self.versions(drive_id, item_id)?;
+        let ids = list["value"].as_array().into_iter().flatten();
+        Ok(ids
+            .filter_map(|v| v["id"].as_str().map(str::to_string))
+            .collect())
     }
 
     pub fn versions(&self, drive_id: &str, item_id: &str) -> Result<Value> {

@@ -790,6 +790,73 @@ impl Controller {
         );
     }
 
+    /// Opens a file with `go`. A OneDrive document opened while offline
+    /// cannot be locked for others, so it is made read-only first.
+    pub(super) fn launch_file(&mut self, path: Option<PathBuf>, go: impl FnOnce() + 'static) {
+        let Some(path) = path.filter(|p| self.offline_document(p)) else {
+            return go();
+        };
+        let path = path.display().to_string();
+        self.cloud_call(
+            "ReadOnly",
+            Some((path.clone(), true).to_variant()),
+            move |c, r| {
+                if r.is_ok() {
+                    c.emit(Event::ToastWithUndo(
+                        gettext(
+                            "You’re offline, so this opens read-only: others may be changing it.",
+                        ),
+                        "win.cloud-edit-anyway".into(),
+                        path,
+                    ));
+                }
+                go();
+            },
+        );
+    }
+
+    /// An Office document in a OneDrive folder that is offline now.
+    fn offline_document(&self, path: &Path) -> bool {
+        const DOCUMENTS: &[&str] = &[
+            "doc", "docm", "docx", "fodp", "fods", "fodt", "odp", "ods", "odt", "ppt", "pptm",
+            "pptx", "rtf", "xls", "xlsb", "xlsm", "xlsx",
+        ];
+        let kind = path.extension().and_then(|e| e.to_str()).unwrap_or("");
+        DOCUMENTS.contains(&kind.to_lowercase().as_str())
+            && self.cloud.settings["lockOpen"].as_bool().unwrap_or(true)
+            && self.cloud.accounts["accounts"]
+                .as_array()
+                .is_some_and(|list| {
+                    list.iter().any(|a| {
+                        a["status"]["state"] == "offline"
+                            && a["root"]
+                                .as_str()
+                                .is_some_and(|r| !r.is_empty() && path.starts_with(r))
+                    })
+                })
+    }
+
+    /// The document can be changed after all, without a lock.
+    pub fn cloud_edit_anyway(&mut self, path: &str) {
+        let args = (path.to_string(), false).to_variant();
+        self.cloud_call("ReadOnly", Some(args), |c, r| match r {
+            Ok(_) => c.toast(&gettext(
+                "You can edit it now. If it still says read-only, close it and open it again.",
+            )),
+            Err(e) => c.toast(&e),
+        });
+    }
+
+    /// "path|mine" puts this computer's version of a clash on top;
+    /// "path|theirs" leaves OneDrive's there. The path is in the account.
+    pub fn cloud_clash(&mut self, param: &str) {
+        let (path, answer) = param.rsplit_once('|').unwrap_or((param, "theirs"));
+        self.cloud_do(
+            "AnswerClash",
+            Some((path.to_string(), answer == "mine").to_variant()),
+        );
+    }
+
     pub fn cloud_view_online(&mut self, path: &str) {
         let path = self.selected_or(path);
         self.cloud_call("WebUrl", Some((path,).to_variant()), |c, r| match r {

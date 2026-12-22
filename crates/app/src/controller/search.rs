@@ -331,13 +331,17 @@ impl Controller {
             self.navigate(&file, true);
         } else {
             let uri = file.uri().to_string();
-            glib::spawn_future_local(async move {
-                if let Err(error) =
-                    gio::AppInfo::launch_default_for_uri_future(&uri, gio::AppLaunchContext::NONE)
-                        .await
-                {
-                    glib::g_warning!("steward", "could not open {uri}: {error}");
-                }
+            self.launch_file(Some(path), move || {
+                glib::spawn_future_local(async move {
+                    if let Err(error) = gio::AppInfo::launch_default_for_uri_future(
+                        &uri,
+                        gio::AppLaunchContext::NONE,
+                    )
+                    .await
+                    {
+                        glib::g_warning!("steward", "could not open {uri}: {error}");
+                    }
+                });
             });
         }
     }

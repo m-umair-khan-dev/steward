@@ -36,6 +36,11 @@ pub struct Download {
 }
 
 impl Download {
+    /// The content so far, to read.
+    pub fn content(&self) -> io::Result<File> {
+        File::open(&self.temp)
+    }
+
     pub fn write_all(&mut self, bytes: &[u8]) -> io::Result<()> {
         self.file.write_all(bytes)
     }
@@ -165,6 +170,19 @@ impl SyncRoot {
             let _ = std::fs::remove_file(&temp);
         }
         result
+    }
+
+    /// Makes a file read-only, or writable again by its owner.
+    pub fn set_read_only(&self, path: &Path, on: bool) -> io::Result<()> {
+        use std::os::unix::fs::PermissionsExt;
+        self.check_inside(path)?;
+        let meta = path.symlink_metadata()?;
+        if !meta.is_file() {
+            return Err(io::Error::other("not a file"));
+        }
+        let mode = meta.permissions().mode();
+        let mode = if on { mode & !0o222 } else { mode | 0o200 };
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
     }
 
     /// Drops an unfinished download.
