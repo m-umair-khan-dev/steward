@@ -213,7 +213,7 @@ test("the download cards lift and light up under the pointer and the keyboard", 
 
 test("the homepage Steward costs a slow phone almost nothing", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "CPU throttling is a Chromium feature");
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
@@ -223,6 +223,8 @@ test("the homepage Steward costs a slow phone almost nothing", async ({ page, br
     await page.unroute("**/home-steward.js");
     if (!withSteward) await page.route("**/home-steward.js", (r) => r.abort());
     await page.goto("./");
+    // Both runs start measuring from the same point: the page fully loaded.
+    await page.waitForLoadState("networkidle");
     if (withSteward) await expect(page.locator(".home-steward")).toHaveAttribute("data-state", /peek|out|hidden/, { timeout: 8000 });
     const before = (await cdp.send("Performance.getMetrics")).metrics;
     const r = await page.evaluate(() => new Promise<{ frames: number; long: number; ms: number }>((done) => {
@@ -242,8 +244,16 @@ test("the homepage Steward costs a slow phone almost nothing", async ({ page, br
     const get = (m: typeof after, n: string) => m.find((x) => x.name === n)!.value;
     return { ...r, script: (get(after, "ScriptDuration") - get(before, "ScriptDuration")) * 1000, task: (get(after, "TaskDuration") - get(before, "TaskDuration")) * 1000 };
   }
-  const without = await run(false);
-  const withIt = await run(true);
+  // Three of each, alternating, and the middle value of each: a single run
+  // varies by hundreds of milliseconds on its own.
+  const runs: { without: Awaited<ReturnType<typeof run>>[]; with: Awaited<ReturnType<typeof run>>[] } = { without: [], with: [] };
+  for (let i = 0; i < 3; i++) { runs.without.push(await run(false)); runs.with.push(await run(true)); }
+  const mid = (list: Awaited<ReturnType<typeof run>>[]) => {
+    const m = (k: "frames" | "long" | "script" | "task") => list.map((r) => r[k]).sort((a, b) => a - b)[1];
+    return { frames: m("frames"), long: m("long"), script: m("script"), task: m("task"), ms: list[0].ms };
+  };
+  const without = mid(runs.without);
+  const withIt = mid(runs.with);
   console.log(`STEWARD-COST without=${JSON.stringify(without)} with=${JSON.stringify(withIt)}`);
   // Over ten seconds on a phone four times slower: under 150 ms more script,
   // no frame rate lost to speak of, and no long freezes of its own.

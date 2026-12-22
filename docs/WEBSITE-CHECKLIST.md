@@ -8,7 +8,7 @@ Website only: the Steward mascot never goes into the app.
 
 - [x] Separate cards for Ubuntu, Flatpak, Snapcraft and Arch Linux
 - [x] Each card has colours and accents taken from its platform
-- [ ] Hover animations and interactive states (built: lift, glow and a light that follows the mouse; no test hovers over a card yet)
+- [x] Hover animations and interactive states: lift, glow, tilted badge and a light that follows the mouse, also from the keyboard (scenario; it found that the cards never lifted, now fixed)
 - [x] Gradients and polished effects
 - [x] Same layout on every card, with a distinct identity for each
 - [x] A clear download button and organised details on each card
@@ -39,7 +39,7 @@ Website only: the Steward mascot never goes into the app.
 
 - [x] Each appearance has a job: notifications, downloads, empty search, missing page, homepage guide
 - [x] Appearances match what the visitor is doing
-- [ ] Onboarding animation (not built; the welcome screen has no mascot)
+- [x] Onboarding: the welcome screen is unchanged and the Steward joins it with one of six entrances, never the same twice running (scenario)
 - [x] Celebrates successful actions (notifications on, download started)
 - [ ] Loading states (decided against: pages load in well under a second, so there is nothing to wait for)
 - [x] Empty states: a search that finds nothing, and the 404 page
@@ -66,15 +66,15 @@ Website only: the Steward mascot never goes into the app.
 - [x] Lives on the homepage, from the top to the last section
 - [x] Sits behind the page content
 - [x] Never covers text or buttons, and clicks go straight through it
-- [ ] Walks, sits, waves and changes pose (built and tested for wave and sit; hops between spots rather than walking)
+- [x] Walks between spots with stepping feet, sits, waves, points and thinks (scenario)
 - [x] Idle motion: blinks, looks around, small waves, falls asleep after a minute
 - [x] Changes place on its own
 - [x] Action and place fit each section (peeks from behind the app window, points at the tour, sits on the cards, thinks next to the AI section)
 - [x] Follows the visitor's scrolling, section by section
 - [x] Smooth moves between spots
 - [x] Same character as everywhere else
-- [ ] Lightweight (moves with transforms only, but not measured yet)
-- [ ] Every screen size, smaller on phones (fix for sideways scrolling on phones is in; test re-run under way)
+- [x] Lightweight: on a phone slowed four times, ten seconds of scrolling cost 25 ms more script and no frames (scenario, middle of three runs)
+- [x] Every screen size, smaller on phones; the page no longer scrolls sideways on phones (scenario)
 - [x] With reduced motion it stands still at each spot (scenario)
 - [x] The homepage stays easy to read and use
 
@@ -106,8 +106,5 @@ Website only: the Steward mascot never goes into the app.
 
 ## Still to do
 
-- Test the card hover states (section 1)
-- Make the mascot walk between spots, not hop (section 6)
-- Measure how much the homepage mascot costs on a slow phone (section 6)
-- Finish the phone test after the clipping fix (section 6)
-- Onboarding animation, if wanted (section 4)
+- Loading states (section 4): left out on purpose, as pages load in well under a second. Say if you want one anyway.
+- Your call: whether the mascot reads as not childish (section 2).

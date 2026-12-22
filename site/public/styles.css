@@ -334,7 +334,7 @@ pre.cmd .copy:hover { border-color: var(--accent); }
 .downloads .card, .store { position: relative; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
   /* The cards and the App Center come in one after another. */
-  .js[data-motion="on"] .dl { animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
+  .js[data-motion="on"] .dl { animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms + 80ms); }
   /* A light under the mouse, a glowing edge and a small lift. */
   .js[data-motion="on"] .downloads .card { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s ease, box-shadow 0.35s ease; }
   .js[data-motion="on"] .downloads .card::before, .js[data-motion="on"] .store::before { content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -458,10 +458,10 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 @media (prefers-reduced-motion: no-preference) {
   /* The arrival animations stay in the list, so they do not play again. */
   .js.to-dark .downloads .card, .js.to-light .downloads .card {
-    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) backwards;
     animation-delay: calc(var(--i, 0) * 90ms + 80ms), calc(var(--i, 0) * 110ms + 250ms); }
   .js.to-dark .store, .js.to-light .store {
-    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) both;
+    animation: dl-rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, card-turn 1.2s cubic-bezier(0.45, 0, 0.25, 1) backwards;
     animation-delay: calc(var(--i, 0) * 90ms + 80ms), 0.7s; }
 }
 @keyframes card-turn { 0% { transform: perspective(900px) rotateY(0); } 50% { transform: perspective(900px) rotateY(10deg) scale(0.97); }
