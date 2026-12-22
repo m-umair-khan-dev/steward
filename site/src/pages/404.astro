@@ -1,8 +1,17 @@
 ---
 import Base from "../layouts/Base.astro";
+import Mascot from "../components/Mascot.astro";
 import { u } from "../lib/url";
 ---
 <Base title="Not found" description="This page does not exist.">
-  <h1>Nothing here</h1>
-  <p>This page does not exist. Try the <a href={u("docs/")}>guide</a> or <a href={u("search/")}>search</a>.</p>
+  <div class="lost">
+    <Mascot pose="lost" class="lost-mascot" />
+    <h1>This page isn’t in any folder</h1>
+    <p>A page is missing from this folder. It may have moved, or there is a typo in the address.</p>
+    <p class="lost-ways">
+      <a class="button" href={u()}>Home</a>
+      <a class="lost-way" href={u("docs/")}>Open the guide</a>
+      <a class="lost-way" href={u("search/")}>Search for it</a>
+    </p>
+  </div>
 </Base>

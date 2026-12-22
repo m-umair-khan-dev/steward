@@ -126,7 +126,7 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
         </button>
         <div class="news-panel" id="news-panel" role="dialog" aria-labelledby="news-title" hidden>
           <div class="news-cheer" hidden>
-            <Mascot />
+            <Mascot pose="ring" />
             <p><b>Notifications are on</b><span>Steward will ring when there’s a new version or something new on this website.</span></p>
           </div>
           <div class="news-head">
