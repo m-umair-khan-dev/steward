@@ -226,7 +226,7 @@ test("the download cards lift and light up under the pointer and the keyboard", 
 
 test("the homepage Steward costs a slow phone almost nothing", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "CPU throttling is a Chromium feature");
-  test.setTimeout(300_000);
+  test.setTimeout(420_000);
   await page.setViewportSize({ width: 390, height: 844 });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
@@ -257,12 +257,13 @@ test("the homepage Steward costs a slow phone almost nothing", async ({ page, br
     const get = (m: typeof after, n: string) => m.find((x) => x.name === n)!.value;
     return { ...r, script: (get(after, "ScriptDuration") - get(before, "ScriptDuration")) * 1000, task: (get(after, "TaskDuration") - get(before, "TaskDuration")) * 1000 };
   }
-  // Three of each, alternating, and the middle value of each: a single run
-  // varies by hundreds of milliseconds on its own.
+  // Five of each, alternating, and the middle value of each: a single run's
+  // long tasks vary by hundreds of milliseconds on their own (three were
+  // not enough to settle them).
   const runs: { without: Awaited<ReturnType<typeof run>>[]; with: Awaited<ReturnType<typeof run>>[] } = { without: [], with: [] };
-  for (let i = 0; i < 3; i++) { runs.without.push(await run(false)); runs.with.push(await run(true)); }
+  for (let i = 0; i < 5; i++) { runs.without.push(await run(false)); runs.with.push(await run(true)); }
   const mid = (list: Awaited<ReturnType<typeof run>>[]) => {
-    const m = (k: "frames" | "long" | "script" | "task") => list.map((r) => r[k]).sort((a, b) => a - b)[1];
+    const m = (k: "frames" | "long" | "script" | "task") => list.map((r) => r[k]).sort((a, b) => a - b)[2];
     return { frames: m("frames"), long: m("long"), script: m("script"), task: m("task"), ms: list[0].ms };
   };
   const without = mid(runs.without);
