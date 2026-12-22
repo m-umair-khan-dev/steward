@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Writes a GitHub Release's text (P14-T52):
+
+    release-body VERSION GENERATED.md > notes.md
+
+1. "What's new in Steward VERSION": the release notes written for the
+   person using Steward (site/src/content/changelog/VERSION.md), the same
+   lines as the What's New dialog. Steward's update dialog shows this
+   section and nothing else.
+2. How to install (packaging/release-notes.md).
+3. "For contributors": the merged pull requests, as GitHub lists them
+   (GENERATED.md, from the generate-notes API). Numbered, not bulleted:
+   Steward 1.14 and older show every bulleted line of a release in their
+   update dialog, so a bulleted list of pull requests reached the people
+   using Steward.
+"""
+
+import re
+import sys
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def whats_new(version: str) -> str:
+    text = (REPO / f"site/src/content/changelog/{version}.md").read_text()
+    front, body = text.split("---", 2)[1:]
+    meta = dict(line.split(": ", 1) for line in front.strip().splitlines() if ": " in line)
+    items = [line for line in body.splitlines() if line.startswith("- ")]
+    return f"## What's new in Steward {version}\n\n{meta['summary'].strip()}\n\n" + "\n".join(items) + "\n"
+
+
+def for_contributors(generated: str) -> str:
+    lines = []
+    for line in generated.splitlines():
+        if re.match(r"^#+ What's Changed", line):
+            continue
+        lines.append(re.sub(r"^\* ", "1. ", line))
+    return "## For contributors\n\n" + "\n".join(lines).strip() + "\n"
+
+
+def main() -> None:
+    version, generated = sys.argv[1], Path(sys.argv[2]).read_text()
+    install = (REPO / "packaging/release-notes.md").read_text().replace("@VERSION@", version)
+    print(whats_new(version))
+    print(install.rstrip() + "\n")
+    print(for_contributors(generated), end="")
+
+
+if __name__ == "__main__":
+    main()

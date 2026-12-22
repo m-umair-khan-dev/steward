@@ -126,7 +126,7 @@ class Releases:
             "tag_name": f"v{version}", "draft": False, "prerelease": False,
             "html_url": f"{self.base}/release/v{version}",
             "published_at": "2026-12-20T10:00:00Z",
-            "body": notes or "## Steward\n\n- **Faster folders**\n- Fixed a crash in Tabs\n",
+            "body": notes or "## What's new in Steward\n\n- **Faster folders**\n- Fixed a crash in Tabs\n",
             "assets": [{"name": n, "size": len(b), "browser_download_url": f"{self.base}/download/{n}"}
                        for n, b in assets.items()],
         }).encode()
@@ -647,15 +647,18 @@ def test_E14_19_the_flatpak_is_downloaded_and_waits_for_one_click(session, home,
 # --- E14-21 ----------------------------------------------------------------------------
 
 def test_E14_21_long_notes_scroll_and_the_buttons_stay_in_reach(app_factory, releases, installer):
-    """GitHub's generated notes, eight long lines of them: each reads as a
-    plain sentence (no task ID, no "by @someone in https://…"), the list
-    scrolls inside its box, and Download and Install is still there to click
-    with the pointer."""
+    """A release's text as the Release workflow writes it (P14-T52): eight
+    long lines of What's new, the install steps, then the pull requests for
+    contributors. The dialog lists the eight lines as plain sentences and
+    none of the pull requests; the list scrolls inside its box, and Download
+    and Install is still there to click with the pointer."""
     long = ("and it keeps the selection, the scroll position and the preview where they were, "
             "even when the folder is large and the computer is slow")
-    notes = "## What's Changed\n" + "".join(
-        f"* P14-T{n}: change number {n} {long} by @someone in https://github.com/o/r/pull/{n}\n"
-        for n in range(30, 38))
+    notes = (f"## What's new in Steward {NEW}\n\nA summary.\n\n"
+             + "".join(f"- **Change number {n}**: {long}\n" for n in range(30, 38))
+             + "\n## Install\n\n- Download the file for your Ubuntu version\n"
+             + "\n## For contributors\n\n"
+             + "".join(f"* P14-T{n}: a task by @someone in https://github.com/o/r/pull/{n}\n" for n in range(30, 38)))
     releases.publish(NEW, every_edition(), notes=notes)
     app = start(app_factory, releases, "ubuntu-26.10", installer)
     u = phase_is(app, "available")

@@ -151,10 +151,13 @@ jobs:
           ls -l out && cat out/SHA256SUMS
       - name: Write the release notes
         run: |
-          sed "s/@VERSION@/$VERSION/g" packaging/release-notes.md > notes.md
+          # What's new (for the person using Steward; the update dialog shows
+          # only this), then how to install, then the pull requests for
+          # contributors (docs/releasing.md).
           gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
             -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" --jq .body > generated.md
-          { echo; cat generated.md; } >> notes.md
+          python3 -I packaging/release-body "$VERSION" generated.md > notes.md
+          cat notes.md
       - name: Tag and publish
         run: |
           gh release create "v$VERSION" out/*.deb out/SHA256SUMS \

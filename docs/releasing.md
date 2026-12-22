@@ -24,7 +24,8 @@ branch up to date before merging. The owner can bypass it.
 3. The Release workflow then:
    - builds and install-tests the .deb for each Ubuntu release,
    - tags `v1.0.1` and publishes the GitHub Release with the .debs,
-     `SHA256SUMS` and notes (install steps, then the merged pull requests),
+     `SHA256SUMS` and its text (`packaging/release-body`): What's new,
+     then how to install, then the merged pull requests for contributors,
    - builds the snap and uploads it to the edge channel (see
      [snap.md](snap.md#from-ci)).
 4. By hand: move the snap to stable (`snapcraft release steward <rev> stable`).
@@ -34,11 +35,24 @@ new version, add it in a new pull request; the release runs on that merge.
 
 ## What's New: what the release notes say
 
-`site/src/content/changelog/<version>.md` is shown in three places: the
-**What's New** dialog the first time Steward opens after an update, the
-website's What's New page, and (shorter) the metainfo entry that software
-stores show. Write it for the person using Steward, not for the people
-building it. It is not the pull request descriptions.
+`site/src/content/changelog/<version>.md` is the one text every person
+using Steward reads about a release. It is shown in five places:
+
+| Where | When |
+|---|---|
+| **Software Update** dialog | Before updating: the "What's new" section at the top of the GitHub Release, copied from this file. The dialog shows that section and nothing else |
+| **What's New** dialog | The first time Steward opens after an update |
+| **Preferences › What's New** | Every version, newest first |
+| The website's What's New page | Always |
+| Software stores (metainfo) and the .deb's changelog | Shorter: see below |
+
+So it is written for the person using Steward, in the words they see on
+screen. It is **not** the pull request descriptions, and not GitHub's
+list of merged pull requests. That list goes at the bottom of the GitHub
+Release, under "For contributors", and never reaches the app.
+
+**The test for every line:** would someone who has never seen the code
+notice this while using Steward? If not, leave it out.
 
 **Put in:**
 
@@ -52,24 +66,48 @@ building it. It is not the pull request descriptions.
 **Leave out:**
 
 - Task IDs, pull request numbers, commit names and file or function names.
-- Tests, CI, refactoring, documentation, and website-only changes.
-- Changes for contributors (build setup, porting rules). These go in the
-  GitHub Release, which lists the merged pull requests by itself.
-- Anything a person would not notice.
+- Tests, CI, refactoring and documentation.
+- Website-only changes: anything under `site/` other than these notes (the
+  home page, reviews, screenshots, the docs pages). The website is not
+  Steward.
+- Changes for contributors: build setup, folder layout, porting rules,
+  packaging scripts. They are in the "For contributors" list already.
+- Anything a person would not notice. A release with nothing a person
+  would notice gets no new version.
+
+**Instead of this, write that:**
+
+| Not this | But this |
+|---|---|
+| P14-T44: The Shelf's key opens only the Shelf | **Fixed**: pressing Ctrl+Alt+Space opened the main window along with the Shelf. Now only the Shelf opens. |
+| Every review on the home page, drifting | *(leave out: website only)* |
+| E8-01 waits for focus in any of Steward's windows | *(leave out: a test)* |
+| Refactor `pane.rs`; add `closable` to `PaneHeader` | **Two panes**: the second pane has a close button, and the main menu has Two Panes (F3). |
+| Tested in full on Ubuntu 24.04 | *(leave out, or say what the person gets: "**Fixed**: … on Ubuntu 24.04")* |
 
 **The form:**
 
 - A front-matter block with `version`, `date`, `title` (`Steward
-  <version>`) and `summary` (one sentence: the release in a line).
+  <version>`) and `summary` (one sentence: the release in a line, in the
+  same plain words; it is shown under "What's new" in the Software Update
+  dialog too).
 - One line per change, starting with `- ` and a short label in bold:
   `- **Tips in groups**: …` or `- **Fixed**: …`. New things first, fixes
-  last; at most about six lines.
+  last; at most six lines.
 - Plain sentences, the project's style (short words, active voice, no
   marketing).
-- **Bold is the only formatting.** The app's dialog understands `**bold**`
-  and nothing else: `*italics*`, `` `code` ``, links and tags such as
-  `<kbd>` appear as raw characters there. Write keys as plain text
-  (Ctrl+Alt+Space).
+- **Bold is the only formatting.** The app's dialogs understand `**bold**`
+  and nothing else: `*italics*`, `` `code` ``, links, headings and tags
+  such as `<kbd>` appear as raw characters there. Write keys as plain text
+  (Ctrl+Alt+Space) and names on screen as plain text (Preferences ›
+  Optional Features).
+
+**Checked on every pull request** (`tests/release/test_release_notes.py`,
+part of `make test`): the front matter, bold as the only formatting, words
+that are for contributors (task IDs, pull request, CI, commit, refactor,
+website, file names and the like), and, from 1.14.0 on, at most six lines
+in the `- **Label**: …` form with fixes last. Whether a line says
+something a person would notice is for the reviewer.
 
 The metainfo `<release>` entry says the same in fewer words: a one-line
 `<p>`, then one `<li>` per line of the notes, without the bold labels.
