@@ -609,8 +609,10 @@ impl Controller {
 
 /// Whether "Install updates automatically" is on, for an edition that can.
 fn auto_on() -> bool {
-    matches!(edition(), Edition::Deb(_) | Edition::Flatpak | Edition::Arch)
-        && settings::get().boolean("update-auto")
+    matches!(
+        edition(),
+        Edition::Deb(_) | Edition::Flatpak | Edition::Arch
+    ) && settings::get().boolean("update-auto")
 }
 
 /// The .deb's update helper through pkexec. Test builds run a stand-in that
