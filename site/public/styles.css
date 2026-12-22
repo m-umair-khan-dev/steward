@@ -998,6 +998,63 @@ main .section-head { margin-top: 4.5rem; }
 .ref-grid p { font-size: 0.95rem; }
 .ref-grid table { font-size: 0.92rem; }
 @media (max-width: 860px) { .ref-grid { grid-template-columns: minmax(0, 1fr); } }
+/* After the download (P6-T43): each card opens with an icon tile, a title
+   and one line; commands sit behind small platform tabs in each platform's
+   colour; statuses are pills (Automatic, In the app, By hand, Planned). */
+.ref-grid > .card.ref { padding: 1.3rem 1.4rem 1.4rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.ref-head { display: flex; gap: 0.85rem; align-items: flex-start; }
+.ref-head h2 { margin: 0; }
+.ref-sub { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.92rem; }
+.ref-ic { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--orange) 12%, transparent)); color: var(--accent-text); }
+.ref-ic svg, .ref-note-ic svg { width: 1.35rem; height: 1.35rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ref-ic circle { fill: currentColor; stroke: none; }
+.mini-tabs { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.7rem; }
+.mini-tabs [role="tab"] { display: inline-flex; align-items: center; gap: 0.4rem; font: 500 0.86rem var(--font); color: var(--muted);
+  padding: 0.35rem 0.75rem 0.35rem 0.45rem; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 70%, transparent); cursor: pointer; }
+.mini-tabs [role="tab"]:hover { color: var(--ink); border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
+.mini-tabs [role="tab"][aria-selected="true"] { color: var(--ink); font-weight: 600; border-color: color-mix(in srgb, var(--brand) 55%, var(--line));
+  background: color-mix(in srgb, var(--brand) 10%, var(--card)); box-shadow: 0 6px 16px -12px var(--brand); }
+.mt-logo { display: grid; place-items: center; width: 1.55rem; height: 1.55rem; border-radius: 999px; color: #fff;
+  background: linear-gradient(135deg, var(--brand), var(--brand2)); flex: none; }
+.mt-logo svg { width: 0.9rem; height: 0.9rem; }
+.ref-panel > :first-child { margin-top: 0; }
+.ref-panel pre.cmd { margin: 0.4rem 0; }
+.ref-step { display: flex; gap: 0.55rem; align-items: baseline; margin: 0.35rem 0; font-size: 0.93rem; }
+.ref-n { flex: none; display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
+  background: var(--accent-soft); color: var(--accent-text); transform: translateY(-1px); }
+.ref-ok { margin: 0.5rem 0 0; font-size: 0.88rem; color: var(--muted); }
+.ref-ok span { color: #2f8f4e; font-weight: 700; margin-right: 0.2rem; }
+.upd-list, .way-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.upd-list li, .way-list li { display: flex; align-items: center; gap: 0.75rem; padding: 0.7rem 0.8rem; border-radius: 14px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 60%, transparent); }
+.upd-list .mt-logo { width: 2rem; height: 2rem; border-radius: 10px; }
+.upd-list .mt-logo svg { width: 1.1rem; height: 1.1rem; }
+.upd-what { display: grid; gap: 0.1rem; flex: 1; min-width: 0; font-size: 0.9rem; }
+.upd-what b { font-weight: 600; color: var(--ink); }
+.upd-what span { color: var(--muted); }
+.upd-tag { flex: none; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.03em; padding: 0.25rem 0.6rem; border-radius: 999px; white-space: nowrap; }
+.upd-tag.auto { background: color-mix(in srgb, #2f8f4e 14%, transparent); color: #24733e; }
+.upd-tag.app { background: var(--accent-soft); color: var(--accent-text); }
+.upd-tag.hand { background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+.upd-tag.soon { background: color-mix(in srgb, var(--amber) 20%, transparent); color: #9a5b00; }
+[data-theme="dark"] .upd-tag.auto { color: #7fd69a; }
+[data-theme="dark"] .upd-tag.soon { color: #f6c46b; }
+.ref-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; margin: auto 0 0; font-size: 0.9rem; }
+.ref-links a::after { content: " →"; }
+.ref-note { display: flex; gap: 0.7rem; align-items: flex-start; margin-top: auto; padding: 0.8rem 0.9rem; border-radius: 14px;
+  background: color-mix(in srgb, #2f8f4e 8%, transparent); border: 1px solid color-mix(in srgb, #2f8f4e 22%, transparent); }
+.ref-note p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+.ref-note b { color: var(--ink); }
+.ref-note-ic { color: #2f8f4e; flex: none; margin-top: 0.1rem; }
+@media (max-width: 560px) { .upd-list li, .way-list li { flex-wrap: wrap; } .upd-tag { margin-left: auto; } }
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .mini-tabs [role="tab"] { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; }
+  .js[data-motion="on"] .ref-panel:not([hidden]) { animation: ref-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+  .js[data-motion="on"] .upd-list li, .js[data-motion="on"] .way-list li { transition: transform 0.25s ease, border-color 0.25s ease; }
+  .js[data-motion="on"] .upd-list li:hover, .js[data-motion="on"] .way-list li:hover { transform: translateX(3px); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+}
+@keyframes ref-in { from { opacity: 0; transform: translateY(6px); } }
 .dl-page { max-width: 1060px; margin: 0 auto; padding-top: 2.5rem; }
 .dl-page > .lead, .dl-page > .hint { max-width: 760px; }
 .store { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 2rem; align-items: center; }

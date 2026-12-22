@@ -51,6 +51,14 @@ const MARKS: Record<string, string> = {
   flatpak: "M12 0c-.556 0-1.111.144-1.61.432l-7.603 4.39a3.217 3.217 0 0 0-1.61 2.788v8.78c0 1.151.612 2.212 1.61 2.788l7.603 4.39a3.217 3.217 0 0 0 3.22 0l7.603-4.39a3.217 3.217 0 0 0 1.61-2.788V7.61a3.217 3.217 0 0 0-1.61-2.788L13.61.432A3.218 3.218 0 0 0 12 0Zm0 2.358c.15 0 .299.039.431.115l7.604 4.39c.132.077.24.187.315.316L12 12v9.642a.863.863 0 0 1-.431-.116l-7.604-4.39a.866.866 0 0 1-.431-.746V7.61c0-.153.041-.302.116-.43L12 12Z",
   arch: FAMILIES.find((f) => f.id === "arch")!.distros.find((d) => d.slug === "archlinux")!.path,
 };
+// The four ways in for the cards after the download (P6-T43): what to
+// check, and how to remove it, for each kind of file there is.
+const platforms = [
+  { id: "deb", name: ".deb", mark: "ubuntu", sum: "SHA256SUMS", check: "sha256sum -c SHA256SUMS --ignore-missing", remove: "sudo apt remove steward" },
+  { id: "snap", name: "Snap", mark: "snap", sum: `${snap}.sha256`, check: `sha256sum -c ${snap}.sha256`, remove: "sudo snap remove steward" },
+  ...(has(flatpak) ? [{ id: "flatpak", name: "Flatpak", mark: "flatpak", sum: `${flatpak}.sha256`, check: `sha256sum -c ${flatpak}.sha256`, remove: `flatpak uninstall ${appId}` }] : []),
+  ...(has(archPkg) ? [{ id: "arch", name: "Arch", mark: "arch", sum: `${archPkg}.sha256`, check: `sha256sum -c ${archPkg}.sha256`, remove: "sudo pacman -R steward-file-manager" }] : []),
+];
 // The top of every card: the platform's tile and what kind of file it is.
 const head = (name: string, label: string, recommended = false) =>
   `<div class="dl-head"><span class="dl-badge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="${MARKS[name]}"/></svg></span>` +
@@ -255,36 +263,70 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
     )}
   </section>
 
+  {/* After the download (P6-T43): checking, updating, other ways and
+      removing, as four cards in the page's own style. Commands sit behind
+      a tab per platform, each with its Copy button; without JavaScript
+      every platform shows, one after another (tabs.js). */}
   <div class="ref-grid">
-    <section class="card reveal">
-  <h2 id="check">Check the download</h2>
-  <p>Every file has a checksum on the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>. For a .deb, download <code>SHA256SUMS</code> next to it and run:</p>
-  <pre class="cmd"><code>sha256sum -c SHA256SUMS --ignore-missing</code></pre>
-  <p>For the snap file, download <code>{snap}.sha256</code> and run <code>sha256sum -c {snap}.sha256</code>{has(flatpak) && <>; for the Flatpak, <code>{flatpak}.sha256</code> and <code>sha256sum -c {flatpak}.sha256</code></>}{has(archPkg) && <>; for the Arch package, <code>{archPkg}.sha256</code> and <code>sha256sum -c {archPkg}.sha256</code></>}.</p>
-
+    <section class="card reveal ref" aria-labelledby="check">
+      <div class="ref-head"><span class="ref-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z" /><path d="m8.8 12.2 2.3 2.3 4.4-4.6" /></svg></span>
+        <div><h2 id="check">Check the download</h2><p class="ref-sub">Make sure the file is exactly the one we published.</p></div></div>
+      <div class="ref-tabs" data-tabs>
+        <div class="mini-tabs" role="tablist" aria-label="Which file">
+          {platforms.map((pl, i) => <button type="button" role="tab" id={`ck-${pl.id}-tab`} aria-controls={`ck-${pl.id}`} aria-selected={i === 0 ? "true" : "false"} class={`dl-${pl.mark}`}><span class="mt-logo" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d={MARKS[pl.mark]} /></svg></span>{pl.name}</button>)}
+        </div>
+        {platforms.map((pl) => (
+          <div class="ref-panel" role="tabpanel" id={`ck-${pl.id}`} aria-labelledby={`ck-${pl.id}-tab`}>
+            <p class="ref-step"><span class="ref-n">1</span>Download <code>{pl.sum}</code> from the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>, next to the file.</p>
+            <p class="ref-step"><span class="ref-n">2</span>Run this in the same folder:</p>
+            <pre class="cmd"><code>{pl.check}</code></pre>
+            <p class="ref-ok"><span aria-hidden="true">✓</span> It prints the file’s name followed by <strong>OK</strong>.</p>
+          </div>
+        ))}
+      </div>
     </section>
-    <section class="card reveal">
-  <h2 id="updating">Updating</h2>
-  <p>From the App Center, updates come on their own. For a .deb, download the newer one and install it the same way; your settings, tags and workspaces stay. The Arch package updates from Steward’s Software Update. What changed in each release is on <a href={u("changelog/")}>What’s new</a>, and every file on the <a href={`${REPO}/releases`}>releases page</a>.</p>
 
+    <section class="card reveal ref" aria-labelledby="updating">
+      <div class="ref-head"><span class="ref-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 0 1-12.8 5.3M4.5 12A7.5 7.5 0 0 1 17.3 6.7" /><path d="M17.5 3v3.9h-3.9M6.5 21v-3.9h3.9" /></svg></span>
+        <div><h2 id="updating">Updating</h2><p class="ref-sub">Your settings, tags and workspaces always stay.</p></div></div>
+      <ul class="upd-list">
+        <li class="dl-snap"><span class="mt-logo" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d={MARKS.snap} /></svg></span>
+          <span class="upd-what"><b>App Center</b><span>Updates come on their own.</span></span><span class="upd-tag auto">Automatic</span></li>
+        {has(archPkg) && <li class="dl-arch"><span class="mt-logo" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d={MARKS.arch} /></svg></span>
+          <span class="upd-what"><b>Arch package</b><span>Steward’s Software Update installs the new one.</span></span><span class="upd-tag app">In the app</span></li>}
+        <li class="dl-ubuntu"><span class="mt-logo" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d={MARKS.ubuntu} /></svg></span>
+          <span class="upd-what"><b>.deb</b><span>Download the newer one and install it the same way.</span></span><span class="upd-tag hand">By hand</span></li>
+      </ul>
+      <p class="ref-links"><a href={u("changelog/")}>What changed in each release</a><a href={`${REPO}/releases`}>Every file, every release</a></p>
     </section>
-    <section class="card reveal">
-  <h2 id="other-ways">Other ways</h2>
-  <table>
-    <thead><tr><th>Channel</th><th>Status</th></tr></thead>
-    <tbody>
-      <tr><td>apt repository, with automatic updates</td><td>Planned</td></tr>
-      <tr><td>Flatpak on Flathub, with automatic updates</td><td>{has(flatpak) ? <>Planned; until then, the <a href="#flatpak">Flatpak file</a> above</> : "Planned"}</td></tr>
-      <tr><td>From source</td><td>Docker and <code>make</code> are all you need: see <a href={u("contribute/")}>Contribute</a></td></tr>
-    </tbody>
-  </table>
 
+    <section class="card reveal ref" aria-labelledby="other-ways">
+      <div class="ref-head"><span class="ref-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4v8a4 4 0 0 0 4 4h8" /><path d="m15 12.5 3.5 3.5-3.5 3.5" /><circle cx="6" cy="4" r="1.6" /></svg></span>
+        <div><h2 id="other-ways">Other ways</h2><p class="ref-sub">More channels are on the way.</p></div></div>
+      <ul class="way-list">
+        <li><span class="upd-what"><b>apt repository</b><span>Installs and updates with the rest of Ubuntu.</span></span><span class="upd-tag soon">Planned</span></li>
+        <li><span class="upd-what"><b>Flatpak on Flathub</b><span>{has(flatpak) ? <>Automatic updates. Until then, the <a href="#flatpak">Flatpak file</a> above.</> : "Automatic updates."}</span></span><span class="upd-tag soon">Planned</span></li>
+        <li><span class="upd-what"><b>From source</b><span>Docker and <code>make</code> are all you need: see <a href={u("contribute/")}>Contribute</a>.</span></span><span class="upd-tag auto">Available</span></li>
+      </ul>
     </section>
-    <section class="card reveal">
-  <h2 id="removing">Removing Steward</h2>
-  <pre class="cmd"><code>sudo apt remove steward</code></pre>
-  <p>Or, for the snap: <code>sudo snap remove steward</code>{has(archPkg) && <>; for the Arch package: <code>sudo pacman -R steward-file-manager</code></>}{has(flatpak) && <>; for the Flatpak: <code>{`flatpak uninstall ${appId}`}</code></>}. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
 
+    <section class="card reveal ref" aria-labelledby="removing">
+      <div class="ref-head"><span class="ref-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5" /><path d="M10.5 11v5M13.5 11v5" /></svg></span>
+        <div><h2 id="removing">Removing Steward</h2><p class="ref-sub">One line, and your files stay exactly where they are.</p></div></div>
+      <div class="ref-tabs" data-tabs>
+        <div class="mini-tabs" role="tablist" aria-label="How you installed it">
+          {platforms.map((pl, i) => <button type="button" role="tab" id={`rm-${pl.id}-tab`} aria-controls={`rm-${pl.id}`} aria-selected={i === 0 ? "true" : "false"} class={`dl-${pl.mark}`}><span class="mt-logo" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d={MARKS[pl.mark]} /></svg></span>{pl.name}</button>)}
+        </div>
+        {platforms.map((pl) => (
+          <div class="ref-panel" role="tabpanel" id={`rm-${pl.id}`} aria-labelledby={`rm-${pl.id}-tab`}>
+            <pre class="cmd"><code>{pl.remove}</code></pre>
+          </div>
+        ))}
+      </div>
+      <div class="ref-note">
+        <span class="ref-note-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z" /></svg></span>
+        <p><b>Your files are never touched.</b> Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them too if you like.</p>
+      </div>
     </section>
   </div>
   <Coffee compact />
