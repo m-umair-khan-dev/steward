@@ -232,6 +232,25 @@ def find(node, name: str, role: str | None, need_action: bool = False):
     return None
 
 
+def find_wide(node, name: str, role: str | None, need_action: bool = False):
+    """As `find`, but breadth first, for a click: a popup or dialog and its
+    buttons sit a few levels down, and a depth-first walk first visits every
+    row of the main window, each answered only between frames. While a copy
+    reports progress, one such walk took over 15 s (E2-07)."""
+    queue = deque([node])
+    while queue:
+        node = queue.popleft()
+        if (node.get_name() == name and (role is None or role_of(node) == ROLE_ALIASES.get(role, role))
+                and node.get_state_set().contains(Atspi.StateType.SHOWING)
+                and (not need_action or actions_of(node))):
+            return node
+        for index in range(node.get_child_count()):
+            child = node.get_child_at_index(index)
+            if child is not None:
+                queue.append(child)
+    return None
+
+
 def locate(app, name: str, role: str | None, within: str | None) -> dict | None:
     """One control, found the way App.find_node finds it in a dump (showing,
     this name and role, with a size, inside the showing node named `within`)
@@ -272,8 +291,8 @@ def locate(app, name: str, role: str | None, within: str | None) -> dict | None:
 def click(app, name: str, role: str | None, within: str | None) -> None:
     deadline = time.monotonic() + TIMEOUT
     while True:
-        scope = find(app, within, None) if within else app
-        node = find(scope, name, role, need_action=True) if scope is not None else None
+        scope = find_wide(app, within, None) if within else app
+        node = find_wide(scope, name, role, need_action=True) if scope is not None else None
         if node is not None:
             names = actions_of(node)
             if names:
