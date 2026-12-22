@@ -128,6 +128,7 @@ fn edition_label(edition: &Edition) -> String {
         Edition::Deb(release) => format!("{} {release} (.deb)", gettext("Ubuntu")),
         Edition::Flatpak => gettext("Flatpak"),
         Edition::Snap => gettext("Snap"),
+        Edition::Arch => gettext("Arch Linux package"),
         Edition::Source => gettext("Built from source"),
     }
 }
@@ -275,7 +276,7 @@ impl Controller {
         self.update.background = true;
         match edition() {
             Edition::Deb(_) => self.update_run_helper_install(),
-            Edition::Flatpak => self.update_fetch(),
+            Edition::Flatpak | Edition::Arch => self.update_fetch(),
             Edition::Snap | Edition::Source => self.update.background = false,
         }
     }
@@ -341,7 +342,7 @@ impl Controller {
         match result {
             Ok(file) => {
                 self.update.file = Some(file.clone());
-                if self.update.background && matches!(edition(), Edition::Flatpak) {
+                if self.update.background && matches!(edition(), Edition::Flatpak | Edition::Arch) {
                     // Automatic updates: ready, and one click finishes it.
                     self.update.phase = Phase::Ready;
                     self.mark(dirty::PREFS);
@@ -359,12 +360,13 @@ impl Controller {
         }
     }
 
-    /// The .deb goes to apt (it asks for the password); the Flatpak opens
-    /// in the system's software installer.
+    /// The .deb goes to apt and the Arch package to pacman (both ask for the
+    /// password); the Flatpak opens in the system's software installer.
     fn update_run_installer(&mut self, file: PathBuf) {
         let path = file.display().to_string();
         let argv: Vec<String> = match edition() {
             Edition::Deb(_) => installer_command(&path),
+            Edition::Arch => arch_installer_command(&path),
             _ => {
                 let uri = gio::File::for_path(&file).uri();
                 if let Err(error) =
@@ -458,7 +460,7 @@ impl Controller {
                     }
                 });
             }
-            Edition::Flatpak => {
+            Edition::Flatpak | Edition::Arch => {
                 let _ = settings::get().set_boolean("update-auto", on);
                 if on && self.update.phase == Phase::Available {
                     self.update_in_background();
@@ -581,7 +583,7 @@ impl Controller {
             "badge": (self.update.phase == Phase::Available && latest != skipped)
                 || (self.update.background && matches!(self.update.phase, Phase::Ready | Phase::Installed)),
             "available": available,
-            "canInstall": matches!(edition, Edition::Deb(_) | Edition::Flatpak),
+            "canInstall": matches!(edition, Edition::Deb(_) | Edition::Flatpak | Edition::Arch),
             // Install updates automatically (ADR 0024): the setting, and
             // whether the .deb's password question is still open.
             "auto": auto_on(),
@@ -607,7 +609,7 @@ impl Controller {
 
 /// Whether "Install updates automatically" is on, for an edition that can.
 fn auto_on() -> bool {
-    matches!(edition(), Edition::Deb(_) | Edition::Flatpak)
+    matches!(edition(), Edition::Deb(_) | Edition::Flatpak | Edition::Arch)
         && settings::get().boolean("update-auto")
 }
 
@@ -632,6 +634,20 @@ fn installer_command(path: &str) -> Vec<String> {
         return vec![program, path.to_string()];
     }
     ["pkexec", "/usr/bin/apt-get", "install", "-y", path]
+        .iter()
+        .map(|s| s.to_string())
+        .collect()
+}
+
+/// pacman installs the Arch package after the password question (pkexec),
+/// fetching any new dependency from the system's repositories. Test builds
+/// run the same stand-in as for the .deb.
+fn arch_installer_command(path: &str) -> Vec<String> {
+    #[cfg(feature = "e2e")]
+    if let Ok(program) = std::env::var("STEWARD_UPDATE_INSTALLER") {
+        return vec![program, path.to_string()];
+    }
+    ["pkexec", "/usr/bin/pacman", "-U", "--noconfirm", path]
         .iter()
         .map(|s| s.to_string())
         .collect()

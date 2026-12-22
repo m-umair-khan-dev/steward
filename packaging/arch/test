@@ -1,0 +1,77 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds the Arch package from the working tree in a clean Arch Linux
+# container, installs it and starts the app once (P14-T56). Run by
+# `make arch-test` with the repository at /src (read-only), a tarball of the
+# tree at /given and the finished package written to /out. The PKGBUILD gets
+# the version from Cargo.toml and the tarball's checksum, so the package is
+# this tree, and a release needs no change to the PKGBUILD.
+set -euo pipefail
+
+# The container's default mirrors are sometimes slow: add more, don't give
+# up on a slow file, and try a failed download again.
+cat > /etc/pacman.d/mirrorlist <<'M'
+Server = https://geo.mirror.pkgbuild.com/$repo/os/$arch
+Server = https://mirrors.kernel.org/archlinux/$repo/os/$arch
+Server = https://mirror.rackspace.com/archlinux/$repo/os/$arch
+Server = https://mirrors.edge.kernel.org/archlinux/$repo/os/$arch
+Server = https://fastly.mirror.pkgbuild.com/$repo/os/$arch
+M
+sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
+retry() { for i in 1 2 3; do "$@" && return 0; echo "retrying ($i)"; sleep 5; done; return 1; }
+retry pacman -Syu --noconfirm --needed base-devel namcap git xorg-server-xvfb >/dev/null
+
+useradd -m builder
+work=/home/builder/build
+install -d -o builder "$work"
+cp /src/packaging/arch/PKGBUILD "$work/"
+pkgver=$(sed -n 's/^version = "\(.*\)"/\1/p' /src/Cargo.toml | head -1)
+cp /given/steward.tar.gz "$work/steward-$pkgver.tar.gz"
+sum=$(sha256sum /given/steward.tar.gz | cut -d' ' -f1)
+sed -i "s/^pkgver=.*/pkgver=$pkgver/; s/^sha256sums=.*/sha256sums=('$sum')/" "$work/PKGBUILD"
+chown -R builder "$work"
+
+echo "== namcap PKGBUILD"
+namcap "$work/PKGBUILD"
+
+# The package's dependencies, installed here so a slow mirror is retried.
+deps=$(bash -c '. "$1"; printf "%s\n" "${depends[@]}" "${makedepends[@]}"' _ "$work/PKGBUILD")
+retry pacman -S --noconfirm --needed $deps >/dev/null
+echo "== makepkg"
+# OneDrive's application id is compiled in, as for the .deb (empty in a fork).
+# CARGO_BUILD_JOBS keeps the build to the share of the machine it was given.
+su builder -c "cd $work && CARGO_BUILD_JOBS='${CARGO_BUILD_JOBS:-4}' \
+  STEWARD_ONEDRIVE_CLIENT_ID='${STEWARD_ONEDRIVE_CLIENT_ID:-}' \
+  STEWARD_ONEDRIVE_TENANT='${STEWARD_ONEDRIVE_TENANT:-}' makepkg --noconfirm"
+pkg=$(ls "$work"/steward-file-manager-"$pkgver"-*.pkg.tar.zst)
+
+echo "== namcap package"
+namcap "$pkg" | tee /tmp/namcap.txt
+if grep -E ' E: ' /tmp/namcap.txt; then echo "namcap found errors"; exit 1; fi
+
+echo "== install"
+pacman -U --noconfirm "$pkg"
+for f in /usr/bin/steward /usr/lib/steward/steward-indexer /usr/lib/steward/steward-cloud \
+         /usr/share/applications/io.github.m_umair_khan_dev.steward.desktop \
+         /usr/share/locale/de/LC_MESSAGES/steward.mo; do
+  [ -e "$f" ] || { echo "missing: $f"; exit 1; }
+done
+glib-compile-schemas --strict --dry-run /usr/share/glib-2.0/schemas
+# The service files start the helpers from where the package put them.
+if grep -rl /usr/libexec /usr/lib/systemd/user/steward-*.service /usr/share/dbus-1/services/io.github.m_umair_khan_dev.steward*.service; then
+  echo "a service file still names /usr/libexec"; exit 1
+fi
+
+# Start the app on a virtual screen: every QML module it imports must load.
+echo "== start"
+su builder -c 'cd && export QT_QPA_PLATFORM=xcb LANG=C.UTF-8 QT_LOGGING_RULES="qt.qml.*=true"
+  xvfb-run -a dbus-run-session -- timeout 20 steward > /tmp/steward.log 2>&1; echo "exit $?" >> /tmp/steward.log' || true
+tail -40 /tmp/steward.log
+if grep -Eiq 'is not installed|module ".*" plugin ".*" not found|failed to load component|QQmlApplicationEngine failed' /tmp/steward.log; then
+  echo "a QML module is missing"; exit 1
+fi
+grep -q '^exit 124$' /tmp/steward.log || { echo "the app did not stay open"; exit 1; }
+cp "$pkg" /out/
+echo "arch package OK: $(basename "$pkg")"
