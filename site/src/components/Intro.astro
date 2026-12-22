@@ -67,10 +67,14 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
     // Under the tagline, at full size where there is room; on a short screen
     // just small enough to fit above the bottom edge.
     var line = box.querySelector(".intro-line").getBoundingClientRect();
-    var room = window.innerHeight - line.bottom - 14 - 10;
     var full = Math.min(161, Math.max(88, window.innerWidth * 0.143));
+    // The floor is the screen's bottom, or the Skip button's top where the
+    // Steward would stand over it (a narrow phone).
+    var skip = box.querySelector(".intro-skip").getBoundingClientRect(), mid = (line.left + line.right) / 2;
+    var floor = mid + full / 2 > skip.left - 8 ? Math.min(window.innerHeight, skip.top) : window.innerHeight;
+    var room = floor - line.bottom - 14 - 10;
     var fit = Math.min(full, room * 160 / 140);
-    // No room at all below (a phone on its side): beside the tagline instead.
+    // No room at all below (a phone on its side): left of the tagline instead.
     if (fit < 56) { stew.classList.add("beside"); fit = Math.min(full, 80); }
     stew.style.setProperty("--is-w", Math.round(fit) + "px");
     var way = ways[pick];

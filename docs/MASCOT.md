@@ -163,9 +163,13 @@ welcome's layout never moves. It is centred under the tagline on every
 screen (owner's choice), placed against the text block, never against the
 screen's edge, so it can never land on the text. Where the screen is too
 short for the full size under the tagline (1366 × 768, for example),
-`Intro.astro` shrinks it (`--is-w`) just enough to fit, down to 56 px. With
+`Intro.astro` shrinks it (`--is-w`) just enough to fit, down to 56 px.
+Where it would stand over the Skip button (a narrow phone such as
+320 × 640), the room ends at the button's top instead of the screen's
+bottom. With
 no room at all below the tagline (a phone on its side, 844 × 390) it stands
-beside the tagline instead (class `beside`). It
+to the left of the tagline instead (class `beside`), away from the Skip
+button in the right corner, and its walk and slide come in from the left. It
 used to sit a fixed distance from the screen's bottom, which put it on the
 tagline and layers on wide, short screens.
 

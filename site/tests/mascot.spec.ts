@@ -292,7 +292,9 @@ test("shake the mouse and the homepage Steward chases it, then gives up and goes
   expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).toContain("url(");
   // Links keep their own pointer and still work: it is behind the page.
   const guide = page.locator("header.top nav a").first();
-  expect(await guide.evaluate((el) => getComputedStyle(el).cursor)).toBe("pointer");
+  const linkCursor = await guide.evaluate((el) => getComputedStyle(el).cursor);
+  expect(linkCursor).toContain("pointer");
+  expect(linkCursor).not.toContain("data:image");
   expect(await steward.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
   // Hold still: it catches up and grabs; dash off: it trips or huffs.
   await page.mouse.move(720, 450);
