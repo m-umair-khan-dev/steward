@@ -1709,7 +1709,25 @@ main .section-head { margin-top: 4.5rem; }
 .hs-mascot .x-zz path { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .hs-mascot .x-think circle { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
 .hs-mascot .x-joy path { fill: #f6a31b; }
-.hs-mascot :is(.x-zz, .x-think, .x-joy, .x-alert, .a-wave, .a-point, .a-chin) { display: none; }
+.hs-mascot :is(.x-zz, .x-think, .x-joy, .x-alert, .x-sweat, .a-wave, .a-point, .a-chin) { display: none; }
+/* The chase (P6-T41): running after the ghost (leaning in, quick feet,
+   brows down), grabbing at it with both arms, tripping, huffing, then
+   catching its breath with a sweat drop. The pointer becomes a small
+   friendly ghost while it lasts; links keep their own pointer. */
+.hs-mascot .x-sweat { fill: #9cc8ec; stroke: #5d8fb8; stroke-width: 1; }
+html.steward-chase, html.steward-chase body { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c-6.1 0-10 4.6-10 10.4V28l3.3-2.6L12.6 28l3.4-2.6 3.4 2.6 3.3-2.6L26 28V13.4C26 7.6 22.1 3 16 3z' fill='%23fffaf4' stroke='%2377216f' stroke-width='2' stroke-linejoin='round'/%3E%3Cellipse cx='12.4' cy='13.5' rx='1.9' ry='2.6' fill='%233b2335'/%3E%3Cellipse cx='19.6' cy='13.5' rx='1.9' ry='2.6' fill='%233b2335'/%3E%3Cpath d='M13.6 19.2q2.4 2 4.8 0' fill='none' stroke='%233b2335' stroke-width='1.5' stroke-linecap='round'/%3E%3Ccircle cx='9.6' cy='17.6' r='1.4' fill='%23f6a31b' opacity='.6'/%3E%3Ccircle cx='22.4' cy='17.6' r='1.4' fill='%23f6a31b' opacity='.6'/%3E%3C/svg%3E") 16 14, auto; }
+[data-act="run"] .hs-mascot .m-body { transform: rotate(9deg); transform-origin: 68px 124px; }
+[data-act="run"] .hs-mascot .m-brows { transform: translateY(2px); }
+[data-act="run"] .hs-mascot .m-smile, [data-act="tired"] .hs-mascot .m-smile { transform: scale(0.6, 1.5); transform-origin: 68px 100px; }
+[data-act="grab"] .hs-mascot :is(.a-wave, .a-point) { display: inline; }
+[data-act="grab"] .hs-mascot .a-rest { display: none; }
+[data-act="grab"] .hs-mascot .m-body { transform: translateY(-4px) scale(0.96, 1.07); transform-origin: 68px 124px; }
+[data-act="grab"] .hs-mascot .m-eyes { transform: scale(1.25); transform-origin: 68px 88px; }
+[data-act="stumble"] .hs-mascot .m-eyes { transform: scaleY(0.15); transform-origin: 68px 88px; }
+[data-act="huff"] .hs-mascot .m-brows { transform: translateY(2.5px) rotate(4deg); transform-origin: 68px 76px; }
+[data-act="huff"] .hs-mascot .m-smile { transform: scale(1.15, 0.3); transform-origin: 68px 100px; }
+[data-act="tired"] .hs-mascot .x-sweat { display: inline; }
+[data-act="tired"] .hs-mascot .m-eyes { transform: scaleY(0.55); transform-origin: 68px 88px; }
 /* The entrance (P6-T40): caught out, it startles ("!", wide eyes, brows up,
    an "o" of a mouth), ducks, creeps back up with darting eyes, then pops out. */
 .hs-mascot .x-alert path { fill: none; stroke: var(--orange); stroke-width: 3.6; stroke-linecap: round; }
@@ -1747,6 +1765,13 @@ main .section-head { margin-top: 4.5rem; }
   .js[data-motion="on"] [data-act="startle"] .hs-mascot .m-body { animation: hs-jolt 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); transform-origin: 68px 124px; }
   .js[data-motion="on"] [data-act="startle"] .hs-mascot .x-alert { animation: hs-alert 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both; transform-box: fill-box; transform-origin: 50% 100%; }
   .js[data-motion="on"] [data-act="sneak"] .hs-mascot .m-eyes { animation: hs-dart 1.1s ease-in-out infinite; }
+  .js[data-motion="on"] [data-act="run"] .hs-mascot .f1 { animation: hs-step 0.2s ease-in-out infinite; transform-origin: 52px 124px; }
+  .js[data-motion="on"] [data-act="run"] .hs-mascot .f2 { animation: hs-step 0.2s 0.1s ease-in-out infinite; transform-origin: 84px 124px; }
+  .js[data-motion="on"] [data-act="run"] .hs-mascot .m-head { animation: hs-bob 0.2s ease-in-out infinite; }
+  .js[data-motion="on"] [data-act="stumble"] .hs-mascot .m-body { animation: hs-trip 0.55s cubic-bezier(0.3, 1.2, 0.5, 1); transform-origin: 100px 124px; }
+  .js[data-motion="on"] [data-act="huff"] .hs-mascot .m-body { animation: hs-huff 0.65s ease-in-out; transform-origin: 68px 124px; }
+  .js[data-motion="on"] [data-act="tired"] .hs-mascot .m-body { animation: hs-pant 0.32s ease-in-out infinite; transform-origin: 68px 124px; }
+  .js[data-motion="on"] [data-act="tired"] .hs-mascot .x-sweat { animation: hs-sweat 1.3s ease-in infinite; }
   .js[data-motion="on"] [data-act="think"] .hs-mascot .x-think circle:nth-child(2) { animation-delay: 0.3s; }
   .js[data-motion="on"] [data-act="think"] .hs-mascot .x-think circle:nth-child(3) { animation-delay: 0.6s; }
   .js[data-motion="on"] [data-act="sleep"] .hs-mascot .m-body { animation: hs-breathe 3.2s ease-in-out infinite; transform-origin: 68px 124px; }
@@ -1769,6 +1794,10 @@ main .section-head { margin-top: 4.5rem; }
 @keyframes hs-jolt { 0% { transform: none; } 35% { transform: translateY(-14px) scale(0.94, 1.08); } 70% { transform: translateY(2px) scale(1.05, 0.95); } 100% { transform: none; } }
 @keyframes hs-alert { from { opacity: 0; transform: scale(0.2) rotate(-20deg); } }
 @keyframes hs-dart { 0%, 100% { transform: translateX(-2.6px); } 40%, 55% { transform: translateX(2.6px); } }
+@keyframes hs-trip { 0% { transform: rotate(9deg); } 35% { transform: rotate(32deg) translateY(4px); } 55% { transform: rotate(-6deg) translateY(-6px); } 100% { transform: rotate(9deg); } }
+@keyframes hs-huff { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-3px) rotate(-4deg); } 40%, 80% { transform: translateX(3px) rotate(4deg); } }
+@keyframes hs-pant { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.95) translateY(2px); } }
+@keyframes hs-sweat { 0% { opacity: 0; transform: translateY(-3px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(8px); } }
 @keyframes hs-idle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.5deg); } 70% { transform: rotate(1.5deg); } }
 @media print { .home-steward { display: none; } }
 /* Facing left, the "z z z" still reads the right way round. */
