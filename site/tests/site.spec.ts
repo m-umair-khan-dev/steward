@@ -295,6 +295,31 @@ test("the welcome: Steward sorts itself out on every load of the home page; a ke
   await expect(page.locator("#intro")).toHaveCount(0);
 });
 
+test("the menu's Home link opens the homepage without the welcome; the Steward logo keeps it", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("docs/");
+  const menu = page.getByRole("navigation", { name: "Site" });
+  const home = menu.getByRole("link", { name: "Home" });
+  await expect(home).toBeVisible();
+  await expect(menu.locator("a").first()).toHaveText("Home");
+  await expect(home).not.toHaveAttribute("aria-current", "page");
+  // Home asks the next page to skip the welcome, even when it would play.
+  await home.click();
+  await expect(page).toHaveURL(/\/steward\/$/);
+  await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  await page.evaluate(() => sessionStorage.setItem("skip-intro", "1"));
+  await page.goto("./?intro");
+  await expect(page.locator("#intro")).toHaveCount(0);
+  // Only once: the next opening of the homepage plays it again.
+  await page.goto("./?intro");
+  await expect(page.getByRole("dialog", { name: "Welcome to Steward" })).toBeVisible();
+  // The logo is unchanged: it does not skip.
+  await page.goto("docs/");
+  await page.locator(".brand").click();
+  await expect(page).toHaveURL(/\/steward\/$/);
+  expect(await page.evaluate(() => sessionStorage.getItem("skip-intro"))).toBeNull();
+});
+
 test("contribute: ways to help, issues to start with, five steps and the house rules (P6-T30)", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

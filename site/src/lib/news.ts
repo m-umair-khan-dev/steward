@@ -75,7 +75,8 @@ export async function news(): Promise<NewsItem[]> {
       href: `changelog/#v${r.data.version}`,
     }));
   const site = SITE.map((s): NewsItem => ({ ...s, kind: "site" }));
-  return [...releases, ...site].sort((a, b) => b.date.localeCompare(a.date) || (a.kind === "version" ? -1 : 1));
+  // Same day: a version first; versions keep their newest-first order.
+  return [...releases, ...site].sort((a, b) => b.date.localeCompare(a.date) || (a.kind === b.kind ? 0 : a.kind === "version" ? -1 : 1));
 }
 
 /** The address of an item, under this site's base. */
