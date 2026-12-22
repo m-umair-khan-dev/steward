@@ -4,7 +4,9 @@
 // requests: system fonts, local scripts, no analytics.
 import Ambient from "../components/Ambient.astro";
 import Intro from "../components/Intro.astro";
+import Mascot from "../components/Mascot.astro";
 import { u, REPO, COFFEE } from "../lib/url";
+import { news, link } from "../lib/news";
 interface Props { title: string; description: string; wide?: boolean }
 const { title, description, wide = false } = Astro.props;
 const path = Astro.url.pathname;
@@ -22,6 +24,8 @@ const nav = [
 ];
 const full = title === "Steward" ? "Steward — the file manager for Ubuntu that keeps folders tidy" : `${title} · Steward`;
 const image = new URL(u("screens/overview.png"), Astro.site).href;
+// The bell's list as the page was built (public/news.js asks for a newer one).
+const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href: link(n.href) })) }).replace(/</g, "\\u003c");
 ---
 <!doctype html>
 <html lang="en" data-theme="light" data-motion="on">
@@ -38,6 +42,7 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href={new URL(path, Astro.site).href} />
     <link rel="icon" href={u("icon.svg")} type="image/svg+xml" />
+    <link rel="alternate" type="application/atom+xml" title="Steward news" href={u("feed.xml")} />
     <link rel="stylesheet" href={u("styles.css")} />
     <link rel="stylesheet" href={u("demos.css")} />
     <script is:inline src={u("theme.js")}></script>
@@ -53,6 +58,7 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
     )}
     <script is:inline defer src={u("motion.js")}></script>
     <script is:inline defer src={u("tabs.js")}></script>
+    <script is:inline defer src={u("news.js")}></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -113,11 +119,42 @@ const image = new URL(u("screens/overview.png"), Astro.site).href;
         <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2" fill="currentColor" /><rect x="14" y="5" width="4" height="14" rx="1.2" fill="currentColor" /></svg>
         <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" /></svg>
       </button>
+      <div class="news-wrap">
+        <button class="round news-bell" type="button" id="news-toggle" aria-label="News" aria-expanded="false" aria-controls="news-panel" data-base={u()} hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="bell-body" d="M12 3.5a5.5 5.5 0 0 0-5.5 5.5v3.2c0 .9-.3 1.8-.9 2.5L4.5 16h15l-1.1-1.3a3.9 3.9 0 0 1-.9-2.5V9A5.5 5.5 0 0 0 12 3.5z" /><path class="bell-clapper" d="M9.8 18.5a2.3 2.3 0 0 0 4.4 0" /></svg>
+          <span class="news-count" hidden></span>
+        </button>
+        <div class="news-panel" id="news-panel" role="dialog" aria-labelledby="news-title" hidden>
+          <div class="news-cheer" hidden>
+            <Mascot />
+            <p><b>Notifications are on</b><span>Steward will ring when there’s a new version or something new on this website.</span></p>
+          </div>
+          <div class="news-head">
+            <h2 id="news-title">News</h2>
+            <button class="news-read" type="button">Mark all as read</button>
+          </div>
+          <ul class="news-list"></ul>
+          <div class="news-foot">
+            <label class="news-switch"><input type="checkbox" id="news-notify" role="switch" /><span class="news-track" aria-hidden="true"></span><span>Notify me<small>while a Steward page is open</small></span></label>
+            <a class="news-feed" href={u("feed.xml")}>Follow the feed</a>
+          </div>
+          <p class="news-hint" hidden></p>
+          <span class="visually-hidden news-status" role="status"></span>
+        </div>
+        <script is:inline type="application/json" id="news-data" set:html={newsData} />
+      </div>
       <button class="round" type="button" id="theme-toggle" aria-label="Switch between light and dark">
         <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor" /><g stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></g></svg>
         <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor" /></svg>
       </button>
     </header>
+    <div class="news-banner" role="region" aria-label="Announcement" hidden>
+      <span class="news-banner-dot" aria-hidden="true"></span>
+      <span class="news-banner-kind"></span>
+      <span class="news-banner-title"></span>
+      <a class="news-banner-go" href="#">See what’s new</a>
+      <button class="news-banner-close" type="button" aria-label="Close the announcement">×</button>
+    </div>
     <main id="main" class={wide ? "wide" : "narrow"} data-pagefind-body>
       <slot />
     </main>
