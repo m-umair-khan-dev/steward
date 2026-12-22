@@ -1025,7 +1025,9 @@ impl Engine {
     /// Locks the documents opened since the last pass.
     fn lock_open(&mut self) {
         self.in_use.clear();
-        if !self.settings.lock_open {
+        // Told to stop (sign-out, quit): the locks are being released, and
+        // one taken now would be left behind (E15-26).
+        if !self.settings.lock_open || self.status.cancel.load(Ordering::SeqCst) {
             return;
         }
         let drive = self.account.drive_id.clone();

@@ -786,6 +786,23 @@ impl Daemon {
 
     /// Unlocks the documents an account keeps locked, within a few seconds:
     /// nobody is to stay locked out by a computer that is switched off.
+    /// Stops these accounts' workers and waits a little for them to end,
+    /// so none locks a document again after `unlock_documents` (E15-26).
+    fn stop_workers(&mut self, ids: &[String]) {
+        for id in ids {
+            self.stop_worker(id);
+        }
+        let until = std::time::Instant::now() + Duration::from_secs(5);
+        while std::time::Instant::now() < until
+            && ids
+                .iter()
+                .any(|id| self.stopping.get(id).is_some_and(|t| !t.is_finished()))
+        {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+
+    /// Releases these accounts' locks. Their workers are stopped first.
     fn unlock_documents(&mut self, ids: &[String]) {
         let (done, wait) = channel::<()>();
         let mut any = false;
@@ -823,6 +840,7 @@ impl Daemon {
             .filter(|a| a.id == id || a.parent.as_deref() == Some(id))
             .map(|a| a.id.clone())
             .collect();
+        self.stop_workers(&ids);
         self.unlock_documents(&ids);
         for each in &ids {
             let a = self.config.account(each).cloned();
@@ -2116,10 +2134,8 @@ fn main() -> ExitCode {
     main_loop.run();
     with(|d| {
         let ids: Vec<String> = d.workers.keys().cloned().collect();
+        d.stop_workers(&ids);
         d.unlock_documents(&ids);
-        for id in d.workers.keys().cloned().collect::<Vec<_>>() {
-            d.stop_worker(&id);
-        }
     });
     ExitCode::SUCCESS
 }
