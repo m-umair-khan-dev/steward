@@ -86,3 +86,168 @@ test("with reduced motion the Steward stands still everywhere", async ({ browser
   expect(await cele.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
   await context.close();
 });
+
+test("on the homepage the Steward plays peek-a-boo behind the page, section by section", async ({ page }) => {
+  await page.setViewportSize({ width: 1680, height: 950 });
+  await page.goto("./");
+  const steward = page.locator(".home-steward");
+  await expect(steward).toBeVisible();
+  // Behind the page: at body level, under main.
+  expect(await page.evaluate(() => document.querySelector(".home-steward")!.parentElement === document.body)).toBe(true);
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector(".home-steward")!).zIndex)).toBe("0");
+  // It peeks, ducks, then comes out on the app window's top edge and waves.
+  await expect(steward).toHaveAttribute("data-state", "peek", { timeout: 3000 });
+  await expect(steward).toHaveAttribute("data-state", "out", { timeout: 5000 });
+  await expect(steward).toHaveAttribute("data-act", "wave", { timeout: 3000 });
+  const onTop = async (sel: string) => page.evaluate((s) => {
+    const m = document.querySelector(".hs-mascot")!.getBoundingClientRect(), b = document.querySelector(s)!.getBoundingClientRect();
+    const feet = m.top + m.height * 0.89;
+    return Math.abs(feet - b.top) < 8 && m.left + m.width / 2 > b.left && m.left + m.width / 2 < b.right;
+  }, sel);
+  expect(await onTop(".hero-demo .win")).toBe(true);
+  // At "Calm by design" it sits on the second card.
+  await page.evaluate(() => document.querySelector(".promises")!.scrollIntoView({ block: "center" }));
+  await expect(steward).toHaveAttribute("data-act", "sit", { timeout: 8000 });
+  expect(await onTop(".pillars .card:nth-child(2)")).toBe(true);
+});
+
+test("the homepage Steward is there on a phone too, smaller", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("./");
+  const steward = page.locator(".home-steward");
+  await expect(steward).toBeVisible();
+  const width = await page.locator(".hs-mascot").evaluate((el) => el.getBoundingClientRect().width);
+  expect(width).toBeLessThanOrEqual(64);
+  // Never past the screen's edge.
+  await expect(steward).toHaveAttribute("data-state", "out", { timeout: 6000 });
+  const box = await page.locator(".hs-mascot").boundingBox();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("with reduced motion the homepage Steward stands still at each spot", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1680, height: 950 } });
+  const page = await context.newPage();
+  await page.goto("./");
+  const steward = page.locator(".home-steward");
+  await expect(steward).toBeVisible();
+  await expect(steward).toHaveAttribute("data-state", "out");
+  await page.evaluate(() => document.querySelector(".promises")!.scrollIntoView({ block: "center" }));
+  await expect(steward).toHaveAttribute("data-act", "sit", { timeout: 5000 });
+  expect(await steward.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await context.close();
+});
+
+test("the homepage Steward walks from block to block, feet moving, facing the way it goes", async ({ page }) => {
+  await page.setViewportSize({ width: 1680, height: 950 });
+  await page.goto("./");
+  const steward = page.locator(".home-steward");
+  await expect(steward).toHaveAttribute("data-act", "wave", { timeout: 8000 });
+  await page.locator(".promises").scrollIntoViewIfNeeded();
+  await expect(steward).toHaveAttribute("data-act", "walk", { timeout: 4000 });
+  // Walking is a steady glide with stepping feet, not a hop.
+  await expect(page.locator(".hs-hop")).not.toHaveClass(/hopping/);
+  expect(await page.locator(".hs-mascot .f1").evaluate((el) => getComputedStyle(el).animationName)).toBe("hs-step");
+  expect(await page.locator(".hs-move").evaluate((el) => parseFloat(getComputedStyle(el).transitionDuration))).toBeGreaterThanOrEqual(0.7);
+  await expect(steward).toHaveAttribute("data-act", "sit", { timeout: 9000 });
+});
+
+test("the welcome brings the Steward, with a different entrance each visit", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const ways: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.goto("./?intro");
+    const stew = page.locator("#intro .intro-steward");
+    await expect(stew).toBeVisible();
+    ways.push((await stew.getAttribute("data-way"))!);
+    // The welcome itself is unchanged: the name, the layers, Skip.
+    await expect(page.locator("#intro .intro-word")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Skip intro" })).toBeFocused();
+    await expect(page.locator("#intro")).toHaveCount(0, { timeout: 6000 });
+  }
+  for (let i = 1; i < ways.length; i++) expect(ways[i]).not.toBe(ways[i - 1]);
+  // It sits below the name, inside the screen, also on a sideways phone.
+  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+    await page.setViewportSize(size);
+    await page.goto("./?intro");
+    await expect(page.locator(".intro-steward")).toBeVisible();
+    await expect.poll(async () => (await page.locator(".is-move").evaluate((el) => getComputedStyle(el).transform))).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)|matrix\(-?1/);
+    const s = (await page.locator(".intro-steward").boundingBox())!;
+    const line = (await page.locator(".intro-line").boundingBox())!;
+    expect(s.x).toBeGreaterThanOrEqual(0);
+    expect(s.x + s.width).toBeLessThanOrEqual(size.width);
+    expect(s.y + s.height).toBeLessThanOrEqual(size.height);
+    const overlaps = s.x < line.x + line.width && line.x < s.x + s.width && s.y < line.y + line.height && line.y < s.y + s.height;
+    expect(overlaps).toBe(false);
+    await page.getByRole("button", { name: "Skip intro" }).click();
+  }
+});
+
+test("the download cards lift and light up under the pointer and the keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("download/");
+  for (const kind of ["dl-ubuntu", "dl-flatpak", "dl-snap", "dl-arch"]) {
+    const card = page.locator(`.downloads .card.${kind}`).first();
+    await card.scrollIntoViewIfNeeded();
+    await page.mouse.move(5, 5);
+    await expect.poll(() => card.evaluate((el) => getComputedStyle(el).transform)).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/);
+    await card.hover();
+    // It lifts 3 px, its badge tilts and its platform mark shows.
+    await expect.poll(() => card.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m42)).toBeCloseTo(-3, 0);
+    await expect.poll(() => card.locator(".dl-badge").first().evaluate((el) => getComputedStyle(el).transform)).not.toMatch(/^none$|matrix\(1, 0, 0, 1, 0, 0\)/);
+    await expect.poll(() => card.locator(":scope > .dl-mark").evaluate((el) => parseFloat(getComputedStyle(el).opacity))).toBeCloseTo(0.2, 1);
+    // The same from the keyboard.
+    await page.mouse.move(5, 5);
+    await card.locator("a").first().focus();
+    await expect.poll(() => card.locator(".dl-badge").first().evaluate((el) => getComputedStyle(el).transform)).not.toMatch(/^none$|matrix\(1, 0, 0, 1, 0, 0\)/);
+    await page.locator("body").evaluate(() => (document.activeElement as HTMLElement).blur());
+  }
+  // With reduced motion nothing moves.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const card = page.locator(".downloads .card.dl-arch").first();
+  await card.hover();
+  expect(await card.evaluate((el) => getComputedStyle(el).transform)).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)/);
+});
+
+test("the homepage Steward costs a slow phone almost nothing", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "CPU throttling is a Chromium feature");
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  await cdp.send("Performance.enable");
+  // Scroll the whole homepage in steps over ten seconds and count what it costs.
+  async function run(withSteward: boolean) {
+    await page.unroute("**/home-steward.js");
+    if (!withSteward) await page.route("**/home-steward.js", (r) => r.abort());
+    await page.goto("./");
+    if (withSteward) await expect(page.locator(".home-steward")).toHaveAttribute("data-state", /peek|out|hidden/, { timeout: 8000 });
+    const before = (await cdp.send("Performance.getMetrics")).metrics;
+    const r = await page.evaluate(() => new Promise<{ frames: number; long: number; ms: number }>((done) => {
+      let frames = 0, long = 0, step = 0;
+      const t0 = performance.now();
+      const obs = new PerformanceObserver((l) => l.getEntries().forEach((e) => (long += e.duration)));
+      obs.observe({ type: "longtask", buffered: false });
+      (function tick() { frames++; if (step < 40) requestAnimationFrame(tick); })();
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const timer = setInterval(() => {
+        step++;
+        scrollTo(0, (max * step) / 40);
+        if (step >= 40) { clearInterval(timer); obs.disconnect(); done({ frames, long, ms: performance.now() - t0 }); }
+      }, 250);
+    }));
+    const after = (await cdp.send("Performance.getMetrics")).metrics;
+    const get = (m: typeof after, n: string) => m.find((x) => x.name === n)!.value;
+    return { ...r, script: (get(after, "ScriptDuration") - get(before, "ScriptDuration")) * 1000, task: (get(after, "TaskDuration") - get(before, "TaskDuration")) * 1000 };
+  }
+  const without = await run(false);
+  const withIt = await run(true);
+  console.log(`STEWARD-COST without=${JSON.stringify(without)} with=${JSON.stringify(withIt)}`);
+  // Over ten seconds on a phone four times slower: under 150 ms more script,
+  // no frame rate lost to speak of, and no long freezes of its own.
+  expect(withIt.script - without.script).toBeLessThan(150);
+  expect(withIt.frames).toBeGreaterThanOrEqual(without.frames * 0.9);
+  expect(withIt.long - without.long).toBeLessThan(200);
+});

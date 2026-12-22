@@ -514,6 +514,12 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 @keyframes card-tip { from { opacity: 0.2; transform: perspective(1000px) rotateX(24deg) translateY(50px) scale(0.94); } to { opacity: 1; transform: none; } }
 @keyframes swing-left { from { opacity: 0; transform: perspective(1200px) translateX(80px) rotateY(-14deg); } to { opacity: 1; transform: none; } }
 @keyframes swing-right { from { opacity: 0; transform: perspective(1200px) translateX(-80px) rotateY(14deg); } to { opacity: 1; transform: none; } }
+/* On a phone the screenshots rise into place instead: sliding in from the
+   side pushed the page wider than the screen while they arrived. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 860px) {
+  .js[data-motion="on"] .feature > :not(.text), .js[data-motion="on"] .feature.flip > :not(.text) { animation-name: swing-up; }
+}
+@keyframes swing-up { from { opacity: 0; transform: perspective(1200px) translateY(48px) rotateX(10deg); } to { opacity: 1; transform: none; } }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes badge-pop { from { transform: scale(0.6) rotate(-12deg); } 70% { transform: scale(1.12) rotate(3deg); } to { transform: none; } }
 @keyframes key-press { 0%, 100% { transform: none; } 50% { transform: translateY(2px); } }
@@ -1291,6 +1297,30 @@ main .section-head { margin-top: 4.5rem; }
 }
 @keyframes intro-out { to { opacity: 0; transform: translateY(-10px); } }
 @keyframes intro-done { to { visibility: visible; } }
+/* The Steward in the welcome (P6-T39): under the name, on its own layer so
+   the welcome's layout does not move; one of six entrances per visit, then
+   it leaves with the tagline. */
+.intro-steward { position: absolute; left: 50%; bottom: 7vh; width: clamp(68px, 11vw, 124px); margin-left: calc(clamp(68px, 11vw, 124px) / -2);
+  animation: intro-out 0.3s ease 2.45s forwards; }
+.intro-steward .is-mascot { width: 100%; }
+.intro-steward[data-way="slide"] .is-mascot { transform: scaleX(-1); }
+.is-move { will-change: transform; }
+[data-way="rise"] .is-move { animation: is-rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.35s both; }
+[data-way="drop"] .is-move { animation: is-drop 0.9s cubic-bezier(0.3, 0, 0.5, 1) 0.3s both; }
+[data-way="walk"] .is-move { animation: is-walk 1.2s cubic-bezier(0.3, 0, 0.6, 1) 0.25s both; }
+[data-way="slide"] .is-move { animation: is-slide 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) 0.4s both; }
+[data-way="think"] .is-move { animation: is-fade 0.6s ease 0.35s both; }
+[data-way="peek"] .is-move { animation: is-peek 1.7s ease-in-out 0.2s both; }
+.intro-steward[data-way="peek"] { clip-path: inset(-60% -60% 0 -60%); }
+@media (max-height: 560px) { .intro-steward { left: 4vw; margin-left: 0; bottom: 5vh; width: clamp(56px, 9vw, 90px); } }
+@keyframes is-rise { from { opacity: 0; transform: translateY(70%) scale(0.8); } }
+@keyframes is-drop { 0% { opacity: 0; transform: translateY(-45vh); } 15% { opacity: 1; } 60% { transform: translateY(0) scale(1.08, 0.9); }
+  75% { transform: translateY(-16%) scale(0.96, 1.04); } 100% { transform: translateY(0); } }
+@keyframes is-walk { from { opacity: 0; transform: translateX(-42vw); } 20% { opacity: 1; } }
+@keyframes is-slide { from { opacity: 0; transform: translateX(32vw); } }
+@keyframes is-fade { from { opacity: 0; transform: translateY(10px); } }
+@keyframes is-peek { 0% { transform: translateY(100%); } 25%, 55% { transform: translateY(45%); } 68% { transform: translateY(100%); }
+  85% { transform: translateY(-8%); } 100% { transform: translateY(0); } }
 [data-theme="dark"] .intro-icon img { filter: drop-shadow(0 10px 26px rgba(233, 84, 32, 0.3)); }
 /* The logo has landed: the header's own logo takes over with a small pop. */
 .brand.landed img { animation: brand-pop 0.55s cubic-bezier(0.2, 0.8, 0.2, 1.4); }
@@ -1601,8 +1631,8 @@ main .section-head { margin-top: 4.5rem; }
 .dl-cele-next { background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand2) 80%, var(--brand))); color: #fff;
   box-shadow: 0 12px 30px -12px var(--brand); }
 .dl-cele-close { font: inherit; font-weight: 600; padding: 0.7rem 1.2rem; border-radius: 999px; cursor: pointer;
-  color: #f8f2ea; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.22); }
-.dl-cele-close:hover { background: rgba(255, 255, 255, 0.12); }
+  color: #f8f2ea; background: #1d1620; border: 1px solid rgba(255, 255, 255, 0.22); }
+.dl-cele-close:hover { background: #2a2130; }
 .dl-cele :focus-visible { outline: 2px solid #ffd27a; outline-offset: 3px; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1650,3 +1680,79 @@ main .section-head { margin-top: 4.5rem; }
 @keyframes m-glance { 0%, 20%, 100% { transform: translateX(-1.5px); } 50%, 70% { transform: translateX(1.5px); } }
 @keyframes m-ask { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-4px) rotate(6deg); } }
 @keyframes m-dash { to { stroke-dashoffset: -14; } }
+
+/* The Steward on the homepage (P6-T36): behind the page (body level, under
+   main), so the cards it hides behind cover it; moved by
+   public/home-steward.js in page coordinates, sized to the screen. Each act
+   shows one arm; with motion off it stands still at each section's spot. */
+.home-steward { position: absolute; left: 0; top: 0; width: 100%; overflow: clip; z-index: 0; pointer-events: none; --hs-size: 120px; }
+.home-steward[hidden] { display: none; }
+.hs-move { transition: transform 0.7s cubic-bezier(0.45, 0, 0.25, 1); will-change: transform; }
+.hs-move.now { transition: none; }
+.hs-mascot { display: block; width: var(--hs-size); height: auto; overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(38, 25, 31, 0.12)); }
+.hs-mascot.face-left { transform: scaleX(-1); }
+.hs-mascot .m-feet ellipse { fill: #4a1645; }
+.hs-mascot .m-finger { stroke: #a8957f; stroke-width: 3; stroke-linecap: round; }
+.hs-mascot .x-zz path { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hs-mascot .x-think circle { fill: color-mix(in srgb, var(--accent) 35%, transparent); }
+.hs-mascot .x-joy path { fill: #f6a31b; }
+.hs-mascot :is(.x-zz, .x-think, .x-joy, .a-wave, .a-point, .a-chin) { display: none; }
+.hs-mascot .m-eyes { transform: translate(var(--lx, 0px), var(--ly, 0px)); transition: transform 0.3s ease; }
+.hs-mascot.blink .m-eyes { transform: translate(var(--lx, 0px), var(--ly, 0px)) scaleY(0.1); transform-origin: 68px 88px; transition: transform 0.08s; }
+/* Peeking round a side, it leans out. */
+[data-state="peek"]:is([data-edge="left"], [data-edge="right"]) .hs-mascot .m-body { transform: rotate(-9deg); transform-origin: 68px 124px; }
+[data-act="wave"] .hs-mascot .a-wave, [data-act="point"] .hs-mascot .a-point, [data-act="think"] .hs-mascot .a-chin { display: inline; }
+[data-act="wave"] .hs-mascot .a-rest, [data-act="point"] .hs-mascot .a-rest, [data-act="think"] .hs-mascot .a-rest { display: none; }
+[data-act="think"] .hs-mascot .x-think, [data-act="sleep"] .hs-mascot .x-zz, [data-act="joy"] .hs-mascot .x-joy { display: inline; }
+[data-act="sleep"] .hs-mascot .m-eyes, [data-act="joy"] .hs-mascot .m-eyes { opacity: 0; }
+[data-act="sleep"] .hs-mascot .m-happy, [data-act="joy"] .hs-mascot .m-happy { opacity: 1; }
+[data-act="sleep"] .hs-mascot .m-happy { transform: scaleY(-1); transform-origin: 68px 87px; }
+[data-act="look"] .hs-mascot .m-body { transform: rotate(5deg); transform-origin: 68px 122px; }
+[data-act="look"] .hs-mascot .m-eyes { transform: translateX(2px); }
+[data-act="sit"] .hs-mascot .m-body { transform: translateY(7px) scale(1.04, 0.95); transform-origin: 68px 124px; }
+[data-act="sit"] .hs-mascot .m-feet { transform: translateY(-1px) scaleX(1.18); transform-origin: 68px 124px; }
+[data-act="sit"] .hs-mascot .m-shadow { transform: scaleX(1.1); transform-origin: 68px 131px; }
+.hs-mascot .m-body, .hs-mascot .m-feet, .hs-mascot .m-shadow { transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1); }
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .hs-hop.hopping { animation: hs-hop 0.95s cubic-bezier(0.3, 0.7, 0.4, 1); }
+  .js[data-motion="on"] [data-act="walk"] .hs-mascot .f1 { animation: hs-step 0.36s ease-in-out infinite; transform-origin: 52px 124px; }
+  .js[data-motion="on"] [data-act="walk"] .hs-mascot .f2 { animation: hs-step 0.36s 0.18s ease-in-out infinite; transform-origin: 84px 124px; }
+  .js[data-motion="on"] [data-act="walk"] .hs-mascot .m-body { animation: hs-bob 0.36s ease-in-out infinite; }
+  .js[data-motion="on"] [data-act="wave"] .hs-mascot .a-wave { animation: hs-wave 0.5s ease-in-out infinite alternate; transform-origin: 114px 96px; }
+  .js[data-motion="on"] [data-act="point"] .hs-mascot .a-point { animation: hs-nudge 2.4s ease-in-out infinite; transform-origin: 115px 95px; }
+  .js[data-motion="on"] [data-act="joy"] .hs-mascot .m-body { animation: hs-joy 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 2; transform-origin: 68px 124px; }
+  .js[data-motion="on"] [data-act="joy"] .hs-mascot .x-joy path { animation: cele-twinkle 1.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .js[data-motion="on"] [data-act="think"] .hs-mascot .x-think circle { animation: hs-think 1.8s ease-in-out infinite; }
+  .js[data-motion="on"] [data-act="think"] .hs-mascot .x-think circle:nth-child(2) { animation-delay: 0.3s; }
+  .js[data-motion="on"] [data-act="think"] .hs-mascot .x-think circle:nth-child(3) { animation-delay: 0.6s; }
+  .js[data-motion="on"] [data-act="sleep"] .hs-mascot .m-body { animation: hs-breathe 3.2s ease-in-out infinite; transform-origin: 68px 124px; }
+  .js[data-motion="on"] [data-act="sleep"] .hs-mascot .x-zz path { animation: hs-zz 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .js[data-motion="on"] [data-act="sleep"] .hs-mascot .x-zz path:nth-child(2) { animation-delay: 0.6s; }
+  .js[data-motion="on"] [data-act="sleep"] .hs-mascot .x-zz path:nth-child(3) { animation-delay: 1.2s; }
+  .js[data-motion="on"] :is([data-act="rest"], [data-act="sit"], [data-act="look"]) .hs-mascot .m-head { animation: hs-idle 4.6s ease-in-out infinite; transform-origin: 68px 118px; }
+}
+@media (prefers-reduced-motion: reduce) { .hs-move, .hs-hop, .hs-mascot * { transition: none !important; } }
+[data-motion="off"] .hs-move, [data-motion="off"] .hs-hop { transition: none; }
+@keyframes hs-hop { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(-34px); } 50% { transform: translateY(0); } 75% { transform: translateY(-18px); } }
+@keyframes hs-step { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-12deg); } }
+@keyframes hs-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes hs-wave { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes hs-nudge { 0%, 70%, 100% { transform: translateX(0); } 80% { transform: translateX(4px); } 90% { transform: translateX(0); } }
+@keyframes hs-joy { 0%, 100% { transform: translateY(0) scale(1); } 20% { transform: translateY(2px) scale(1.06, 0.92); } 55% { transform: translateY(-12px) scale(0.97, 1.04); } }
+@keyframes hs-think { 0%, 100% { opacity: 0.35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-3px); } }
+@keyframes hs-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.02, 0.97) translateY(1.5px); } }
+@keyframes hs-zz { 0%, 100% { opacity: 0.2; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-3px); } }
+@keyframes hs-idle { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.5deg); } 70% { transform: rotate(1.5deg); } }
+@media print { .home-steward { display: none; } }
+/* Facing left, the "z z z" still reads the right way round. */
+.hs-mascot.face-left .x-zz { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
+/* Short screens (a phone on its side): the whole celebration in one view. */
+@media (max-height: 520px) {
+  .dl-cele { padding: 0.8rem 1.5rem; }
+  .dl-cele-card { gap: 0.3rem; }
+  .dl-cele-stage { width: 7.5rem; margin-bottom: 0; }
+  .dl-cele h2 { font-size: 1.4rem; margin-top: 0.1rem; }
+  .dl-cele-hint { margin: 0 0 0.3rem; font-size: 0.9rem; }
+  .dl-cele-close, .dl-cele-next { padding-block: 0.5rem; }
+}
