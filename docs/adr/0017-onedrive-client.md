@@ -1,6 +1,6 @@
 # ADR 0017: A native OneDrive client in Steward
 
-- Status: accepted (product owner, 2026-12-02)
+- Status: accepted (product owner, 2026-12-02); amended by ADR 0027
 - Phase: 12
 
 ## Context

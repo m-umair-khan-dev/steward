@@ -93,8 +93,9 @@ this: a direct push to `main` is refused.
 
 ## macOS and Windows
 
-Steward runs on Linux today. Porting it to macOS or Windows follows its own
-rules: see [docs/porting.md](../docs/porting.md).
+This repository is the Linux app. The Windows and macOS app is built in a
+repository of its own first, and moves in here later: see
+[docs/porting.md](../docs/porting.md#windows-and-macos).
 
 ## Decisions
 

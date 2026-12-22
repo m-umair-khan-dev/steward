@@ -142,6 +142,16 @@ pub fn case_clashes<'a>(names: &[&'a str]) -> Vec<(&'a str, &'a str)> {
     out
 }
 
+/// Whether a file is one of Office's own formats, by its ending.
+pub fn is_office(name: &str) -> bool {
+    const OFFICE: &[&str] = &[
+        "doc", "docm", "docx", "dotm", "dotx", "pot", "potm", "potx", "pps", "ppsm", "ppsx", "ppt",
+        "pptm", "pptx", "vsdx", "xls", "xlsb", "xlsm", "xlsx", "xlt", "xltm", "xltx",
+    ];
+    let ext = name.rsplit_once('.').map(|(_, e)| e.to_lowercase());
+    ext.is_some_and(|e| OFFICE.contains(&e.as_str()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

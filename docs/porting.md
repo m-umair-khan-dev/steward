@@ -8,15 +8,16 @@ openSUSE, …), or another operating system (macOS, Windows, a BSD, …).
 
 Read [.github/CONTRIBUTING.md](../.github/CONTRIBUTING.md) first: the
 branch, pull request and review rules apply to everyone. Why the code is
-shaped this way is in [ADR 0026](adr/0026-platform-layer.md).
+shaped this way is in [ADR 0026](adr/0026-platform-layer.md) and
+[ADR 0029](adr/0029-windows-and-macos-move-in-later.md).
 
 ## Two kinds of platform
 
 | | Another Linux distribution | Another operating system |
 |---|---|---|
 | Examples | Arch, Fedora, Red Hat, openSUSE, Debian | macOS, Windows, FreeBSD |
-| The code | the same as Ubuntu's: no changes | the jobs in `platform/` are written for it |
-| What you add | a package in `packaging/<name>/` | `platform/<name>.rs`, the code, and `packaging/<name>/` |
+| The code | the same as Ubuntu's: no changes | an app of its own, in its own repository first |
+| What you add | a package in `packaging/<name>/` | see [Windows and macOS](#windows-and-macos) |
 | Builds in | Docker, like Ubuntu (AGENTS.md rule 3) | natively on that system |
 
 A different desktop on Linux (KDE, Xfce, …) is not a new platform either.
@@ -28,22 +29,18 @@ run-time check, never a separate build (rule 3 below).
 
 ```
 crates/
-  app/qml/              the screens (QML): shared by every platform
+  app/qml/              the screens (QML)
   app/src/              the app: Rust behind the screens
   core/src/             the engine: folders, plans, search
   core/src/ops/         the ONLY place that changes files (AGENTS.md rule 10)
   core/src/platform/    the jobs that differ per operating system
-      mod.rs            the list of jobs, and where the Linux code is
-      linux.rs          Linux (every distribution): every job done
-      macos.rs          macOS: the jobs done so far
-      windows.rs        Windows: the jobs done so far
   indexer/              the background search index
   cli/                  the `steward` command
 packaging/
   debian/               the .deb (Debian, Ubuntu, Mint, …)
   flatpak/              the Flatpak (the Snap is in snap/)
-  macos/                the .app and .dmg (planned)
-  windows/              the installer (planned)
+  macos/                the .app and .dmg (after the move)
+  windows/              the installer (after the move)
   <name>/               add one folder per new package or system
 docs/
   porting.md            this file
@@ -52,9 +49,8 @@ docs/
 
 ## Rules for every platform
 
-1. **One codebase.** Never copy a file to make a version of it for one
-   platform. Code that differs sits beside the Linux code, behind
-   `#[cfg(target_os = "…")]`.
+1. **One codebase for Linux.** Never copy a file to make a version of it for
+   one distribution or desktop.
 2. **The screens stay shared.** Change a QML file only to hide something a
    platform cannot do yet, never to give one platform its own design.
 3. **Hide what is missing; take nothing from the others** (AGENTS.md rule
@@ -64,7 +60,7 @@ docs/
 4. **Only `ops` changes files** (rule 10). The `ops` check fails anything
    else.
 5. **Never run on a real home folder** (rule 4). A development build starts
-   only in a home folder that contains `.steward-fixture` (see below).
+   only in a home folder that contains `.steward-fixture`.
    Never remove or work around this check.
 6. **Ubuntu stays green.** CI runs on Ubuntu, and every pull request must
    pass it. Test on your platform too, and say how in the pull request.
@@ -109,99 +105,40 @@ docs/
    package manager, and upgrades it to a newer version, like the `.deb`'s
    check (`docker/scripts/apt-e2e`).
 
-## Extra rules for another operating system
+## Windows and macOS
 
-1. **Port one job per pull request.** The jobs are listed in
-   `crates/core/src/platform/mod.rs`. A pull request writes one job, tests
-   it, and adds it to `DONE` in that system's file (`macos.rs`,
-   `windows.rs`, or a new `<name>.rs` added to `mod.rs`).
-2. **File-changing jobs go inside `ops`**: the Trash, copying, moving and
-   deleting.
-3. **Libraries for one system are listed for that system only**, under
-   `[target.'cfg(target_os = "…")'.dependencies]` in the crate's
-   `Cargo.toml`.
-4. **It builds natively.** A Linux container cannot show the window on
-   another system. This is the one exception to AGENTS.md rule 3.
-5. **The tests that drive the app** read Linux's accessibility bus
-   (AT-SPI). Until the owner decides how to test on another system, unit
-   tests (`cargo test`) are the proof, run on that system and reported in
-   the pull request.
+They are built in a separate repository first,
+[MSanan791/steward-desktop](https://github.com/MSanan791/steward-desktop):
+Windows, then macOS. Once that app works and is tested, it moves in here with
+its full history, into a folder of its own
+([ADR 0029](adr/0029-windows-and-macos-move-in-later.md)):
 
-## Does one codebase make the app heavier?
+```
+crates/       the Linux app, as today
+desktop/      the Windows and macOS app, built and tested by itself
+shared/       parts both apps use, moved here one at a time
+packaging/    the packages of every system
+```
 
-No. Only the source repository grows, by a few small files; the app each
-person downloads does not.
+`desktop/` and `shared/` do not exist yet. So that the move stays possible:
 
-- **Code for other systems is removed when the app is built.** Code behind
-  `#[cfg(target_os = "macos")]` is left out of the Linux build by the Rust
-  compiler, and the other way round. The Linux packages have no macOS or
-  Windows code in them.
-- **Libraries can be per system too** (rule 3 above). Other systems never
-  download or build them, and the Linux-only libraries (GIO, D-Bus) stay
-  out of the macOS and Windows builds the same way.
-- **The run-time check is tiny.** `platform::has(job)` looks in a list of
-  at most eleven items, fixed when the app is built.
-- **Each platform gets its own package.** Nobody downloads the code for all
-  of them.
+- Keep the licence (GPL-3.0-or-later), and where possible the Rust and
+  cxx-qt versions of `rust-toolchain.toml` and `Cargo.toml` here.
+- A file copied from here keeps its notices, and names the file and the
+  commit it came from.
+- One module changes files, every feature comes with a test, and every text
+  can be translated, as here.
 
-An app's size comes mostly from the Qt libraries, icons, images and
-translations, which are the same either way. Separate copies per platform
-would not make any build smaller; every fix would just have to be made
-several times.
+Please open an issue here when you find a bug that can lose files, even if
+you found it in the other app.
+
+A BSD or another system that has GLib and D-Bus is closer to Linux: ask in
+Discussions before you start.
 
 ## Getting set up
 
 **Another Linux distribution:** the same as Ubuntu. Install Docker with
 Compose and `make`, then follow `.github/CONTRIBUTING.md` (`make init`,
 `make app`).
-
-**macOS** (14 or newer):
-
-```sh
-xcode-select --install
-brew install rustup qt glib pkgconf gettext
-rustup-init -y
-export QMAKE="$(brew --prefix qt)/bin/qmake"
-```
-
-**Windows** (10 or 11):
-
-1. Install Visual Studio Build Tools with "Desktop development with C++".
-2. Install Rust from [rustup.rs](https://rustup.rs) (the MSVC toolchain).
-3. Install Qt 6 for MSVC with the Qt Online Installer, and set `QMAKE` to
-   its `bin\qmake.exe`.
-
-The repository pins Rust in `rust-toolchain.toml`; `cargo` fetches it.
-Steward has not been built on macOS or Windows yet: making
-`cargo check -p steward-core` pass is the first task there.
-
-**A fake home to run in** (outside Docker; on Windows set `USERPROFILE`
-instead of `HOME`):
-
-```sh
-mkdir -p ~/steward-fake-home/{Documents,Downloads,Pictures}
-touch ~/steward-fake-home/.steward-fixture
-HOME=~/steward-fake-home cargo run -p steward-app
-```
-
-## The jobs that differ per operating system
-
-Each job's comment in `platform/mod.rs` says where the Linux code is. A
-new operating system adds its own column here. A good order, easiest
-first:
-
-| # | Job | Linux | macOS | Windows |
-|---|---|---|---|---|
-| 1 | System facts | `/proc` | `sysctl`, `libproc` | `GlobalMemoryStatusEx`, WMI |
-| 2 | Settings | GSettings | `NSUserDefaults` | the registry, or a file in `%APPDATA%` |
-| 3 | Trash (in `ops`) | FreeDesktop Trash | `NSFileManager.trashItem` | the Recycle Bin (`IFileOperation`) |
-| 4 | Watch folders | GIO monitors | FSEvents | `ReadDirectoryChangesW` |
-| 5 | Open With | `.desktop` files | Launch Services | file associations (`SHAssocEnumHandlers`) |
-| 6 | Places | GIO volume monitor | `/Volumes`, Disk Arbitration | drive letters |
-| 7 | Thumbnails | thumbnailers in `bwrap` | QuickLook | `IThumbnailCache` |
-| 8 | Status icon | StatusNotifierItem | `NSStatusItem` | the notification area |
-| 9 | Global shortcut | GNOME keybinding | a global hotkey | `RegisterHotKey` |
-| 10 | Background indexer | D-Bus + systemd | a launchd agent | a startup task |
-| 11 | Previous versions | Btrfs, ZFS snapshots | Time Machine snapshots | Volume Shadow Copies |
 
 Questions go to [Discussions](https://github.com/m-umair-khan-dev/steward/discussions).

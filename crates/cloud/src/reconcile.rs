@@ -5,24 +5,24 @@
 //! OneDrive and on disk since the two last agreed (the state database's
 //! record). This is the table in ADR 0017; the engine (Phase 12.2) applies
 //! it to every item a change touches.
+//!
+//! Where an item is and what is in it are two questions. An item can be
+//! renamed and edited at once, on either side, so [`decide`] answers them
+//! separately: first the move, then the content at the new place.
 
-/// How one side changed since the last sync.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Change {
-    Unchanged,
-    /// Content (or, for a folder, nothing that matters) changed.
-    Modified,
-    Deleted,
+/// How one side changed an item since the last sync.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Change {
+    pub deleted: bool,
     /// Moved or renamed to this path (relative to the sync folder).
-    Moved(String),
-    /// Did not exist at the last sync.
-    Created,
+    pub moved: Option<String>,
+    /// Its content changed.
+    pub edited: bool,
 }
 
 /// What the engine does about one item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
-    Nothing,
     Download,
     Upload,
     /// Deleted in OneDrive: the local copy goes to the desktop Trash, never
@@ -32,44 +32,43 @@ pub enum Action {
     DeleteRemote,
     MoveLocal(String),
     MoveRemote(String),
-    /// Both sides changed: keep both (the local copy renamed with the
+    /// Edited on both sides: keep both (the local copy renamed with the
     /// computer's name), unless Preferences say otherwise.
     Conflict,
     /// Deleted on both sides: forget the record.
     Forget,
 }
 
-/// The decision for one item.
-pub fn decide(cloud: &Change, local: &Change) -> Action {
+/// The decisions for one item, in the order they are applied; none when the
+/// two sides agree.
+pub fn decide(cloud: &Change, local: &Change) -> Vec<Action> {
     use Action as A;
-    use Change as C;
-    match (cloud, local) {
-        (C::Unchanged, C::Unchanged) => A::Nothing,
-        (C::Modified | C::Created, C::Unchanged) => A::Download,
-        (C::Unchanged, C::Modified | C::Created) => A::Upload,
-        (C::Deleted, C::Unchanged) => A::TrashLocal,
-        (C::Unchanged, C::Deleted) => A::DeleteRemote,
-        (C::Deleted, C::Deleted) => A::Forget,
-        (C::Moved(to), C::Unchanged) => A::MoveLocal(to.clone()),
-        (C::Unchanged, C::Moved(to)) => A::MoveRemote(to.clone()),
-        // A move on one side and an edit on the other: follow the move,
-        // then the edit syncs at its new place on the next pass.
-        (C::Moved(to), C::Modified | C::Created) => A::MoveLocal(to.clone()),
-        (C::Modified | C::Created, C::Moved(to)) => A::MoveRemote(to.clone()),
-        // Deleted on one side, edited on the other: the edit wins (nothing
-        // is lost); the item is sent again to the side that deleted it.
-        (C::Deleted, C::Modified | C::Created) => A::Upload,
-        (C::Modified | C::Created, C::Deleted) => A::Download,
-        // Moved on one side, deleted on the other: keep it, at the new place.
-        (C::Moved(_), C::Deleted) => A::Download,
-        (C::Deleted, C::Moved(_)) => A::Upload,
-        // Both moved, to the same place: done; elsewhere: OneDrive's wins
-        // and the local copy follows.
-        (C::Moved(a), C::Moved(b)) if a == b => A::Nothing,
-        (C::Moved(a), C::Moved(_)) => A::MoveLocal(a.clone()),
-        // Changed on both sides.
-        (C::Modified | C::Created, C::Modified | C::Created) => A::Conflict,
+    let touched = |c: &Change| c.edited || c.moved.is_some();
+    match (cloud.deleted, local.deleted) {
+        (true, true) => return vec![A::Forget],
+        // Deleted on one side, edited or moved on the other: the change wins
+        // (nothing is lost); the item is sent again to the side that
+        // deleted it.
+        (true, false) if touched(local) => return vec![A::Upload],
+        (true, false) => return vec![A::TrashLocal],
+        (false, true) if touched(cloud) => return vec![A::Download],
+        (false, true) => return vec![A::DeleteRemote],
+        (false, false) => {}
     }
+    let mut out = Vec::new();
+    match (&cloud.moved, &local.moved) {
+        // Both moved: OneDrive's place wins and the local copy follows.
+        (Some(to), _) => out.push(A::MoveLocal(to.clone())),
+        (None, Some(to)) => out.push(A::MoveRemote(to.clone())),
+        (None, None) => {}
+    }
+    match (cloud.edited, local.edited) {
+        (true, true) => out.push(A::Conflict),
+        (true, false) => out.push(A::Download),
+        (false, true) => out.push(A::Upload),
+        (false, false) => {}
+    }
+    out
 }
 
 /// The name for this device's copy in a conflict, as Windows does it:
@@ -92,49 +91,89 @@ pub fn conflict_name(name: &str, computer: &str, taken: &dyn Fn(&str) -> bool) -
 mod tests {
     use super::*;
     use Action as A;
-    use Change as C;
 
-    fn moved(to: &str) -> C {
-        C::Moved(to.into())
+    fn change(deleted: bool, moved: Option<&str>, edited: bool) -> Change {
+        Change {
+            deleted,
+            moved: moved.map(str::to_string),
+            edited,
+        }
+    }
+
+    const GONE: (bool, Option<&str>, bool) = (true, None, false);
+
+    fn sides(to: &str) -> Vec<Change> {
+        [
+            GONE,
+            (false, None, false),
+            (false, None, true),
+            (false, Some(to), false),
+            (false, Some(to), true),
+        ]
+        .into_iter()
+        .map(|(d, m, e)| change(d, m, e))
+        .collect()
     }
 
     #[test]
     fn one_sided_changes_are_copied_across() {
-        assert_eq!(decide(&C::Unchanged, &C::Unchanged), A::Nothing);
-        assert_eq!(decide(&C::Modified, &C::Unchanged), A::Download);
-        assert_eq!(decide(&C::Created, &C::Unchanged), A::Download);
-        assert_eq!(decide(&C::Unchanged, &C::Modified), A::Upload);
-        assert_eq!(decide(&C::Unchanged, &C::Created), A::Upload);
-        assert_eq!(decide(&moved("b"), &C::Unchanged), A::MoveLocal("b".into()));
-        assert_eq!(
-            decide(&C::Unchanged, &moved("b")),
-            A::MoveRemote("b".into())
-        );
+        let none = Change::default();
+        let edited = change(false, None, true);
+        let moved = change(false, Some("b"), false);
+        assert_eq!(decide(&none, &none), vec![]);
+        assert_eq!(decide(&edited, &none), vec![A::Download]);
+        assert_eq!(decide(&none, &edited), vec![A::Upload]);
+        assert_eq!(decide(&moved, &none), vec![A::MoveLocal("b".into())]);
+        assert_eq!(decide(&none, &moved), vec![A::MoveRemote("b".into())]);
     }
 
     #[test]
-    fn deletions_never_lose_an_edit() {
-        assert_eq!(decide(&C::Deleted, &C::Unchanged), A::TrashLocal);
-        assert_eq!(decide(&C::Unchanged, &C::Deleted), A::DeleteRemote);
-        assert_eq!(decide(&C::Deleted, &C::Deleted), A::Forget);
-        assert_eq!(decide(&C::Deleted, &C::Modified), A::Upload);
-        assert_eq!(decide(&C::Modified, &C::Deleted), A::Download);
-        assert_eq!(decide(&moved("b"), &C::Deleted), A::Download);
-        assert_eq!(decide(&C::Deleted, &moved("b")), A::Upload);
+    fn no_pair_of_changes_loses_an_edit() {
+        for cloud in sides("c") {
+            for local in sides("l") {
+                let steps = decide(&cloud, &local);
+                let has = |a: &Action| steps.contains(a);
+                let what = format!("{cloud:?} and {local:?} give {steps:?}");
+                // A copy that changed is never thrown away.
+                if local.edited || local.moved.is_some() {
+                    assert!(!has(&A::TrashLocal) && !has(&A::Forget), "{what}");
+                }
+                if cloud.edited || cloud.moved.is_some() {
+                    assert!(!has(&A::DeleteRemote) && !has(&A::Forget), "{what}");
+                }
+                if cloud.deleted || local.deleted {
+                    assert_eq!(steps.len(), 1, "{what}");
+                    continue;
+                }
+                // Edits travel whether or not the item moved as well.
+                assert_eq!(has(&A::Conflict), cloud.edited && local.edited, "{what}");
+                assert_eq!(has(&A::Download), cloud.edited && !local.edited, "{what}");
+                assert_eq!(has(&A::Upload), local.edited && !cloud.edited, "{what}");
+                // The move comes first; the content follows at the new place.
+                let moves = |a: &Action| matches!(a, A::MoveLocal(_) | A::MoveRemote(_));
+                let moved = cloud.moved.is_some() || local.moved.is_some();
+                assert_eq!(steps.first().is_some_and(moves), moved, "{what}");
+            }
+        }
     }
 
     #[test]
-    fn edits_on_both_sides_are_a_conflict() {
-        assert_eq!(decide(&C::Modified, &C::Modified), A::Conflict);
-        assert_eq!(decide(&C::Created, &C::Created), A::Conflict);
+    fn deletions() {
+        let gone = change(true, None, false);
+        let none = Change::default();
+        assert_eq!(decide(&gone, &none), vec![A::TrashLocal]);
+        assert_eq!(decide(&none, &gone), vec![A::DeleteRemote]);
+        assert_eq!(decide(&gone, &gone), vec![A::Forget]);
+        let edited = change(false, None, true);
+        assert_eq!(decide(&gone, &edited), vec![A::Upload]);
+        assert_eq!(decide(&edited, &gone), vec![A::Download]);
     }
 
     #[test]
-    fn moves_combine_sensibly() {
-        assert_eq!(decide(&moved("x"), &moved("x")), A::Nothing);
-        assert_eq!(decide(&moved("x"), &moved("y")), A::MoveLocal("x".into()));
-        assert_eq!(decide(&moved("x"), &C::Modified), A::MoveLocal("x".into()));
-        assert_eq!(decide(&C::Modified, &moved("y")), A::MoveRemote("y".into()));
+    fn moved_on_both_sides_ends_where_onedrive_has_it() {
+        let to = |p: &str| change(false, Some(p), false);
+        assert_eq!(decide(&to("x"), &to("x")), vec![A::MoveLocal("x".into())]);
+        assert_eq!(decide(&to("x"), &to("y")), vec![A::MoveLocal("x".into())]);
     }
 
     #[test]

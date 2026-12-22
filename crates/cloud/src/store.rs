@@ -8,11 +8,16 @@
 
 use std::path::{Path, PathBuf};
 
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
-const SCHEMA_VERSION: i64 = 1;
+/// The database's versions, oldest first: step `n` takes version `n` to
+/// `n + 1`. A released step never changes; a new version is a new step at
+/// the end. The state says what was already synced, so it is always carried
+/// over, never dropped: without it a deletion made while Steward was closed
+/// would come back, and an edit could look like a conflict.
+const MIGRATIONS: &[&str] = &[SCHEMA_1, "ALTER TABLE item ADD COLUMN local_hash TEXT"];
 
-const SCHEMA: &str = "
+const SCHEMA_1: &str = "
 CREATE TABLE item (
     id TEXT PRIMARY KEY,
     parent_id TEXT,
@@ -59,7 +64,11 @@ pub struct Record {
     pub ctag: Option<String>,
     pub size: u64,
     pub cloud_mtime: i64,
+    /// The content's quickXorHash in OneDrive.
     pub hash: Option<String>,
+    /// This computer's, when it differs although both are in step:
+    /// OneDrive for Business writes its own details into Office files.
+    pub local_hash: Option<String>,
     pub local_size: Option<u64>,
     pub local_mtime: Option<i64>,
     pub local_inode: Option<u64>,
@@ -101,11 +110,36 @@ fn row_to_record(r: &rusqlite::Row) -> rusqlite::Result<Record> {
         problem: r.get(14)?,
         shared: r.get(15)?,
         web_url: r.get(16)?,
+        local_hash: r.get(17)?,
     })
 }
 
 const COLUMNS: &str = "id, parent_id, path, is_dir, etag, ctag, size, cloud_mtime, hash, \
-     local_size, local_mtime, local_inode, pin, state, problem, shared, web_url";
+     local_size, local_mtime, local_inode, pin, state, problem, shared, web_url, local_hash";
+
+/// Brings a database up to the latest of `steps`, all or nothing. One from
+/// a newer Steward is refused and left as it is.
+fn migrate(conn: &Connection, steps: &[&str]) -> rusqlite::Result<()> {
+    let latest = steps.len() as i64;
+    let version = || conn.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0));
+    if version()? == latest {
+        return Ok(());
+    }
+    // Several connections may open the file at once: the version is read
+    // again once this one alone may write.
+    let tx = rusqlite::Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
+    let from = version()?;
+    if !(0..=latest).contains(&from) {
+        return Err(rusqlite::Error::ToSqlConversionFailure(
+            "the sync state was written by a newer Steward; update Steward to keep syncing".into(),
+        ));
+    }
+    for step in &steps[from as usize..] {
+        tx.execute_batch(step)?;
+    }
+    tx.pragma_update(None, "user_version", latest)?;
+    tx.commit()
+}
 
 impl Store {
     pub fn path_for(account: &str) -> PathBuf {
@@ -151,14 +185,7 @@ impl Store {
         // The daemon's worker, its FUSE view and its D-Bus side each hold a
         // connection: wait for one another rather than fail.
         conn.busy_timeout(std::time::Duration::from_secs(10))?;
-        let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
-        if version != SCHEMA_VERSION {
-            conn.execute_batch(
-                "DROP TABLE IF EXISTS item; DROP TABLE IF EXISTS meta; DROP TABLE IF EXISTS activity;",
-            )?;
-            conn.execute_batch(SCHEMA)?;
-            conn.pragma_update(None, "user_version", SCHEMA_VERSION)?;
-        }
+        migrate(&conn, MIGRATIONS)?;
         Ok(Self { conn })
     }
 
@@ -252,19 +279,20 @@ impl Store {
     pub fn put(&self, r: &Record) -> rusqlite::Result<()> {
         // A different item may hold this path (a rename onto an old name):
         // the newer record wins.
-        self.conn.execute(
+        let tx = self.conn.unchecked_transaction()?;
+        tx.execute(
             "DELETE FROM item WHERE path = ?1 AND id != ?2",
             params![r.path, r.id],
         )?;
-        self.conn.execute(
+        tx.execute(
             &format!(
-                "INSERT INTO item ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+                "INSERT INTO item ({COLUMNS}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
                  ON CONFLICT(id) DO UPDATE SET parent_id = excluded.parent_id, path = excluded.path,
                    is_dir = excluded.is_dir, etag = excluded.etag, ctag = excluded.ctag, size = excluded.size,
                    cloud_mtime = excluded.cloud_mtime, hash = excluded.hash, local_size = excluded.local_size,
                    local_mtime = excluded.local_mtime, local_inode = excluded.local_inode, pin = excluded.pin,
                    state = excluded.state, problem = excluded.problem, shared = excluded.shared,
-                   web_url = excluded.web_url"
+                   web_url = excluded.web_url, local_hash = excluded.local_hash"
             ),
             params![
                 r.id,
@@ -283,10 +311,11 @@ impl Store {
                 r.state,
                 r.problem,
                 r.shared,
-                r.web_url
+                r.web_url,
+                r.local_hash
             ],
         )?;
-        Ok(())
+        tx.commit()
     }
 
     /// Moves a record and everything under it to a new path.
@@ -296,6 +325,13 @@ impl Store {
              WHERE path = ?1 OR (path > ?3 AND path < ?4)",
             params![from, to, format!("{from}/"), format!("{from}0")],
         )?;
+        Ok(())
+    }
+
+    /// Forgets one item, not what is under it.
+    pub fn remove(&self, id: &str) -> rusqlite::Result<()> {
+        self.conn
+            .execute("DELETE FROM item WHERE id = ?1", params![id])?;
         Ok(())
     }
 
@@ -323,6 +359,14 @@ impl Store {
                 if problem.is_some() { "error" } else { "ok" },
                 problem
             ],
+        )?;
+        Ok(())
+    }
+
+    pub fn clear_problems(&self) -> rusqlite::Result<()> {
+        self.conn.execute(
+            "UPDATE item SET state = 'ok', problem = NULL WHERE state = 'error'",
+            [],
         )?;
         Ok(())
     }
@@ -389,14 +433,6 @@ impl Store {
         .map(|rows| rows.flatten().collect())
         .unwrap_or_default()
     }
-
-    pub fn begin(&self) {
-        let _ = self.conn.execute_batch("BEGIN");
-    }
-
-    pub fn commit(&self) {
-        let _ = self.conn.execute_batch("COMMIT");
-    }
 }
 
 #[cfg(test)]
@@ -431,6 +467,57 @@ mod tests {
         assert_eq!(store.meta("delta").as_deref(), Some("link"));
         store.set_meta("delta", None).unwrap();
         assert!(store.meta("delta").is_none());
+    }
+
+    /// A database as an earlier version left it, with one synced file.
+    fn version_1() -> Connection {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(SCHEMA_1).unwrap();
+        conn.pragma_update(None, "user_version", 1).unwrap();
+        conn.execute_batch(
+            "INSERT INTO item (id, path, is_dir, etag, hash, size, local_size, local_mtime, local_inode, pin)
+             VALUES ('a', 'Docs/a.txt', 0, 'e1', 'h1', 5, 5, 100, 7, 'pinned');
+             INSERT INTO meta VALUES ('delta', 'link');
+             INSERT INTO activity (at, kind, path) VALUES (1, 'upload', 'Docs/a.txt');",
+        )
+        .unwrap();
+        conn
+    }
+
+    #[test]
+    fn an_older_database_keeps_everything() {
+        let store = Store::setup(version_1()).unwrap();
+        let a = store.by_path("Docs/a.txt").unwrap();
+        assert_eq!((a.id.as_str(), a.pin.as_str()), ("a", "pinned"));
+        assert_eq!(
+            (a.etag.as_deref(), a.hash.as_deref()),
+            (Some("e1"), Some("h1"))
+        );
+        assert_eq!((a.local_size, a.local_inode), (Some(5), Some(7)));
+        assert_eq!(store.meta("delta").as_deref(), Some("link"));
+        assert_eq!(store.recent(10).len(), 1);
+    }
+
+    #[test]
+    fn a_failed_or_unknown_upgrade_changes_nothing() {
+        let conn = version_1();
+        let rows = || conn.query_row("SELECT count(*) FROM item", [], |r| r.get::<_, i64>(0));
+        let at = || conn.pragma_query_value(None, "user_version", |r| r.get::<_, i64>(0));
+        // The second new step is broken: the first one is undone with it.
+        let steps = [
+            SCHEMA_1,
+            "ALTER TABLE item ADD COLUMN extra TEXT",
+            "nonsense",
+        ];
+        assert!(migrate(&conn, &steps).is_err());
+        assert!(conn.prepare("SELECT extra FROM item").is_err());
+        assert_eq!((rows().unwrap(), at().unwrap()), (1, 1));
+        migrate(&conn, &steps[..2]).unwrap();
+        assert!(conn.prepare("SELECT extra FROM item").is_ok());
+        // From a newer Steward: refused, not emptied.
+        let error = migrate(&conn, &steps[..1]).unwrap_err().to_string();
+        assert!(error.contains("newer Steward"), "{error}");
+        assert_eq!((rows().unwrap(), at().unwrap()), (1, 2));
     }
 
     #[test]

@@ -87,6 +87,10 @@ class FakeGraph:
         self.expire_next_token = False
         self.expire_delta = False
         self.drop_upload_after: int | None = None
+        self.piece_wait = 0.0               # seconds each upload piece takes
+        self.lose_next_answer = False       # an upload is saved, its answer never arrives
+        self.alter = None                   # (name, content) -> content, as saved (SharePoint edits Office files)
+        self.before_upload = None           # called once, as another device just before an upload
         root = Item(ROOT, "root", None, True)
         self.items[ROOT] = root
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -396,9 +400,15 @@ class FakeGraph:
                 # :/name:/content and :/name:/createUploadSession
                 if ":" in item_ref or (rest and rest[0].startswith(":")):
                     raw = urllib.parse.unquote(p.split("/items/", 1)[1])
-                    parent_id, name, action = raw.split(":/")[0], raw.split(":/")[1], raw.split(":/")[2]
-                    return self._by_name(method, parent_id, name, action.strip("/"), body)
+                    parent_id, name, action = (raw.split(":/") + [""])[:3]
+                    return self._by_name(method, parent_id, name, action.strip("/"), body, query)
                 item = g.items[item_ref]
+                if item.deleted:
+                    return self._error(404, "deleted")
+                if rest == ["content"] and method == "PUT":
+                    return self._put(item.parent, item.name, item, body, query)
+                if rest == ["createUploadSession"]:
+                    return self._session(item.parent, item.name, item)
                 if not rest:
                     if method == "GET":
                         return self._send(200, g.describe(item))
@@ -487,27 +497,71 @@ class FakeGraph:
                 link = f"{g.graph_base}/drives/{DRIVE}/root/delta?token={g.seq}"
                 return self._send(200, {"value": [g.describe(i) for i in changed], "@odata.deltaLink": link})
 
-            def _by_name(self, method, parent_id, name, action, body):
-                g = graph
-                existing = g._child(parent_id, name)
+            def _by_name(self, method, parent_id, name, action, body, query):
+                existing = graph._child(parent_id, name)
                 if action == "content" and method == "PUT":
-                    if existing and "If-Match" in self.headers and self.headers["If-Match"] != g.describe(existing)["eTag"]:
-                        return self._error(412, "changed")
-                    if existing:
-                        existing.versions.append((f"{len(existing.versions) + 1}.0", existing.content, existing.mtime))
-                        existing.content = body
-                        existing.mtime = time.time()
-                        item = existing
-                    else:
-                        item = Item(secrets.token_hex(6), name, parent_id, False, body)
-                        g.items[item.id] = item
-                    g._touch(item)
-                    return self._send(201, g.describe(item))
+                    return self._put(parent_id, name, existing, body, query)
                 if action == "createUploadSession":
-                    sid = secrets.token_hex(8)
-                    g.sessions[sid] = {"parent": parent_id, "name": name, "data": bytearray(), "pieces": 0}
-                    return self._send(200, {"uploadUrl": f"{g.base}/upload/{sid}"})
+                    return self._session(parent_id, name, existing, json.loads(body or b"{}"))
+                if not action and method == "GET":
+                    return self._send(200, graph.describe(existing)) if existing else self._error(404, "no such item")
                 return self._error(404, "unknown")
+
+            def _refused(self, existing, behaviour) -> bool:
+                """A stale version (412) or a name already taken (409), answered."""
+                g = graph
+                match = self.headers.get("If-Match")
+                if match and (existing is None or match != g.describe(existing)["eTag"]):
+                    self._error(412, "changed")
+                elif existing and behaviour == "fail":
+                    self._error(409, "the name is taken")
+                else:
+                    return False
+                return True
+
+            def _elsewhere(self) -> None:
+                """The other device, at the worst moment."""
+                act, graph.before_upload = graph.before_upload, None
+                if act:
+                    act()
+
+            def _put(self, parent_id, name, existing, body, query):
+                g = graph
+                self._elsewhere()
+                existing = existing or g._child(parent_id, name)
+                if self._refused(existing, query.get("@microsoft.graph.conflictBehavior", ["replace"])[0]):
+                    return None
+                return self._store(parent_id, name, existing, body)
+
+            def _store(self, parent_id, name, existing, body):
+                g = graph
+                if g.alter:
+                    body = g.alter(name, body)
+                item = existing
+                if existing:
+                    existing.versions.append((f"{len(existing.versions) + 1}.0", existing.content, existing.mtime))
+                    existing.content = body
+                    existing.mtime = time.time()
+                else:
+                    item = Item(secrets.token_hex(6), name, parent_id, False, body)
+                    g.items[item.id] = item
+                g._touch(item)
+                if g.lose_next_answer:
+                    g.lose_next_answer = False
+                    self.close_connection = True
+                    return None
+                return self._send(201, g.describe(item))
+
+            def _session(self, parent_id, name, existing, data=None):
+                g = graph
+                behaviour = (data or {}).get("item", {}).get("@microsoft.graph.conflictBehavior", "fail")
+                if self._refused(existing, behaviour if data is not None else "replace"):
+                    return None
+                sid = secrets.token_hex(8)
+                g.sessions[sid] = {"parent": parent_id, "name": name, "data": bytearray(), "pieces": 0,
+                                   "item": existing.id if existing else None,
+                                   "etag": self.headers.get("If-Match")}
+                return self._send(200, {"uploadUrl": f"{g.base}/upload/{sid}"})
 
             def _upload_piece(self, method, sid, body):
                 g = graph
@@ -516,6 +570,9 @@ class FakeGraph:
                     return self._error(404, "the upload session expired")
                 if method == "GET":
                     return self._send(200, {"nextExpectedRanges": [f"{len(session['data'])}-"]})
+                if method == "DELETE":
+                    del g.sessions[sid]
+                    return self._send(204)
                 rng = self.headers["Content-Range"].removeprefix("bytes ")
                 span, total = rng.split("/")
                 first, last = (int(x) for x in span.split("-"))
@@ -525,34 +582,40 @@ class FakeGraph:
                     g.drop_upload_after = None
                     self.close_connection = True
                     return  # the connection drops mid-upload
+                if g.piece_wait:
+                    g.lock.release()  # other requests go on meanwhile
+                    try:
+                        time.sleep(g.piece_wait)
+                    finally:
+                        g.lock.acquire()
                 session["data"].extend(body)
                 session["pieces"] += 1
                 if last + 1 < int(total):
                     return self._send(202, {"nextExpectedRanges": [f"{last + 1}-"]})
-                existing = g._child(session["parent"], session["name"])
-                if existing:
-                    existing.content = bytes(session["data"])
-                    existing.mtime = time.time()
-                    item = existing
-                else:
-                    item = Item(secrets.token_hex(6), session["name"], session["parent"], False, bytes(session["data"]))
-                    g.items[item.id] = item
-                g._touch(item)
+                self._elsewhere()
                 del g.sessions[sid]
-                return self._send(201, g.describe(item))
+                if session["item"]:
+                    existing = g.items[session["item"]]
+                    if session["etag"] and session["etag"] != g.describe(existing)["eTag"]:
+                        return self._error(412, "changed")
+                else:
+                    existing = g._child(session["parent"], session["name"])
+                    if existing:
+                        return self._error(409, "the name is taken")
+                return self._store(session["parent"], session["name"], existing, bytes(session["data"]))
 
         return Handler
 
 
 def plant_account(home, graph: FakeGraph, mode: str = "full-sync", root: str = "OneDrive",
-                  settings: dict | None = None) -> None:
+                  settings: dict | None = None, kind: str = "personal") -> None:
     """A signed-in account in the fixture home, as after sign-in and setup:
     the settings file, and the refresh token in the test token file (never
     the keyring)."""
     config_dir = home.path / ".config" / "steward"
     config_dir.mkdir(parents=True, exist_ok=True)
     (home.path / root).mkdir(exist_ok=True)
-    account = {"id": "fake-user", "kind": "personal", "name": "OneDrive - Personal", "email": "test@example.com",
+    account = {"id": "fake-user", "kind": kind, "name": "OneDrive - Personal", "email": "test@example.com",
                "driveId": DRIVE, "root": str(home.path / root), "mode": mode, "selected": [], "backupFolders": False}
     (config_dir / "cloud.json").write_text(json.dumps({"accounts": [account], "settings": settings or {}}))
     tokens = home.path / ".local" / "share" / "steward-test-tokens.json"
@@ -563,4 +626,6 @@ def plant_account(home, graph: FakeGraph, mode: str = "full-sync", root: str = "
 def cloud_env(home, graph: FakeGraph) -> dict[str, str]:
     return graph.env() | {
         "STEWARD_CLOUD_SECRETS_FILE": str(home.path / ".local" / "share" / "steward-test-tokens.json"),
+        # Holds the name of the point where the daemon is to die, once.
+        "STEWARD_CLOUD_CRASH_FILE": str(home.path / ".local" / "share" / "steward-test-crash"),
     }
