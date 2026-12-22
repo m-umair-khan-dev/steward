@@ -5,6 +5,8 @@
 #   - the .deb for each Ubuntu release, built and installed in a clean Ubuntu
 #   - the tag vX.Y.Z and a GitHub Release with the .debs and SHA256SUMS
 #   - the Flatpak bundle, attached to the release (P9-T03)
+#   - the Arch package, built and installed in a clean Arch Linux, attached
+#     to the release (P14-T56)
 #   - the snap, uploaded to the Snap Store's edge channel (stable stays manual)
 #   - then the website is rebuilt, so its download page has the new files
 # The pull request already passed the full gate (ci.yml) against an
@@ -198,12 +200,39 @@ jobs:
           (cd dist/flatpak && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
           gh release upload "v$VERSION" "dist/flatpak/$name" "dist/flatpak/$name.sha256" --clobber
 
+  arch:
+    name: Arch package
+    # Built after the GitHub Release exists, then attached to it, like the
+    # Flatpak (P14-T56): Arch Linux, CachyOS, EndeavourOS and Manjaro.
+    needs: [version, release]
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      # OneDrive's application id, as for the .deb (compiled in).
+      STEWARD_ONEDRIVE_CLIENT_ID: ${{ vars.STEWARD_ONEDRIVE_CLIENT_ID }}
+      STEWARD_ONEDRIVE_TENANT: ${{ vars.STEWARD_ONEDRIVE_TENANT }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, install and start it in a clean Arch Linux
+        run: make arch-test
+      - name: Sum it and attach it to the release
+        run: |
+          name="steward-file-manager-${VERSION}-1-x86_64.pkg.tar.zst"
+          (cd dist/arch && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
+          gh release upload "v$VERSION" "dist/arch/$name" "dist/arch/$name.sha256" --clobber
+
   website:
     name: website with the new downloads
     # The download page lists only files a published release has; a release
     # made with this token starts no workflow by itself, so start the
-    # website's build here, once the Flatpak is attached (or failed).
-    needs: [version, release, flatpak, snap-edge]
+    # website's build here, once the Flatpak and the Arch package are
+    # attached (or failed).
+    needs: [version, release, flatpak, arch, snap-edge]
     if: always() && needs.release.result == 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
