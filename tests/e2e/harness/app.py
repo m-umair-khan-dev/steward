@@ -209,13 +209,21 @@ class App:
         if self._keyboard is None:
             self._keyboard = Keyboard(self.bus)
             self._keyboard.start()
-            wait_for(lambda: self.state()["active_window"]["is_active"],
-                     "the window to get keyboard focus", timeout=10)
+            wait_for(self._has_focus, "a window to get keyboard focus", timeout=10)
             # The compositor can drop the very first key event while the
             # client is still taking its keymap; a lone Shift does nothing.
             self._keyboard.press("shift")
             self.wait_idle()
         self._keyboard.press(combo)
+
+    def _has_focus(self) -> bool:
+        """Whether one of the app's windows has keyboard focus: the main
+        window, or a window of its own such as the Shelf (P14-T44), which
+        the main window's state does not cover."""
+        if self.state()["active_window"]["is_active"]:
+            return True
+        result = self._atspi("windows")
+        return result.returncode == 0 and any(w["active"] for w in json.loads(result.stdout))
 
     def _input(self) -> Keyboard:
         if self._keyboard is None:

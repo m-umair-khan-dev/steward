@@ -19,6 +19,37 @@ Sheet {
                text: root.held[0] + p.t(" items were deleted in OneDrive. Delete them on this computer too? They go to the Trash.") }
         Text { visible: root.held[1] > 0; width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
                text: root.held[1] + p.t(" items were deleted on this computer. Delete them in OneDrive too? OneDrive keeps them in its recycle bin.") }
+        // Which ones: the answer is for these alone.
+        Rectangle {
+            width: parent.width
+            height: Math.min(180, names.contentHeight + 16)
+            radius: 8
+            color: Theme.sunken
+            visible: names.count > 0
+            ListView {
+                id: names
+                anchors.fill: parent
+                anchors.margins: 8
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                Accessible.role: Accessible.List
+                Accessible.name: p.t("Deleted items")
+                model: {
+                    const list = root.info.account && root.info.account.status ? (root.info.account.status.heldList || []) : []
+                    return root.held[0] + root.held[1] > list.length ? list.concat("…") : list
+                }
+                delegate: Text {
+                    required property string modelData
+                    width: ListView.view.width
+                    text: modelData
+                    textFormat: Text.PlainText
+                    elide: Text.ElideMiddle
+                    color: Theme.muted
+                    font.pixelSize: 12
+                    lineHeight: 1.3
+                }
+            }
+        }
         Row {
             anchors.right: parent.right
             spacing: 8

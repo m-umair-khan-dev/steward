@@ -238,7 +238,7 @@ msgstr "账户"
 msgid "Active pane"
 msgstr "活动窗格"
 
-#: crates/app/qml/CloudFlyout.qml:127 crates/app/qml/CloudPage.qml:31
+#: crates/app/qml/CloudFlyout.qml:139 crates/app/qml/CloudPage.qml:31
 #: crates/app/qml/PreferencesDialog.qml:453 crates/app/qml/Sidebar.qml:512
 msgid "Activity"
 msgstr "活动"
@@ -1171,7 +1171,7 @@ msgid "Default view"
 msgstr "默认视图"
 
 #: crates/app/qml/BookmarkDialog.qml:58
-#: crates/app/qml/CloudDeletionsDialog.qml:26
+#: crates/app/qml/CloudDeletionsDialog.qml:57
 #: crates/app/qml/DeleteDialog.qml:26 crates/app/qml/WorkspaceDialog.qml:66
 msgid "Delete"
 msgstr "删除"
@@ -1195,6 +1195,10 @@ msgstr "永久删除"
 #: crates/app/src/controller/ops.rs:872
 msgid "Deleted for good:"
 msgstr "已永久删除："
+
+#: crates/app/qml/CloudDeletionsDialog.qml:36
+msgid "Deleted items"
+msgstr "已删除的项目"
 
 #: crates/app/qml/Header.qml:40 crates/app/qml/Main.qml:779
 msgid "Descending"
@@ -2873,7 +2877,7 @@ msgstr "打开"
 msgid "Open "
 msgstr "打开 "
 
-#: crates/app/qml/CloudFlyout.qml:126
+#: crates/app/qml/CloudFlyout.qml:138
 msgid "Open Folder"
 msgstr "打开文件夹"
 
@@ -2957,6 +2961,10 @@ msgstr "在浏览器中打开：端口 "
 #: crates/app/src/controller.rs:1872
 msgid "Open it from the folder that contains it."
 msgstr "请从包含它的文件夹中打开。"
+
+#: crates/app/qml/CloudFlyout.qml:96
+msgid "Open on this computer. OneDrive has a newer version; close it to get that one too."
+msgstr "已在此计算机上打开。OneDrive 中有更新的版本；关闭后也会获取该版本。"
 
 #: crates/app/qml/TipsDialog.qml:113
 msgid "Open the Shelf"
@@ -3138,15 +3146,15 @@ msgstr "暂停读取"
 msgid "Pause for 2 Hours"
 msgstr "暂停 2 小时"
 
-#: crates/app/qml/CloudFlyout.qml:134
+#: crates/app/qml/CloudFlyout.qml:146
 msgid "Pause for 2 hours"
 msgstr "暂停 2 小时"
 
-#: crates/app/qml/CloudFlyout.qml:136
+#: crates/app/qml/CloudFlyout.qml:148
 msgid "Pause for 24 hours"
 msgstr "暂停 24 小时"
 
-#: crates/app/qml/CloudFlyout.qml:135
+#: crates/app/qml/CloudFlyout.qml:147
 msgid "Pause for 8 hours"
 msgstr "暂停 8 小时"
 
@@ -3171,7 +3179,7 @@ msgstr "暂停动画"
 msgid "Paused"
 msgstr "已暂停"
 
-#: crates/app/qml/CloudFlyout.qml:129
+#: crates/app/qml/CloudFlyout.qml:141
 msgid "Pause…"
 msgstr "暂停…"
 
@@ -3497,7 +3505,7 @@ msgstr "重建"
 msgid "Recent"
 msgstr "最近"
 
-#: crates/app/qml/CloudFlyout.qml:103 crates/app/qml/CloudFlyout.qml:109
+#: crates/app/qml/CloudFlyout.qml:115 crates/app/qml/CloudFlyout.qml:121
 msgid "Recent activity"
 msgstr "最近活动"
 
@@ -3634,7 +3642,7 @@ msgstr "恢复默认"
 msgid "Restore Sidebar"
 msgstr "恢复侧边栏"
 
-#: crates/app/qml/CloudDeletionsDialog.qml:25
+#: crates/app/qml/CloudDeletionsDialog.qml:56
 msgid "Restore Them"
 msgstr "恢复它们"
 
@@ -3646,7 +3654,7 @@ msgstr "恢复早期副本："
 msgid "Restore the copy from"
 msgstr "恢复此时间的副本："
 
-#: crates/app/qml/CloudFlyout.qml:129 crates/app/qml/SearchOverlay.qml:152
+#: crates/app/qml/CloudFlyout.qml:141 crates/app/qml/SearchOverlay.qml:152
 msgid "Resume"
 msgstr "继续"
 
@@ -3875,7 +3883,7 @@ msgstr "建议维修"
 msgid "Set Up OneDrive"
 msgstr "设置 OneDrive"
 
-#: crates/app/qml/CloudFlyout.qml:140
+#: crates/app/qml/CloudFlyout.qml:152
 msgid "Settings"
 msgstr "设置"
 
@@ -4590,8 +4598,8 @@ msgid "They can"
 msgstr "他们可以"
 
 #: crates/app/qml/CloudPrefs.qml:108
-msgid "They move into OneDrive; a link keeps them where apps expect them."
-msgstr "它们会移入 OneDrive；链接让应用仍能在原处找到它们。"
+msgid "They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there."
+msgstr "它们会移入 OneDrive，并在应用所需的位置保留链接。关闭此选项后，它们会移回原处，OneDrive 中的副本会保留。"
 
 #: crates/app/src/controller.rs:1866
 msgid "This Folder Is Gone"
@@ -5696,6 +5704,9 @@ msgstr "‹ 全部建议"
 #: crates/app/qml/SearchOverlay.qml:291
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ 移动   ↵ 打开   空格 预览   Ctrl+↵ 在文件夹中显示"
+
+#~ msgid "They move into OneDrive; a link keeps them where apps expect them."
+#~ msgstr "它们会移入 OneDrive；链接让应用仍能在原处找到它们。"
 
 #~ msgid "Also finds files by meaning: “tax papers” finds “Income statement”. Turning this on downloads {size} once: {model} ({licence}), chosen for this computer. It runs here, and turning this off deletes it."
 #~ msgstr "还能按含义查找文件：“税务材料”能找到“收入证明”。开启后会一次性下载 {size}：{model}（{licence}），根据这台电脑挑选。它在本机运行，关闭后即删除。"

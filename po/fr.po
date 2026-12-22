@@ -238,7 +238,7 @@ msgstr "Comptes"
 msgid "Active pane"
 msgstr "Volet actif"
 
-#: crates/app/qml/CloudFlyout.qml:127 crates/app/qml/CloudPage.qml:31
+#: crates/app/qml/CloudFlyout.qml:139 crates/app/qml/CloudPage.qml:31
 #: crates/app/qml/PreferencesDialog.qml:453 crates/app/qml/Sidebar.qml:512
 msgid "Activity"
 msgstr "Activité"
@@ -1172,7 +1172,7 @@ msgid "Default view"
 msgstr "Vue par défaut"
 
 #: crates/app/qml/BookmarkDialog.qml:58
-#: crates/app/qml/CloudDeletionsDialog.qml:26
+#: crates/app/qml/CloudDeletionsDialog.qml:57
 #: crates/app/qml/DeleteDialog.qml:26 crates/app/qml/WorkspaceDialog.qml:66
 msgid "Delete"
 msgstr "Supprimer"
@@ -1196,6 +1196,10 @@ msgstr "Supprimer définitivement"
 #: crates/app/src/controller/ops.rs:872
 msgid "Deleted for good:"
 msgstr "Supprimé définitivement :"
+
+#: crates/app/qml/CloudDeletionsDialog.qml:36
+msgid "Deleted items"
+msgstr "Éléments supprimés"
 
 #: crates/app/qml/Header.qml:40 crates/app/qml/Main.qml:779
 msgid "Descending"
@@ -2874,7 +2878,7 @@ msgstr "Ouvrir"
 msgid "Open "
 msgstr "Ouvrir "
 
-#: crates/app/qml/CloudFlyout.qml:126
+#: crates/app/qml/CloudFlyout.qml:138
 msgid "Open Folder"
 msgstr "Ouvrir le dossier"
 
@@ -2958,6 +2962,10 @@ msgstr "Ouvrir dans le navigateur : port "
 #: crates/app/src/controller.rs:1872
 msgid "Open it from the folder that contains it."
 msgstr "Ouvrez-le depuis le dossier qui le contient."
+
+#: crates/app/qml/CloudFlyout.qml:96
+msgid "Open on this computer. OneDrive has a newer version; close it to get that one too."
+msgstr "Ouvert sur cet ordinateur. OneDrive a une version plus récente ; fermez-le pour la recevoir aussi."
 
 #: crates/app/qml/TipsDialog.qml:113
 msgid "Open the Shelf"
@@ -3139,15 +3147,15 @@ msgstr "Suspendre la lecture"
 msgid "Pause for 2 Hours"
 msgstr "Mettre en pause 2 heures"
 
-#: crates/app/qml/CloudFlyout.qml:134
+#: crates/app/qml/CloudFlyout.qml:146
 msgid "Pause for 2 hours"
 msgstr "Mettre en pause 2 heures"
 
-#: crates/app/qml/CloudFlyout.qml:136
+#: crates/app/qml/CloudFlyout.qml:148
 msgid "Pause for 24 hours"
 msgstr "Mettre en pause 24 heures"
 
-#: crates/app/qml/CloudFlyout.qml:135
+#: crates/app/qml/CloudFlyout.qml:147
 msgid "Pause for 8 hours"
 msgstr "Mettre en pause 8 heures"
 
@@ -3172,7 +3180,7 @@ msgstr "Mettre l’animation en pause"
 msgid "Paused"
 msgstr "En pause"
 
-#: crates/app/qml/CloudFlyout.qml:129
+#: crates/app/qml/CloudFlyout.qml:141
 msgid "Pause…"
 msgstr "Pause…"
 
@@ -3498,7 +3506,7 @@ msgstr "Reconstruire"
 msgid "Recent"
 msgstr "Récents"
 
-#: crates/app/qml/CloudFlyout.qml:103 crates/app/qml/CloudFlyout.qml:109
+#: crates/app/qml/CloudFlyout.qml:115 crates/app/qml/CloudFlyout.qml:121
 msgid "Recent activity"
 msgstr "Activité récente"
 
@@ -3635,7 +3643,7 @@ msgstr "Rétablir les valeurs par défaut"
 msgid "Restore Sidebar"
 msgstr "Rétablir la barre latérale"
 
-#: crates/app/qml/CloudDeletionsDialog.qml:25
+#: crates/app/qml/CloudDeletionsDialog.qml:56
 msgid "Restore Them"
 msgstr "Les restaurer"
 
@@ -3647,7 +3655,7 @@ msgstr "Restaurer une copie antérieure de"
 msgid "Restore the copy from"
 msgstr "Restaurer la copie du"
 
-#: crates/app/qml/CloudFlyout.qml:129 crates/app/qml/SearchOverlay.qml:152
+#: crates/app/qml/CloudFlyout.qml:141 crates/app/qml/SearchOverlay.qml:152
 msgid "Resume"
 msgstr "Reprendre"
 
@@ -3876,7 +3884,7 @@ msgstr "Révision conseillée"
 msgid "Set Up OneDrive"
 msgstr "Configurer OneDrive"
 
-#: crates/app/qml/CloudFlyout.qml:140
+#: crates/app/qml/CloudFlyout.qml:152
 msgid "Settings"
 msgstr "Réglages"
 
@@ -4591,8 +4599,8 @@ msgid "They can"
 msgstr "Ils peuvent"
 
 #: crates/app/qml/CloudPrefs.qml:108
-msgid "They move into OneDrive; a link keeps them where apps expect them."
-msgstr "Ils vont dans OneDrive ; un lien les garde là où les applications les attendent."
+msgid "They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there."
+msgstr "Ils sont déplacés dans OneDrive ; un lien les garde là où les applications les attendent. Si vous désactivez cette option, ils reviennent à leur place et les copies dans OneDrive y restent."
 
 #: crates/app/src/controller.rs:1866
 msgid "This Folder Is Gone"
@@ -5703,6 +5711,9 @@ msgstr "‹ Toutes les suggestions"
 #: crates/app/qml/SearchOverlay.qml:291
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ se déplacer   ↵ ouvrir   Espace aperçu   Ctrl+↵ afficher dans le dossier"
+
+#~ msgid "They move into OneDrive; a link keeps them where apps expect them."
+#~ msgstr "Ils vont dans OneDrive ; un lien les garde là où les applications les attendent."
 
 #~ msgid "Also finds files by meaning: “tax papers” finds “Income statement”. Turning this on downloads {size} once: {model} ({licence}), chosen for this computer. It runs here, and turning this off deletes it."
 #~ msgstr "Trouve aussi les fichiers par leur sens : « papiers d’impôts » trouve « Relevé de revenus ». L’activer télécharge {size} une seule fois : {model} ({licence}), choisi pour cet ordinateur. Il fonctionne ici, et le désactiver le supprime."

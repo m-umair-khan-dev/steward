@@ -4,12 +4,9 @@ Read this first in every session (AGENTS.md rule 2). Update it before stopping.
 
 ## Current phase
 
-**Phase 14: Ubuntu 24.04 in full, state models and Check for Updates**
-(product owner, 2026-12-16), with the owner's requests as they come.
-Steward 1.12.0 is the latest release (2026-12-18). Open pull requests on
-2026-12-18: #99 (P14-T38) and #100 (P14-T39, stacked on #99) for search by
-meaning, #101 (P14-T40) for the smallest window, #102 (P14-T41) for video
-thumbnails. Earlier phases are complete on 26.10 for what can be built
+**Phase 15: OneDrive that never loses an edit** (product owner,
+2026-12-21), with the owner's requests as they come. Steward 1.14.0 is the
+latest release. Earlier phases are complete on 26.10 for what can be built
 without a human; their desktop checks are on the HUMAN list below.
 
 ## Release targets
@@ -613,12 +610,46 @@ locally (owner: "only locally").
 | P14-T45 | Tips in groups that fold | done | The 17 tips sit in four groups (Getting Around, Finding Files, Organising, Safety and Space) that fold like an accordion, each header with its count; the group of the tip on screen opens by itself and Previous/Next still walk through every tip. Nothing was removed. TIPS in `controller/tips.rs` carries the group, and the tips are reordered so each group's tips sit together. E11-34 and E13-15 now open a group before choosing a tip from it (the folded rows are hidden, as they should be); the new E14-28 covers folding. |
 | P14-T46 | Folders and rules for bringing Steward to other platforms | done | ADR 0026: one codebase, with the jobs that differ per system in `steward-core::platform` (`Job`, `has`, `missing`; `linux.rs` does every job, `macos.rs` and `windows.rs` none yet). `docs/porting.md` sets the rules for any platform (another Linux distribution: packaging only; another operating system: the platform jobs) and the setup; `packaging/macos/` and `packaging/windows/` hold placeholders. AGENTS.md rule 3 names the native-build exception. Linux behaviour is unchanged. The porting itself is Sanan's. HUMAN: CI runners and signing for macOS and Windows. |
 | P14-T47 | Release 1.14.0 | in progress | Tips in groups (P14-T45) and the Shelf's key opening only the Shelf (P14-T44). The release notes follow the new What's New rules in `docs/releasing.md`: written for the person using Steward, bold the only formatting. The owner merges; release.yml tags it and publishes the .debs, snap and Flatpak. |
+| P14-T48 | The plan for Windows and macOS | done | ADR 0029, from issue #111: they are built in a repository of their own first and move in here, into `desktop/`, once they work. No folder of the Linux app moves. `docs/porting.md`, CONTRIBUTING and the packaging notes say so. Documents only. |
+| P14-T49 | E8-01 waits for focus in any of Steward's windows | done | Since the Shelf became a window of its own (P14-T44), it takes keyboard focus when it opens, and the main window does not have it. The key-press helper waited only for the main window, so E8-01 timed out on main and on every pull request. It now also accepts any top-level window the accessibility tree reports as active (new `windows` command in `atspi_tool.py`). The test itself is unchanged: it still presses 2 in the Shelf. E8 and E14 pass locally (48 scenarios). |
 | P14-T51 | Close the second pane without knowing F3 | done | Two panes could only be closed with F3 or the command palette; someone who opened them by accident (F3, or Try It in the tip) was stuck. The second pane's header now has a close button (Close Second Pane, tooltip with F3); the keys then go back to the folder that stays. The main menu has Two Panes beside the other layout switches, ticked when on and showing F3; hidden on tool pages. The tip gets a fourth step: press F3 again or click × to go back to one pane. No close button on the left pane: it is the main view. Translated into de, es, fr, ja and zh_CN. New scenario E4-15. |
 | P6-T33 | Every review on the home page, drifting | done | Asked by the owner: the home page showed 6 of 7 reviews. Every review now drifts by in one row that loops; it stops while the pointer or keyboard is on it and when motion is off (then it scrolls by hand, with snap). Behind it, a soft aubergine and orange glow wanders and quote marks and stars rise. Review text is cleaned of images and HTML, and "None" no longer shows as an Ubuntu release. The reviews page keeps the grid. Checked at 360, 390, 768, 1024, 1366, 1920 and 2560 px wide, moving and still: all 7 reachable, no sideways scroll. |
 | P6-T32 | The search page, animated | done | Asked by the owner: a modern search page, with words to search floating through it, in the site's colours. The guide's words (each one checked to be in a guide page) drift up behind the field at three depths and fade as they pass behind the heading; a picked word flies into the field and searches. An empty field types a suggestion letter by letter; the field gets a turning ring in the icon's colours on focus; results rise in as cards; "/" focuses the field; the address keeps the words (`?q=`). A still row of the same words serves the keyboard. With motion off (the header's button or the system setting) the words rest and nothing types. Two new site tests; `make site-test`: 22 passed. |
 | P6-T31 | Download ends the site's menu | done | Asked by the owner: Download, the tinted main action, moves from the middle of the header's links to the end, after Search. The site test now checks it stays last. `make site-test`: 20 passed. |
 
+## Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21)
+
+An audit of the OneDrive client at 1.14.0 found ways to lose or damage
+files. ADR 0027 has the rules that came out of it.
+
+| ID | Task | Status | Notes |
+|---|---|---|---|
+| P15-T01 | Upgrade the sync state in place, never drop it | done | A changed database version used to drop every record, and the next pass then made conflict copies. Migrations now; a database from a newer Steward is refused. Unit tests. |
+| P15-T02 | Keep an edit when the file is also moved, on either side | done | The place and the content are settled separately (`reconcile::decide`). E15-01 to E15-05. |
+| P15-T03 | What cannot be read is unknown, not deleted | done | An unreadable folder used to be deleted from OneDrive. E15-06, E15-07. |
+| P15-T04 | Delete a folder only when nothing in it changed on the other side | done | E15-08, E15-09. |
+| P15-T05 | A deleted folder counts as its files; the answer covers only those | done | The question lists what would go. E15-10. |
+| P15-T06 | Never two versions in one upload, nor over a name just taken | done | Upload sessions are tied to one version of the file; a lost answer is recognised by content. E15-11 to E15-13. |
+| P15-T07 | Office files that SharePoint altered; damaged uploads | done | Both hashes are kept (`local_hash`). E15-14, E15-15. |
+| P15-T08 | Turning folder backup off deletes nothing in OneDrive; pause stops at once | done | E15-16, E15-17. E15-16 first waited for the fixture's Documents, hundreds of megabytes, to upload; it now makes small folders of its own. |
+| P15-T09 | A document open in an office program is left alone | done | Known by its lock file; a newer version waits until it is closed. E15-18, E15-19. |
+| P15-T10 | Each step is recorded at once; a crash loses and repeats nothing | done | No journal of intentions is needed (ADR 0027). E15-20 kills the daemon at eight points and found one bug, fixed here: a copy set aside passed for the user's rename. E15-21: an upload goes on after kill -9. |
+
+Still to do from the audit: downloads that take over 120 seconds, one item
+that fails blocking the change list, the Files on Demand mount under the
+installed service (together with safe saves there), sign-in errors that are
+only temporary, unticking a folder or signing out with unsent edits,
+shortcuts and the retiring "Shared with me" call.
+
+Not planned: an Office editor inside Steward (owner, 2026-12-21). Documents
+open in the programs installed on the computer.
+
 ## Blocked / waiting for a human
+
+- **Phase 15, with a real business account:** save an Office file into a
+  synced SharePoint library and check that it is sent once, with no conflict
+  copy; edit it on the web while it is open in LibreOffice and check that
+  the newer version arrives after LibreOffice is closed.
 
 - **P6-T17, done by the owner (2026-12-15):** the Reviews category exists and Sponsorships is ticked, so reviews and the Sponsor button work.
 
