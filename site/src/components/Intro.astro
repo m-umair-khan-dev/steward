@@ -64,15 +64,31 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
     if (pick >= last && last >= 0) pick++;
     pick = Math.min(pick, ways.length - 1);
     try { localStorage.setItem("intro-steward", String(pick)); } catch (e) {}
-    // Under the tagline, at full size where there is room; on a short screen
-    // just small enough to fit above the bottom edge.
+    // Under the tagline, at full size where there is room, shrunk to fit on
+    // a short screen, and slid left (or kept above it) where it would stand
+    // on the Skip button. With no room below at all (a phone on its side),
+    // beside the tagline on whichever side has room.
     var line = box.querySelector(".intro-line").getBoundingClientRect();
-    var room = window.innerHeight - line.bottom - 14 - 10;
-    var full = Math.min(161, Math.max(88, window.innerWidth * 0.143));
-    var fit = Math.min(full, room * 160 / 140);
-    // No room at all below (a phone on its side): beside the tagline instead.
-    if (fit < 56) { stew.classList.add("beside"); fit = Math.min(full, 80); }
-    stew.style.setProperty("--is-w", Math.round(fit) + "px");
+    var skip = box.querySelector(".intro-skip").getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight, mid = (line.left + line.right) / 2, gap = 14;
+    var full = Math.min(161, Math.max(88, vw * 0.143));
+    var fits = function (floor) { return Math.min(full, (floor - line.bottom - gap - 10) * 160 / 140); };
+    var w = fits(vh), dx = 0;
+    if (w >= 56) {
+      var h = w * 140 / 160, top = line.bottom + gap;
+      var onSkip = mid + w / 2 > skip.left - 8 && top + h > skip.top - 8;
+      if (onSkip) {
+        dx = skip.left - 8 - (mid + w / 2);
+        if (mid - w / 2 + dx < 8) { dx = 0; w = fits(skip.top - 8); }
+      }
+    }
+    if (w < 56) {
+      stew.classList.add("beside");
+      w = Math.min(full, 80);
+      if (line.left - 13 - w < 8) { stew.classList.add("beside-right"); w = Math.max(40, Math.min(w, skip.left - 8 - line.right - 13)); }
+    }
+    stew.style.setProperty("--is-w", Math.round(w) + "px");
+    stew.style.setProperty("--is-dx", Math.round(dx) + "px");
     var way = ways[pick];
     stew.dataset.way = way[0];
     stew.dataset.act = way[1];
