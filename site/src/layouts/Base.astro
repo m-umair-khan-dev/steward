@@ -135,21 +135,23 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
           <span class="news-count" hidden></span>
         </button>
         <div class="news-panel" id="news-panel" role="dialog" aria-labelledby="news-title" hidden>
-          <div class="news-cheer" hidden>
-            <Mascot />
-            <p><b>Notifications are on</b><span>Steward will ring when there’s a new version or something new on this website.</span></p>
-          </div>
           <div class="news-head">
             <h2 id="news-title">News</h2>
             <button class="news-read" type="button">Mark all as read</button>
           </div>
+          <div class="news-cheer" hidden>
+            <Mascot />
+            <p><b>Notifications are on</b><span>Steward will ring when there’s a new version or something new on this website.</span></p>
+          </div>
           <ul class="news-list"></ul>
+          <div class="news-bottom">
           <div class="news-foot">
             <label class="news-switch"><input type="checkbox" id="news-notify" role="switch" /><span class="news-track" aria-hidden="true"></span><span>Notify me<small>while a Steward page is open</small></span></label>
             <a class="news-feed" href={u("feed.xml")}>Follow the feed</a>
           </div>
           <p class="news-hint" hidden></p>
           <span class="visually-hidden news-status" role="status"></span>
+          </div>
         </div>
         <script is:inline type="application/json" id="news-data" set:html={newsData} />
       </div>
