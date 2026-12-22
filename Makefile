@@ -9,7 +9,7 @@ include docker/versions.env
 # Values set in the environment win over .env: CI sets UBUNTU_VERSION per
 # matrix job, and .env (made from .env.example when missing, also on CI)
 # would otherwise turn every package job into a 26.10 build.
-FROM_ENV := UBUNTU_VERSION CARGO_BUILD_JOBS E2E_MARK STEWARD_COMPOSITOR
+FROM_ENV := UBUNTU_VERSION CARGO_BUILD_JOBS E2E_MARK STEWARD_COMPOSITOR BUILD_CACHE
 $(foreach v,$(FROM_ENV),$(if $(filter environment,$(origin $(v))),$(eval SAVED_$(v) := $($(v)))))
 -include .env
 $(foreach v,$(FROM_ENV),$(if $(SAVED_$(v)),$(eval $(v) := $(SAVED_$(v)))))
@@ -36,7 +36,10 @@ else
 APP_SERVICE := app
 endif
 
-export UBUNTU_VERSION UBUNTU_IMAGE HOST_UID HOST_GID
+# The build cache: one per Ubuntu release, and one per work copy when .env
+# names it (BUILD_CACHE), so git worktrees don't rebuild each other's crates.
+TARGET_VOLUME := steward-target-$(UBUNTU_VERSION)$(if $(BUILD_CACHE),-$(BUILD_CACHE))
+export UBUNTU_VERSION UBUNTU_IMAGE HOST_UID HOST_GID TARGET_VOLUME
 export NEXTEST_VERSION NEXTEST_SHA256 WATCHEXEC_VERSION WATCHEXEC_SHA256 CARGO_DEB_VERSION CADDY_IMAGE NODE_IMAGE PLAYWRIGHT_IMAGE
 
 # CI_CACHE=1 (set in CI): image layers come from GitHub Actions' cache, so an
@@ -143,7 +146,7 @@ flatpak-e2e: images ## End-to-end scenarios with the app run from the test Flatp
 	docker run --rm --init --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
 	  --security-opt systempaths=unconfined \
 	  --tmpfs /home/dev:uid=$(HOST_UID),gid=$(HOST_GID) --tmpfs /tmp:mode=1777,exec \
-	  -v $(CURDIR):/workspace -v steward-target-$(UBUNTU_VERSION):/var/cache/cargo-target \
+	  -v $(CURDIR):/workspace -v $(TARGET_VOLUME):/var/cache/cargo-target \
 	  -v steward-flatpak-system:/var/lib/flatpak -v $(CURDIR)/dist/flatpak-e2e:/given:ro \
 	  -e LANG=C.UTF-8 -e HOST_UID=$(HOST_UID) -e HOST_GID=$(HOST_GID) \
 	  -e E2E_K="$(k)" -e E2E_SHARD="$(shard)" -e E2E_MARK="$(mark)" \
@@ -220,4 +223,4 @@ down: ## Stop containers
 
 clean: ## Stop containers and delete build caches and the fake home
 	$(COMPOSE) down --remove-orphans --volumes
-	-docker volume rm steward-target-24.04 steward-target-26.04 steward-target-26.10
+	-docker volume ls -q --filter name=steward-target- | xargs -r docker volume rm
