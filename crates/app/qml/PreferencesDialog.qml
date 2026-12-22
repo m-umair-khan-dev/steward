@@ -577,6 +577,8 @@ Sheet {
                     width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
                     text: autoRow.u.edition === "flatpak"
                         ? p.t("New versions download and are checked in the background; your software installer finishes them with one click.")
+                        : autoRow.u.edition === "arch"
+                        ? p.t("New versions download and are checked in the background; one click installs them, after your password.")
                         : p.t("New versions install in the background. Ubuntu asks for your password once, when you turn this on.")
                 }
             }
