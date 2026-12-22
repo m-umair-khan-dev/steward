@@ -363,6 +363,72 @@ pre.cmd .copy:hover { border-color: var(--accent); }
   .js[data-motion="on"] h2:target { animation: dl-flash 1.4s ease; border-radius: 8px; }
 }
 pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent; }
+/* Each download card's platform (P14-T56): Steward's card and button, with a
+   touch of the platform's own colours: a strip along the top, a large faint
+   logo in the corner, and the light under the mouse in the platform's colour.
+   The colours are only decoration; text keeps Steward's colours. */
+.dl-ubuntu { --brand: #E95420; --brand2: #77216F; }
+.dl-snap { --brand: #E95420; --brand2: #82BEA0; }
+.dl-flatpak { --brand: #4A90D9; --brand2: #77216F; }
+.dl-arch { --brand: #1793D1; --brand2: #77216F; }
+.downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch) {
+  background-image: linear-gradient(90deg, var(--brand), var(--brand2)), linear-gradient(160deg, color-mix(in srgb, var(--brand) 7%, transparent), transparent 55%);
+  background-size: 100% 3px, 100% 100%; background-repeat: no-repeat; background-position: top, center;
+}
+.downloads .card > .dl-mark { position: absolute; top: -18px; right: -14px; width: 112px; height: 112px; color: var(--brand); opacity: 0.1; pointer-events: none; }
+.downloads .dl-full { grid-column: 1 / -1; }
+.downloads :is(.dl-wide, .dl-full) > .dl-mark { top: -26px; right: 4%; width: 150px; height: 150px; }
+.dl-mark svg { width: 100%; height: 100%; display: block; }
+/* Every card starts the same way: the platform's tile, what kind of file it
+   is, and "Recommended" on the one most people should pick. */
+.downloads .dl-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.35rem; }
+.dl-badge { width: 2.1rem; height: 2.1rem; border-radius: 0.7rem; display: grid; place-items: center; flex: none; color: var(--brand);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand) 18%, var(--card)), color-mix(in srgb, var(--brand2) 12%, var(--card)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 25%, transparent); }
+.dl-badge svg { width: 1.2rem; height: 1.2rem; }
+.downloads .card .dl-eyebrow { font-size: 0.74rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); flex: 1; }
+.dl-rec { font-size: 0.72rem; font-weight: 600; padding: 0.18rem 0.55rem; border-radius: 999px; color: var(--accent);
+  background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent); }
+.downloads .card .dl-head + b { font-size: 1.15rem; }
+.downloads .card .dl-eyebrow { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The full-width card keeps its button at a comfortable width. */
+.downloads .dl-full .button { align-self: flex-start; min-width: min(100%, 22rem); }
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .dl-badge { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1.3); }
+  .js[data-motion="on"] .downloads .card:is(:hover, :focus-within) .dl-badge { transform: scale(1.08) rotate(-4deg); }
+}
+[data-theme="dark"] .downloads .card > .dl-mark { opacity: 0.16; }
+.downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch) .dl-go:hover .dl-ic,
+.downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch) .dl-go:focus-visible .dl-ic { color: color-mix(in srgb, var(--brand) 55%, #fff); }
+@media (prefers-reduced-motion: no-preference) {
+  /* The light under the mouse takes the platform's colour, and keyboard
+     focus gets the same lift as the mouse. */
+  .js[data-motion="on"] .downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch)::before {
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--brand) 18%, transparent), transparent 65%); }
+  .js[data-motion="on"] .downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch):is(:hover, :focus-within) {
+    transform: translateY(-3px); border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+    box-shadow: 0 22px 40px -26px color-mix(in srgb, var(--brand) 60%, transparent); }
+  .js[data-motion="on"] .downloads .card:focus-within::before { opacity: 1; }
+  /* Each logo moves in its own slow way, and a little more under the mouse:
+     Ubuntu's circle turns, the snap's pieces settle, Flatpak's box floats,
+     Arch's peak rises. The site's pause button stops them all. */
+  .js[data-motion="on"] .dl-mark { transition: opacity 0.4s ease; }
+  .js[data-motion="on"] .dl-ubuntu .dl-mark svg { animation: dl-turn 40s linear infinite; }
+  .js[data-motion="on"] .dl-snap .dl-mark svg { animation: dl-settle 7s ease-in-out infinite; }
+  .js[data-motion="on"] .dl-flatpak .dl-mark svg { animation: dl-float 6s ease-in-out infinite; }
+  .js[data-motion="on"] .dl-arch .dl-mark svg { animation: dl-rise-peak 6.5s ease-in-out infinite; }
+  .js[data-motion="on"] .downloads .card:is(:hover, :focus-within) > .dl-mark { opacity: 0.2; }
+  .js[data-motion="on"] .downloads .card:is(:hover, :focus-within) > .dl-mark svg { animation-duration: 3s; }
+  .js[data-motion="on"] .dl-ubuntu:is(:hover, :focus-within) > .dl-mark svg { animation-duration: 12s; }
+  /* The strip along the top grows under the mouse. */
+  .js[data-motion="on"] .downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch) {
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s ease, box-shadow 0.35s ease, background-size 0.5s ease; }
+  .js[data-motion="on"] .downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch):is(:hover, :focus-within) { background-size: 100% 4px, 100% 100%; }
+}
+@keyframes dl-turn { to { transform: rotate(360deg); } }
+@keyframes dl-settle { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(-4px, 5px) rotate(-6deg); } }
+@keyframes dl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes dl-rise-peak { 0%, 100% { transform: translateY(4px) scale(0.98); } 50% { transform: translateY(-6px) scale(1.02); } }
 @keyframes dl-rise { from { opacity: 0; transform: translateY(26px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes dl-edge { to { --edge: 360deg; } }
 @keyframes dl-drop { 0% { transform: none; } 55% { transform: translateY(5px); } 100% { transform: translateY(9px); opacity: 0; } }
@@ -1281,3 +1347,53 @@ main .section-head { margin-top: 4.5rem; }
 @media (max-width: 640px) { .c-ways, .c-issues { grid-template-columns: minmax(0, 1fr); } }
 .c-term::before { content: "Terminal"; position: absolute; top: 0.7rem; left: 1rem; font-size: 0.75rem; letter-spacing: 0.04em;
   color: rgba(243, 237, 232, 0.55); font-family: var(--mono); }
+
+/* Download on a phone (P14-T56): the cards become a deck you swipe through,
+   with the platform chips above to jump, and dots below. Without script the
+   cards simply stack. */
+.dl-pick, .dl-dots, .dl-phone { display: none; }
+.dl-chip svg { width: 1rem; height: 1rem; flex: none; }
+@media (max-width: 560px) {
+  .js .dl-pick:not([hidden]) { display: flex; gap: 0.45rem; overflow-x: auto; scrollbar-width: none; margin: 0.2rem -1rem 0.4rem; padding: 0.2rem 1rem; }
+  .js .dl-pick::-webkit-scrollbar { display: none; }
+  .dl-chip { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; font: inherit; font-size: 0.86rem; font-weight: 600;
+    padding: 0.45rem 0.85rem; border-radius: 999px; border: 1px solid var(--line); background: var(--card, transparent); color: var(--muted); cursor: pointer; }
+  .dl-chip svg { color: var(--brand); }
+  .dl-chip[aria-pressed="true"] { color: #fff; border-color: transparent;
+    background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand2) 85%, var(--brand))); box-shadow: 0 4px 14px -6px var(--brand); }
+  .dl-chip[aria-pressed="true"] svg { color: #fff; }
+  .dl-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .js .downloads { display: flex; gap: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    scrollbar-width: none; margin: 0.4rem -1rem 0.3rem; padding: 0.6rem 8% 0.9rem; align-items: stretch; }
+  .js .downloads::-webkit-scrollbar { display: none; }
+  .js .downloads > .card { flex: 0 0 84%; scroll-snap-align: center; scroll-snap-stop: always; min-width: 0; }
+  .js .downloads > .card > .dl-mark { width: 120px; height: 120px; }
+  .js .downloads .distro-strip { gap: 0.4rem; }
+  .js .downloads .distro-strip li { width: 2rem; height: 2rem; border-radius: 10px; }
+  .js .downloads .distro-strip li svg { width: 1.05rem; height: 1.05rem; }
+  .js .downloads .dl-full .button { min-width: 0; align-self: stretch; }
+  .js .downloads .dl-head { flex-wrap: wrap; }
+  .js .downloads .card .dl-eyebrow { flex: 1 0 auto; overflow: visible; }
+
+  .js .dl-dots { display: flex; justify-content: center; gap: 0.4rem; margin-bottom: 1rem; }
+  .dl-dots span { width: 0.42rem; height: 0.42rem; border-radius: 999px; background: color-mix(in srgb, var(--muted) 40%, transparent); }
+  .dl-dots span.on { width: 1.3rem; background: var(--accent); }
+
+  .js .dl-phone:not([hidden]) { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.75rem; align-items: center;
+    margin: 1.2rem 0 0.4rem; padding: 0.85rem 1rem; border-radius: 16px; border: 1px solid var(--line);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%); }
+  .dl-phone p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+  .dl-phone p b { color: var(--ink, inherit); display: block; }
+  .dl-phone-ic { grid-row: span 2; width: 2.4rem; height: 2.4rem; border-radius: 12px; display: grid; place-items: center;
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .dl-phone-ic svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .dl-phone .dl-send { grid-column: 2; justify-self: start; font: inherit; font-size: 0.86rem; font-weight: 600; padding: 0.4rem 0.95rem; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--card, transparent); color: var(--accent); cursor: pointer; }
+}
+@media (max-width: 560px) and (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .downloads { scroll-behavior: smooth; }
+  .js[data-motion="on"] .dl-chip { transition: background 0.3s ease, color 0.3s ease, box-shadow 0.3s ease; }
+  .js[data-motion="on"] .dl-dots span { transition: width 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), background 0.3s ease; }
+  .js[data-motion="on"] .downloads > .card { transition: transform 0.35s ease, opacity 0.35s ease; }
+}

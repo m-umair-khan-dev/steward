@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The Arch package (P14-T56): built from this tree in a clean Arch Linux,
+# installed, and the app started once (make arch-test). Runs when the
+# package or what it builds from changes, and every Monday, since Arch
+# updates Qt and Rust without warning.
+name: Arch package
+
+on:
+  push:
+    branches: [main]
+    paths: &arch-files
+      - "packaging/arch/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/*/Cargo.toml"
+      - "crates/*/build.rs"
+      - "data/**"
+      - "po/LINGUAS"
+      - ".github/workflows/arch.yml"
+  pull_request:
+    paths: *arch-files
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: make arch-test

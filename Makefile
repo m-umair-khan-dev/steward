@@ -57,7 +57,7 @@ CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNT
 CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
-.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test flatpak-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
+.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test flatpak-test arch-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -125,6 +125,23 @@ deb-test: ## Install the .deb in a clean Ubuntu and run the smoke scenarios (deb
 flatpak: ## Build the Flatpak bundle into dist/flatpak/ (runtimes cached in a volume)
 	$(COMPOSE) --profile flatpak build flatpak
 	$(COMPOSE) --profile flatpak run --rm flatpak
+
+# The Arch package's test container is capped (ARCH_CPUS, ARCH_MEMORY) so a
+# release build beside other work can't take the whole machine. Local runs
+# keep Arch's downloaded packages in a volume (steward-arch-pkgs), so only the
+# first run downloads Qt and Rust; CI always starts empty.
+ARCH_CPUS ?= 4
+ARCH_MEMORY ?= 6g
+arch-test: ## Build the Arch package from this tree in a clean Arch Linux, install it and start the app (dist/arch/)
+	rm -rf dist/given-arch dist/arch && mkdir -p dist/given-arch dist/arch
+	v=$$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1); t=$$(git stash create); \
+	  git archive --prefix=steward-$$v/ -o dist/given-arch/steward.tar.gz $${t:-HEAD}
+	docker run --rm --cpus=$(ARCH_CPUS) --memory=$(ARCH_MEMORY) --memory-swap=$(ARCH_MEMORY) \
+	  -v $(CURDIR):/src:ro -v $(CURDIR)/dist/given-arch:/given:ro -v $(CURDIR)/dist/arch:/out \
+	  $(if $(CI),,-v steward-arch-pkgs:/var/cache/pacman/pkg) \
+	  -e CARGO_BUILD_JOBS=$(ARCH_CPUS) \
+	  -e STEWARD_ONEDRIVE_CLIENT_ID="$(STEWARD_ONEDRIVE_CLIENT_ID)" -e STEWARD_ONEDRIVE_TENANT="$(STEWARD_ONEDRIVE_TENANT)" \
+	  archlinux:latest /src/packaging/arch/test
 
 flatpak-test: ## Install a Flatpak bundle on a plain Ubuntu and run the smoke scenarios (flatpak=FILE; default dist/flatpak/)
 	rm -rf dist/given-flatpak && mkdir -p dist/given-flatpak
@@ -224,3 +241,4 @@ down: ## Stop containers
 clean: ## Stop containers and delete build caches and the fake home
 	$(COMPOSE) down --remove-orphans --volumes
 	-docker volume ls -q --filter name=steward-target- | xargs -r docker volume rm
+	-docker volume rm steward-arch-pkgs

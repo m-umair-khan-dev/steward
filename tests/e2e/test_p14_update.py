@@ -112,7 +112,7 @@ class Releases:
         if debs:
             assets["SHA256SUMS"] = "".join(
                 f"{hashlib.sha256(listed[n]).hexdigest()}  {n}\n" for n in debs).encode()
-        for name in [n for n in files if n.endswith(".flatpak")]:
+        for name in [n for n in files if n.endswith((".flatpak", ".pkg.tar.zst"))]:
             assets[f"{name}.sha256"] = f"{hashlib.sha256(listed[name]).hexdigest()}  {name}\n".encode()
         self.files = {f"/download/{name}": body for name, body in assets.items()}
         # The web page: "latest" redirects to the tag, whose files sit in
@@ -140,10 +140,11 @@ class Releases:
 
 
 def every_edition(version: str = NEW) -> dict[str, bytes]:
-    """A release like the real ones: three .debs, the snap and the Flatpak,
+    """A release like the real ones: three .debs, the snap, the Flatpak and the Arch package,
     each with different bytes so the test can tell which was installed."""
     names = [f"steward_{version}-1.ubuntu{u}_amd64.deb" for u in ("24.04", "26.04", "26.10")]
-    names += [f"steward_{version}_amd64.snap", f"steward_{version}_x86_64.flatpak"]
+    names += [f"steward_{version}_amd64.snap", f"steward_{version}_x86_64.flatpak",
+              f"steward-file-manager-{version}-1-x86_64.pkg.tar.zst"]
     return {n: f"package {n}\n".encode() * 2000 for n in names}
 
 
@@ -670,3 +671,44 @@ def test_E14_21_long_notes_scroll_and_the_buttons_stay_in_reach(app_factory, rel
     wait_for(lambda: app.state()["dialog"] == "update", "Software Update")
     app.mouse_click("Download and Install", role="button")
     phase_is(app, "installed")
+
+
+# --- E14-29: the Arch package (P14-T56) ------------------------------------------------
+
+def test_E14_29_the_arch_package_installs_with_pacman(app_factory, releases, installer):
+    """The Arch edition downloads its .pkg.tar.zst, checks it against its
+    .sha256 and hands it to pacman (`pkexec pacman -U`, here the stand-in)."""
+    files = every_edition()
+    releases.publish(NEW, files)
+    app = start(app_factory, releases, "arch", installer)
+    u = phase_is(app, "available")
+    assert u["badge"] and u["canInstall"] and u["edition"] == "arch"
+    app.action("win.update-show")
+    wait_for(lambda: app.state()["dialog"] == "update", "Software Update")
+    app.a11y_click("Download and Install", role="button")
+    phase_is(app, "installed")
+    mark, _ = installer
+    wanted = f"steward-file-manager-{NEW}-1-x86_64.pkg.tar.zst"
+    assert Path(mark.read_text()).name == wanted, "pacman was given the Arch package"
+    assert Path(f"{mark}.bytes").read_bytes() == files[wanted], "the file as published"
+    assert releases.downloads() == [f"{wanted}.sha256", wanted], "nothing else was downloaded"
+
+
+def test_E14_29_automatic_updates_leave_the_arch_package_ready(session, home, app_factory, releases, installer):
+    """With automatic updates on, the Arch package is downloaded and checked
+    by itself, then waits: installing asks for the password, so it is one
+    click, never done behind the person's back."""
+    steward(App(session, home), "set", "update-auto", "true")
+    releases.publish(NEW, every_edition())
+    app = start(app_factory, releases, "arch", installer)
+    u = phase_is(app, "ready")
+    mark, _ = installer
+    wanted = f"steward-file-manager-{NEW}-1-x86_64.pkg.tar.zst"
+    assert releases.downloads() == [f"{wanted}.sha256", wanted]
+    assert u["badge"] and not mark.exists(), "ready, not installed without a click"
+    app.action("win.update-show")
+    wait_for(lambda: app.state()["dialog"] == "update", "Software Update")
+    assert "One click installs it, after your password." in " ".join(app.a11y_names())
+    app.a11y_click("Install Update", role="button")
+    phase_is(app, "installed")
+    assert Path(mark.read_text()).name == wanted
