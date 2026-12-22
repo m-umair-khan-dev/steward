@@ -36,7 +36,8 @@ def reveal(app, name, role=None):
     top, bottom = dialog[1] + 55, dialog[1] + dialog[3] - 20
     cx, cy = dialog[0] + dialog[2] / 2, (top + bottom) / 2
     last = None
-    for _ in range(30):
+    # Room for long pages: What's New grows by a section each release.
+    for _ in range(90):
         node = app.find_node(name, role=role)
         ext = node["extents"] if node else None
         if ext and top <= ext[1] and ext[1] + ext[3] <= bottom:

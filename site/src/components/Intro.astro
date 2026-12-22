@@ -10,7 +10,7 @@
 // key, click or the Skip button ends it. The page underneath is already
 // loaded and unchanged.
 import Mascot from "./Mascot.astro";
-// The Steward (P6-T39) joins the welcome under the name, with a different
+// The Steward (P6-T39) joins the welcome beside the name (under it on a phone), with a different
 // entrance each visit (never the same twice running); the welcome itself is
 // unchanged. Website only, like every Steward.
 const word = "Steward".split("");
@@ -36,8 +36,8 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
     </p>
     <div class="intro-layers"><i></i><i></i><i></i></div>
     <p class="intro-line">The file manager that keeps folders tidy</p>
+    <div class="intro-steward" aria-hidden="true"><div class="is-move"><Mascot pose="home" class="hs-mascot is-mascot" /></div></div>
   </div>
-  <div class="intro-steward" aria-hidden="true"><div class="is-move"><Mascot pose="home" class="hs-mascot is-mascot" /></div></div>
   <button class="intro-skip" type="button">Skip intro</button>
 </div>
 <script is:inline>
@@ -64,6 +64,31 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
     if (pick >= last && last >= 0) pick++;
     pick = Math.min(pick, ways.length - 1);
     try { localStorage.setItem("intro-steward", String(pick)); } catch (e) {}
+    // Under the tagline, at full size where there is room, shrunk to fit on
+    // a short screen, and slid left (or kept above it) where it would stand
+    // on the Skip button. With no room below at all (a phone on its side),
+    // beside the tagline on whichever side has room.
+    var line = box.querySelector(".intro-line").getBoundingClientRect();
+    var skip = box.querySelector(".intro-skip").getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight, mid = (line.left + line.right) / 2, gap = 14;
+    var full = Math.min(161, Math.max(88, vw * 0.143));
+    var fits = function (floor) { return Math.min(full, (floor - line.bottom - gap - 10) * 160 / 140); };
+    var w = fits(vh), dx = 0;
+    if (w >= 56) {
+      var h = w * 140 / 160, top = line.bottom + gap;
+      var onSkip = mid + w / 2 > skip.left - 8 && top + h > skip.top - 8;
+      if (onSkip) {
+        dx = skip.left - 8 - (mid + w / 2);
+        if (mid - w / 2 + dx < 8) { dx = 0; w = fits(skip.top - 8); }
+      }
+    }
+    if (w < 56) {
+      stew.classList.add("beside");
+      w = Math.min(full, 80);
+      if (line.left - 13 - w < 8) { stew.classList.add("beside-right"); w = Math.max(40, Math.min(w, skip.left - 8 - line.right - 13)); }
+    }
+    stew.style.setProperty("--is-w", Math.round(w) + "px");
+    stew.style.setProperty("--is-dx", Math.round(dx) + "px");
     var way = ways[pick];
     stew.dataset.way = way[0];
     stew.dataset.act = way[1];
