@@ -1056,6 +1056,11 @@ main .section-head { margin-top: 4.5rem; }
   .mini-tabs .mt-logo { width: 1.15rem; height: 1.15rem; }
   .mini-tabs .mt-logo svg { width: 0.7rem; height: 0.7rem; }
 }
+/* Nothing in these cards may push the page wider than a phone, whatever
+   the fonts (GitHub's set text wider than a desktop): items can shrink and
+   text can wrap; on the narrowest phones the tabs go two by two. */
+.ref-grid > .card, .mini-tabs [role="tab"], .upd-what, .ref-step > span, .ref-note p { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .mini-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mini-tabs [role="tab"] { font-size: 0.84rem; } }
 @media (prefers-reduced-motion: no-preference) {
   .js[data-motion="on"] .mini-tabs [role="tab"] { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; }
   .js[data-motion="on"] .ref-panel:not([hidden]) { animation: ref-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
