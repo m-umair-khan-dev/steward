@@ -123,7 +123,7 @@
     later(function () { hop.classList.remove("hopping"); busy = false; setAct(station.act); if (then) then(); }, 3300);
   }
   function goTo(station, first) {
-    if (station === current) return;
+    if (station === current || chasing) { if (chasing) current = station; return; }
     var from = current;
     current = station;
     along = 0;
@@ -193,7 +193,7 @@
   var looking = false;
   document.addEventListener("pointermove", function (e) {
     stir();
-    if (looking || box.hidden || still() || busy) return;
+    if (looking || box.hidden || still() || busy || chasing) return;
     looking = true;
     requestAnimationFrame(function () {
       looking = false;
@@ -205,6 +205,115 @@
       art.style.setProperty("--ly", near ? Math.max(-1.6, Math.min(1.6, dy / 80)).toFixed(1) + "px" : "0px");
     });
   }, { passive: true });
+
+  // The chase (P6-T41), an Easter egg: shake the mouse and it notices,
+  // startles, and runs after the pointer behind the page, which becomes a
+  // little ghost. It grabs when it gets close and huffs or trips when the
+  // ghost gets away, gives up after a few seconds, catches its breath and
+  // walks back. Mouse only (never touch), never with motion off, and at
+  // most once every 90 seconds. Clicks and links are never touched: the
+  // Steward is behind the page and takes no pointer events.
+  var chasing = false, lastChase = -Infinity, trail = [], cx = 0, cy = 0, frame = 0;
+  var fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+  var COOL = 90000, LENGTH = 7000;
+  document.addEventListener("pointermove", function (e) {
+    cx = e.clientX; cy = e.clientY;
+    if (chasing || e.pointerType !== "mouse" || !fine.matches || still() || box.hidden || !current) return;
+    var now = performance.now();
+    if (now - lastChase < COOL) return;
+    trail.push({ x: e.clientX, y: e.clientY, t: now });
+    while (trail.length && now - trail[0].t > 1000) trail.shift();
+    // Shaking: four or more sharp turns, or a lot of ground, within a second.
+    var turns = 0, dist = 0, dir = 0;
+    for (var i = 1; i < trail.length; i++) {
+      var dx = trail[i].x - trail[i - 1].x, dy = trail[i].y - trail[i - 1].y;
+      dist += Math.hypot(dx, dy);
+      var d = Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) * 1 : Math.sign(dy) * 2;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > 25 && d) { if (dir && d === -dir) turns++; dir = d; }
+    }
+    if (turns >= 4 || dist > 4000) { trail = []; startChase(); }
+  }, { passive: true });
+  document.addEventListener("pointerleave", function () { if (chasing) endChase(); });
+  document.documentElement.addEventListener("mouseleave", function () { if (chasing) endChase(); });
+
+  function startChase() {
+    chasing = true;
+    busy = true;
+    lastChase = performance.now();
+    box.dataset.chase = "on";
+    clearLater();
+    clearTimeout(idleTimer);
+    asleep = false;
+    // Caught out: "!", wide eyes, a jolt. Then it is off.
+    setAct("startle");
+    move.style.transitionDuration = "0.4s";
+    put("out");
+    later(function () {
+      root.classList.add("steward-chase");
+      setAct("run");
+      move.classList.add("now");
+      var started = performance.now(), last = started, x = currentX(), y = currentY(), grabbed = 0, pauseTill = 0, nextTrip = started + 1800 + Math.random() * 1500;
+      function step(t) {
+        if (!chasing) return;
+        var dt = Math.min(48, t - last); last = t;
+        var s = size(), h = s * 140 / 160;
+        var tx = cx + window.scrollX - s / 2, ty = cy + window.scrollY - h * 0.55;
+        var dx = tx - x, dy = ty - y, far = Math.hypot(dx, dy);
+        if (t > pauseTill) {
+          if (act !== "run") setAct("run");
+          // Fast, but never quite fast enough.
+          var speed = Math.min(0.85, 0.25 + far / 900) * dt;
+          if (far > 1) { x += dx / far * Math.min(far, speed); y += dy / far * Math.min(far, speed); }
+          art.classList.toggle("face-left", dx < -4);
+          if (far < s * 0.45 && !grabbed) { grabbed = t; setAct("grab"); pauseTill = t + 380; }
+          else if (grabbed && far > s * 1.3) {
+            // It got away: trip over its own feet, or huff and shake its head.
+            grabbed = 0;
+            setAct(Math.random() < 0.5 ? "stumble" : "huff");
+            pauseTill = t + 650;
+          } else if (t > nextTrip && far > s) {
+            setAct("stumble"); pauseTill = t + 550; nextTrip = t + 2200 + Math.random() * 2000;
+          }
+        }
+        var vw = document.documentElement.clientWidth, dh = document.documentElement.scrollHeight;
+        x = Math.max(4, Math.min(vw - s - 4, x)); y = Math.max(4, Math.min(dh - h - 4, y));
+        move.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)";
+        // Eyes on the ghost.
+        art.style.setProperty("--lx", (Math.max(-2.2, Math.min(2.2, Math.abs(dx) / 50))).toFixed(1) + "px");
+        art.style.setProperty("--ly", (Math.max(-1.6, Math.min(1.6, dy / 60))).toFixed(1) + "px");
+        if (t - started > LENGTH) { endChase(); return; }
+        frame = requestAnimationFrame(step);
+      }
+      frame = requestAnimationFrame(step);
+    }, 550);
+  }
+  function currentX() { var m = /translate\((-?[\d.]+)px/.exec(move.style.transform); return m ? +m[1] : 0; }
+  function currentY() { var m = /translate\([^,]+,\s*(-?[\d.]+)px/.exec(move.style.transform); return m ? +m[1] : 0; }
+  function endChase() {
+    if (!chasing) return;
+    chasing = false;
+    cancelAnimationFrame(frame);
+    clearLater();
+    root.classList.remove("steward-chase");
+    art.style.removeProperty("--lx"); art.style.removeProperty("--ly");
+    move.classList.remove("now");
+    // Out of breath, then back to its block the usual way.
+    setAct("tired");
+    later(function () {
+      delete box.dataset.chase;
+      var here = { x: currentX(), y: currentY() }, there = spot(current, "hidden");
+      var ms = Math.round(Math.min(2600, Math.max(700, Math.hypot(there.x - here.x, there.y - here.y) / 0.32)));
+      setAct("walk");
+      move.style.transitionDuration = ms + "ms";
+      move.style.transitionTimingFunction = "cubic-bezier(0.3, 0, 0.7, 1)";
+      put("hidden");
+      if (Math.abs(there.x - here.x) > 8) art.classList.toggle("face-left", there.x < here.x);
+      later(function () {
+        move.style.transitionDuration = ""; move.style.transitionTimingFunction = "";
+        peekaboo(current, scheduleIdle);
+      }, ms + 50);
+    }, 1300);
+  }
 
   // The section in the middle of the screen picks the block.
   var seen = new Map();

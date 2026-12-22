@@ -161,6 +161,8 @@ test("the homepage Steward walks from block to block, feet moving, facing the wa
 });
 
 test("the welcome brings the Steward, with a different entrance each visit", async ({ page }) => {
+  // Four visits plus nine screen sizes, each playing the welcome once.
+  test.setTimeout(120_000);
   await page.setViewportSize({ width: 1366, height: 768 });
   const ways: string[] = [];
   for (let i = 0; i < 4; i++) {
@@ -174,19 +176,23 @@ test("the welcome brings the Steward, with a different entrance each visit", asy
     await expect(page.locator("#intro")).toHaveCount(0, { timeout: 6000 });
   }
   for (let i = 1; i < ways.length; i++) expect(ways[i]).not.toBe(ways[i - 1]);
-  // It sits below the name, inside the screen, also on a sideways phone.
-  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  // It sits beside the name (under it on a phone), inside the screen, and
+  // never on the name, the layers or the tagline, on every kind of screen.
+  for (const size of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1280, height: 720 },
+    { width: 1024, height: 768 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 320, height: 640 }]) {
     await page.setViewportSize(size);
     await page.goto("./?intro");
     await expect(page.locator(".intro-steward")).toBeVisible();
     await expect.poll(async () => (await page.locator(".is-move").evaluate((el) => getComputedStyle(el).transform))).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)|matrix\(-?1/);
     const s = (await page.locator(".intro-steward").boundingBox())!;
-    const line = (await page.locator(".intro-line").boundingBox())!;
     expect(s.x).toBeGreaterThanOrEqual(0);
     expect(s.x + s.width).toBeLessThanOrEqual(size.width);
     expect(s.y + s.height).toBeLessThanOrEqual(size.height);
-    const overlaps = s.x < line.x + line.width && line.x < s.x + s.width && s.y < line.y + line.height && line.y < s.y + s.height;
-    expect(overlaps).toBe(false);
+    for (const sel of [".intro-word", ".intro-layers", ".intro-line", ".intro-skip"]) {
+      const t = (await page.locator(sel).boundingBox())!;
+      const overlaps = s.x < t.x + t.width && t.x < s.x + s.width && s.y < t.y + t.height && t.y < s.y + s.height;
+      expect(overlaps, `${size.width}x${size.height}: the Steward on ${sel}`).toBe(false);
+    }
     await page.getByRole("button", { name: "Skip intro" }).click();
   }
 });
@@ -267,4 +273,64 @@ test("the homepage Steward costs a slow phone almost nothing", async ({ page, br
   expect(withIt.script - without.script).toBeLessThan(150);
   expect(withIt.frames).toBeGreaterThanOrEqual(without.frames * 0.9);
   expect(withIt.long - without.long).toBeLessThan(200);
+});
+
+test("shake the mouse and the homepage Steward chases it, then gives up and goes back (Easter egg)", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("./");
+  const steward = page.locator(".home-steward");
+  await expect(steward).toHaveAttribute("data-act", "wave", { timeout: 8000 });
+  const shake = async () => {
+    for (let i = 0; i < 10; i++) await page.mouse.move(i % 2 ? 1100 : 300, 500);
+  };
+  await shake();
+  // It notices: startled, then running after the pointer, which is a ghost now.
+  await expect(steward).toHaveAttribute("data-chase", "on");
+  await expect(steward).toHaveAttribute("data-act", /startle|run/);
+  await expect(steward).toHaveAttribute("data-act", "run", { timeout: 2000 });
+  expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).toContain("url(");
+  // Links keep their own pointer and still work: it is behind the page.
+  const guide = page.locator("header.top nav a").first();
+  const linkCursor = await guide.evaluate((el) => getComputedStyle(el).cursor);
+  expect(linkCursor).toContain("pointer");
+  expect(linkCursor).not.toContain("data:image");
+  expect(await steward.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+  // Hold still: it catches up and grabs; dash off: it trips or huffs.
+  await page.mouse.move(720, 450);
+  await expect(steward).toHaveAttribute("data-act", "grab", { timeout: 6000 });
+  await page.mouse.move(80, 860);
+  await expect(steward).toHaveAttribute("data-act", /stumble|huff/, { timeout: 3000 });
+  // After a few seconds it gives up, catches its breath and goes back.
+  await expect(steward).toHaveAttribute("data-act", "tired", { timeout: 9000 });
+  await expect(page.locator(".hs-mascot .x-sweat")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.classList.contains("steward-chase"))).toBe(false);
+  await expect(steward).not.toHaveAttribute("data-chase", "on", { timeout: 3000 });
+  await expect(steward).toHaveAttribute("data-act", "wave", { timeout: 9000 });
+  // Not again straight away: it stays a surprise.
+  await shake();
+  await expect(steward).not.toHaveAttribute("data-chase", "on");
+  expect(await steward.getAttribute("data-act")).not.toBe("run");
+});
+
+test("the chase never starts from touch or with reduced motion", async ({ browser }) => {
+  // Touch: a finger sweeping back and forth is scrolling, not a game.
+  const touch = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const phone = await touch.newPage();
+  await phone.goto("./");
+  await expect(phone.locator(".home-steward")).toHaveAttribute("data-state", "out", { timeout: 8000 });
+  await phone.evaluate(() => {
+    for (let i = 0; i < 12; i++) document.dispatchEvent(new PointerEvent("pointermove", { pointerType: "touch", clientX: i % 2 ? 360 : 20, clientY: 400, bubbles: true }));
+  });
+  await expect(phone.locator(".home-steward")).not.toHaveAttribute("data-chase", "on");
+  await touch.close();
+  // Reduced motion: it stays where it is.
+  const calm = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const page = await calm.newPage();
+  await page.goto("./");
+  await expect(page.locator(".home-steward")).toHaveAttribute("data-state", "out");
+  for (let i = 0; i < 10; i++) await page.mouse.move(i % 2 ? 1100 : 300, 500);
+  await expect(page.locator(".home-steward")).not.toHaveAttribute("data-chase", "on");
+  expect(await page.evaluate(() => document.documentElement.classList.contains("steward-chase"))).toBe(false);
+  await calm.close();
 });
