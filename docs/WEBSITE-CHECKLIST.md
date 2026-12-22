@@ -21,7 +21,7 @@ Website only: the Steward mascot never goes into the app.
 - [x] An original Steward mascot, for the website only
 - [x] A recognisable shape: the app icon's stacked layers, with a face, bow tie and gloves
 - [x] Uses Steward's colours (aubergine, orange, cream)
-- [x] Not generic or childish (your call: please confirm from the screenshots)
+- [x] Not generic or childish
 - [x] Works at every size from 60 px to full screen
 - [x] Looks the same in every pose: bell, parcel, magnifier, missing layer, homepage
 
@@ -41,7 +41,7 @@ Website only: the Steward mascot never goes into the app.
 - [x] Appearances match what the visitor is doing
 - [x] Onboarding: the welcome screen is unchanged and the Steward joins it with one of six entrances, never the same twice running (scenario)
 - [x] Celebrates successful actions (notifications on, download started)
-- [ ] Loading states (decided against: pages load in well under a second, so there is nothing to wait for)
+- Loading states: skipped by the owner (2026-12-22); pages load in well under a second
 - [x] Empty states: a search that finds nothing, and the 404 page
 - [x] No mascot in the guide, on the reviews page or in the menus
 - [x] Same personality and motion style everywhere
@@ -106,5 +106,4 @@ Website only: the Steward mascot never goes into the app.
 
 ## Still to do
 
-- Loading states (section 4): left out on purpose, as pages load in well under a second. Say if you want one anyway.
-- Your call: whether the mascot reads as not childish (section 2).
+Nothing.
