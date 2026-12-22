@@ -133,7 +133,7 @@ def main() -> None:
                     app.action("win.tidy-downloads")
                     wait_for(lambda: dialog(app) == "tidy", "the Tidy plan", 10)
                     taken.append(burst(app, shots, "2-plan"))
-                    app.action("win.tidy-run")
+                    app.action("win.tidy-run", GLib.Variant("s", ""))
                     wait_for(lambda: dialog(app) is None, "the plan to close", 10)
                     taken.append(burst(app, shots, "3-tidy", 1.2))
                     app.action("win.undo")

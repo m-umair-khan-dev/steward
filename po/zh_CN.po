@@ -293,6 +293,10 @@ msgstr "添加到工作区"
 msgid "Added"
 msgstr "已添加"
 
+#: crates/app/src/controller/tidy.rs:45
+msgid "Added in the last 2 minutes"
+msgstr "最近 2 分钟内添加"
+
 #: crates/app/src/controller/starred.rs:59
 msgid "Added to Starred"
 msgstr "已加星标"
@@ -544,6 +548,10 @@ msgstr "电池"
 msgid "Battery health"
 msgstr "电池健康"
 
+#: crates/app/src/controller/tidy.rs:33
+msgid "Belong to another user"
+msgstr "属于其他用户"
+
 #: crates/app/src/controller/clean.rs:104
 msgid "Big files"
 msgstr "大文件"
@@ -617,7 +625,7 @@ msgstr "取消 "
 msgid "Cancelled"
 msgstr "已取消"
 
-#: crates/app/src/controller/tidy.rs:59
+#: crates/app/src/controller/tidy.rs:118
 msgid "Cannot tidy this folder:"
 msgstr "无法整理此文件夹："
 
@@ -728,6 +736,15 @@ msgstr "检查计划，然后选择“整理”。"
 msgid "Check “Understood as” under the search box to see the filters."
 msgstr "查看搜索框下方的“理解为”，了解筛选条件。"
 
+#: crates/app/src/controller/tidy.rs:166
+msgid "Checked: there are no links, hidden files or files in use here."
+msgstr "已检查：这里没有链接、隐藏文件或正在使用的文件。"
+
+#: crates/app/src/controller/tidy.rs:168
+msgid "Checked: {} file stays where it is, so nothing that depends on it breaks."
+msgid_plural "Checked: {} files stay where they are, so nothing that depends on them breaks."
+msgstr[0] "已检查：{} 个文件保留在原处，依赖它们的东西就不会出问题。"
+
 #: crates/app/src/controller/index.rs:560
 msgid "Checking what this computer can run…"
 msgstr "正在检查这台电脑能运行什么…"
@@ -822,6 +839,10 @@ msgstr "关闭标签页 "
 #: crates/app/qml/ShelfWindow.qml:87
 msgid "Close the Shelf"
 msgstr "关闭置物架"
+
+#: crates/app/src/controller/tidy.rs:38
+msgid "Close them first, then tidy again."
+msgstr "请先关闭它们，然后再整理一次。"
 
 #: crates/app/qml/PreferencesDialog.qml:190 crates/app/qml/Sidebar.qml:226
 #: crates/app/qml/Sidebar.qml:239 crates/app/src/controller/features.rs:49
@@ -1800,7 +1821,7 @@ msgstr "分组方式"
 msgid "Group by Date"
 msgstr "按日期分组"
 
-#: crates/app/qml/Header.qml:52
+#: crates/app/qml/Header.qml:52 crates/app/qml/TidyDialog.qml:80
 msgid "Group by Kind"
 msgstr "按类型分组"
 
@@ -1815,6 +1836,10 @@ msgstr "标题"
 #: crates/app/qml/ShelfWindow.qml:184
 msgid "Held items"
 msgstr "暂存的项目"
+
+#: crates/app/src/controller/tidy.rs:49
+msgid "Hidden files"
+msgstr "隐藏文件"
 
 #: crates/app/qml/Sidebar.qml:593
 msgid "Hide"
@@ -2079,10 +2104,6 @@ msgstr "键盘快捷键"
 msgid "Kind"
 msgstr "类型"
 
-#: crates/app/qml/TidyDialog.qml:66
-msgid "LEFT WHERE THEY ARE"
-msgstr "保留在原处"
-
 #: crates/app/qml/PreferencesDialog.qml:934
 #: crates/app/qml/WelcomeDialog.qml:216
 msgid "Large"
@@ -2158,6 +2179,7 @@ msgid "Link saved"
 msgstr "链接已保存"
 
 #: crates/app/qml/BookmarksPage.qml:129 crates/app/qml/BookmarksPage.qml:149
+#: crates/app/src/controller/tidy.rs:29
 msgid "Links"
 msgstr "链接"
 
@@ -2393,6 +2415,10 @@ msgstr "将标签页移到新窗口"
 msgid "Move Up"
 msgstr "上移"
 
+#: crates/app/qml/TidyDialog.qml:172
+msgid "Move files into "
+msgstr "将文件移到 "
+
 #: crates/app/qml/CleanPage.qml:411
 msgid "Move ticked items to the Trash"
 msgstr "将已勾选的项目移到回收站"
@@ -2414,6 +2440,10 @@ msgstr "移动到另一窗格"
 #: crates/app/src/controller/ops.rs:848 crates/app/src/controller/ops.rs:850
 msgid "Moved"
 msgstr "已移动"
+
+#: crates/app/src/controller/tidy.rs:60
+msgid "Moving its files could stop programs or Ubuntu from working. Tidy sorts your own folders: your home folder and your drives."
+msgstr "移动这里的文件可能会让程序或 Ubuntu 无法正常工作。整理只针对你自己的文件夹：你的主文件夹和你的磁盘。"
 
 #: crates/app/qml/TipsDialog.qml:133
 msgid "Moving, renaming, trashing, compressing and changing permissions can all be undone, one step at a time."
@@ -2457,6 +2487,10 @@ msgstr "需要处理"
 #: crates/app/src/controller/update.rs:138
 msgid "Never"
 msgstr "从不"
+
+#: crates/app/qml/TidyDialog.qml:179
+msgid "New"
+msgstr "新建"
 
 #: crates/app/qml/CollectionDialog.qml:11
 msgid "New Collection"
@@ -2717,7 +2751,7 @@ msgstr "这里没有内容。"
 msgid "Nothing is called that."
 msgstr "没有叫这个名字的项目。"
 
-#: crates/app/src/controller/tidy.rs:97
+#: crates/app/src/controller/tidy.rs:189
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr "不会删除任何内容，撤销即可全部还原。"
 
@@ -2754,7 +2788,7 @@ msgstr "没有可预览的内容"
 msgid "Nothing to redo"
 msgstr "没有可重做的操作"
 
-#: crates/app/src/controller/tidy.rs:94
+#: crates/app/src/controller/tidy.rs:186
 msgid "Nothing to tidy: every loose file is already in place."
 msgstr "无需整理：所有散落的文件都已归位。"
 
@@ -2864,6 +2898,10 @@ msgstr "只有管理员可以读取这些快照"
 msgid "Only the owner can change these."
 msgstr "只有所有者可以更改这些。"
 
+#: crates/app/src/controller/tidy.rs:34
+msgid "Only their owner can move them."
+msgstr "只有其所有者才能移动它们。"
+
 #: crates/app/qml/CloudAccessDialog.qml:27
 msgid "Only you can open it."
 msgstr "只有你可以打开它。"
@@ -2953,6 +2991,10 @@ msgstr "在终端中打开"
 #: crates/app/src/actions.rs:318
 msgid "Open in a new window"
 msgstr "在新窗口中打开"
+
+#: crates/app/src/controller/tidy.rs:37
+msgid "Open in another program"
+msgstr "在其他程序中打开"
 
 #: crates/app/qml/AgentsPage.qml:154
 msgid "Open in the browser: port "
@@ -3417,6 +3459,10 @@ msgstr "问题"
 #: crates/app/src/controller/about.rs:313
 msgid "Processor"
 msgstr "处理器"
+
+#: crates/app/src/controller/tidy.rs:65
+msgid "Programs keep their files here"
+msgstr "程序在这里存放它们的文件"
 
 #: crates/app/qml/UpdateDialog.qml:167
 msgid "Progress"
@@ -4219,6 +4265,14 @@ msgstr "在后台启动 Steward（不显示窗口），让置物架和图标随�
 msgid "Startup disk"
 msgstr "启动磁盘"
 
+#: crates/app/qml/TidyDialog.qml:190
+msgid "Stay where they are"
+msgstr "保留在原处"
+
+#: crates/app/qml/TidyDialog.qml:278
+msgid "Staying where they are"
+msgstr "保留在原处"
+
 #: crates/app/qml/WelcomeDialog.qml:41
 msgid "Step "
 msgstr "第 "
@@ -4287,6 +4341,10 @@ msgstr "只有在你添加账户后 Steward 才会与 Microsoft 通信：登录�
 #: crates/app/src/controller/assistants.rs:259
 msgid "Steward was not open"
 msgstr "Steward 未打开"
+
+#: crates/app/src/controller/tidy.rs:41
+msgid "Still downloading"
+msgstr "仍在下载"
 
 #: crates/app/qml/StopServerDialog.qml:26
 msgid "Stop"
@@ -4597,9 +4655,21 @@ msgstr "这些功能在您开启之前保持关闭，且仅在本机上运行。
 msgid "They can"
 msgstr "他们可以"
 
+#: crates/app/src/controller/tidy.rs:42
+msgid "They can move once the download finishes."
+msgstr "下载完成后即可移动。"
+
+#: crates/app/src/controller/tidy.rs:46
+msgid "They may still be in use."
+msgstr "它们可能仍在使用中。"
+
 #: crates/app/qml/CloudPrefs.qml:108
 msgid "They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there."
 msgstr "它们会移入 OneDrive，并在应用所需的位置保留链接。关闭此选项后，它们会移回原处，OneDrive 中的副本会保留。"
+
+#: crates/app/src/controller/tidy.rs:30
+msgid "They point to another place. Moved, they could stop working."
+msgstr "它们指向别的位置，移动后可能无法使用。"
 
 #: crates/app/src/controller.rs:1866
 msgid "This Folder Is Gone"
@@ -4641,9 +4711,21 @@ msgstr "此磁盘使用 ZFS，但不保存快照。安装“zfs-auto-snapshot”
 msgid "This disk uses btrfs but keeps no snapshots. Install Snapper or Timeshift and turn on scheduled snapshots."
 msgstr "此磁盘使用 btrfs，但不保存快照。请安装 Snapper 或 Timeshift 并开启定时快照。"
 
+#: crates/app/src/controller/tidy.rs:66
+msgid "This folder holds settings or program files, and apps expect them where they are. Tidy sorts your own folders."
+msgstr "这个文件夹存放设置或程序文件，应用需要它们留在原处。整理只针对你自己的文件夹。"
+
 #: crates/app/src/controller/archive.rs:163
 msgid "This folder is empty."
 msgstr "此文件夹为空。"
+
+#: crates/app/src/controller/tidy.rs:59
+msgid "This is a system folder"
+msgstr "这是系统文件夹"
+
+#: crates/app/qml/TidyDialog.qml:121
+msgid "This looks like a software project. Moving its files can stop it from building or running."
+msgstr "这看起来是一个软件项目。移动它的文件可能导致它无法构建或运行。"
 
 #: crates/app/src/controller/index.rs:672
 msgid "This model is slow on this computer. Lightweight reads faster."
@@ -4673,8 +4755,8 @@ msgstr "勾选要保留在这台电脑上的文件夹。若都不勾选，则全
 msgid "Tidied"
 msgstr "已整理"
 
-#: crates/app/qml/TidyDialog.qml:88 crates/app/qml/TipsDialog.qml:115
-#: crates/app/src/controller/tidy.rs:123
+#: crates/app/qml/TidyDialog.qml:317 crates/app/qml/TipsDialog.qml:115
+#: crates/app/src/controller/tidy.rs:229
 msgid "Tidy"
 msgstr "整理"
 
@@ -4706,7 +4788,12 @@ msgstr "整理“下载”文件夹"
 msgid "Tidy this folder"
 msgstr "整理此文件夹"
 
-#: crates/app/qml/TidyDialog.qml:11
+#: crates/app/src/controller/tidy.rs:178
+msgid "Tidy {} File"
+msgid_plural "Tidy {} Files"
+msgstr[0] "整理 {} 个文件"
+
+#: crates/app/qml/TidyDialog.qml:29
 msgid "Tidy “"
 msgstr "整理“"
 
@@ -4738,6 +4825,10 @@ msgstr "要解压归档文件，请安装 libarchive-tools"
 #: crates/app/src/controller/archive.rs:49
 msgid "To look inside archives, install libarchive-tools"
 msgstr "要查看压缩包内容，请安装 libarchive-tools"
+
+#: crates/app/qml/TidyDialog.qml:70
+msgid "To see these files sorted without moving anything, use Group by Kind."
+msgstr "如果只想按类型查看这些文件而不移动任何东西，请使用“按类型分组”。"
 
 #: crates/app/qml/AgentsPage.qml:51 crates/app/src/controller/update.rs:142
 msgid "Today"
@@ -4961,6 +5052,10 @@ msgstr "已用"
 msgid "User"
 msgstr "用户"
 
+#: crates/app/src/controller/tidy.rs:50
+msgid "Usually settings an app relies on."
+msgstr "通常是某个应用依赖的设置。"
+
 #: crates/app/qml/AboutDialog.qml:24
 msgid "Version "
 msgstr "版本 "
@@ -5002,9 +5097,9 @@ msgstr "在线查看"
 msgid "WHAT TAKES THE SPACE"
 msgstr "占用空间的内容"
 
-#: crates/app/qml/TidyDialog.qml:38
-msgid "WILL MOVE"
-msgstr "将要移动"
+#: crates/app/qml/TidyDialog.qml:143
+msgid "WILL MOVE INTO"
+msgstr "将移入"
 
 #: crates/app/qml/JobsPopup.qml:96
 msgid "Waiting"
@@ -5088,7 +5183,7 @@ msgstr "谁可以使用"
 msgid "Why it’s here"
 msgstr "安装原因"
 
-#: crates/app/qml/TidyDialog.qml:48
+#: crates/app/qml/TidyDialog.qml:211
 msgid "Will move to "
 msgstr "将移动到 "
 
@@ -5173,6 +5268,10 @@ msgstr "你已登录，同步将继续。"
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr "你可以随时在首选项 (Ctrl+,) 中更改。"
 
+#: crates/app/src/controller/tidy.rs:71
+msgid "You can’t change this folder"
+msgstr "你无法更改这个文件夹"
+
 #: crates/app/src/controller/clean.rs:640
 msgid "You could free about"
 msgstr "大约可释放"
@@ -5180,6 +5279,10 @@ msgstr "大约可释放"
 #: crates/app/src/controller.rs:1862
 msgid "You don't have permission to see what's inside."
 msgstr "你没有查看其内容的权限。"
+
+#: crates/app/src/controller/tidy.rs:72
+msgid "You don’t have permission to move files here. It may belong to another user, or be on a drive that is read-only."
+msgstr "你没有在这里移动文件的权限。它可能属于其他用户，或位于只读磁盘上。"
 
 #: crates/app/qml/UpdateDialog.qml:42
 msgid "You have version %1. The update is checked against its published checksum before it is installed."
@@ -5219,10 +5322,6 @@ msgstr[0] "约 {} 小时"
 msgid "about {} minute"
 msgid_plural "about {} minutes"
 msgstr[0] "约 {} 分钟"
-
-#: crates/app/src/controller/tidy.rs:26
-msgid "added less than 2 minutes ago"
-msgstr "添加不到 2 分钟"
 
 #: crates/app/src/controller/downloads.rs:177
 msgid "already"
@@ -5310,10 +5409,6 @@ msgstr "可用，共"
 msgid "fully charged"
 msgstr "已充满"
 
-#: crates/app/src/controller/tidy.rs:27
-msgid "hidden"
-msgstr "隐藏"
-
 #: crates/app/src/controller/about.rs:40 crates/app/src/controller/about.rs:45
 msgid "hour"
 msgstr "小时"
@@ -5398,10 +5493,6 @@ msgstr "个月"
 #: crates/app/src/controller/clean.rs:164
 msgid "months"
 msgstr "个月"
-
-#: crates/app/qml/TidyDialog.qml:55
-msgid "new folder"
-msgstr "新文件夹"
 
 #: crates/app/qml/PreferencesDialog.qml:990
 #: crates/app/qml/ShortcutsDialog.qml:27
@@ -5505,10 +5596,6 @@ msgstr "大小未知"
 #: crates/app/src/controller/ops.rs:90
 msgid "something went wrong"
 msgstr "出了点问题"
-
-#: crates/app/src/controller/tidy.rs:25
-msgid "still downloading"
-msgstr "仍在下载"
 
 #: crates/app/src/controller/about.rs:190
 msgid "storage"
@@ -5633,7 +5720,7 @@ msgstr "因此无法查看已安装哪些应用。"
 msgid "which keeps it from seeing which packages are installed."
 msgstr "因此无法查看已安装哪些软件包。"
 
-#: crates/app/src/controller/tidy.rs:96
+#: crates/app/src/controller/tidy.rs:188
 msgid "will move into"
 msgstr "将移入"
 
@@ -5704,6 +5791,24 @@ msgstr "‹ 全部建议"
 #: crates/app/qml/SearchOverlay.qml:291
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ 移动   ↵ 打开   空格 预览   Ctrl+↵ 在文件夹中显示"
+
+#~ msgid "LEFT WHERE THEY ARE"
+#~ msgstr "保留在原处"
+
+#~ msgid "WILL MOVE"
+#~ msgstr "将要移动"
+
+#~ msgid "added less than 2 minutes ago"
+#~ msgstr "添加不到 2 分钟"
+
+#~ msgid "hidden"
+#~ msgstr "隐藏"
+
+#~ msgid "new folder"
+#~ msgstr "新文件夹"
+
+#~ msgid "still downloading"
+#~ msgstr "仍在下载"
 
 #~ msgid "They move into OneDrive; a link keeps them where apps expect them."
 #~ msgstr "它们会移入 OneDrive；链接让应用仍能在原处找到它们。"

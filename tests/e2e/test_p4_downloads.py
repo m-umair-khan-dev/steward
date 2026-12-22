@@ -24,6 +24,12 @@ def open_plan(app):
     return app.state()["tidy"]
 
 
+def tidy_button(plan) -> str:
+    """The plan's main button, which names how many files move (P14-T54)."""
+    n = len(plan["moves"])
+    return f"Tidy {n} File" if n == 1 else f"Tidy {n} Files"
+
+
 def rel_moves(home, plan) -> list[tuple[str, str]]:
     return sorted((str(Path(m["from"]).relative_to(home.path)), str(Path(m["to"]).relative_to(home.path)))
                   for m in plan["moves"])
@@ -60,8 +66,8 @@ def test_E4_02_cancel_changes_nothing(app, home):
 def test_E4_03_tidy_then_one_undo(app, home):
     app.open_folder(home / "Downloads")
     before = home.snapshot("Downloads")
-    open_plan(app)
-    app.a11y_click("Tidy", role="button", within=TITLE)
+    plan = open_plan(app)
+    app.a11y_click(tidy_button(plan), role="button", within=TITLE)
     app.wait_idle()
     for move in home.manifest["tidy"]["moves"]:
         assert (home / move["to"]).exists(), move["to"]
@@ -77,8 +83,8 @@ def test_E4_03_tidy_then_one_undo(app, home):
 
 def test_E4_04_tidy_twice(app, home):
     app.open_folder(home / "Downloads")
-    open_plan(app)
-    app.a11y_click("Tidy", role="button", within=TITLE)
+    plan = open_plan(app)
+    app.a11y_click(tidy_button(plan), role="button", within=TITLE)
     app.wait_idle()
     plan = open_plan(app)
     assert plan["moves"] == []
@@ -91,8 +97,8 @@ def test_E4_05_a_name_already_in_the_kind_folder(app, home):
     original = (home / "Downloads" / "Statement-0923.pdf").read_bytes()
     app.open_folder(home / "Downloads")
     before = home.snapshot("Downloads")
-    open_plan(app)
-    app.a11y_click("Tidy", role="button", within=TITLE)
+    plan = open_plan(app)
+    app.a11y_click(tidy_button(plan), role="button", within=TITLE)
     app.wait_idle()
     assert (home / "Downloads" / "PDFs" / "Statement-0923 (2).pdf").read_bytes() == original
     assert (home / "Downloads" / "PDFs" / "Statement-0923.pdf").read_text() == "an older statement\n"
@@ -149,3 +155,83 @@ def test_E4_08_another_folder_as_downloads(app, home):
     plan = app.state()["tidy"]
     assert plan["moves"] and all(Path(m["from"]).parent == chosen for m in plan["moves"])
     assert app.folder()["path"] == str(chosen)
+
+
+# --- Tidy's safety checks (P14-T54) -----------------------------------------------------
+
+def test_E4_16_links_and_open_files_stay_and_say_why(app, home):
+    downloads = home / "Downloads"
+    (downloads / "report-link.pdf").symlink_to(home / "Documents" / "Invoices")
+    (downloads / "notes-link.txt").symlink_to("notes.txt")
+    (downloads / ".~lock.export.csv#").write_text("me")
+    app.open_folder(downloads)
+    plan = open_plan(app)
+    left = {item["name"]: item["reason"] for item in plan["left"]}
+    assert left["report-link.pdf"] == "Link" and left["notes-link.txt"] == "Link"
+    assert left["export.csv"] == "Open"
+    moved = {Path(m["from"]).name for m in plan["moves"]}
+    assert not moved & {"report-link.pdf", "notes-link.txt", "export.csv"}
+    # Said on screen: the check in one line, and each reason once.
+    names = app.a11y_names()
+    assert any(n.startswith("Checked: ") for n in names), "the check is shown"
+    app.a11y_click(next(n for n in names if n.startswith("Staying where they are")), within=TITLE)
+    app.wait_for(lambda: "Links" in app.a11y_names() and "Open in another program" in app.a11y_names(),
+                 "the reasons listed")
+    app.action("win.tidy-cancel")
+
+
+def test_E4_17_system_program_and_read_only_folders_are_not_sorted(app, home):
+    def refused(folder):
+        app.open_folder(folder)
+        app.press("ctrl+shift+o")
+        app.wait_for(lambda: (d := app.state()["active_window"]["dialog"]) and d["type"] == "tidy", "the Tidy dialog")
+        why = app.state()["tidy"]["refused"]
+        assert "Group by Kind" in app.a11y_names(), "the other way offered"
+        assert not any(n.startswith("Tidy ") and n.endswith(("File", "Files")) for n in app.a11y_names())
+        return why
+
+    assert refused(Path("/usr/bin")) == "System"
+    app.action("win.tidy-cancel")
+    config = home / ".config" / "some-app"
+    config.mkdir(parents=True, exist_ok=True)
+    (config / "settings.ini").write_text("x")
+    assert refused(config) == "Program"
+    # Group by Kind instead: sorted on screen, nothing moved.
+    before = sorted(p.name for p in config.iterdir())
+    app.a11y_click("Group by Kind", role="button")
+    app.wait_for(lambda: app.state()["active_window"]["dialog"] is None, "the dialog to close")
+    app.wait_for(lambda: app.folder()["group_by"] == "kind", "grouped by kind")
+    assert sorted(p.name for p in config.iterdir()) == before
+    if os.geteuid() != 0:  # root may write anywhere
+        locked = home / "Documents" / "Locked"
+        locked.mkdir()
+        (locked / "a.pdf").write_text("x")
+        locked.chmod(0o555)
+        try:
+            assert refused(locked) == "ReadOnly"
+            app.action("win.tidy-cancel")
+        finally:
+            locked.chmod(0o755)
+
+
+def test_E4_18_a_project_warns_and_an_unticked_folder_stays(app, home):
+    folder = home / "Documents" / "site-export"
+    folder.mkdir()
+    (folder / "package.json").write_text("{}")
+    for name in ("logo.png", "banner.png", "notes.pdf", "brief.odt"):
+        (folder / name).write_text("x")
+        os.utime(folder / name, (1_700_000_000, 1_700_000_000))
+    app.open_folder(folder)
+    plan = open_plan(app)
+    assert plan["project"], "the folder looks like a project"
+    assert any(n.startswith("This looks like a software project") for n in app.a11y_names())
+    # Untick Images: its files stay, the button counts the rest.
+    app.a11y_click("Move files into Images", within="Tidy “site-export”")
+    moving = len(plan["moves"]) - 2
+    button = f"Tidy {moving} File" if moving == 1 else f"Tidy {moving} Files"
+    app.wait_for(lambda: button in app.a11y_names(), "the count without Images")
+    app.a11y_click(button, role="button", within="Tidy “site-export”")
+    app.wait_for(lambda: not (folder / "notes.pdf").exists(), "the others moved")
+    app.wait_idle()
+    assert (folder / "logo.png").exists() and (folder / "banner.png").exists(), "Images stayed"
+    assert not (folder / "Images").exists()

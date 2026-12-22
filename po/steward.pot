@@ -280,6 +280,10 @@ msgstr ""
 msgid "Added"
 msgstr ""
 
+#: crates/app/src/controller/tidy.rs:45
+msgid "Added in the last 2 minutes"
+msgstr ""
+
 #: crates/app/src/controller/starred.rs:59
 msgid "Added to Starred"
 msgstr ""
@@ -520,6 +524,10 @@ msgstr ""
 msgid "Battery health"
 msgstr ""
 
+#: crates/app/src/controller/tidy.rs:33
+msgid "Belong to another user"
+msgstr ""
+
 #: crates/app/src/controller/clean.rs:104
 msgid "Big files"
 msgstr ""
@@ -588,7 +596,7 @@ msgstr ""
 msgid "Cancelled"
 msgstr ""
 
-#: crates/app/src/controller/tidy.rs:59
+#: crates/app/src/controller/tidy.rs:118
 msgid "Cannot tidy this folder:"
 msgstr ""
 
@@ -696,6 +704,16 @@ msgstr ""
 msgid "Check “Understood as” under the search box to see the filters."
 msgstr ""
 
+#: crates/app/src/controller/tidy.rs:166
+msgid "Checked: there are no links, hidden files or files in use here."
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:168
+msgid "Checked: {} file stays where it is, so nothing that depends on it breaks."
+msgid_plural "Checked: {} files stay where they are, so nothing that depends on them breaks."
+msgstr[0] ""
+msgstr[1] ""
+
 #: crates/app/src/controller/index.rs:560
 msgid "Checking what this computer can run…"
 msgstr ""
@@ -786,6 +804,10 @@ msgstr ""
 
 #: crates/app/qml/ShelfWindow.qml:87
 msgid "Close the Shelf"
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:38
+msgid "Close them first, then tidy again."
 msgstr ""
 
 #: crates/app/qml/PreferencesDialog.qml:190 crates/app/qml/Sidebar.qml:226 crates/app/qml/Sidebar.qml:239 crates/app/src/controller/features.rs:49
@@ -1730,7 +1752,7 @@ msgstr ""
 msgid "Group by Date"
 msgstr ""
 
-#: crates/app/qml/Header.qml:52
+#: crates/app/qml/Header.qml:52 crates/app/qml/TidyDialog.qml:80
 msgid "Group by Kind"
 msgstr ""
 
@@ -1744,6 +1766,10 @@ msgstr ""
 
 #: crates/app/qml/ShelfWindow.qml:184
 msgid "Held items"
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:49
+msgid "Hidden files"
 msgstr ""
 
 #: crates/app/qml/Sidebar.qml:593
@@ -1998,10 +2024,6 @@ msgstr ""
 msgid "Kind"
 msgstr ""
 
-#: crates/app/qml/TidyDialog.qml:66
-msgid "LEFT WHERE THEY ARE"
-msgstr ""
-
 #: crates/app/qml/PreferencesDialog.qml:934 crates/app/qml/WelcomeDialog.qml:216
 msgid "Large"
 msgstr ""
@@ -2070,7 +2092,7 @@ msgstr ""
 msgid "Link saved"
 msgstr ""
 
-#: crates/app/qml/BookmarksPage.qml:129 crates/app/qml/BookmarksPage.qml:149
+#: crates/app/qml/BookmarksPage.qml:129 crates/app/qml/BookmarksPage.qml:149 crates/app/src/controller/tidy.rs:29
 msgid "Links"
 msgstr ""
 
@@ -2294,6 +2316,10 @@ msgstr ""
 msgid "Move Up"
 msgstr ""
 
+#: crates/app/qml/TidyDialog.qml:172
+msgid "Move files into "
+msgstr ""
+
 #: crates/app/qml/CleanPage.qml:411
 msgid "Move ticked items to the Trash"
 msgstr ""
@@ -2312,6 +2338,10 @@ msgstr ""
 
 #: crates/app/src/controller/clean.rs:397 crates/app/src/controller/ops.rs:845 crates/app/src/controller/ops.rs:848 crates/app/src/controller/ops.rs:850
 msgid "Moved"
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:60
+msgid "Moving its files could stop programs or Ubuntu from working. Tidy sorts your own folders: your home folder and your drives."
 msgstr ""
 
 #: crates/app/qml/TipsDialog.qml:133
@@ -2352,6 +2382,10 @@ msgstr ""
 
 #: crates/app/qml/CloudPrefs.qml:157 crates/app/qml/PreferencesDialog.qml:564 crates/app/src/controller/update.rs:138
 msgid "Never"
+msgstr ""
+
+#: crates/app/qml/TidyDialog.qml:179
+msgid "New"
 msgstr ""
 
 #: crates/app/qml/CollectionDialog.qml:11
@@ -2610,7 +2644,7 @@ msgstr ""
 msgid "Nothing is called that."
 msgstr ""
 
-#: crates/app/src/controller/tidy.rs:97
+#: crates/app/src/controller/tidy.rs:189
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr ""
 
@@ -2646,7 +2680,7 @@ msgstr ""
 msgid "Nothing to redo"
 msgstr ""
 
-#: crates/app/src/controller/tidy.rs:94
+#: crates/app/src/controller/tidy.rs:186
 msgid "Nothing to tidy: every loose file is already in place."
 msgstr ""
 
@@ -2754,6 +2788,10 @@ msgstr ""
 msgid "Only the owner can change these."
 msgstr ""
 
+#: crates/app/src/controller/tidy.rs:34
+msgid "Only their owner can move them."
+msgstr ""
+
 #: crates/app/qml/CloudAccessDialog.qml:27
 msgid "Only you can open it."
 msgstr ""
@@ -2840,6 +2878,10 @@ msgstr ""
 
 #: crates/app/src/actions.rs:318
 msgid "Open in a new window"
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:37
+msgid "Open in another program"
 msgstr ""
 
 #: crates/app/qml/AgentsPage.qml:154
@@ -3296,6 +3338,10 @@ msgstr ""
 
 #: crates/app/src/controller/about.rs:313
 msgid "Processor"
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:65
+msgid "Programs keep their files here"
 msgstr ""
 
 #: crates/app/qml/UpdateDialog.qml:167
@@ -4078,6 +4124,14 @@ msgstr ""
 msgid "Startup disk"
 msgstr ""
 
+#: crates/app/qml/TidyDialog.qml:190
+msgid "Stay where they are"
+msgstr ""
+
+#: crates/app/qml/TidyDialog.qml:278
+msgid "Staying where they are"
+msgstr ""
+
 #: crates/app/qml/WelcomeDialog.qml:41
 msgid "Step "
 msgstr ""
@@ -4144,6 +4198,10 @@ msgstr ""
 
 #: crates/app/src/controller/assistants.rs:259
 msgid "Steward was not open"
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:41
+msgid "Still downloading"
 msgstr ""
 
 #: crates/app/qml/StopServerDialog.qml:26
@@ -4446,8 +4504,20 @@ msgstr ""
 msgid "They can"
 msgstr ""
 
+#: crates/app/src/controller/tidy.rs:42
+msgid "They can move once the download finishes."
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:46
+msgid "They may still be in use."
+msgstr ""
+
 #: crates/app/qml/CloudPrefs.qml:108
 msgid "They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there."
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:30
+msgid "They point to another place. Moved, they could stop working."
 msgstr ""
 
 #: crates/app/src/controller.rs:1866
@@ -4490,8 +4560,20 @@ msgstr ""
 msgid "This disk uses btrfs but keeps no snapshots. Install Snapper or Timeshift and turn on scheduled snapshots."
 msgstr ""
 
+#: crates/app/src/controller/tidy.rs:66
+msgid "This folder holds settings or program files, and apps expect them where they are. Tidy sorts your own folders."
+msgstr ""
+
 #: crates/app/src/controller/archive.rs:163
 msgid "This folder is empty."
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:59
+msgid "This is a system folder"
+msgstr ""
+
+#: crates/app/qml/TidyDialog.qml:121
+msgid "This looks like a software project. Moving its files can stop it from building or running."
 msgstr ""
 
 #: crates/app/src/controller/index.rs:672
@@ -4522,7 +4604,7 @@ msgstr ""
 msgid "Tidied"
 msgstr ""
 
-#: crates/app/qml/TidyDialog.qml:88 crates/app/qml/TipsDialog.qml:115 crates/app/src/controller/tidy.rs:123
+#: crates/app/qml/TidyDialog.qml:317 crates/app/qml/TipsDialog.qml:115 crates/app/src/controller/tidy.rs:229
 msgid "Tidy"
 msgstr ""
 
@@ -4554,7 +4636,13 @@ msgstr ""
 msgid "Tidy this folder"
 msgstr ""
 
-#: crates/app/qml/TidyDialog.qml:11
+#: crates/app/src/controller/tidy.rs:178
+msgid "Tidy {} File"
+msgid_plural "Tidy {} Files"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/app/qml/TidyDialog.qml:29
 msgid "Tidy “"
 msgstr ""
 
@@ -4584,6 +4672,10 @@ msgstr ""
 
 #: crates/app/src/controller/archive.rs:49
 msgid "To look inside archives, install libarchive-tools"
+msgstr ""
+
+#: crates/app/qml/TidyDialog.qml:70
+msgid "To see these files sorted without moving anything, use Group by Kind."
 msgstr ""
 
 #: crates/app/qml/AgentsPage.qml:51 crates/app/src/controller/update.rs:142
@@ -4802,6 +4894,10 @@ msgstr ""
 msgid "User"
 msgstr ""
 
+#: crates/app/src/controller/tidy.rs:50
+msgid "Usually settings an app relies on."
+msgstr ""
+
 #: crates/app/qml/AboutDialog.qml:24
 msgid "Version "
 msgstr ""
@@ -4842,8 +4938,8 @@ msgstr ""
 msgid "WHAT TAKES THE SPACE"
 msgstr ""
 
-#: crates/app/qml/TidyDialog.qml:38
-msgid "WILL MOVE"
+#: crates/app/qml/TidyDialog.qml:143
+msgid "WILL MOVE INTO"
 msgstr ""
 
 #: crates/app/qml/JobsPopup.qml:96
@@ -4926,7 +5022,7 @@ msgstr ""
 msgid "Why it’s here"
 msgstr ""
 
-#: crates/app/qml/TidyDialog.qml:48
+#: crates/app/qml/TidyDialog.qml:211
 msgid "Will move to "
 msgstr ""
 
@@ -5010,12 +5106,20 @@ msgstr ""
 msgid "You can change these any time in Preferences (Ctrl+,)."
 msgstr ""
 
+#: crates/app/src/controller/tidy.rs:71
+msgid "You can’t change this folder"
+msgstr ""
+
 #: crates/app/src/controller/clean.rs:640
 msgid "You could free about"
 msgstr ""
 
 #: crates/app/src/controller.rs:1862
 msgid "You don't have permission to see what's inside."
+msgstr ""
+
+#: crates/app/src/controller/tidy.rs:72
+msgid "You don’t have permission to move files here. It may belong to another user, or be on a drive that is read-only."
 msgstr ""
 
 #: crates/app/qml/UpdateDialog.qml:42
@@ -5057,10 +5161,6 @@ msgid "about {} minute"
 msgid_plural "about {} minutes"
 msgstr[0] ""
 msgstr[1] ""
-
-#: crates/app/src/controller/tidy.rs:26
-msgid "added less than 2 minutes ago"
-msgstr ""
 
 #: crates/app/src/controller/downloads.rs:177
 msgid "already"
@@ -5146,10 +5246,6 @@ msgstr ""
 msgid "fully charged"
 msgstr ""
 
-#: crates/app/src/controller/tidy.rs:27
-msgid "hidden"
-msgstr ""
-
 #: crates/app/src/controller/about.rs:40 crates/app/src/controller/about.rs:45
 msgid "hour"
 msgstr ""
@@ -5232,10 +5328,6 @@ msgstr ""
 
 #: crates/app/src/controller/about.rs:59 crates/app/src/controller/about.rs:64 crates/app/src/controller/clean.rs:164
 msgid "months"
-msgstr ""
-
-#: crates/app/qml/TidyDialog.qml:55
-msgid "new folder"
 msgstr ""
 
 #: crates/app/qml/PreferencesDialog.qml:990 crates/app/qml/ShortcutsDialog.qml:27
@@ -5336,10 +5428,6 @@ msgstr ""
 
 #: crates/app/src/controller/ops.rs:90
 msgid "something went wrong"
-msgstr ""
-
-#: crates/app/src/controller/tidy.rs:25
-msgid "still downloading"
 msgstr ""
 
 #: crates/app/src/controller/about.rs:190
@@ -5458,7 +5546,7 @@ msgstr ""
 msgid "which keeps it from seeing which packages are installed."
 msgstr ""
 
-#: crates/app/src/controller/tidy.rs:96
+#: crates/app/src/controller/tidy.rs:188
 msgid "will move into"
 msgstr ""
 

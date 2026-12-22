@@ -22,6 +22,9 @@ FocusScope {
     property Item initialFocus: null
     onVisibleChanged: if (visible) (initialFocus || card).forceActiveFocus()
     function close() { p.shown("") }
+    // Enter on the card: the dialog's main button, where a dialog has one
+    // (Tidy, P14-T54).
+    signal accept()
     // Gives the keyboard back to the card (Escape closes from there).
     function refocus() { card.forceActiveFocus() }
 
@@ -59,6 +62,8 @@ FocusScope {
         layer.samplerName: "tex"
         layer.effect: FxShadow { shadowOpacity: 0.3; shadowBlur: 1.0; shadowVerticalOffset: 10 }
         Keys.onEscapePressed: root.close()
+        Keys.onReturnPressed: root.accept()
+        Keys.onEnterPressed: root.accept()
 
         Accessible.role: Accessible.Dialog
         Accessible.name: root.title
