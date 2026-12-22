@@ -186,8 +186,17 @@ apt-e2e: keys ## E6-06: install with apt from the local repository, then upgrade
 SITE_RUN = docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e ASTRO_TELEMETRY_DISABLED=1 \
 	-e BASE_PATH=/steward/ -v "$(CURDIR)":/w -w /w/site
 
+# npm's downloads are kept between runs (NPM_CACHE), and the packages are
+# installed again only when package-lock.json changes: site/node_modules
+# remembers the lock file it came from (.lock-sha).
+NPM_CACHE ?= $(HOME)/.cache/steward-npm
 site: ## Build the website into site/dist and check every link
-	$(SITE_RUN) $(NODE_IMAGE) sh -c 'npm ci --no-audit --no-fund && npm run check'
+	@mkdir -p "$(NPM_CACHE)"
+	$(SITE_RUN) -v "$(NPM_CACHE)":/tmp/.npm $(NODE_IMAGE) sh -c '\
+	  want=$$(sha256sum package-lock.json | cut -c1-64); \
+	  if [ "$$(cat node_modules/.lock-sha 2>/dev/null)" = "$$want" ]; then echo "site: packages unchanged, not reinstalled"; \
+	  else npm ci --no-audit --no-fund --prefer-offline && echo "$$want" > node_modules/.lock-sha; fi \
+	  && npm run check'
 
 site-test: site ## E6-08: the website's browser tests (phone, laptop, monitor)
 	$(SITE_RUN) -e CI=1 --ipc=host $(PLAYWRIGHT_IMAGE) npx playwright test
