@@ -173,7 +173,7 @@ services:
 volumes:
   cargo-registry:
   cargo-target:
-    name: steward-target-${UBUNTU_VERSION:-26.10}   # one build cache per Ubuntu release
+    name: ${TARGET_VOLUME:-steward-target-${UBUNTU_VERSION:-26.10}}   # per Ubuntu release and work copy (Makefile)
   fixture-home:
   flatpak-home:
   flatpak-work:

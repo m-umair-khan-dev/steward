@@ -41,12 +41,16 @@ Sheet {
                 ? p.t("The Snap Store installs it for you, usually within a day of its release.")
                 : p.t("You have version %1. The update is checked against its published checksum before it is installed.").arg(u.current)
         case "downloading": return u.progress || ""
-        case "installing": return u.auto
+        case "installing": return u.edition === "arch"
+            ? p.t("Enter your password when you are asked for it.")
+            : u.auto
             ? p.t("Installing in the background. Keep working; Steward tells you when it is done.")
             : p.t("Enter your password when Ubuntu asks for it.")
         case "installed": return p.t("Restart Steward to start using the new version.")
         case "opened": return p.t("The update opened in your software installer. Install it there, then restart Steward.")
-        case "ready": return p.t("It was downloaded and checked against its published checksum. Your software installer finishes it with one click.")
+        case "ready": return u.edition === "arch"
+            ? p.t("It was downloaded and checked against its published checksum. One click installs it, after your password.")
+            : p.t("It was downloaded and checked against its published checksum. Your software installer finishes it with one click.")
         case "failed": return u.error || ""
         default: return ""
         }
@@ -283,7 +287,7 @@ Sheet {
                 PillButton { visible: root.phase === "installed"; primary: true; text: p.t("Restart Steward")
                              onClicked: p.activate("win.update-restart", "") }
                 PillButton { visible: root.phase === "available" && !!root.u.canInstall; primary: true
-                             text: root.u.auto && root.u.edition !== "flatpak" ? p.t("Install Now") : p.t("Download and Install")
+                             text: root.u.auto && String(root.u.edition).startsWith("ubuntu") ? p.t("Install Now") : p.t("Download and Install")
                              onClicked: p.activate("win.update-install", "") }
                 PillButton { visible: root.phase === "ready"; primary: true; text: p.t("Install Update")
                              onClicked: p.activate("win.update-install", "") }

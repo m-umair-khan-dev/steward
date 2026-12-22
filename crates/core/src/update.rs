@@ -109,13 +109,16 @@ pub enum Edition {
     Deb(String),
     Flatpak,
     Snap,
+    /// The Arch package (steward-file-manager), for Arch Linux and the
+    /// systems based on it.
+    Arch,
     /// Built from source: no packaged updates to offer.
     Source,
 }
 
 impl Edition {
     /// From the build's own label (`STEWARD_EDITION`: "ubuntu-24.04",
-    /// "flatpak", "snap"); a sandbox seen at run time wins, since the same
+    /// "flatpak", "snap", "arch"); a sandbox seen at run time wins, since the same
     /// binary could be repackaged.
     pub fn detect(sandbox: Option<crate::sandbox::Sandbox>, label: Option<&str>) -> Edition {
         use crate::sandbox::Sandbox;
@@ -127,6 +130,7 @@ impl Edition {
         match label.unwrap_or("").trim() {
             "flatpak" => Edition::Flatpak,
             "snap" => Edition::Snap,
+            "arch" => Edition::Arch,
             other => match other.strip_prefix("ubuntu-") {
                 Some(release) if is_release(release) => Edition::Deb(release.to_string()),
                 _ => Edition::Source,
@@ -140,6 +144,7 @@ impl Edition {
             Edition::Deb(release) => format!("ubuntu-{release}"),
             Edition::Flatpak => "flatpak".into(),
             Edition::Snap => "snap".into(),
+            Edition::Arch => "arch".into(),
             Edition::Source => "source".into(),
         }
     }
@@ -255,6 +260,13 @@ pub fn pick(release: &Release, edition: &Edition) -> Option<(Asset, Asset)> {
         }
         Edition::Flatpak => {
             let package = find(&|n| n.ends_with(".flatpak"))?;
+            let sums_name = format!("{}.sha256", package.name);
+            let sums = find(&|n| n == sums_name)?;
+            Some((package, sums))
+        }
+        Edition::Arch => {
+            // steward-file-manager-1.15.0-1-x86_64.pkg.tar.zst
+            let package = find(&|n| n.ends_with("-x86_64.pkg.tar.zst"))?;
             let sums_name = format!("{}.sha256", package.name);
             let sums = find(&|n| n == sums_name)?;
             Some((package, sums))
@@ -594,6 +606,10 @@ pub fn release_from_sums(version: &str, page: &str, download: &str, sums: &str) 
     let flatpak = format!("steward_{version}_x86_64.flatpak");
     assets.push(asset(&format!("{flatpak}.sha256")));
     assets.push(asset(&flatpak));
+    // The Arch package, also with its own sum (always release 1 of a version).
+    let arch = format!("steward-file-manager-{version}-1-x86_64.pkg.tar.zst");
+    assets.push(asset(&format!("{arch}.sha256")));
+    assets.push(asset(&arch));
     Release {
         version: version.to_string(),
         page: page.to_string(),
@@ -708,6 +724,8 @@ mod tests {
             Edition::Deb("26.10".into())
         );
         assert_eq!(Edition::detect(None, Some("flatpak")), Edition::Flatpak);
+        assert_eq!(Edition::detect(None, Some("arch")), Edition::Arch);
+        assert_eq!(Edition::Arch.id(), "arch");
         assert_eq!(
             Edition::detect(Some(Sandbox::Flatpak), Some("ubuntu-24.04")),
             Edition::Flatpak
@@ -752,8 +770,17 @@ mod tests {
             "steward_1.7.0_x86_64.flatpak",
             "steward_1.7.0_x86_64.flatpak.sha256",
             "steward_1.7.0_amd64.snap",
+            "steward-file-manager-1.7.0-1-x86_64.pkg.tar.zst",
+            "steward-file-manager-1.7.0-1-x86_64.pkg.tar.zst.sha256",
         ]);
         let name = |e: &Edition| pick(&r, e).map(|(p, s)| (p.name, s.name));
+        assert_eq!(
+            name(&Edition::Arch),
+            Some((
+                "steward-file-manager-1.7.0-1-x86_64.pkg.tar.zst".into(),
+                "steward-file-manager-1.7.0-1-x86_64.pkg.tar.zst.sha256".into()
+            ))
+        );
         assert_eq!(
             name(&Edition::Deb("24.04".into())),
             Some((
@@ -979,6 +1006,12 @@ mod tests {
         assert_eq!(
             flatpak_sums.url,
             "https://d/steward_1.8.0_x86_64.flatpak.sha256"
+        );
+        let (arch, arch_sums) = pick(&release, &Edition::Arch).unwrap();
+        assert_eq!(arch.name, "steward-file-manager-1.8.0-1-x86_64.pkg.tar.zst");
+        assert_eq!(
+            arch_sums.url,
+            "https://d/steward-file-manager-1.8.0-1-x86_64.pkg.tar.zst.sha256"
         );
     }
 }

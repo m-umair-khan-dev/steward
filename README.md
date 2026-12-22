@@ -101,7 +101,24 @@ version, switch with `sudo snap remove steward && sudo snap install steward`
 </details>
 
 <details>
-<summary><strong>Fedora, openSUSE, RHEL, Arch, Debian, Mint and other Linux</strong>: the Flatpak</summary>
+<summary><strong>Arch Linux, CachyOS, EndeavourOS and Manjaro</strong>: the Arch package</summary>
+
+<br>
+
+Download `steward-file-manager-*-x86_64.pkg.tar.zst` from the
+[latest release](https://github.com/m-umair-khan-dev/steward/releases/latest)
+and install it with pacman, which also installs what it needs:
+
+```sh
+sudo pacman -U ./steward-file-manager-*-x86_64.pkg.tar.zst
+```
+
+Steward's Software Update offers each new version and installs it with pacman.
+
+</details>
+
+<details>
+<summary><strong>Fedora, openSUSE, RHEL, Debian, Mint and other Linux</strong>: the Flatpak</summary>
 
 <br>
 
@@ -126,6 +143,7 @@ Steward. A few features need the host and say so inside the sandbox.
 |---|---|
 | **`.deb`** for 24.04, 26.04 and 26.10 | ✅ On the [Releases page](https://github.com/m-umair-khan-dev/steward/releases) |
 | **Snap file** for 22.04 | ✅ On the [Releases page](https://github.com/m-umair-khan-dev/steward/releases) |
+| **Arch package** for Arch Linux and CachyOS | ✅ On the [Releases page](https://github.com/m-umair-khan-dev/steward/releases) |
 | **Flatpak file** for other Linux | ✅ On the [Releases page](https://github.com/m-umair-khan-dev/steward/releases) |
 | **Snap Store** (Ubuntu App Center) | ⏳ In store review |
 | **Flathub** | 🗓️ Planned |
@@ -295,6 +313,7 @@ make app      # run the app
 make check    # lint, unit tests and every end-to-end test
 make deb      # build the .deb into dist/
 make flatpak  # build the Flatpak bundle into dist/flatpak/
+make arch-test  # build the Arch package in a clean Arch Linux and test it (dist/arch/)
 ```
 
 > [!NOTE]

@@ -9,7 +9,7 @@ include docker/versions.env
 # Values set in the environment win over .env: CI sets UBUNTU_VERSION per
 # matrix job, and .env (made from .env.example when missing, also on CI)
 # would otherwise turn every package job into a 26.10 build.
-FROM_ENV := UBUNTU_VERSION CARGO_BUILD_JOBS E2E_MARK STEWARD_COMPOSITOR
+FROM_ENV := UBUNTU_VERSION CARGO_BUILD_JOBS E2E_MARK STEWARD_COMPOSITOR BUILD_CACHE
 $(foreach v,$(FROM_ENV),$(if $(filter environment,$(origin $(v))),$(eval SAVED_$(v) := $($(v)))))
 -include .env
 $(foreach v,$(FROM_ENV),$(if $(SAVED_$(v)),$(eval $(v) := $(SAVED_$(v)))))
@@ -36,7 +36,10 @@ else
 APP_SERVICE := app
 endif
 
-export UBUNTU_VERSION UBUNTU_IMAGE HOST_UID HOST_GID
+# The build cache: one per Ubuntu release, and one per work copy when .env
+# names it (BUILD_CACHE), so git worktrees don't rebuild each other's crates.
+TARGET_VOLUME := steward-target-$(UBUNTU_VERSION)$(if $(BUILD_CACHE),-$(BUILD_CACHE))
+export UBUNTU_VERSION UBUNTU_IMAGE HOST_UID HOST_GID TARGET_VOLUME
 export NEXTEST_VERSION NEXTEST_SHA256 WATCHEXEC_VERSION WATCHEXEC_SHA256 CARGO_DEB_VERSION CADDY_IMAGE NODE_IMAGE PLAYWRIGHT_IMAGE
 
 # CI_CACHE=1 (set in CI): image layers come from GitHub Actions' cache, so an
@@ -54,7 +57,7 @@ CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNT
 CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
-.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test flatpak-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
+.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test flatpak-test arch-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -123,6 +126,23 @@ flatpak: ## Build the Flatpak bundle into dist/flatpak/ (runtimes cached in a vo
 	$(COMPOSE) --profile flatpak build flatpak
 	$(COMPOSE) --profile flatpak run --rm flatpak
 
+# The Arch package's test container is capped (ARCH_CPUS, ARCH_MEMORY) so a
+# release build beside other work can't take the whole machine. Local runs
+# keep Arch's downloaded packages in a volume (steward-arch-pkgs), so only the
+# first run downloads Qt and Rust; CI always starts empty.
+ARCH_CPUS ?= 4
+ARCH_MEMORY ?= 6g
+arch-test: ## Build the Arch package from this tree in a clean Arch Linux, install it and start the app (dist/arch/)
+	rm -rf dist/given-arch dist/arch && mkdir -p dist/given-arch dist/arch
+	v=$$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1); t=$$(git stash create); \
+	  git archive --prefix=steward-$$v/ -o dist/given-arch/steward.tar.gz $${t:-HEAD}
+	docker run --rm --cpus=$(ARCH_CPUS) --memory=$(ARCH_MEMORY) --memory-swap=$(ARCH_MEMORY) \
+	  -v $(CURDIR):/src:ro -v $(CURDIR)/dist/given-arch:/given:ro -v $(CURDIR)/dist/arch:/out \
+	  $(if $(CI),,-v steward-arch-pkgs:/var/cache/pacman/pkg) \
+	  -e CARGO_BUILD_JOBS=$(ARCH_CPUS) \
+	  -e STEWARD_ONEDRIVE_CLIENT_ID="$(STEWARD_ONEDRIVE_CLIENT_ID)" -e STEWARD_ONEDRIVE_TENANT="$(STEWARD_ONEDRIVE_TENANT)" \
+	  archlinux:latest /src/packaging/arch/test
+
 flatpak-test: ## Install a Flatpak bundle on a plain Ubuntu and run the smoke scenarios (flatpak=FILE; default dist/flatpak/)
 	rm -rf dist/given-flatpak && mkdir -p dist/given-flatpak
 	cp "$(or $(flatpak),$(firstword $(wildcard dist/flatpak/*.flatpak)))" dist/given-flatpak/
@@ -143,7 +163,7 @@ flatpak-e2e: images ## End-to-end scenarios with the app run from the test Flatp
 	docker run --rm --init --security-opt seccomp=unconfined --security-opt apparmor=unconfined \
 	  --security-opt systempaths=unconfined \
 	  --tmpfs /home/dev:uid=$(HOST_UID),gid=$(HOST_GID) --tmpfs /tmp:mode=1777,exec \
-	  -v $(CURDIR):/workspace -v steward-target-$(UBUNTU_VERSION):/var/cache/cargo-target \
+	  -v $(CURDIR):/workspace -v $(TARGET_VOLUME):/var/cache/cargo-target \
 	  -v steward-flatpak-system:/var/lib/flatpak -v $(CURDIR)/dist/flatpak-e2e:/given:ro \
 	  -e LANG=C.UTF-8 -e HOST_UID=$(HOST_UID) -e HOST_GID=$(HOST_GID) \
 	  -e E2E_K="$(k)" -e E2E_SHARD="$(shard)" -e E2E_MARK="$(mark)" \
@@ -220,4 +240,5 @@ down: ## Stop containers
 
 clean: ## Stop containers and delete build caches and the fake home
 	$(COMPOSE) down --remove-orphans --volumes
-	-docker volume rm steward-target-24.04 steward-target-26.04 steward-target-26.10
+	-docker volume ls -q --filter name=steward-target- | xargs -r docker volume rm
+	-docker volume rm steward-arch-pkgs
