@@ -87,6 +87,18 @@ Popup {
             primary: true
             onClicked: { root.close(); p.activate("win.cloud-add", "") }
         }
+        // Open documents whose newer version waits until they are closed
+        Repeater {
+            model: (root.status.waiting || []).slice(0, 5)
+            delegate: Text {
+                required property string modelData
+                width: 328; wrapMode: Text.WordWrap
+                text: modelData + " — " + p.t("Open on this computer. OneDrive has a newer version; close it to get that one too.")
+                textFormat: Text.PlainText
+                color: Theme.ink
+                font.pixelSize: 12
+            }
+        }
         // Problems (names OneDrive refuses, files that failed)
         Repeater {
             model: (root.status.problems || []).slice(0, 5)

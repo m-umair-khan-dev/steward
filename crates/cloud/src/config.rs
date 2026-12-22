@@ -65,6 +65,10 @@ pub struct Account {
     /// Sync Desktop, Documents and Pictures into this account.
     #[serde(default)]
     pub backup_folders: bool,
+    /// Folders that stay in OneDrive but not on this computer: the backed-up
+    /// ones after backup was turned off (relative paths).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub online_only: Vec<String>,
     #[serde(default)]
     pub paused_until: Option<i64>,
     /// Signed in with the user's own app registration: its client id and
@@ -287,6 +291,7 @@ mod tests {
             selected: vec![],
             parent: None,
             backup_folders: false,
+            online_only: Vec::new(),
             paused_until: None,
             client_id: None,
             tenant: None,
