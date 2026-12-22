@@ -1410,11 +1410,20 @@ main .section-head { margin-top: 4.5rem; }
   background: linear-gradient(135deg, #e95420, var(--accent)); box-shadow: 0 0 0 2px var(--bg); }
 .news-count[hidden] { display: none; }
 .news-panel { position: absolute; top: calc(100% + 0.6rem); right: -3.2rem; z-index: 30; width: min(24rem, calc(100vw - 1.5rem));
-  max-height: min(34rem, calc(100vh - 6rem)); overflow-y: auto; overscroll-behavior: contain; padding: 0.4rem;
+  max-height: min(34rem, calc(100vh - 6rem)); display: flex; flex-direction: column; overflow: hidden;
   border: 1px solid var(--line); border-radius: 18px; background: var(--pane); color: var(--ink);
   box-shadow: 0 24px 48px -18px rgba(38, 25, 31, 0.4), 0 2px 6px rgba(38, 25, 31, 0.08); }
+/* The title stays at the top and Notify me at the bottom; only the list
+   scrolls between them, with a soft shadow where there is more. */
+.news-panel > .news-head, .news-panel > .news-cheer, .news-panel > .news-bottom { flex: none; position: relative; z-index: 1; }
+.news-panel > .news-head { padding: 0.8rem 1rem 0.55rem; border-bottom: 1px solid transparent; transition: border-color 0.2s ease, box-shadow 0.2s ease; }
+.news-panel.more-above > .news-head { border-bottom-color: var(--line); box-shadow: 0 6px 12px -10px rgba(38, 25, 31, 0.35); }
+.news-panel > .news-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.2rem 0.4rem; scrollbar-width: thin; }
+.news-panel > .news-bottom { background: var(--pane); border-top: 1px solid var(--line); transition: box-shadow 0.2s ease; }
+.news-panel.more-below > .news-bottom { box-shadow: 0 -8px 14px -10px rgba(38, 25, 31, 0.35); }
+.news-panel .news-foot { margin: 0; border-top: 0; padding: 0.75rem 1rem; }
 .news-panel[hidden] { display: none; }
-.news-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.55rem 0.7rem 0.4rem; }
+.news-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .news-head h2 { margin: 0; font-size: 1.05rem; }
 .news-read { font: inherit; font-size: 0.82rem; color: var(--accent-text); background: none; border: 0; padding: 0.25rem 0.4rem; border-radius: 8px; cursor: pointer; }
 .news-read:disabled { color: var(--faint); cursor: default; }
@@ -1444,7 +1453,7 @@ main .section-head { margin-top: 4.5rem; }
 .news-switch input:focus-visible + .news-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 .news-switch input:disabled + .news-track { opacity: 0.5; }
 .news-feed { font-size: 0.82rem; white-space: nowrap; }
-.news-hint { margin: 0 0.7rem 0.6rem; font-size: 0.8rem; color: var(--muted); }
+.news-hint { margin: -0.3rem 1rem 0.7rem; font-size: 0.8rem; color: var(--muted); }
 .news-hint[hidden] { display: none; }
 
 .news-banner { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.3rem 0.6rem;
@@ -1459,7 +1468,7 @@ main .section-head { margin-top: 4.5rem; }
   border: 0; background: none; color: var(--muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
 .news-banner-close:hover, .news-banner-close:focus-visible { background: var(--accent-soft); color: var(--ink); }
 @media (max-width: 720px) {
-  .news-panel { position: fixed; top: 3.6rem; left: 0.75rem; right: 0.75rem; width: auto; }
+  .news-panel { position: fixed; top: 3.6rem; left: 0.75rem; right: 0.75rem; width: auto; max-height: calc(100dvh - 4.5rem); }
   .news-banner { justify-content: flex-start; padding: 0.55rem 2.8rem 0.55rem 1rem; }
 }
 

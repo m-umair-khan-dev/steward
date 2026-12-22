@@ -93,7 +93,14 @@
     });
     readAll.disabled = fresh.length === 0;
     showBanner(fresh);
+    edges();
   }
+  // A shadow under the title or over Notify me when the list goes on.
+  function edges() {
+    panel.classList.toggle("more-above", list.scrollTop > 2);
+    panel.classList.toggle("more-below", list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+  }
+  list.addEventListener("scroll", edges, { passive: true });
 
   // The newest unread item from the last fortnight also shows as a strip
   // under the header, until it is read or closed.
@@ -121,6 +128,8 @@
     bell.setAttribute("aria-expanded", String(on));
     render();
     if (on) {
+      list.scrollTop = 0;
+      edges();
       var first = panel.querySelector(".news-item");
       (first || readAll).focus({ preventScroll: true });
     }
