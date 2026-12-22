@@ -11,6 +11,8 @@ AT-SPI library binds to one session bus per process.
                                                  list of child-index paths from the app
     atspi_tool.py PID click NAME [ROLE] [WITHIN] perform the default action on a node
     atspi_tool.py PID focus NAME [ROLE] [WITHIN] give a node keyboard focus
+    atspi_tool.py PID windows                    JSON list of the top-level windows:
+                                                 name, role and whether it is active
 
 ROLE is an AT-SPI role name such as "button" (empty string for any); see ROLE_ALIASES.
 WITHIN limits the search to the subtree of the first showing node with that
@@ -315,6 +317,11 @@ def main() -> None:
         role = rest[1] if len(rest) > 1 and rest[1] else None
         within = rest[2] if len(rest) > 2 and rest[2] else None
         json.dump(locate(app, rest[0], role, within), sys.stdout)
+    elif command == "windows":
+        json.dump([{"name": w.get_name() or "", "role": role_of(w),
+                    "active": w.get_state_set().contains(Atspi.StateType.ACTIVE)}
+                   for w in (app.get_child_at_index(i) for i in range(app.get_child_count()))
+                   if w is not None], sys.stdout)
     elif command == "click":
         role = rest[1] if len(rest) > 1 and rest[1] else None
         within = rest[2] if len(rest) > 2 and rest[2] else None
