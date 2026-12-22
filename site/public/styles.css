@@ -1300,23 +1300,26 @@ main .section-head { margin-top: 4.5rem; }
 /* The Steward in the welcome (P6-T39): under the name, on its own layer so
    the welcome's layout does not move; one of six entrances per visit, then
    it leaves with the tagline. */
-.intro-steward { position: absolute; left: 50%; bottom: 7vh; width: clamp(88px, 14.3vw, 161px); margin-left: calc(clamp(88px, 14.3vw, 161px) / -2);
-  animation: intro-out 0.3s ease 2.45s forwards; }
+/* Centred under the tagline on every screen, so it never lands on the
+   text. Intro.astro shrinks it (--is-w) where the screen is too short for
+   the full size below the tagline. */
+.intro-steward { --is-w: clamp(88px, 14.3vw, 161px); position: absolute; left: 50%; top: 100%; width: var(--is-w);
+  margin: 0.9rem 0 0 calc(var(--is-w) / -2); animation: intro-out 0.3s ease 2.45s forwards; }
+.intro-steward.beside { left: 100%; top: auto; bottom: 0; margin: 0 0 0 0.8rem; }
 .intro-steward .is-mascot { width: 100%; }
-.intro-steward[data-way="slide"] .is-mascot { transform: scaleX(-1); }
+.intro-steward:is([data-way="slide"], [data-way="walk"]) .is-mascot { transform: scaleX(-1); }
 .is-move { will-change: transform; }
 [data-way="rise"] .is-move { animation: is-rise 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.35s both; }
-[data-way="drop"] .is-move { animation: is-drop 0.9s cubic-bezier(0.3, 0, 0.5, 1) 0.3s both; }
+[data-way="drop"] .is-move { animation: is-drop 0.8s cubic-bezier(0.3, 0, 0.5, 1) 0.3s both; transform-origin: 50% 100%; }
 [data-way="walk"] .is-move { animation: is-walk 1.2s cubic-bezier(0.3, 0, 0.6, 1) 0.25s both; }
 [data-way="slide"] .is-move { animation: is-slide 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) 0.4s both; }
 [data-way="think"] .is-move { animation: is-fade 0.6s ease 0.35s both; }
 [data-way="peek"] .is-move { animation: is-peek 1.7s ease-in-out 0.2s both; }
 .intro-steward[data-way="peek"] { clip-path: inset(-60% -60% 0 -60%); }
-@media (max-height: 560px) { .intro-steward { left: 4vw; margin-left: 0; bottom: 5vh; width: clamp(73px, 11.7vw, 117px); } }
 @keyframes is-rise { from { opacity: 0; transform: translateY(70%) scale(0.8); } }
-@keyframes is-drop { 0% { opacity: 0; transform: translateY(-45vh); } 15% { opacity: 1; } 60% { transform: translateY(0) scale(1.08, 0.9); }
-  75% { transform: translateY(-16%) scale(0.96, 1.04); } 100% { transform: translateY(0); } }
-@keyframes is-walk { from { opacity: 0; transform: translateX(-42vw); } 20% { opacity: 1; } }
+@keyframes is-drop { 0% { opacity: 0; transform: scale(0.2, 0.1); } 40% { opacity: 1; transform: scale(1.12, 1.2); } 60% { transform: scale(1.1, 0.88); }
+  80% { transform: scale(0.97, 1.04); } 100% { transform: none; } }
+@keyframes is-walk { from { opacity: 0; transform: translateX(30vw); } 20% { opacity: 1; } }
 @keyframes is-slide { from { opacity: 0; transform: translateX(32vw); } }
 @keyframes is-fade { from { opacity: 0; transform: translateY(10px); } }
 @keyframes is-peek { 0% { transform: translateY(100%); } 25%, 55% { transform: translateY(45%); } 68% { transform: translateY(100%); }
