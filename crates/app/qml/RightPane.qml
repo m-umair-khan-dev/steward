@@ -9,6 +9,7 @@ import QtQuick.Controls.Basic
 Rectangle {
     id: root
     property var model: ({ items: [], crumbs: [] })
+    signal closeRequested()
     color: Theme.pane
     Accessible.role: Accessible.Pane
     Accessible.name: p.t("Right pane")
@@ -21,7 +22,9 @@ Rectangle {
         crumbs: root.model.crumbs || []
         summary: root.model.summary || ""
         active: !!root.model.rightActive
+        closable: true
         onCrumb: path => p.activate("win.pane-go", path)
+        onClose: root.closeRequested()
     }
 
     Item {

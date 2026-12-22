@@ -62,3 +62,30 @@ def test_E4_10_panes_come_back_after_a_restart(session, home, app_factory):
     again.wait_for(lambda: pane(again)["open"], "two panes after the restart")
     again.wait_for(lambda: again.folder()["path"] == str(home / "Pictures"), "the left folder")
     assert pane(again)["path"] == str(home / "Documents")
+
+
+def _menu_item(app, name):
+    """Opens the main menu and clicks one of its items."""
+    app.mouse_click("Main menu", role="button")
+    app.wait_for(lambda: app.find_node(name, role="menu item"), f"{name} in the main menu")
+    app.mouse_click(name, role="menu item")
+
+
+def test_E4_15_closing_two_panes_without_knowing_f3(app, home):
+    downloads = home / "Downloads"
+    app.open_folder(downloads)
+    _menu_item(app, "Two Panes")
+    app.wait_for(lambda: pane(app)["open"], "two panes from the menu")
+
+    # The second pane says how to close it, on screen.
+    app.mouse_click("Close Second Pane", role="button")
+    app.wait_for(lambda: not pane(app)["open"], "one pane again")
+    # The keys go to the folder that stays.
+    app.press("ctrl+a")
+    shown = sorted(n.name for n in downloads.iterdir() if not n.name.startswith("."))
+    app.wait_for(lambda: sorted(app.folder()["selection"]) == shown, "Ctrl+A in the folder that stays")
+
+    _menu_item(app, "Two Panes")
+    app.wait_for(lambda: pane(app)["open"], "two panes again")
+    _menu_item(app, "Two Panes")
+    app.wait_for(lambda: not pane(app)["open"], "the menu closes them too")
