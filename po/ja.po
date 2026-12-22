@@ -293,6 +293,10 @@ msgstr "ワークスペースに追加"
 msgid "Added"
 msgstr "追加しました:"
 
+#: crates/app/src/controller/tidy.rs:45
+msgid "Added in the last 2 minutes"
+msgstr "2 分以内に追加されたファイル"
+
 #: crates/app/src/controller/starred.rs:59
 msgid "Added to Starred"
 msgstr "スター付きに追加しました"
@@ -548,6 +552,10 @@ msgstr "バッテリー"
 msgid "Battery health"
 msgstr "バッテリーの状態"
 
+#: crates/app/src/controller/tidy.rs:33
+msgid "Belong to another user"
+msgstr "ほかのユーザーのファイル"
+
 #: crates/app/src/controller/clean.rs:104
 msgid "Big files"
 msgstr "大きなファイル"
@@ -621,7 +629,7 @@ msgstr "キャンセル: "
 msgid "Cancelled"
 msgstr "キャンセルしました"
 
-#: crates/app/src/controller/tidy.rs:59
+#: crates/app/src/controller/tidy.rs:118
 msgid "Cannot tidy this folder:"
 msgstr "このフォルダーは整理できません:"
 
@@ -732,6 +740,15 @@ msgstr "計画を確認して「整理」を選びます。"
 msgid "Check “Understood as” under the search box to see the filters."
 msgstr "検索ボックスの下の「解釈」でフィルターを確認します。"
 
+#: crates/app/src/controller/tidy.rs:166
+msgid "Checked: there are no links, hidden files or files in use here."
+msgstr "確認済み: ここにはリンク、隠しファイル、使用中のファイルはありません。"
+
+#: crates/app/src/controller/tidy.rs:168
+msgid "Checked: {} file stays where it is, so nothing that depends on it breaks."
+msgid_plural "Checked: {} files stay where they are, so nothing that depends on them breaks."
+msgstr[0] "確認済み: {} 個のファイルはそのまま残ります。依存しているものが壊れないようにするためです。"
+
 #: crates/app/src/controller/index.rs:560
 msgid "Checking what this computer can run…"
 msgstr "このコンピューターで動かせるものを確認しています…"
@@ -826,6 +843,10 @@ msgstr "タブを閉じる: "
 #: crates/app/qml/ShelfWindow.qml:87
 msgid "Close the Shelf"
 msgstr "シェルフを閉じる"
+
+#: crates/app/src/controller/tidy.rs:38
+msgid "Close them first, then tidy again."
+msgstr "先にそれらを閉じてから、もう一度整理してください。"
 
 #: crates/app/qml/PreferencesDialog.qml:190 crates/app/qml/Sidebar.qml:226
 #: crates/app/qml/Sidebar.qml:239 crates/app/src/controller/features.rs:49
@@ -1812,7 +1833,7 @@ msgstr "グループ化"
 msgid "Group by Date"
 msgstr "日付でグループ化"
 
-#: crates/app/qml/Header.qml:52
+#: crates/app/qml/Header.qml:52 crates/app/qml/TidyDialog.qml:80
 msgid "Group by Kind"
 msgstr "種類でグループ化"
 
@@ -1827,6 +1848,10 @@ msgstr "見出し"
 #: crates/app/qml/ShelfWindow.qml:184
 msgid "Held items"
 msgstr "保留中の項目"
+
+#: crates/app/src/controller/tidy.rs:49
+msgid "Hidden files"
+msgstr "隠しファイル"
 
 #: crates/app/qml/Sidebar.qml:593
 msgid "Hide"
@@ -2099,10 +2124,6 @@ msgstr "キーボードショートカット"
 msgid "Kind"
 msgstr "種類"
 
-#: crates/app/qml/TidyDialog.qml:66
-msgid "LEFT WHERE THEY ARE"
-msgstr "そのまま残るもの"
-
 #: crates/app/qml/PreferencesDialog.qml:936
 #: crates/app/qml/WelcomeDialog.qml:216
 msgid "Large"
@@ -2178,6 +2199,7 @@ msgid "Link saved"
 msgstr "リンクを保存しました"
 
 #: crates/app/qml/BookmarksPage.qml:129 crates/app/qml/BookmarksPage.qml:149
+#: crates/app/src/controller/tidy.rs:29
 msgid "Links"
 msgstr "リンク"
 
@@ -2421,6 +2443,10 @@ msgstr "タブを新しいウィンドウに移動"
 msgid "Move Up"
 msgstr "上へ移動"
 
+#: crates/app/qml/TidyDialog.qml:172
+msgid "Move files into "
+msgstr "ファイルの移動先: "
+
 #: crates/app/qml/CleanPage.qml:411
 msgid "Move ticked items to the Trash"
 msgstr "チェックした項目をゴミ箱へ移動"
@@ -2442,6 +2468,10 @@ msgstr "もう一方のペインへ移動"
 #: crates/app/src/controller/ops.rs:848 crates/app/src/controller/ops.rs:850
 msgid "Moved"
 msgstr "移動しました:"
+
+#: crates/app/src/controller/tidy.rs:60
+msgid "Moving its files could stop programs or Ubuntu from working. Tidy sorts your own folders: your home folder and your drives."
+msgstr "このフォルダーのファイルを移動すると、プログラムや Ubuntu が動かなくなるおそれがあります。整理できるのは、ホームフォルダーとドライブにあるご自分のフォルダーだけです。"
 
 #: crates/app/qml/TipsDialog.qml:133
 msgid "Moving, renaming, trashing, compressing and changing permissions can all be undone, one step at a time."
@@ -2485,6 +2515,10 @@ msgstr "対応が必要です"
 #: crates/app/src/controller/update.rs:139
 msgid "Never"
 msgstr "しない"
+
+#: crates/app/qml/TidyDialog.qml:179
+msgid "New"
+msgstr "新規"
 
 #: crates/app/qml/CollectionDialog.qml:11
 msgid "New Collection"
@@ -2749,7 +2783,7 @@ msgstr "何もありません。"
 msgid "Nothing is called that."
 msgstr "その名前のものはありません。"
 
-#: crates/app/src/controller/tidy.rs:97
+#: crates/app/src/controller/tidy.rs:189
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr "何も削除されず、元に戻すですべて戻ります。"
 
@@ -2786,7 +2820,7 @@ msgstr "プレビューするものがありません"
 msgid "Nothing to redo"
 msgstr "やり直すものがありません"
 
-#: crates/app/src/controller/tidy.rs:94
+#: crates/app/src/controller/tidy.rs:186
 msgid "Nothing to tidy: every loose file is already in place."
 msgstr "整理するものはありません。ばらばらのファイルはすべて整理済みです。"
 
@@ -2904,6 +2938,10 @@ msgstr "これらのスナップショットは管理者しか読めません"
 msgid "Only the owner can change these."
 msgstr "これを変更できるのは所有者だけです。"
 
+#: crates/app/src/controller/tidy.rs:34
+msgid "Only their owner can move them."
+msgstr "移動できるのは所有者だけです。"
+
 #: crates/app/qml/CloudAccessDialog.qml:27
 msgid "Only you can open it."
 msgstr "開けるのはあなただけです。"
@@ -2993,6 +3031,10 @@ msgstr "端末で開く"
 #: crates/app/src/actions.rs:318
 msgid "Open in a new window"
 msgstr "新しいウィンドウで開く"
+
+#: crates/app/src/controller/tidy.rs:37
+msgid "Open in another program"
+msgstr "ほかのプログラムで開いているファイル"
 
 #: crates/app/qml/AgentsPage.qml:154
 msgid "Open in the browser: port "
@@ -3461,6 +3503,10 @@ msgstr "問題"
 #: crates/app/src/controller/about.rs:313
 msgid "Processor"
 msgstr "プロセッサー"
+
+#: crates/app/src/controller/tidy.rs:65
+msgid "Programs keep their files here"
+msgstr "プログラムがファイルを保存する場所です"
 
 #: crates/app/qml/UpdateDialog.qml:171
 msgid "Progress"
@@ -4267,6 +4313,14 @@ msgstr "Steward をウィンドウなしでバックグラウンド起動し、�
 msgid "Startup disk"
 msgstr "起動ディスク"
 
+#: crates/app/qml/TidyDialog.qml:190
+msgid "Stay where they are"
+msgstr "そのまま残ります"
+
+#: crates/app/qml/TidyDialog.qml:278
+msgid "Staying where they are"
+msgstr "そのまま残るファイル"
+
 #: crates/app/qml/WelcomeDialog.qml:41
 msgid "Step "
 msgstr "ステップ "
@@ -4335,6 +4389,10 @@ msgstr "Steward が Microsoft と通信するのはアカウントを追加し�
 #: crates/app/src/controller/assistants.rs:259
 msgid "Steward was not open"
 msgstr "Steward が開いていませんでした"
+
+#: crates/app/src/controller/tidy.rs:41
+msgid "Still downloading"
+msgstr "ダウンロード中のファイル"
 
 #: crates/app/qml/StopServerDialog.qml:26
 msgid "Stop"
@@ -4645,9 +4703,21 @@ msgstr "有効にするまでオフのままです。どれもこのコンピュ
 msgid "They can"
 msgstr "権限"
 
+#: crates/app/src/controller/tidy.rs:42
+msgid "They can move once the download finishes."
+msgstr "ダウンロードが終われば移動できます。"
+
+#: crates/app/src/controller/tidy.rs:46
+msgid "They may still be in use."
+msgstr "まだ使用中の可能性があります。"
+
 #: crates/app/qml/CloudPrefs.qml:108
 msgid "They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there."
 msgstr "OneDrive に移動し、アプリが参照する場所にはリンクを残します。オフにすると元の場所に戻り、OneDrive のコピーはそのまま残ります。"
+
+#: crates/app/src/controller/tidy.rs:30
+msgid "They point to another place. Moved, they could stop working."
+msgstr "別の場所を指しています。移動すると動かなくなるおそれがあります。"
 
 #: crates/app/src/controller.rs:1872
 msgid "This Folder Is Gone"
@@ -4689,9 +4759,21 @@ msgstr "このディスクは ZFS を使っていますが、スナップショ�
 msgid "This disk uses btrfs but keeps no snapshots. Install Snapper or Timeshift and turn on scheduled snapshots."
 msgstr "このディスクは btrfs を使っていますが、スナップショットを保存していません。Snapper または Timeshift をインストールし、定期スナップショットをオンにしてください。"
 
+#: crates/app/src/controller/tidy.rs:66
+msgid "This folder holds settings or program files, and apps expect them where they are. Tidy sorts your own folders."
+msgstr "このフォルダーには設定やプログラムのファイルがあり、アプリはそれがこの場所にあることを前提にしています。整理できるのはご自分のフォルダーだけです。"
+
 #: crates/app/src/controller/archive.rs:163
 msgid "This folder is empty."
 msgstr "このフォルダは空です。"
+
+#: crates/app/src/controller/tidy.rs:59
+msgid "This is a system folder"
+msgstr "システムフォルダーです"
+
+#: crates/app/qml/TidyDialog.qml:121
+msgid "This looks like a software project. Moving its files can stop it from building or running."
+msgstr "ソフトウェアのプロジェクトのようです。ファイルを移動すると、ビルドや実行ができなくなるおそれがあります。"
 
 #: crates/app/src/controller/index.rs:672
 msgid "This model is slow on this computer. Lightweight reads faster."
@@ -4721,8 +4803,8 @@ msgstr "このコンピューターに保持するフォルダーにチェック
 msgid "Tidied"
 msgstr "整理しました:"
 
-#: crates/app/qml/TidyDialog.qml:88 crates/app/qml/TipsDialog.qml:115
-#: crates/app/src/controller/tidy.rs:123
+#: crates/app/qml/TidyDialog.qml:317 crates/app/qml/TipsDialog.qml:115
+#: crates/app/src/controller/tidy.rs:229
 msgid "Tidy"
 msgstr "整理"
 
@@ -4754,7 +4836,12 @@ msgstr "ダウンロードフォルダーを整理"
 msgid "Tidy this folder"
 msgstr "このフォルダーを整理"
 
-#: crates/app/qml/TidyDialog.qml:11
+#: crates/app/src/controller/tidy.rs:178
+msgid "Tidy {} File"
+msgid_plural "Tidy {} Files"
+msgstr[0] "{} 個のファイルを整理"
+
+#: crates/app/qml/TidyDialog.qml:29
 msgid "Tidy “"
 msgstr "整理: “"
 
@@ -4786,6 +4873,10 @@ msgstr "アーカイブを展開するには libarchive-tools をインストー
 #: crates/app/src/controller/archive.rs:49
 msgid "To look inside archives, install libarchive-tools"
 msgstr "アーカイブの中を見るには libarchive-tools をインストールしてください"
+
+#: crates/app/qml/TidyDialog.qml:70
+msgid "To see these files sorted without moving anything, use Group by Kind."
+msgstr "何も移動せずに種類ごとに並べて見るには、「種類でグループ化」を使ってください。"
 
 #: crates/app/qml/AgentsPage.qml:51 crates/app/src/controller/update.rs:143
 msgid "Today"
@@ -5013,6 +5104,10 @@ msgstr "使用済み"
 msgid "User"
 msgstr "ユーザー"
 
+#: crates/app/src/controller/tidy.rs:50
+msgid "Usually settings an app relies on."
+msgstr "多くはアプリが使う設定です。"
+
 #: crates/app/qml/AboutDialog.qml:24
 msgid "Version "
 msgstr "バージョン "
@@ -5055,9 +5150,9 @@ msgstr "オンラインで表示"
 msgid "WHAT TAKES THE SPACE"
 msgstr "容量を使っているもの"
 
-#: crates/app/qml/TidyDialog.qml:38
-msgid "WILL MOVE"
-msgstr "移動するもの"
+#: crates/app/qml/TidyDialog.qml:143
+msgid "WILL MOVE INTO"
+msgstr "移動先"
 
 #: crates/app/qml/JobsPopup.qml:96
 msgid "Waiting"
@@ -5145,7 +5240,7 @@ msgstr "使用できるユーザー"
 msgid "Why it’s here"
 msgstr "ある理由"
 
-#: crates/app/qml/TidyDialog.qml:48
+#: crates/app/qml/TidyDialog.qml:211
 msgid "Will move to "
 msgstr "移動先: "
 
@@ -5234,6 +5329,10 @@ msgstr "これらは設定 (Ctrl+,) でいつでも変更できます。"
 msgid "You can edit it now. If it still says read-only, close it and open it again."
 msgstr "編集できるようになりました。まだ読み取り専用と表示される場合は、閉じてからもう一度開いてください。"
 
+#: crates/app/src/controller/tidy.rs:71
+msgid "You can’t change this folder"
+msgstr "このフォルダーは変更できません"
+
 #: crates/app/src/controller/clean.rs:640
 msgid "You could free about"
 msgstr "空けられる容量の目安:"
@@ -5241,6 +5340,10 @@ msgstr "空けられる容量の目安:"
 #: crates/app/src/controller.rs:1868
 msgid "You don't have permission to see what's inside."
 msgstr "中身を見る権限がありません。"
+
+#: crates/app/src/controller/tidy.rs:72
+msgid "You don’t have permission to move files here. It may belong to another user, or be on a drive that is read-only."
+msgstr "ここでファイルを移動する権限がありません。ほかのユーザーのフォルダーか、読み取り専用のドライブにある可能性があります。"
 
 #: crates/app/qml/UpdateDialog.qml:42
 msgid "You have version %1. The update is checked against its published checksum before it is installed."
@@ -5284,10 +5387,6 @@ msgstr[0] "約 {} 時間"
 msgid "about {} minute"
 msgid_plural "about {} minutes"
 msgstr[0] "約 {} 分"
-
-#: crates/app/src/controller/tidy.rs:26
-msgid "added less than 2 minutes ago"
-msgstr "2 分以内に追加"
 
 #: crates/app/src/controller/downloads.rs:177
 msgid "already"
@@ -5375,10 +5474,6 @@ msgstr "空き /"
 msgid "fully charged"
 msgstr "満充電"
 
-#: crates/app/src/controller/tidy.rs:27
-msgid "hidden"
-msgstr "隠し"
-
 #: crates/app/src/controller/about.rs:40 crates/app/src/controller/about.rs:45
 msgid "hour"
 msgstr "時間"
@@ -5463,10 +5558,6 @@ msgstr "か月"
 #: crates/app/src/controller/clean.rs:164
 msgid "months"
 msgstr "か月"
-
-#: crates/app/qml/TidyDialog.qml:55
-msgid "new folder"
-msgstr "新しいフォルダー"
 
 #: crates/app/qml/PreferencesDialog.qml:992
 #: crates/app/qml/ShortcutsDialog.qml:27
@@ -5570,10 +5661,6 @@ msgstr "サイズ不明"
 #: crates/app/src/controller/ops.rs:90
 msgid "something went wrong"
 msgstr "問題が発生しました"
-
-#: crates/app/src/controller/tidy.rs:25
-msgid "still downloading"
-msgstr "ダウンロード中"
 
 #: crates/app/src/controller/about.rs:190
 msgid "storage"
@@ -5698,7 +5785,7 @@ msgstr "そのためインストール済みのアプリを確認できません
 msgid "which keeps it from seeing which packages are installed."
 msgstr "そのためインストール済みのパッケージを確認できません。"
 
-#: crates/app/src/controller/tidy.rs:96
+#: crates/app/src/controller/tidy.rs:188
 msgid "will move into"
 msgstr "移動先:"
 
@@ -5769,6 +5856,24 @@ msgstr "‹ すべての提案"
 #: crates/app/qml/SearchOverlay.qml:291
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ 移動   ↵ 開く   Space プレビュー   Ctrl+↵ フォルダーで表示"
+
+#~ msgid "LEFT WHERE THEY ARE"
+#~ msgstr "そのまま残るもの"
+
+#~ msgid "WILL MOVE"
+#~ msgstr "移動するもの"
+
+#~ msgid "added less than 2 minutes ago"
+#~ msgstr "2 分以内に追加"
+
+#~ msgid "hidden"
+#~ msgstr "隠し"
+
+#~ msgid "new folder"
+#~ msgstr "新しいフォルダー"
+
+#~ msgid "still downloading"
+#~ msgstr "ダウンロード中"
 
 #~ msgid "They move into OneDrive; a link keeps them where apps expect them."
 #~ msgstr "OneDrive に移動し、リンクによって従来の場所からも使えます。"

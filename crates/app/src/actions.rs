@@ -1075,7 +1075,10 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     with_string(&win, "set-downloads", |path| {
         controller::with(|c| c.set_downloads_folder(path))
     });
-    simple(&win, "tidy-run", || controller::with(|c| c.run_tidy()));
+    // The kind folders unticked in the plan, one per line ("" for none).
+    with_string(&win, "tidy-run", |unticked| {
+        controller::with(|c| c.run_tidy(unticked))
+    });
     simple(&win, "tidy-cancel", || {
         controller::with(|c| c.cancel_tidy())
     });

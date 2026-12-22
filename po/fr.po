@@ -293,6 +293,10 @@ msgstr "Ajouter à l’espace de travail"
 msgid "Added"
 msgstr "Ajouté :"
 
+#: crates/app/src/controller/tidy.rs:45
+msgid "Added in the last 2 minutes"
+msgstr "Ajoutés au cours des 2 dernières minutes"
+
 #: crates/app/src/controller/starred.rs:59
 msgid "Added to Starred"
 msgstr "Ajouté aux favoris étoilés"
@@ -548,6 +552,10 @@ msgstr "Batterie"
 msgid "Battery health"
 msgstr "État de la batterie"
 
+#: crates/app/src/controller/tidy.rs:33
+msgid "Belong to another user"
+msgstr "Appartiennent à un autre utilisateur"
+
 #: crates/app/src/controller/clean.rs:104
 msgid "Big files"
 msgstr "Gros fichiers"
@@ -621,7 +629,7 @@ msgstr "Annuler : "
 msgid "Cancelled"
 msgstr "Annulé"
 
-#: crates/app/src/controller/tidy.rs:59
+#: crates/app/src/controller/tidy.rs:118
 msgid "Cannot tidy this folder:"
 msgstr "Impossible de ranger ce dossier :"
 
@@ -732,6 +740,16 @@ msgstr "Vérifiez le plan, puis choisissez Ranger."
 msgid "Check “Understood as” under the search box to see the filters."
 msgstr "Sous le champ de recherche, « Compris comme » montre les filtres."
 
+#: crates/app/src/controller/tidy.rs:166
+msgid "Checked: there are no links, hidden files or files in use here."
+msgstr "Vérifié : il n’y a ici ni liens, ni fichiers cachés, ni fichiers en cours d’utilisation."
+
+#: crates/app/src/controller/tidy.rs:168
+msgid "Checked: {} file stays where it is, so nothing that depends on it breaks."
+msgid_plural "Checked: {} files stay where they are, so nothing that depends on them breaks."
+msgstr[0] "Vérifié : {} fichier reste à sa place, pour que rien de ce qui en dépend ne casse."
+msgstr[1] "Vérifié : {} fichiers restent à leur place, pour que rien de ce qui en dépend ne casse."
+
 #: crates/app/src/controller/index.rs:560
 msgid "Checking what this computer can run…"
 msgstr "Vérification de ce que cet ordinateur peut exécuter…"
@@ -826,6 +844,10 @@ msgstr "Fermer l’onglet "
 #: crates/app/qml/ShelfWindow.qml:87
 msgid "Close the Shelf"
 msgstr "Fermer l’étagère"
+
+#: crates/app/src/controller/tidy.rs:38
+msgid "Close them first, then tidy again."
+msgstr "Fermez-les d’abord, puis rangez à nouveau."
 
 #: crates/app/qml/PreferencesDialog.qml:190 crates/app/qml/Sidebar.qml:226
 #: crates/app/qml/Sidebar.qml:239 crates/app/src/controller/features.rs:49
@@ -1813,7 +1835,7 @@ msgstr "Grouper par"
 msgid "Group by Date"
 msgstr "Grouper par date"
 
-#: crates/app/qml/Header.qml:52
+#: crates/app/qml/Header.qml:52 crates/app/qml/TidyDialog.qml:80
 msgid "Group by Kind"
 msgstr "Grouper par type"
 
@@ -1828,6 +1850,10 @@ msgstr "Titres"
 #: crates/app/qml/ShelfWindow.qml:184
 msgid "Held items"
 msgstr "Éléments en réserve"
+
+#: crates/app/src/controller/tidy.rs:49
+msgid "Hidden files"
+msgstr "Fichiers cachés"
 
 #: crates/app/qml/Sidebar.qml:593
 msgid "Hide"
@@ -2100,10 +2126,6 @@ msgstr "Raccourcis clavier"
 msgid "Kind"
 msgstr "Type"
 
-#: crates/app/qml/TidyDialog.qml:66
-msgid "LEFT WHERE THEY ARE"
-msgstr "RESTENT À LEUR PLACE"
-
 #: crates/app/qml/PreferencesDialog.qml:936
 #: crates/app/qml/WelcomeDialog.qml:216
 msgid "Large"
@@ -2179,6 +2201,7 @@ msgid "Link saved"
 msgstr "Lien enregistré"
 
 #: crates/app/qml/BookmarksPage.qml:129 crates/app/qml/BookmarksPage.qml:149
+#: crates/app/src/controller/tidy.rs:29
 msgid "Links"
 msgstr "Liens"
 
@@ -2422,6 +2445,10 @@ msgstr "Déplacer l’onglet dans une nouvelle fenêtre"
 msgid "Move Up"
 msgstr "Monter"
 
+#: crates/app/qml/TidyDialog.qml:172
+msgid "Move files into "
+msgstr "Déplacer les fichiers vers "
+
 #: crates/app/qml/CleanPage.qml:411
 msgid "Move ticked items to the Trash"
 msgstr "Mettre les éléments cochés à la corbeille"
@@ -2443,6 +2470,10 @@ msgstr "Déplacer dans l’autre volet"
 #: crates/app/src/controller/ops.rs:848 crates/app/src/controller/ops.rs:850
 msgid "Moved"
 msgstr "Déplacé :"
+
+#: crates/app/src/controller/tidy.rs:60
+msgid "Moving its files could stop programs or Ubuntu from working. Tidy sorts your own folders: your home folder and your drives."
+msgstr "Déplacer ses fichiers pourrait empêcher des programmes ou Ubuntu de fonctionner. Ranger trie vos propres dossiers : votre dossier personnel et vos disques."
 
 #: crates/app/qml/TipsDialog.qml:133
 msgid "Moving, renaming, trashing, compressing and changing permissions can all be undone, one step at a time."
@@ -2486,6 +2517,10 @@ msgstr "Demande votre attention"
 #: crates/app/src/controller/update.rs:139
 msgid "Never"
 msgstr "Jamais"
+
+#: crates/app/qml/TidyDialog.qml:179
+msgid "New"
+msgstr "Nouveau"
 
 #: crates/app/qml/CollectionDialog.qml:11
 msgid "New Collection"
@@ -2750,7 +2785,7 @@ msgstr "Rien ici."
 msgid "Nothing is called that."
 msgstr "Rien ne s’appelle ainsi."
 
-#: crates/app/src/controller/tidy.rs:97
+#: crates/app/src/controller/tidy.rs:189
 msgid "Nothing is deleted, and Undo puts everything back."
 msgstr "Rien n’est supprimé, et Annuler remet tout en place."
 
@@ -2787,7 +2822,7 @@ msgstr "Rien à prévisualiser"
 msgid "Nothing to redo"
 msgstr "Rien à rétablir"
 
-#: crates/app/src/controller/tidy.rs:94
+#: crates/app/src/controller/tidy.rs:186
 msgid "Nothing to tidy: every loose file is already in place."
 msgstr "Rien à ranger : chaque fichier isolé est déjà à sa place."
 
@@ -2905,6 +2940,10 @@ msgstr "Seul l’administrateur peut lire ces instantanés"
 msgid "Only the owner can change these."
 msgstr "Seul le propriétaire peut les modifier."
 
+#: crates/app/src/controller/tidy.rs:34
+msgid "Only their owner can move them."
+msgstr "Seul leur propriétaire peut les déplacer."
+
 #: crates/app/qml/CloudAccessDialog.qml:27
 msgid "Only you can open it."
 msgstr "Vous seul pouvez l’ouvrir."
@@ -2994,6 +3033,10 @@ msgstr "Ouvrir dans le terminal"
 #: crates/app/src/actions.rs:318
 msgid "Open in a new window"
 msgstr "Ouvrir dans une nouvelle fenêtre"
+
+#: crates/app/src/controller/tidy.rs:37
+msgid "Open in another program"
+msgstr "Ouverts dans un autre programme"
 
 #: crates/app/qml/AgentsPage.qml:154
 msgid "Open in the browser: port "
@@ -3462,6 +3505,10 @@ msgstr "Problèmes"
 #: crates/app/src/controller/about.rs:313
 msgid "Processor"
 msgstr "Processeur"
+
+#: crates/app/src/controller/tidy.rs:65
+msgid "Programs keep their files here"
+msgstr "Les programmes rangent leurs fichiers ici"
 
 #: crates/app/qml/UpdateDialog.qml:171
 msgid "Progress"
@@ -4268,6 +4315,14 @@ msgstr "Lance Steward en arrière-plan, sans fenêtre, pour que l’étagère et
 msgid "Startup disk"
 msgstr "Disque de démarrage"
 
+#: crates/app/qml/TidyDialog.qml:190
+msgid "Stay where they are"
+msgstr "Restent à leur place"
+
+#: crates/app/qml/TidyDialog.qml:278
+msgid "Staying where they are"
+msgstr "Restent à leur place"
+
 #: crates/app/qml/WelcomeDialog.qml:41
 msgid "Step "
 msgstr "Étape "
@@ -4336,6 +4391,10 @@ msgstr "Steward ne contacte Microsoft qu’après l’ajout d’un compte : conn
 #: crates/app/src/controller/assistants.rs:259
 msgid "Steward was not open"
 msgstr "Steward n’était pas ouvert"
+
+#: crates/app/src/controller/tidy.rs:41
+msgid "Still downloading"
+msgstr "Téléchargement en cours"
 
 #: crates/app/qml/StopServerDialog.qml:26
 msgid "Stop"
@@ -4646,9 +4705,21 @@ msgstr "Elles restent désactivées jusqu’à ce que vous les activiez. Chacune
 msgid "They can"
 msgstr "Ils peuvent"
 
+#: crates/app/src/controller/tidy.rs:42
+msgid "They can move once the download finishes."
+msgstr "Ils pourront être déplacés une fois le téléchargement terminé."
+
+#: crates/app/src/controller/tidy.rs:46
+msgid "They may still be in use."
+msgstr "Ils sont peut-être encore utilisés."
+
 #: crates/app/qml/CloudPrefs.qml:108
 msgid "They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there."
 msgstr "Ils sont déplacés dans OneDrive ; un lien les garde là où les applications les attendent. Si vous désactivez cette option, ils reviennent à leur place et les copies dans OneDrive y restent."
+
+#: crates/app/src/controller/tidy.rs:30
+msgid "They point to another place. Moved, they could stop working."
+msgstr "Ils pointent vers un autre endroit. Déplacés, ils pourraient ne plus fonctionner."
 
 #: crates/app/src/controller.rs:1872
 msgid "This Folder Is Gone"
@@ -4690,9 +4761,21 @@ msgstr "Ce disque utilise ZFS mais ne conserve aucun instantané. Installez « z
 msgid "This disk uses btrfs but keeps no snapshots. Install Snapper or Timeshift and turn on scheduled snapshots."
 msgstr "Ce disque utilise btrfs mais ne conserve aucun instantané. Installez Snapper ou Timeshift et activez les instantanés planifiés."
 
+#: crates/app/src/controller/tidy.rs:66
+msgid "This folder holds settings or program files, and apps expect them where they are. Tidy sorts your own folders."
+msgstr "Ce dossier contient des réglages ou des fichiers de programmes, et les applications s’attendent à les trouver là. Ranger trie vos propres dossiers."
+
 #: crates/app/src/controller/archive.rs:163
 msgid "This folder is empty."
 msgstr "Ce dossier est vide."
+
+#: crates/app/src/controller/tidy.rs:59
+msgid "This is a system folder"
+msgstr "C’est un dossier système"
+
+#: crates/app/qml/TidyDialog.qml:121
+msgid "This looks like a software project. Moving its files can stop it from building or running."
+msgstr "Cela ressemble à un projet logiciel. Déplacer ses fichiers peut l’empêcher de se compiler ou de s’exécuter."
 
 #: crates/app/src/controller/index.rs:672
 msgid "This model is slow on this computer. Lightweight reads faster."
@@ -4722,8 +4805,8 @@ msgstr "Cochez les dossiers à garder sur cet ordinateur. Sans coche, tout est s
 msgid "Tidied"
 msgstr "Rangé :"
 
-#: crates/app/qml/TidyDialog.qml:88 crates/app/qml/TipsDialog.qml:115
-#: crates/app/src/controller/tidy.rs:123
+#: crates/app/qml/TidyDialog.qml:317 crates/app/qml/TipsDialog.qml:115
+#: crates/app/src/controller/tidy.rs:229
 msgid "Tidy"
 msgstr "Ranger"
 
@@ -4755,7 +4838,13 @@ msgstr "Ranger le dossier Téléchargements"
 msgid "Tidy this folder"
 msgstr "Ranger ce dossier"
 
-#: crates/app/qml/TidyDialog.qml:11
+#: crates/app/src/controller/tidy.rs:178
+msgid "Tidy {} File"
+msgid_plural "Tidy {} Files"
+msgstr[0] "Ranger {} fichier"
+msgstr[1] "Ranger {} fichiers"
+
+#: crates/app/qml/TidyDialog.qml:29
 msgid "Tidy “"
 msgstr "Ranger “"
 
@@ -4787,6 +4876,10 @@ msgstr "Pour extraire des archives, installez libarchive-tools"
 #: crates/app/src/controller/archive.rs:49
 msgid "To look inside archives, install libarchive-tools"
 msgstr "Pour voir le contenu des archives, installez libarchive-tools"
+
+#: crates/app/qml/TidyDialog.qml:70
+msgid "To see these files sorted without moving anything, use Group by Kind."
+msgstr "Pour voir ces fichiers triés sans rien déplacer, utilisez Grouper par type."
 
 #: crates/app/qml/AgentsPage.qml:51 crates/app/src/controller/update.rs:143
 msgid "Today"
@@ -5014,6 +5107,10 @@ msgstr "Utilisé"
 msgid "User"
 msgstr "Utilisateur"
 
+#: crates/app/src/controller/tidy.rs:50
+msgid "Usually settings an app relies on."
+msgstr "Généralement des réglages dont une application a besoin."
+
 #: crates/app/qml/AboutDialog.qml:24
 msgid "Version "
 msgstr "Version "
@@ -5056,9 +5153,9 @@ msgstr "Voir en ligne"
 msgid "WHAT TAKES THE SPACE"
 msgstr "CE QUI PREND DE LA PLACE"
 
-#: crates/app/qml/TidyDialog.qml:38
-msgid "WILL MOVE"
-msgstr "SERONT DÉPLACÉS"
+#: crates/app/qml/TidyDialog.qml:143
+msgid "WILL MOVE INTO"
+msgstr "SERONT DÉPLACÉS VERS"
 
 #: crates/app/qml/JobsPopup.qml:96
 msgid "Waiting"
@@ -5146,7 +5243,7 @@ msgstr "Qui peut l’utiliser"
 msgid "Why it’s here"
 msgstr "Pourquoi il est là"
 
-#: crates/app/qml/TidyDialog.qml:48
+#: crates/app/qml/TidyDialog.qml:211
 msgid "Will move to "
 msgstr "Sera déplacé vers "
 
@@ -5235,6 +5332,10 @@ msgstr "Vous pouvez changer cela à tout moment dans les Préférences (Ctrl+,).
 msgid "You can edit it now. If it still says read-only, close it and open it again."
 msgstr "Vous pouvez le modifier maintenant. S’il est toujours indiqué en lecture seule, fermez-le et rouvrez-le."
 
+#: crates/app/src/controller/tidy.rs:71
+msgid "You can’t change this folder"
+msgstr "Vous ne pouvez pas modifier ce dossier"
+
 #: crates/app/src/controller/clean.rs:640
 msgid "You could free about"
 msgstr "Vous pourriez libérer environ"
@@ -5242,6 +5343,10 @@ msgstr "Vous pourriez libérer environ"
 #: crates/app/src/controller.rs:1868
 msgid "You don't have permission to see what's inside."
 msgstr "Vous n’avez pas la permission de voir son contenu."
+
+#: crates/app/src/controller/tidy.rs:72
+msgid "You don’t have permission to move files here. It may belong to another user, or be on a drive that is read-only."
+msgstr "Vous n’avez pas le droit de déplacer des fichiers ici. Il appartient peut-être à un autre utilisateur ou se trouve sur un disque en lecture seule."
 
 #: crates/app/qml/UpdateDialog.qml:42
 msgid "You have version %1. The update is checked against its published checksum before it is installed."
@@ -5287,10 +5392,6 @@ msgid "about {} minute"
 msgid_plural "about {} minutes"
 msgstr[0] "environ {} minute"
 msgstr[1] "environ {} minutes"
-
-#: crates/app/src/controller/tidy.rs:26
-msgid "added less than 2 minutes ago"
-msgstr "ajouté il y a moins de 2 minutes"
 
 #: crates/app/src/controller/downloads.rs:177
 msgid "already"
@@ -5378,10 +5479,6 @@ msgstr "libres sur"
 msgid "fully charged"
 msgstr "pleinement chargée"
 
-#: crates/app/src/controller/tidy.rs:27
-msgid "hidden"
-msgstr "caché"
-
 #: crates/app/src/controller/about.rs:40 crates/app/src/controller/about.rs:45
 msgid "hour"
 msgstr "heure"
@@ -5466,10 +5563,6 @@ msgstr "mois"
 #: crates/app/src/controller/clean.rs:164
 msgid "months"
 msgstr "mois"
-
-#: crates/app/qml/TidyDialog.qml:55
-msgid "new folder"
-msgstr "nouveau dossier"
 
 #: crates/app/qml/PreferencesDialog.qml:992
 #: crates/app/qml/ShortcutsDialog.qml:27
@@ -5573,10 +5666,6 @@ msgstr "taille inconnue"
 #: crates/app/src/controller/ops.rs:90
 msgid "something went wrong"
 msgstr "une erreur s’est produite"
-
-#: crates/app/src/controller/tidy.rs:25
-msgid "still downloading"
-msgstr "téléchargement en cours"
 
 #: crates/app/src/controller/about.rs:190
 msgid "storage"
@@ -5701,7 +5790,7 @@ msgstr "ce qui l’empêche de voir quelles apps sont installées."
 msgid "which keeps it from seeing which packages are installed."
 msgstr "ce qui l’empêche de voir quels paquets sont installés."
 
-#: crates/app/src/controller/tidy.rs:96
+#: crates/app/src/controller/tidy.rs:188
 msgid "will move into"
 msgstr "iront dans"
 
@@ -5776,6 +5865,24 @@ msgstr "‹ Toutes les suggestions"
 #: crates/app/qml/SearchOverlay.qml:291
 msgid "↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder"
 msgstr "↑↓ se déplacer   ↵ ouvrir   Espace aperçu   Ctrl+↵ afficher dans le dossier"
+
+#~ msgid "LEFT WHERE THEY ARE"
+#~ msgstr "RESTENT À LEUR PLACE"
+
+#~ msgid "WILL MOVE"
+#~ msgstr "SERONT DÉPLACÉS"
+
+#~ msgid "added less than 2 minutes ago"
+#~ msgstr "ajouté il y a moins de 2 minutes"
+
+#~ msgid "hidden"
+#~ msgstr "caché"
+
+#~ msgid "new folder"
+#~ msgstr "nouveau dossier"
+
+#~ msgid "still downloading"
+#~ msgstr "téléchargement en cours"
 
 #~ msgid "They move into OneDrive; a link keeps them where apps expect them."
 #~ msgstr "Ils vont dans OneDrive ; un lien les garde là où les applications les attendent."
