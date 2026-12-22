@@ -1,6 +1,7 @@
 # ADR 0026: One codebase, with the system-specific jobs in a platform layer
 
-- Status: accepted
+- Status: accepted; amended by ADR 0029 (Windows and macOS are built
+  separately first)
 - Phase: 14 (P14-T46)
 
 ## Context
