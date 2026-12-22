@@ -1,0 +1,80 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The Arch package (P14-T56): Steward for Arch Linux and the systems based
+# on it (CachyOS, EndeavourOS, Manjaro), attached to each GitHub release like
+# the .deb. packaging/arch/test builds it from the working tree in a clean
+# Arch container (make arch-test) and sets pkgver and sha256sums from it.
+# Installs the same files as the .deb, without the apt update helper:
+# Software Update installs the next release's Arch package with pacman.
+
+# "steward" on the AUR is an unrelated program that also installs
+# /usr/bin/steward, so this package has a longer name and conflicts with it.
+pkgname=steward-file-manager
+_name=steward
+pkgver=1.14.0
+pkgrel=1
+pkgdesc='File manager that keeps folders tidy: a plan before anything moves, and one Undo'
+arch=('x86_64')
+url='https://github.com/m-umair-khan-dev/steward'
+license=('GPL-3.0-or-later')
+# Qt's QML modules are loaded at run time, so they are listed by package:
+# QtQuick, Controls, Dialogs, Effects and Shapes are in qt6-declarative,
+# QtQuick.Pdf (previews) in qt6-webengine, the video preview in qt6-multimedia;
+# polkit's pkexec asks for the password when Software Update installs.
+depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qt6-svg' 'qt6-multimedia' 'qt6-webengine'
+         'glib2' 'dconf' 'polkit' 'shared-mime-info' 'bubblewrap' 'python' 'libarchive' 'dbus'
+         'hicolor-icon-theme')
+makedepends=('cargo' 'gettext')
+optdepends=('gvfs: network places, phones and the Trash on other drives'
+            'xdg-user-dirs: the usual folders in the sidebar'
+            'poppler: search inside PDF files'
+            'gnome-keyring: keep the OneDrive sign-in'
+            'fuse3: OneDrive files on demand')
+conflicts=('steward')
+options=('!lto')  # the release profile already uses Rust's own LTO
+source=("$_name-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('3884e3e2a019b0b4a5e748fcf742e9ffda50ff927c2ea97277e6c5c76128a0ce')
+
+prepare() {
+  cd "$_name-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$_name-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target QMAKE=qmake6
+  # Software Update fetches the next Arch package from GitHub's releases.
+  export STEWARD_EDITION=arch
+  cargo build --frozen --release --ignore-rust-version -p steward -p steward-indexer -p steward-cloud
+  while read -r lang; do
+    [ -n "$lang" ] && [ "$lang" != "en@pseudo" ] || continue
+    mkdir -p "locale/$lang/LC_MESSAGES"
+    msgfmt -o "locale/$lang/LC_MESSAGES/steward.mo" "po/$lang.po"
+  done < po/LINGUAS
+}
+
+package() {
+  cd "$_name-$pkgver"
+  local id=io.github.m_umair_khan_dev.steward
+  install -Dm755 target/release/steward -t "$pkgdir/usr/bin"
+  # Helper programs go in /usr/lib/steward on Arch, not /usr/libexec as on
+  # Ubuntu; the service files and the browser host are pointed there.
+  install -Dm755 target/release/steward-indexer target/release/steward-cloud \
+    browser-extension/host/steward-native-host -t "$pkgdir/usr/lib/steward"
+  install -Dm644 "data/$id.desktop" -t "$pkgdir/usr/share/applications"
+  install -Dm644 "data/$id.metainfo.xml" -t "$pkgdir/usr/share/metainfo"
+  install -Dm644 "data/$id.gschema.xml" -t "$pkgdir/usr/share/glib-2.0/schemas"
+  install -Dm644 "data/icons/hicolor/scalable/apps/$id.svg" -t "$pkgdir/usr/share/icons/hicolor/scalable/apps"
+  install -Dm644 "data/icons/hicolor/symbolic/apps/$id-symbolic.svg" -t "$pkgdir/usr/share/icons/hicolor/symbolic/apps"
+  install -Dm644 data/steward-indexer.service data/steward-cloud.service -t "$pkgdir/usr/lib/systemd/user"
+  install -Dm644 "data/$id.service" "data/$id.Indexer.service" "data/$id.Cloud.service" \
+    -t "$pkgdir/usr/share/dbus-1/services"
+  install -Dm644 "data/$id.search-provider.ini" -t "$pkgdir/usr/share/gnome-shell/search-providers"
+  install -Dm644 "browser-extension/host/$id.firefox.json" "$pkgdir/usr/lib/mozilla/native-messaging-hosts/$id.json"
+  install -Dm644 packaging/debian/steward.1 -t "$pkgdir/usr/share/man/man1"
+  cp -r locale "$pkgdir/usr/share/"
+  sed -i 's|/usr/libexec/|/usr/lib/steward/|' "$pkgdir"/usr/lib/systemd/user/*.service \
+    "$pkgdir"/usr/share/dbus-1/services/*.service "$pkgdir/usr/lib/mozilla/native-messaging-hosts/$id.json"
+}
