@@ -102,11 +102,12 @@ def test_E15_03_renamed_here_edited_there(app_factory, home, graph):
         (root / "two.txt").write_text("edited here")
         graph.put("only-renamed.txt", "edited there")
         graph.put("edited-too.txt", "edited there")
-    wait_for(lambda: len(graph.files()) == 3, "the kept copy sent", timeout=40)
-    files = same(root, graph)
-    assert files.pop("one.txt") == b"edited there", "the edit follows the new name"
-    assert files.pop("two.txt") == b"edited there"
-    assert list(files.values()) == [b"edited here"], "never written over the edit in OneDrive"
+    # Both sides changed two.txt: one file stays, OneDrive's version current
+    # and the edit from here in its history (ADR 0028).
+    wait_for(lambda: b"edited here" in graph.versions("two.txt"), "the edit from here kept", timeout=40)
+    settled(app, graph)
+    assert same(root, graph) == {"one.txt": b"edited there", "two.txt": b"edited there"}, \
+        "the edit follows the new name, and never written over the edit in OneDrive"
 
 
 def test_E15_04_renamed_differently_on_both_sides(app_factory, home, graph):

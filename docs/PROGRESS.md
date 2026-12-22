@@ -636,6 +636,7 @@ documents two people work on.
 | P15-T12 | A file someone else is using waits | done | A refusal because of a lock (423) is no error; it is sent once it is free. E15-27. |
 | P15-T13 | A document is locked for others while it is open here | done | Check-out and check-in, unlocked at sign-out, at the end of the service and after a crash. E15-25, E15-26, E15-28. |
 | P15-T14 | Offline, a document opens read-only | done | With Edit Anyway; from Steward only. E15-29. |
+| P15-T15 | Offline shows within seconds; two scenarios follow ADR 0028 | done | When OneDrive cannot be reached, a request is now tried 4 times (about 7 s), not 8 (about 2 minutes); answers that say the server is busy are retried as before. Until the account shows Offline, a document is not opened read-only, so the 2 minutes left it unprotected (found by E15-29). E15-03 expected a third, kept copy, as under Keep both; with One file it now checks that one file stays and the edit from here is in its version history. E15-29 waited for the file to turn read-only, then read the toast at once; the toast comes a moment later, so it now waits for it. All 54 E12 and E15 scenarios pass. |
 
 Still to do from the audit: downloads that take over 120 seconds, one item
 that fails blocking the change list, the Files on Demand mount under the

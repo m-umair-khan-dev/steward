@@ -170,7 +170,9 @@ def test_E15_29_offline_a_document_opens_read_only(app_factory, home, graph):
         app.select(name)
         app.action("win.open-selected")
     wait_for(lambda: not writable("plan.docx"), "read-only", timeout=20)
-    assert "offline" in app.state()["last_toast"] and writable("notes.txt"), "only documents"
+    # The file turns read-only just before the app hears so and says why.
+    wait_for(lambda: "offline" in (app.state()["last_toast"] or ""), "the reason shown", timeout=20)
+    assert writable("notes.txt"), "only documents"
     app.action("win.cloud-edit-anyway", GLib.Variant("s", str(root / "plan.docx")))
     wait_for(lambda: writable("plan.docx"), "after Edit Anyway", timeout=20)
     app.select("plan.docx")

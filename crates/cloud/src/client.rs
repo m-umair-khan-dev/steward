@@ -366,7 +366,7 @@ impl Client {
                     }
                     return Ok(response);
                 }
-                Err(_) if attempt < backoff::MAX_ATTEMPTS => {
+                Err(_) if attempt < backoff::NETWORK_ATTEMPTS => {
                     std::thread::sleep(backoff::delay(attempt, None, 0.5));
                 }
                 // The error text can quote the URL (an upload session's URL
