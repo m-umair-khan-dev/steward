@@ -95,9 +95,14 @@ test("on the homepage the Steward plays peek-a-boo behind the page, section by s
   // Behind the page: at body level, under main.
   expect(await page.evaluate(() => document.querySelector(".home-steward")!.parentElement === document.body)).toBe(true);
   expect(await page.evaluate(() => getComputedStyle(document.querySelector(".home-steward")!).zIndex)).toBe("0");
-  // It peeks, ducks, then comes out on the app window's top edge and waves.
-  await expect(steward).toHaveAttribute("data-state", "peek", { timeout: 3000 });
-  await expect(steward).toHaveAttribute("data-state", "out", { timeout: 5000 });
+  // It is there from the moment the page loads, peeking over the app window.
+  await expect(steward).toHaveAttribute("data-state", "peek", { timeout: 1000 });
+  // It notices you and startles, ducks, creeps back up, then pops out and waves.
+  await expect(steward).toHaveAttribute("data-act", "startle", { timeout: 2000 });
+  await expect(page.locator(".hs-mascot .x-alert")).toBeVisible();
+  await expect(steward).toHaveAttribute("data-state", "hidden", { timeout: 2000 });
+  await expect(steward).toHaveAttribute("data-act", "sneak", { timeout: 2000 });
+  await expect(steward).toHaveAttribute("data-state", "out", { timeout: 3000 });
   await expect(steward).toHaveAttribute("data-act", "wave", { timeout: 3000 });
   const onTop = async (sel: string) => page.evaluate((s) => {
     const m = document.querySelector(".hs-mascot")!.getBoundingClientRect(), b = document.querySelector(s)!.getBoundingClientRect();
@@ -107,6 +112,8 @@ test("on the homepage the Steward plays peek-a-boo behind the page, section by s
   expect(await onTop(".hero-demo .win")).toBe(true);
   // At "Calm by design" it sits on the second card.
   await page.evaluate(() => document.querySelector(".promises")!.scrollIntoView({ block: "center" }));
+  // There it peeks, ducks, then comes out and sits on the second card.
+  await expect(steward).toHaveAttribute("data-state", "peek", { timeout: 5000 });
   await expect(steward).toHaveAttribute("data-act", "sit", { timeout: 8000 });
   expect(await onTop(".pillars .card:nth-child(2)")).toBe(true);
 });
@@ -117,7 +124,7 @@ test("the homepage Steward is there on a phone too, smaller", async ({ page }) =
   const steward = page.locator(".home-steward");
   await expect(steward).toBeVisible();
   const width = await page.locator(".hs-mascot").evaluate((el) => el.getBoundingClientRect().width);
-  expect(width).toBeLessThanOrEqual(64);
+  expect(width).toBeLessThanOrEqual(80);
   // Never past the screen's edge.
   await expect(steward).toHaveAttribute("data-state", "out", { timeout: 6000 });
   const box = await page.locator(".hs-mascot").boundingBox();

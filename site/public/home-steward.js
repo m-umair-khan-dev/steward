@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
+// The homepage Steward. Full guide to its behaviour and rules: docs/MASCOT.md.
 //
 // The Steward on the homepage (P6-T36): it lives behind the page and plays
 // peek-a-boo with it. Each section names a block to hide behind (a card or
@@ -27,7 +28,7 @@
   function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
   function clearLater() { timers.forEach(clearTimeout); timers = []; }
   function setAct(name) { act = name; box.dataset.act = name; }
-  function size() { return Math.round(Math.min(120, Math.max(60, window.innerWidth * 0.075))); }
+  function size() { return Math.round(Math.min(156, Math.max(76, window.innerWidth * 0.095))); }
 
   // The block to hide behind: the first of the station's choices on screen.
   function anchor(station) {
@@ -80,6 +81,32 @@
     if (now) { void move.offsetWidth; move.classList.remove("now"); }
   }
 
+  // The first time the page loads: it is there at once, peeking, busy
+  // looking the other way; it notices you and startles, ducks, creeps back
+  // up with darting eyes, then pops out with a grin and the section's act.
+  function entrance(station) {
+    busy = true;
+    setAct("rest");
+    put("peek", true);
+    art.style.setProperty("--lx", "-2.4px");
+    later(function () { art.style.removeProperty("--lx"); setAct("startle"); }, 900);
+    later(function () { move.style.transitionDuration = "0.25s"; put("hidden"); }, 1500);
+    later(function () { move.style.transitionDuration = "1.2s"; move.style.transitionTimingFunction = "ease-out"; put("peek"); setAct("sneak"); }, 2150);
+    later(function () {
+      move.style.transitionDuration = "0.45s"; move.style.transitionTimingFunction = "cubic-bezier(0.3, 1.5, 0.5, 1)";
+      put("out");
+      setAct("joy");
+      hop.classList.remove("hopping"); void hop.offsetWidth; hop.classList.add("hopping");
+    }, 3600);
+    later(function () {
+      move.style.transitionDuration = ""; move.style.transitionTimingFunction = "";
+      hop.classList.remove("hopping");
+      busy = false;
+      setAct(station.act);
+      scheduleIdle();
+    }, 4500);
+  }
+
   // Peek, look both ways, duck, then "boo!" and the section's act.
   function peekaboo(station, then) {
     busy = true;
@@ -103,12 +130,9 @@
     clearLater();
     clearTimeout(idleTimer);
     box.hidden = false;
-    if (first || still() || !from) {
-      put(still() ? "out" : "hidden", true);
-      if (still()) { setAct(station.act); return; }
-      later(function () { peekaboo(station, scheduleIdle); }, 300);
-      return;
-    }
+    // With motion off it is simply there, doing the section's act.
+    if (still()) { put("out", true); setAct(station.act); return; }
+    if (first || !from) { entrance(station); return; }
     // Walk over to the new block at an even pace, behind the page, facing
     // the way it goes, and hide behind it.
     busy = true;
@@ -204,11 +228,6 @@
     goTo(pick, true);
     stir();
   }
-  // After the welcome, if it plays.
-  if (root.classList.contains("intro")) {
-    var wait = new MutationObserver(function () {
-      if (!root.classList.contains("intro")) { wait.disconnect(); setTimeout(begin, 400); }
-    });
-    wait.observe(root, { attributes: true, attributeFilter: ["class"] });
-  } else begin();
+  // There from the moment the page loads.
+  begin();
 })();
