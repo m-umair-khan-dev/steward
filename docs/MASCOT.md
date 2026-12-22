@@ -102,7 +102,7 @@ when you add gradients.
 | `deliver` | Download celebration | A parcel with an aubergine ribbon held in both gloves, and speed lines (`.m-speed`, `.m-parcel`) |
 | `search` | Search found nothing | A magnifying glass over the right eye (`.m-glass`) |
 | `lost` | 404 page | The orange layer is missing, drawn as a dashed outline (`.m-missing`), with a question mark (`.m-ask`) and both arms raised |
-| `home` | Homepage and welcome | Shoes (`.m-feet` `.f1` `.f2`), arms for each act (`.a-rest`, `.a-wave`, `.a-point` with `.m-finger`, `.a-chin`), and marks (`.x-zz` sleep, `.x-think` dots, `.x-joy` sparks, `.x-alert` "!") |
+| `home` | Homepage and welcome | Shoes (`.m-feet` `.f1` `.f2`), arms for each act (`.a-rest`, `.a-wave`, `.a-point` with `.m-finger`, `.a-chin`), and marks (`.x-zz` sleep, `.x-think` dots, `.x-joy` sparks, `.x-alert` "!", `.x-sweat` sweat drop) |
 
 ## 5. Where it appears
 
@@ -227,7 +227,8 @@ of the head and eyes over the edge, about 66% showing) and `out`
 (standing on the edge, about 90% showing).
 
 **Acts** (`data-act`): `rest`, `wave`, `point`, `look`, `sit`, `think`,
-`joy`, `walk`, `sleep`, `startle` and `sneak`. CSS shows the right arm and
+`joy`, `walk`, `sleep`, `startle` and `sneak`, plus the chase's `run`,
+`grab`, `stumble`, `huff` and `tired` (5.7). CSS shows the right arm and
 marks for each act.
 
 **The entrance, on the first page load only** (`entrance()`):
@@ -272,7 +273,77 @@ with a moment of joy.
 itself 120 ms later, unless it is in the middle of an act.
 
 **Motion off.** It is placed `out` with the station's act and nothing
-moves. No entrance, walking, peek-a-boo, idle acts or sleep.
+moves. No entrance, walking, peek-a-boo, idle acts, sleep or chase.
+
+### 5.7 The chase: an Easter egg (`home-steward.js`)
+
+Shake the mouse on the homepage and the Steward notices, then chases the
+pointer around behind the page. It is meant as a surprise that makes
+people smile, not a feature: nothing announces it.
+
+**Trigger.** A shake is four or more sharp turns, or more than 4000 px of
+movement, within one second. A turn is a reversal of a step longer than
+25 px. All of these must hold:
+
+- the pointer is a mouse (`pointerType === "mouse"` and
+  `(hover: hover) and (pointer: fine)`), so touch never starts it;
+- motion is on;
+- the homepage Steward is placed;
+- at least 90 s have passed since the last chase (`COOL`).
+
+**What happens:**
+
+1. **Caught out (0.55 s):** it steps out (`out`) and startles (`startle`:
+   "!", wide eyes, brows up, a jolt).
+2. **Run (7 s, `LENGTH`):** `html` gets the class `steward-chase`, and
+   the pointer becomes a small friendly ghost (an inline SVG cursor in
+   the icon's colours, hotspot 16, 14). Elements with their own cursor,
+   such as links, keep it.
+   - **Movement:** a `requestAnimationFrame` loop moves `.hs-move`
+     straight towards the pointer, at
+     `min(0.85, 0.25 + distance / 900)` px per ms. It is fast, but a
+     quick hand can always escape.
+   - **Running pose (`run`):** it leans in, with quick feet, a bobbing
+     head, brows down and an open mouth. It faces the pointer.
+   - **Close (under 0.45 × its size):** it grabs with both arms up and
+     wide eyes (`grab`), and pauses 0.38 s.
+   - **The pointer escapes after a grab (beyond 1.3 × its size):** half
+     the time it trips (`stumble`, a forward tumble with squeezed eyes),
+     half the time it huffs (`huff`, a head shake, brows down, flat
+     mouth). It pauses 0.65 s either way.
+   - **Every 2 to 4 s:** it trips over its own feet anyway.
+   - **Bounds:** it stays inside the page width and height. Scrolling is
+     taken into account, since it moves in page coordinates.
+3. **Gives up:** it pants with a sweat drop (`tired`, 1.3 s) and the
+   ghost cursor ends. Then it walks back to its block and plays
+   peek-a-boo, as when it changes section.
+
+If the mouse leaves the window, the chase ends at once. Sections the
+visitor scrolls to during the chase become its next place, but it only
+goes there after the chase.
+
+**Why it stays harmless:**
+
+- The layer is behind `main` (`z-index: 0`) with `pointer-events: none`,
+  so clicks, links, hovers and text selection work exactly as before,
+  during the chase too.
+- Nothing on the page moves out of its way, and only one small
+  `transform` changes per frame.
+- The loop runs only during the chase, about 9 s at most, and stops when
+  it ends.
+
+**Tuning.**
+
+| What | Where |
+|---|---|
+| Cooldown, length | `COOL`, `LENGTH` in `home-steward.js` |
+| Shake | The turn and distance thresholds in the `pointermove` listener |
+| Speed, grab and escape distances | In `step()` |
+| Ghost | The `html.steward-chase` rule in `styles.css` |
+| Expressions | The `[data-act="run" / "grab" / "stumble" / "huff" / "tired"]` rules |
+
+Keep the ghost friendly: round shapes, a smile and blush, never teeth or
+anything scary.
 
 ## 6. Motion and accessibility
 
@@ -328,7 +399,12 @@ Scenario **E6-11** in `site/tests/mascot.spec.ts`:
   layers, tagline and Skip button;
 - download card hover and keyboard focus (lift, badge, mark), and nothing
   moving with reduced motion;
-- the cost on a slowed phone (Chromium only).
+- the cost on a slowed phone (Chromium only);
+- the chase: a shake starts it (startle, run, ghost cursor), links keep
+  their pointer, holding still gets a grab, dashing off gets a trip or a
+  huff, and it ends tired and goes back to waving. A second shake straight
+  away does nothing;
+- the chase never starts from touch or with reduced motion.
 
 `site/tests/news.spec.ts` covers the bell and the ringing Steward.
 
@@ -380,3 +456,4 @@ motion, then calm.
 | P6-T36 | The homepage companion: behind the page, section by section, peek-a-boo, walking |
 | P6-T39 | Six welcome entrances |
 | P6-T40 | Homepage Steward 30% bigger and there from the moment the page loads, with the startled entrance; welcome Steward 30% bigger, and centred under the tagline so it never covers the text |
+| P6-T41 | The chase Easter egg: shake the mouse and it runs after a ghost pointer |
