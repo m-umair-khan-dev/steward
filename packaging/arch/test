@@ -20,6 +20,9 @@ Server = https://mirrors.edge.kernel.org/archlinux/$repo/os/$arch
 Server = https://fastly.mirror.pkgbuild.com/$repo/os/$arch
 M
 sed -i 's/^#DisableDownloadTimeout/DisableDownloadTimeout/' /etc/pacman.conf
+# The archlinux image skips translations and man pages (NoExtract) to stay
+# small; a real Arch system installs them, so the checks below need them too.
+sed -i '/^NoExtract/d' /etc/pacman.conf
 retry() { for i in 1 2 3; do "$@" && return 0; echo "retrying ($i)"; sleep 5; done; return 1; }
 retry pacman -Syu --noconfirm --needed base-devel namcap git xorg-server-xvfb >/dev/null
 
