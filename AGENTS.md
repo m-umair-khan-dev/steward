@@ -5,7 +5,7 @@ They apply to every contributor, human or agent.
 
 1. **One phase at a time, tasks in order.** Do not start a phase until the previous phase's gate has passed. One task per commit, with the task ID in the message (`P4-T03: Tidy plan dialog`).
 2. **Start and end every session with `docs/PROGRESS.md`.** Read it first, together with the current phase's section in DESIGN.md and the ADRs in `docs/adr/`. Before stopping, record what is done, what is next and what is blocked.
-3. **Everything runs through `make` in Docker.** Do not install toolchains on the host. Do not run the app outside the dev container. The one exception is work on the macOS and Windows ports, which builds natively on that system ([docs/porting.md](docs/porting.md), ADR 0026).
+3. **Everything runs through `make` in Docker.** Do not install toolchains on the host. Do not run the app outside the dev container.
 4. **Never touch a real home folder.** In development and test builds the app refuses to start unless its home contains the marker file `.steward-fixture`. Do not remove or bypass that guard.
 5. **Write the test with the task.** Each end-to-end scenario is implemented in the same commit series as the feature it covers. A task whose "done when" names a scenario is not done until that scenario passes.
 6. **The gate is `make check-all`.** It runs lint, unit and integration tests, and *every* end-to-end scenario written so far, on every supported release. Today that is Ubuntu 26.10 only; 24.04 and 26.04 join once the project is complete (ADR 0007). The code must build and run on the oldest supported release (24.04, Qt 6.4); anything newer goes behind a run-time check (rule 13). Earlier phases' scenarios are the regression suite; they stay green.
