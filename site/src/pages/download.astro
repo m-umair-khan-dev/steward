@@ -30,7 +30,7 @@ const archPkg = `steward-file-manager-${version}-1-x86_64.pkg.tar.zst`;
 
 const releases = [
   { ubuntu: "26.10", name: "Ubuntu 26.10", note: "The newest release" },
-  { ubuntu: "26.04", name: "Ubuntu 26.04 LTS", note: "Supported until 2031" },
+  { ubuntu: "26.04", name: "Ubuntu 26.04 LTS", note: "Supported until 2031", recommended: true },
   { ubuntu: "24.04", name: "Ubuntu 24.04 LTS", note: "Supported until 2029" },
 ];
 const ARROW = `<svg class="dl-ic" viewBox="0 0 24 24" aria-hidden="true"><path class="dl-arrow" d="M12 4v11M7 10.5l5 5 5-5" /><path class="dl-tray" d="M5 19.5h14" /><path class="dl-tick" d="M6.5 12.5l3.8 3.8 7.2-8" /></svg>`;
@@ -50,6 +50,10 @@ const MARKS: Record<string, string> = {
   flatpak: "M12 0c-.556 0-1.111.144-1.61.432l-7.603 4.39a3.217 3.217 0 0 0-1.61 2.788v8.78c0 1.151.612 2.212 1.61 2.788l7.603 4.39a3.217 3.217 0 0 0 3.22 0l7.603-4.39a3.217 3.217 0 0 0 1.61-2.788V7.61a3.217 3.217 0 0 0-1.61-2.788L13.61.432A3.218 3.218 0 0 0 12 0Zm0 2.358c.15 0 .299.039.431.115l7.604 4.39c.132.077.24.187.315.316L12 12v9.642a.863.863 0 0 1-.431-.116l-7.604-4.39a.866.866 0 0 1-.431-.746V7.61c0-.153.041-.302.116-.43L12 12Z",
   arch: FAMILIES.find((f) => f.id === "arch")!.distros.find((d) => d.slug === "archlinux")!.path,
 };
+// The top of every card: the platform's tile and what kind of file it is.
+const head = (name: string, label: string, recommended = false) =>
+  `<div class="dl-head"><span class="dl-badge" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="${MARKS[name]}"/></svg></span>` +
+  `<span class="dl-eyebrow">${label}</span>${recommended ? `<span class="dl-rec">Recommended</span>` : ""}</div>`;
 const mark = (name: string) =>
   `<span class="dl-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="${MARKS[name]}"/></svg></span>`;
 ---
@@ -58,11 +62,23 @@ const mark = (name: string) =>
   <h1>Download Steward</h1>
   <p class="lead">Version {version}, released {released}. Free software for Ubuntu on 64-bit PCs: no account, no telemetry.</p>
 
-  <h2 class="pick-title">Pick your Ubuntu</h2>
-  <div class="downloads">
+  <div class="dl-phone" hidden>
+    <span class="dl-phone-ic" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg></span>
+    <p><b>On your phone?</b> Steward runs on a Linux PC. Send this page to it and download there.</p>
+    <button type="button" class="dl-send">Send to my PC</button>
+  </div>
+
+  <h2 class="pick-title">Choose your download</h2>
+  <div class="dl-pick" role="group" aria-label="Jump to a download" hidden>
+    {[["ubuntu", "Ubuntu"], ["snap", "Snap"], ["flatpak", "Flatpak"], ["arch", "Arch"]].map(([name, label]) => (
+      <button type="button" class={`dl-chip dl-${name}`} data-go={name}><Fragment set:html={`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="${MARKS[name]}"/></svg>`} />{label}</button>
+    ))}
+  </div>
+  <div class="downloads" role="region" aria-label="Downloads" tabindex="-1">
     {releases.filter((r) => has(deb(r.ubuntu))).map((r, i) => (
-      <div class="card dl dl-ubuntu" style={`--i:${i}`}>
+      <div class={`card dl dl-ubuntu${r.recommended ? " dl-recommended" : ""}`} data-platform="ubuntu" style={`--i:${i}`}>
         <Fragment set:html={mark("ubuntu")} />
+        <Fragment set:html={head("ubuntu", "Ubuntu · .deb", !!r.recommended)} />
         <b>{r.name}</b>
         <span>{r.note}</span>
         <code>{deb(r.ubuntu)}</code>
@@ -70,16 +86,18 @@ const mark = (name: string) =>
         <small>About 9 MB · <a href="#deb">how to install</a></small>
       </div>
     ))}
-    {has(snap) && <div class="card dl dl-snap" style="--i:3">
+    {has(snap) && <div class="card dl dl-snap" data-platform="snap" style="--i:3">
       <Fragment set:html={mark("snap")} />
+      <Fragment set:html={head("snap", "Ubuntu · Snap")} />
       <b>Ubuntu 22.04 LTS</b>
       <span>As a snap: the .deb needs a newer Qt than 22.04 has</span>
       <code>{snap}</code>
       <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${snap}`} data-ubuntu="22.04"><Fragment set:html={ARROW} /><span class="dl-label">Download snap</span></a>
       <small>About 27 MB · <a href="#snap-file">how to install</a></small>
     </div>}
-    {has(flatpak) && <div class="card dl dl-wide dl-flatpak" style="--i:4">
+    {has(flatpak) && <div class="card dl dl-wide dl-flatpak" data-platform="flatpak" style="--i:4">
       <Fragment set:html={mark("flatpak")} />
+      <Fragment set:html={head("flatpak", "Any Linux · Flatpak")} />
       <b>Fedora, openSUSE and other Linux</b>
       <span>As a Flatpak: one file for any 64-bit Linux, including RPM-based systems</span>
       <ul class="distro-strip" aria-label="Runs on">
@@ -90,8 +108,9 @@ const mark = (name: string) =>
       <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${flatpak}`} data-ubuntu="flatpak"><Fragment set:html={ARROW} /><span class="dl-label">Download Flatpak</span></a>
       <small><a href="#flatpak">how to install</a></small>
     </div>}
-    {has(archPkg) && <div class="card dl dl-full dl-arch" style="--i:5">
+    {has(archPkg) && <div class="card dl dl-full dl-arch" data-platform="arch" style="--i:5">
       <Fragment set:html={mark("arch")} />
+      <Fragment set:html={head("arch", "Arch · pacman")} />
       <b>Arch Linux, CachyOS, EndeavourOS and Manjaro</b>
       <span>An Arch package: pacman installs it with everything it needs, and Steward tells you when there’s a new version</span>
       <ul class="distro-strip" aria-label="For">
@@ -102,6 +121,7 @@ const mark = (name: string) =>
       <small><a href="#arch">how to install</a></small>
     </div>}
   </div>
+  <div class="dl-dots" aria-hidden="true"></div>
   <p class="hint dl-credit">Ubuntu, Snapcraft, Flatpak and Arch Linux names and logos are trademarks of their owners, shown only to say what each file is for; they don’t mean those projects endorse Steward. Logo shapes from <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a>; the Snapcraft and Flatpak logos are under the Creative Commons licences their projects give.</p>
   <p class="hint">Not sure which Ubuntu you have? Open <strong>Settings › System › About</strong>, or run <code>lsb_release -r</code> in a terminal.</p>
 
@@ -280,6 +300,77 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
         setTimeout(function () { a.classList.remove("going", "started"); label.textContent = text; }, 3600);
       });
     });
+    // On a phone the cards become a deck you swipe through (styles.css,
+    // "Download on a phone"): the chips jump to a platform and light up
+    // with the card in view, dots show where you are, and the deck opens
+    // on the recommended release.
+    (function () {
+      var deck = document.querySelector(".downloads"), pick = document.querySelector(".dl-pick"), dots = document.querySelector(".dl-dots");
+      if (!deck || !pick || !dots) return;
+      var cards = Array.prototype.slice.call(deck.querySelectorAll(":scope > .card"));
+      var chips = Array.prototype.slice.call(pick.querySelectorAll(".dl-chip"));
+      var phone = window.matchMedia("(max-width: 560px)");
+      var still = function () { return document.documentElement.dataset.motion !== "on" || window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+      chips.forEach(function (chip) { if (!deck.querySelector('[data-platform="' + chip.dataset.go + '"]')) chip.remove(); });
+      chips = chips.filter(function (c) { return c.isConnected; });
+      pick.hidden = false;
+      cards.forEach(function () { dots.appendChild(document.createElement("span")); });
+      function show(card, smooth) {
+        var left = card.offsetLeft - deck.offsetLeft - (deck.clientWidth - card.offsetWidth) / 2;
+        deck.scrollTo({ left: left, behavior: smooth && !still() ? "smooth" : "auto" });
+      }
+      function current() {
+        var middle = deck.getBoundingClientRect().left + deck.clientWidth / 2, best = 0, gap = Infinity;
+        cards.forEach(function (card, i) {
+          var box = card.getBoundingClientRect(), d = Math.abs(box.left + box.width / 2 - middle);
+          if (d < gap) { gap = d; best = i; }
+        });
+        return best;
+      }
+      function mark() {
+        var i = current(), platform = cards[i].dataset.platform;
+        Array.prototype.forEach.call(dots.children, function (dot, n) { dot.classList.toggle("on", n === i); });
+        chips.forEach(function (chip) {
+          var on = chip.dataset.go === platform;
+          chip.setAttribute("aria-pressed", String(on));
+          // Keep the lit chip in view in its own row (sideways only).
+          if (on && phone.matches) {
+            var l = chip.offsetLeft - pick.offsetLeft, r = l + chip.offsetWidth;
+            if (l < pick.scrollLeft || r > pick.scrollLeft + pick.clientWidth) pick.scrollTo({ left: l - 16, behavior: still() ? "auto" : "smooth" });
+          }
+        });
+      }
+      var queued = false;
+      deck.addEventListener("scroll", function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(function () { queued = false; mark(); });
+      }, { passive: true });
+      pick.addEventListener("click", function (e) {
+        var chip = e.target.closest(".dl-chip");
+        if (!chip) return;
+        var go = chip.dataset.go;
+        var card = deck.querySelector('[data-platform="' + go + '"].dl-recommended') || deck.querySelector('[data-platform="' + go + '"]');
+        if (phone.matches) show(card, true);
+        else card.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+      });
+      function start() {
+        if (phone.matches) show(deck.querySelector(".dl-recommended") || cards[0], false);
+        mark();
+      }
+      start();
+      phone.addEventListener("change", start);
+      // A Linux file is no use on a phone: send the page to the PC instead.
+      var strip = document.querySelector(".dl-phone"), send = strip && strip.querySelector(".dl-send");
+      if (strip && window.matchMedia("(pointer: coarse)").matches && (navigator.share || navigator.clipboard)) {
+        strip.hidden = false;
+        send.addEventListener("click", function () {
+          var url = location.href.split("#")[0];
+          if (navigator.share) navigator.share({ title: "Download Steward", url: url }).catch(function () {});
+          else navigator.clipboard.writeText(url).then(function () { send.textContent = "Link copied"; });
+        });
+      }
+    })();
     // A soft light follows the mouse over each card.
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       document.querySelectorAll(".dl").forEach(function (card) {
