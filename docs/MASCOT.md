@@ -158,8 +158,16 @@ and links home, to the guide and to search.
 
 The welcome itself (letters sorting into "Steward", the layers, the
 tagline, then the fly-up into the header logo) is not changed by the
-Steward. The Steward sits on its own layer (`.intro-steward`, absolutely
-positioned) under the name, so the welcome's layout never moves.
+Steward. The Steward is absolutely positioned inside `.intro-stage`, so the
+welcome's layout never moves. It is centred under the tagline on every
+screen (owner's choice), placed against the text block, never against the
+screen's edge, so it can never land on the text. Where the screen is too
+short for the full size under the tagline (1366 × 768, for example),
+`Intro.astro` shrinks it (`--is-w`) just enough to fit, down to 56 px. With
+no room at all below the tagline (a phone on its side, 844 × 390) it stands
+beside the tagline instead (class `beside`). It
+used to sit a fixed distance from the screen's bottom, which put it on the
+tagline and layers on wide, short screens.
 
 On each visit it picks one of six entrances, never the same twice running.
 The last one is remembered in `localStorage` (`intro-steward`).
@@ -167,15 +175,16 @@ The last one is remembered in `localStorage` (`intro-steward`).
 | `data-way` | Entrance | Acts |
 |---|---|---|
 | `rise` | Rises from below | waves |
-| `drop` | Drops in and bounces | joy |
-| `walk` | Walks in from the left | walk, then waves at 1.5 s |
+| `drop` | Pops up in place with a squash-and-stretch bounce (it used to fall from above, through the text) | joy |
+| `walk` | Walks in from the right, the side with no text, facing left | walk, then waves at 1.5 s |
 | `slide` | Slides in from the right, facing left | points at the name |
 | `think` | Fades in | thinks, then cheers at 1.5 s |
 | `peek` | Peeks up, ducks, pops up | looks, then joy at 1.35 s |
 
-It leaves with the tagline at 2.45 s. Its width is
-`clamp(88px, 14.3vw, 161px)`. On short screens (height 560 px or less) it
-moves to the bottom-left at `clamp(73px, 11.7vw, 117px)`. The welcome only
+It leaves with the tagline at 2.45 s. Its full width is
+`clamp(88px, 14.3vw, 161px)`. The scenario checks nine screen sizes:
+inside the screen, and never on the name, the layers, the tagline or Skip.
+The welcome only
 plays with motion on, and never for test robots unless the URL has
 `?intro`.
 
@@ -315,8 +324,8 @@ Scenario **E6-11** in `site/tests/mascot.spec.ts`:
   scroll sideways;
 - walking: stepping feet, no hop, a transition of 0.7 s or more;
 - the welcome: four visits give four different entrances one after
-  another, and it stays on screen and clear of the tagline, upright and
-  sideways;
+  another, and at nine screen sizes it stays on screen and off the name,
+  layers, tagline and Skip button;
 - download card hover and keyboard focus (lift, badge, mark), and nothing
   moving with reduced motion;
 - the cost on a slowed phone (Chromium only).
@@ -370,4 +379,4 @@ motion, then calm.
 | P6-T35 | Download celebration, empty search, 404 page |
 | P6-T36 | The homepage companion: behind the page, section by section, peek-a-boo, walking |
 | P6-T39 | Six welcome entrances |
-| P6-T40 | Homepage Steward 30% bigger and there from the moment the page loads, with the startled entrance; welcome Steward 30% bigger |
+| P6-T40 | Homepage Steward 30% bigger and there from the moment the page loads, with the startled entrance; welcome Steward 30% bigger, and centred under the tagline so it never covers the text |

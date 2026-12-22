@@ -10,7 +10,7 @@
 // key, click or the Skip button ends it. The page underneath is already
 // loaded and unchanged.
 import Mascot from "./Mascot.astro";
-// The Steward (P6-T39) joins the welcome under the name, with a different
+// The Steward (P6-T39) joins the welcome beside the name (under it on a phone), with a different
 // entrance each visit (never the same twice running); the welcome itself is
 // unchanged. Website only, like every Steward.
 const word = "Steward".split("");
@@ -36,8 +36,8 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
     </p>
     <div class="intro-layers"><i></i><i></i><i></i></div>
     <p class="intro-line">The file manager that keeps folders tidy</p>
+    <div class="intro-steward" aria-hidden="true"><div class="is-move"><Mascot pose="home" class="hs-mascot is-mascot" /></div></div>
   </div>
-  <div class="intro-steward" aria-hidden="true"><div class="is-move"><Mascot pose="home" class="hs-mascot is-mascot" /></div></div>
   <button class="intro-skip" type="button">Skip intro</button>
 </div>
 <script is:inline>
@@ -64,6 +64,15 @@ const tone = ["#77216f", "#8f2a62", "#b13a4a", "#d24a2e", "#e95420", "#ef7a1f", 
     if (pick >= last && last >= 0) pick++;
     pick = Math.min(pick, ways.length - 1);
     try { localStorage.setItem("intro-steward", String(pick)); } catch (e) {}
+    // Under the tagline, at full size where there is room; on a short screen
+    // just small enough to fit above the bottom edge.
+    var line = box.querySelector(".intro-line").getBoundingClientRect();
+    var room = window.innerHeight - line.bottom - 14 - 10;
+    var full = Math.min(161, Math.max(88, window.innerWidth * 0.143));
+    var fit = Math.min(full, room * 160 / 140);
+    // No room at all below (a phone on its side): beside the tagline instead.
+    if (fit < 56) { stew.classList.add("beside"); fit = Math.min(full, 80); }
+    stew.style.setProperty("--is-w", Math.round(fit) + "px");
     var way = ways[pick];
     stew.dataset.way = way[0];
     stew.dataset.act = way[1];

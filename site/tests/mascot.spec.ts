@@ -174,19 +174,23 @@ test("the welcome brings the Steward, with a different entrance each visit", asy
     await expect(page.locator("#intro")).toHaveCount(0, { timeout: 6000 });
   }
   for (let i = 1; i < ways.length; i++) expect(ways[i]).not.toBe(ways[i - 1]);
-  // It sits below the name, inside the screen, also on a sideways phone.
-  for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
+  // It sits beside the name (under it on a phone), inside the screen, and
+  // never on the name, the layers or the tagline, on every kind of screen.
+  for (const size of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1280, height: 720 },
+    { width: 1024, height: 768 }, { width: 768, height: 1024 }, { width: 390, height: 844 }, { width: 844, height: 390 }, { width: 320, height: 640 }]) {
     await page.setViewportSize(size);
     await page.goto("./?intro");
     await expect(page.locator(".intro-steward")).toBeVisible();
     await expect.poll(async () => (await page.locator(".is-move").evaluate((el) => getComputedStyle(el).transform))).toMatch(/none|matrix\(1, 0, 0, 1, 0, 0\)|matrix\(-?1/);
     const s = (await page.locator(".intro-steward").boundingBox())!;
-    const line = (await page.locator(".intro-line").boundingBox())!;
     expect(s.x).toBeGreaterThanOrEqual(0);
     expect(s.x + s.width).toBeLessThanOrEqual(size.width);
     expect(s.y + s.height).toBeLessThanOrEqual(size.height);
-    const overlaps = s.x < line.x + line.width && line.x < s.x + s.width && s.y < line.y + line.height && line.y < s.y + s.height;
-    expect(overlaps).toBe(false);
+    for (const sel of [".intro-word", ".intro-layers", ".intro-line", ".intro-skip"]) {
+      const t = (await page.locator(sel).boundingBox())!;
+      const overlaps = s.x < t.x + t.width && t.x < s.x + s.width && s.y < t.y + t.height && t.y < s.y + s.height;
+      expect(overlaps, `${size.width}x${size.height}: the Steward on ${sel}`).toBe(false);
+    }
     await page.getByRole("button", { name: "Skip intro" }).click();
   }
 });
