@@ -277,8 +277,8 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
         </div>
         {platforms.map((pl) => (
           <div class="ref-panel" role="tabpanel" id={`ck-${pl.id}`} aria-labelledby={`ck-${pl.id}-tab`}>
-            <p class="ref-step"><span class="ref-n">1</span>Download <code>{pl.sum}</code> from the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>, next to the file.</p>
-            <p class="ref-step"><span class="ref-n">2</span>Run this in the same folder:</p>
+            <p class="ref-step"><span class="ref-n">1</span><span>Download <code>{pl.sum}</code> from the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>, next to the file.</span></p>
+            <p class="ref-step"><span class="ref-n">2</span><span>Run this in the same folder:</span></p>
             <pre class="cmd"><code>{pl.check}</code></pre>
             <p class="ref-ok"><span aria-hidden="true">✓</span> It prints the file’s name followed by <strong>OK</strong>.</p>
           </div>

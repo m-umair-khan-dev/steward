@@ -1020,9 +1020,10 @@ main .section-head { margin-top: 4.5rem; }
 .mt-logo svg { width: 0.9rem; height: 0.9rem; }
 .ref-panel > :first-child { margin-top: 0; }
 .ref-panel pre.cmd { margin: 0.4rem 0; }
-.ref-step { display: flex; gap: 0.55rem; align-items: baseline; margin: 0.35rem 0; font-size: 0.93rem; }
+.ref-step { display: grid; grid-template-columns: 1.35rem minmax(0, 1fr); gap: 0.6rem; align-items: start; margin: 0.45rem 0; font-size: 0.93rem; line-height: 1.55; }
+.ref-step code, .ref-panel pre.cmd code { overflow-wrap: anywhere; word-break: break-word; }
 .ref-n { flex: none; display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700;
-  background: var(--accent-soft); color: var(--accent-text); transform: translateY(-1px); }
+  background: var(--accent-soft); color: var(--accent-text); margin-top: 0.08rem; }
 .ref-ok { margin: 0.5rem 0 0; font-size: 0.88rem; color: var(--muted); }
 .ref-ok span { color: #2f8f4e; font-weight: 700; margin-right: 0.2rem; }
 .upd-list, .way-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
@@ -1047,7 +1048,14 @@ main .section-head { margin-top: 4.5rem; }
 .ref-note p { margin: 0; font-size: 0.88rem; color: var(--muted); }
 .ref-note b { color: var(--ink); }
 .ref-note-ic { color: #2f8f4e; flex: none; margin-top: 0.1rem; }
-@media (max-width: 560px) { .upd-list li, .way-list li { flex-wrap: wrap; } .upd-tag { margin-left: auto; } }
+@media (max-width: 560px) {
+  .upd-list li, .way-list li { flex-wrap: wrap; } .upd-tag { margin-left: auto; }
+  /* All four platforms in one even row. */
+  .mini-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0.3rem; }
+  .mini-tabs [role="tab"] { justify-content: center; gap: 0.25rem; padding: 0.32rem 0.25rem; font-size: 0.78rem; }
+  .mini-tabs .mt-logo { width: 1.15rem; height: 1.15rem; }
+  .mini-tabs .mt-logo svg { width: 0.7rem; height: 0.7rem; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .js[data-motion="on"] .mini-tabs [role="tab"] { transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease; }
   .js[data-motion="on"] .ref-panel:not([hidden]) { animation: ref-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
