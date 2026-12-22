@@ -298,12 +298,24 @@ pub fn sha256_file(path: &Path) -> std::io::Result<String> {
     Ok(sum.string().map(|s| s.to_string()).unwrap_or_default())
 }
 
-/// The release notes' bullet points as plain sentences, for the dialog:
-/// Markdown marks, links and images taken out, at most `limit`.
+/// The release's "What's new" section as plain sentences, for the dialog:
+/// Markdown marks, links and images taken out, at most `limit`. Only that
+/// section: the rest of a release's text is the install steps and the
+/// pull requests for contributors, which are not for the person updating
+/// (docs/releasing.md). A release without the section shows no list.
 pub fn highlights(notes: &str, limit: usize) -> Vec<String> {
     let mut out = Vec::new();
+    let mut inside = false;
     for line in notes.lines() {
         let line = line.trim();
+        if let Some(heading) = line.strip_prefix("## ") {
+            let heading = heading.to_lowercase().replace('’', "'");
+            inside = heading.starts_with("what's new");
+            continue;
+        }
+        if !inside {
+            continue;
+        }
         let Some(item) = line.strip_prefix("- ").or_else(|| line.strip_prefix("* ")) else {
             continue;
         };
@@ -771,7 +783,7 @@ mod tests {
 
     #[test]
     fn highlights_are_plain_text() {
-        let notes = "## Steward 1.7.0\n\nIntro.\n\n- **Check for Updates** in the menu\n* Fixed `Ctrl+W` on a [pinned tab](https://x.invalid/1)\n- ![shot](https://x.invalid/a.png) Faster folders\n- \n- Four\n- Five";
+        let notes = "## What's new in Steward 1.7.0\n\nIntro.\n\n- **Check for Updates** in the menu\n* Fixed `Ctrl+W` on a [pinned tab](https://x.invalid/1)\n- ![shot](https://x.invalid/a.png) Faster folders\n- \n- Four\n- Five";
         assert_eq!(
             highlights(notes, 4),
             vec![
@@ -785,8 +797,19 @@ mod tests {
     }
 
     #[test]
+    fn highlights_are_only_whats_new() {
+        // A release's text as the Release workflow writes it (P14-T52): the
+        // install steps and the pull requests are not for the dialog.
+        let notes = "## What's new in Steward 1.15.0\n\nA line.\n\n- **Two panes**: a close button\n\n## Install\n\n- Download the file\n\n## For contributors\n\n* P14-T51: Close the second pane by @x in https://github.com/o/r/pull/116";
+        assert_eq!(highlights(notes, 8), vec!["Two panes: a close button"]);
+        // Before 1.15, a release's text was GitHub's list of pull requests.
+        let old = "## Install\n\nSteps.\n\n## What's Changed\n* P6-T33: Every review on the home page by @x in https://github.com/o/r/pull/106";
+        assert!(highlights(old, 8).is_empty());
+    }
+
+    #[test]
     fn highlights_drop_task_ids_and_authors() {
-        let notes = "## What's Changed\n* P14-T18: rows in the List view can be dragged by @someone in https://github.com/o/r/pull/77\n* Tests wait for what a person waits for by @someone in https://github.com/o/r/pull/82\n* P2: keep this";
+        let notes = "## What’s New\n* P14-T18: rows in the List view can be dragged by @someone in https://github.com/o/r/pull/77\n* Tests wait for what a person waits for by @someone in https://github.com/o/r/pull/82\n* P2: keep this";
         assert_eq!(
             highlights(notes, 5),
             vec![
