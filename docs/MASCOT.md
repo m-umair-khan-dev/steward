@@ -164,14 +164,16 @@ screen (owner's choice), placed against the text block, never against the
 screen's edge, so it can never land on the text. Where the screen is too
 short for the full size under the tagline (1366 × 768, for example),
 `Intro.astro` shrinks it (`--is-w`) just enough to fit, down to 56 px.
-Where it would stand over the Skip button (a narrow phone such as
-320 × 640), the room ends at the button's top instead of the screen's
-bottom. With
-no room at all below the tagline (a phone on its side, 844 × 390) it stands
-to the left of the tagline instead (class `beside`), away from the Skip
-button in the right corner, and its walk and slide come in from the left. It
-used to sit a fixed distance from the screen's bottom, which put it on the
-tagline and layers on wide, short screens.
+Where it would stand on the Skip button (bottom-right; a narrow phone such
+as 320 × 640), it slides left just enough (`--is-dx`), or, with no room
+to slide, stays above the button. With no room below the tagline at all
+(a phone on its side, 844 × 390) it stands beside the tagline (class
+`beside`): on the left, away from Skip, with its walk and slide coming in
+from the left; on the right (`beside-right`) only if the left has no
+room. It used to sit a fixed distance from the screen's bottom, which put
+it on the tagline and layers on wide, short screens. Text widths differ
+between machines (GitHub's fonts set the tagline wider than a desktop
+does), so all of this is measured in the browser, never assumed.
 
 On each visit it picks one of six entrances, never the same twice running.
 The last one is remembered in `localStorage` (`intro-steward`).
