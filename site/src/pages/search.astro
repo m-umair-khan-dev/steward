@@ -7,6 +7,7 @@
 // searches. With motion off (the header's button, or the system's
 // reduce-motion setting) the words rest where they are and nothing types.
 import Base from "../layouts/Base.astro";
+import Mascot from "../components/Mascot.astro";
 import { u } from "../lib/url";
 
 // Words the guide answers (each one is in at least one guide page).
@@ -60,6 +61,16 @@ const picks = ["tidy", "tabs", "undo", "peek", "workspaces", "free up space", "d
     <div class="sx-picks" role="group" aria-label="Try a word">
       <span>Try</span>
       {picks.map((p) => <button type="button" class="sx-pick" data-word={p}>{p}</button>)}
+    </div>
+    <div class="sx-empty" role="status" hidden>
+      <Mascot pose="search" />
+      <div>
+        <b>Nothing found for “<span class="sx-q"></span>”</b>
+        <p>I looked through every page of the guide and the website. Try a shorter word, or one of these:</p>
+        <div class="sx-empty-picks">
+          {picks.slice(0, 4).map((p) => <button type="button" class="sx-pick" data-word={p}>{p}</button>)}
+        </div>
+      </div>
     </div>
   </section>
   <script is:inline src={u("pagefind/pagefind-ui.js")}></script>
@@ -159,7 +170,17 @@ const picks = ["tidy", "tabs", "undo", "peek", "workspaces", "free up space", "d
 
       // Results rise in one after another as they arrive.
       var list = document.querySelector("#search");
+      // Nothing found: the Steward peers through its magnifying glass and
+      // offers words to try instead of a dead end.
+      var empty = document.querySelector(".sx-empty");
       new MutationObserver(function () {
+        var message = list.querySelector(".pagefind-ui__message");
+        var none = !!message && /^No results/i.test(message.textContent || "") && !list.querySelector(".pagefind-ui__result");
+        if (none !== !empty.hidden) {
+          empty.hidden = !none;
+          section.classList.toggle("is-empty", none);
+        }
+        if (none && input) empty.querySelector(".sx-q").textContent = input.value.trim();
         list.querySelectorAll(".pagefind-ui__result:not([data-i])").forEach(function (r, i) {
           r.dataset.i = i;
           r.style.setProperty("--i", Math.min(i, 10));

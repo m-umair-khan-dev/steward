@@ -2,52 +2,123 @@
 // SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// The Steward (P6-T34): the website's mascot, for the website only (never in
-// the app). Drawn from the app icon: the
-// folder and its three sorted layers (aubergine, orange, amber) are the
-// body; the cream front is the face; a bow tie and white gloves make it a
-// butler who keeps your files in order. Keep these parts in every pose so
-// it stays recognisable; the colours are the icon's own. Poses are added
-// here as the site needs them; today it rings a handbell (news, styles.css
-// "The Steward rings").
+// The Steward (P6-T34, P6-T35): the website's mascot, for the website only
+// (never in the app). Drawn from the app icon: the folder and its three
+// sorted layers (aubergine, orange, amber) are the body; the cream front is
+// the face; a bow tie and white gloves make it a butler who keeps your
+// files in order. Keep these parts in every pose so it stays recognisable;
+// the colours are the icon's own.
+//
+// It appears only where it helps someone take the next step, once per
+// moment, and stands still when motion is off (styles.css, "The Steward"):
+//   ring     notifications turned on: rings a handbell (news panel)
+//   deliver  a download started: brings the parcel, points to the install
+//   search   a search found nothing: peers through a magnifying glass
+//   lost     page not found: a layer is missing; it shrugs
+//   home     the homepage companion (public/home-steward.js): shoes, and an
+//            arm for each act (rest, wave, point, chin), shown by data-act
+interface Props { pose: "ring" | "deliver" | "search" | "lost" | "home"; class?: string }
+const { pose, class: extra = "" } = Astro.props;
+const id = (name: string) => `m-${name}-${pose}`;
+const arms = {
+  ring: { left: "M21 97q-12 1-13 11", lg: [9, 110] },
+  deliver: { left: "M21 98q4 8 17 10", lg: [40, 108] },
+  search: { left: "M21 97q-12 1-13 11", lg: [9, 110] },
+  lost: { left: "M21 95q-12-4-15-16", lg: [6, 77] },
+  home: { left: "M21 97q-12 1-13 11", lg: [9, 110] },
+}[pose];
 ---
-<svg class="steward-mascot" viewBox="0 0 160 140" aria-hidden="true" focusable="false">
+<svg class={`steward-mascot pose-${pose} ${extra}`.trim()} viewBox="0 0 160 140" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="m-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f2ea" /><stop offset="1" stop-color="#e2d5c5" /></linearGradient>
-    <linearGradient id="m-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a" /><stop offset=".55" stop-color="#f6a31b" /><stop offset="1" stop-color="#d97f0b" /></linearGradient>
+    <linearGradient id={id("front")} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f2ea" /><stop offset="1" stop-color="#e2d5c5" /></linearGradient>
+    <linearGradient id={id("gold")} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd27a" /><stop offset=".55" stop-color="#f6a31b" /><stop offset="1" stop-color="#d97f0b" /></linearGradient>
   </defs>
   <ellipse class="m-shadow" cx="68" cy="131" rx="34" ry="4.5" />
-  <g class="m-waves">
-    <path class="m-wave w1" d="M151 69q5 8 0 16" /><path class="m-wave w2" d="M157 62q9 15 0 30" />
-    <path class="m-spark s1" d="M128 30l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" />
-    <path class="m-spark s2" d="M152 44l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z" />
-    <path class="m-spark s3" d="M108 22l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" />
-  </g>
-  <g class="m-body">
-    <path d="M20 44a8 8 0 0 1 8-8h22a6 6 0 0 1 4.6 2.2L60 44h48a8 8 0 0 1 8 8v66H20z" fill="#a8957f" />
-    <rect x="28" y="42" width="80" height="40" rx="4" fill="#77216f" /><rect x="28" y="42" width="80" height="2" rx="1" fill="#fff" opacity=".25" />
-    <rect x="28" y="50" width="80" height="40" rx="4" fill="#e95420" /><rect x="28" y="50" width="80" height="2" rx="1" fill="#fff" opacity=".3" />
-    <rect x="28" y="58" width="80" height="40" rx="4" fill="#f6a31b" /><rect x="28" y="58" width="80" height="2" rx="1" fill="#fff" opacity=".35" />
-    <rect x="20" y="71" width="96" height="51" rx="10" fill="#8f7c67" />
-    <rect x="20" y="67" width="96" height="51" rx="10" fill="url(#m-front)" />
-    <rect x="20.5" y="67.5" width="95" height="50" rx="9.5" fill="none" stroke="#a8957f" stroke-opacity=".6" />
-    <g class="m-eyes"><ellipse cx="54" cy="88" rx="4.2" ry="5.2" /><ellipse cx="82" cy="88" rx="4.2" ry="5.2" /><circle cx="55.4" cy="86.2" r="1.4" fill="#fff" /><circle cx="83.4" cy="86.2" r="1.4" fill="#fff" /></g>
-    <g class="m-brows"><path d="M48.5 78.5q5.5-3.5 11-1" /><path d="M76.5 77.5q5.5-2.5 11 1" /></g>
-<g class="m-happy"><path d="M49 89q5-6.5 10 0" /><path d="M77 89q5-6.5 10 0" /></g>
-    <circle cx="45" cy="98" r="4.2" fill="#e95420" opacity=".22" /><circle cx="91" cy="98" r="4.2" fill="#e95420" opacity=".22" />
-    <path class="m-smile" d="M61 98.5q7 6.5 14 0" />
-    <g class="m-tie"><path d="M68 111l-11-5.5v11z" /><path d="M68 111l11-5.5v11z" /><circle cx="68" cy="111" r="3" /></g>
-    <path class="m-arm-rest" d="M21 97q-12 1-13 11" /><circle class="m-glove" cx="9" cy="110" r="5.4" />
-    <g class="m-arm">
-      <path class="m-arm-line" d="M114 100q16-4 20-30" />
-      <g class="m-bell">
-        <path d="M134 70v-9" stroke="#77216f" stroke-width="4.5" stroke-linecap="round" fill="none" />
-        <circle cx="134" cy="59" r="3.2" fill="#77216f" />
-        <path d="M124 92q0-18 10-18t10 18l3 3.5h-26z" fill="url(#m-gold)" />
-        <path d="M128 81q2-4 5-4.5" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round" fill="none" />
-        <circle class="m-clapper" cx="134" cy="98" r="2.6" fill="#b86a08" />
-        <rect class="m-cuff" x="126.5" y="73.5" width="9" height="4" rx="2" transform="rotate(-28 131 75.5)" /><circle class="m-glove" cx="134" cy="70.5" r="5.4" />
-      </g>
+  {pose === "ring" && (
+    <g class="m-waves">
+      <path class="m-wave w1" d="M151 69q5 8 0 16" /><path class="m-wave w2" d="M157 62q9 15 0 30" />
+      <path class="m-spark s1" d="M128 30l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" />
+      <path class="m-spark s2" d="M152 44l1 2.8 2.8 1-2.8 1-1 2.8-1-2.8-2.8-1 2.8-1z" />
+      <path class="m-spark s3" d="M108 22l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" />
     </g>
+  )}
+  {pose === "deliver" && (
+    <g class="m-speed"><path d="M2 84h12" /><path d="M-2 96h14" /><path d="M4 108h9" /></g>
+  )}
+  {pose === "lost" && (
+    <g class="m-ask"><path d="M124 22a8 8 0 1 1 11 7.4c-2 .9-3 2.3-3 4.6v2" /><circle cx="132" cy="43" r="2.4" /></g>
+  )}
+  {pose === "home" && (
+    <>
+      <g class="x-zz"><path d="M118 40h8l-8 9h8" /><path d="M132 24h6l-6 7h6" /><path d="M143 12h4l-4 5h4" /></g>
+      <g class="x-think"><circle cx="122" cy="62" r="2.6" /><circle cx="130" cy="50" r="3.6" /><circle cx="142" cy="36" r="5" /></g>
+      <g class="x-joy"><path d="M30 26l1.4 3.8 3.8 1.4-3.8 1.4-1.4 3.8-1.4-3.8-3.8-1.4 3.8-1.4z" /><path d="M112 18l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2z" /></g>
+      <g class="m-feet"><ellipse class="f1" cx="52" cy="124" rx="9" ry="4.6" /><ellipse class="f2" cx="84" cy="124" rx="9" ry="4.6" /></g>
+    </>
+  )}
+  <g class="m-body">
+    <g class="m-head">
+      <path d="M20 44a8 8 0 0 1 8-8h22a6 6 0 0 1 4.6 2.2L60 44h48a8 8 0 0 1 8 8v66H20z" fill="#a8957f" />
+      <rect x="28" y="42" width="80" height="40" rx="4" fill="#77216f" /><rect x="28" y="42" width="80" height="2" rx="1" fill="#fff" opacity=".25" />
+      {pose === "lost"
+        ? <rect class="m-missing" x="29" y="51" width="78" height="38" rx="4" />
+        : <><rect x="28" y="50" width="80" height="40" rx="4" fill="#e95420" /><rect x="28" y="50" width="80" height="2" rx="1" fill="#fff" opacity=".3" /></>}
+      <rect x="28" y="58" width="80" height="40" rx="4" fill="#f6a31b" /><rect x="28" y="58" width="80" height="2" rx="1" fill="#fff" opacity=".35" />
+      <rect x="20" y="71" width="96" height="51" rx="10" fill="#8f7c67" />
+      <rect x="20" y="67" width="96" height="51" rx="10" fill={`url(#${id("front")})`} />
+      <rect x="20.5" y="67.5" width="95" height="50" rx="9.5" fill="none" stroke="#a8957f" stroke-opacity=".6" />
+      <g class="m-eyes"><ellipse cx="54" cy="88" rx="4.2" ry="5.2" /><ellipse cx="82" cy="88" rx="4.2" ry="5.2" /><circle cx="55.4" cy="86.2" r="1.4" fill="#fff" /><circle cx="83.4" cy="86.2" r="1.4" fill="#fff" /></g>
+      {pose === "lost"
+        ? <g class="m-brows"><path d="M48.5 77.5q5.5 1 11-2" /><path d="M76.5 75.5q5.5-1 11 2.5" /></g>
+        : <g class="m-brows"><path d="M48.5 78.5q5.5-3.5 11-1" /><path d="M76.5 77.5q5.5-2.5 11 1" /></g>}
+      <g class="m-happy"><path d="M49 89q5-6.5 10 0" /><path d="M77 89q5-6.5 10 0" /></g>
+      <circle cx="45" cy="98" r="4.2" fill="#e95420" opacity=".22" /><circle cx="91" cy="98" r="4.2" fill="#e95420" opacity=".22" />
+      <path class="m-smile" d={pose === "lost" ? "M63 101q5-3.5 10 0" : pose === "search" ? "M63 99q5 3.5 10 0" : "M61 98.5q7 6.5 14 0"} />
+      <g class="m-tie"><path d="M68 111l-11-5.5v11z" /><path d="M68 111l11-5.5v11z" /><circle cx="68" cy="111" r="3" /></g>
+    </g>
+    <path class="m-arm-rest" d={arms.left} /><circle class="m-glove" cx={arms.lg[0]} cy={arms.lg[1]} r="5.4" />
+    {pose === "ring" && (
+      <g class="m-arm">
+        <path class="m-arm-line" d="M114 100q16-4 20-30" />
+        <g class="m-bell">
+          <path d="M134 70v-9" stroke="#77216f" stroke-width="4.5" stroke-linecap="round" fill="none" />
+          <circle cx="134" cy="59" r="3.2" fill="#77216f" />
+          <path d="M124 92q0-18 10-18t10 18l3 3.5h-26z" fill={`url(#${id("gold")})`} />
+          <path d="M128 81q2-4 5-4.5" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round" fill="none" />
+          <circle class="m-clapper" cx="134" cy="98" r="2.6" fill="#b86a08" />
+          <rect class="m-cuff" x="126.5" y="73.5" width="9" height="4" rx="2" transform="rotate(-28 131 75.5)" /><circle class="m-glove" cx="134" cy="70.5" r="5.4" />
+        </g>
+      </g>
+    )}
+    {pose === "deliver" && (
+      <g class="m-parcel">
+        <path class="m-arm-line" d="M115 98q-4 8-17 10" />
+        <rect x="42" y="96" width="54" height="30" rx="3" fill="#d9b483" stroke="#b48d5c" stroke-width="1.2" />
+        <path d="M42 104h54" stroke="#b48d5c" stroke-width="1" opacity=".6" />
+        <rect x="64" y="96" width="10" height="30" fill="#77216f" />
+        <path d="M60 96q9-9 9 0q0-9 9 0" fill="none" stroke="#77216f" stroke-width="2.6" stroke-linecap="round" />
+        <circle class="m-glove" cx="40" cy="108" r="5.4" /><circle class="m-glove" cx="98" cy="108" r="5.4" />
+      </g>
+    )}
+    {pose === "search" && (
+      <g class="m-glass">
+        <path class="m-arm-line" d="M114 101q10 4 6 12" />
+        <path d="M95 100l18 14" stroke="#77216f" stroke-width="5" stroke-linecap="round" />
+        <circle cx="84" cy="88" r="14" fill="#cfe8f7" fill-opacity=".35" stroke={`url(#${id("gold")})`} stroke-width="4" />
+        <path d="M76 81q3-4 8-4.5" stroke="#fff" stroke-opacity=".8" stroke-width="2" stroke-linecap="round" fill="none" />
+        <circle class="m-glove" cx="116" cy="113" r="5.4" />
+      </g>
+    )}
+    {pose === "lost" && (
+      <><path class="m-arm-rest" d="M115 95q12-4 15-16" /><circle class="m-glove" cx="130" cy="77" r="5.4" /></>
+    )}
+    {pose === "home" && (
+      <>
+        <g class="a-rest"><path class="m-arm-rest" d="M115 97q12 1 13 11" /><circle class="m-glove" cx="128" cy="110" r="5.4" /></g>
+        <g class="a-wave"><path class="m-arm-rest" d="M114 96q14-6 16-24" /><circle class="m-glove" cx="130" cy="70" r="5.6" /></g>
+        <g class="a-point"><path class="m-arm-rest" d="M115 95q14-1 24-6" /><circle class="m-glove" cx="140" cy="88" r="5.4" /><path class="m-finger" d="M144 86.5l6-2" /></g>
+        <g class="a-chin"><path class="m-arm-rest" d="M115 101q6 8-14 6" /><circle class="m-glove" cx="99" cy="106" r="5.4" /></g>
+      </>
+    )}
   </g>
 </svg>

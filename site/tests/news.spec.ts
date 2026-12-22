@@ -36,6 +36,17 @@ test("the bell counts what is new, lists it, and clears once read", async ({ pag
   await expect(panel.locator(".news-new").first()).toBeVisible();
   await expect(bell.locator(".news-count")).toBeHidden();
 
+  // Newest first, also between versions out on the same day.
+  const titles = await panel.locator(".news-title").allTextContents();
+  expect(titles).toEqual(items.map((i: { title: string }) => i.title));
+  const versions = items.filter((i: { kind: string }) => i.kind === "version").map((i: { id: string }) => i.id.slice(1).split(".").map(Number));
+  for (let k = 1; k < versions.length; k++) expect(versions[k - 1][0] * 1e6 + versions[k - 1][1] * 1e3 + versions[k - 1][2]).toBeGreaterThan(versions[k][0] * 1e6 + versions[k][1] * 1e3 + versions[k][2]);
+  // The title and Notify me stay in view; only the list scrolls.
+  const toggle = panel.getByRole("switch", { name: /Notify me/ });
+  await expect(toggle).toBeInViewport();
+  await panel.locator(".news-list").evaluate((l) => { l.scrollTop = l.scrollHeight; });
+  await expect(toggle).toBeInViewport();
+  await expect(panel.getByRole("heading", { name: "News" })).toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(bell).toBeFocused();

@@ -14,6 +14,8 @@ const home = path === u() || path === u("index.html");
 // Each link is a pill with a small line icon (24-unit paths, drawn for this
 // site). Download is the main action: tinted, and last, where the row ends.
 const nav = [
+  // Home: the homepage without the welcome (the Steward logo plays it).
+  { href: u(), label: "Home", icon: "M4 11.5 12 5l8 6.5M6.5 9.5V19h11V9.5M10 19v-5h4v5", home: true },
   { href: u("docs/"), label: "Guide", icon: "M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15.5H5.5A1.5 1.5 0 0 1 4 18zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15.5h5.5A1.5 1.5 0 0 0 20 18z" },
   { href: u("ai/"), label: "AI", icon: "M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8L4.5 10l4.8-1.7zM18 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" },
   { href: u("try/"), label: "Try it", icon: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM10.2 8.8v6.4l5-3.2z" },
@@ -52,7 +54,10 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
         // for people (not test robots unless asked).
         (function () {
           var r = document.documentElement, q = location.search.indexOf("intro") !== -1;
-          if (r.dataset.motion === "on" && (q || !navigator.webdriver)) r.classList.add("intro");
+          // Not after the menu's Home link: that goes straight to the page.
+          var skip = null;
+          try { skip = sessionStorage.getItem("skip-intro"); sessionStorage.removeItem("skip-intro"); } catch (e) { /* private mode */ }
+          if (!skip && r.dataset.motion === "on" && (q || !navigator.webdriver)) r.classList.add("intro");
         })();
       </script>
     )}
@@ -70,7 +75,7 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
       <nav aria-label="Site">
         <span class="nav-glide" aria-hidden="true"></span>
         {nav.map((item) => (
-          <a href={item.href} class={item.cta ? "cta" : undefined} aria-current={path.startsWith(item.href) ? "page" : undefined}>
+          <a href={item.href} class={item.cta ? "cta" : undefined} data-home={item.home ? "" : undefined} aria-current={(item.home ? home : path.startsWith(item.href)) ? "page" : undefined}>
             <svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path d={item.icon} /></svg><span>{item.label}</span>
           </a>
         ))}
@@ -96,6 +101,11 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
           }
           to(current);
           nav.classList.add("glide-on");
+          // The menu's Home link skips the welcome on the page it opens.
+          var homeLink = nav.querySelector("a[data-home]");
+          if (homeLink) homeLink.addEventListener("click", function () {
+            try { sessionStorage.setItem("skip-intro", "1"); } catch (e) { /* private mode */ }
+          });
           var rest = function () { to(current); };
           nav.querySelectorAll("a").forEach(function (link) {
             link.addEventListener("pointerenter", function () { to(link); });
@@ -125,21 +135,23 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
           <span class="news-count" hidden></span>
         </button>
         <div class="news-panel" id="news-panel" role="dialog" aria-labelledby="news-title" hidden>
-          <div class="news-cheer" hidden>
-            <Mascot />
-            <p><b>Notifications are on</b><span>Steward will ring when there’s a new version or something new on this website.</span></p>
-          </div>
           <div class="news-head">
             <h2 id="news-title">News</h2>
             <button class="news-read" type="button">Mark all as read</button>
           </div>
+          <div class="news-cheer" hidden>
+            <Mascot pose="ring" />
+            <p><b>Notifications are on</b><span>Steward will ring when there’s a new version or something new on this website.</span></p>
+          </div>
           <ul class="news-list"></ul>
+          <div class="news-bottom">
           <div class="news-foot">
             <label class="news-switch"><input type="checkbox" id="news-notify" role="switch" /><span class="news-track" aria-hidden="true"></span><span>Notify me<small>while a Steward page is open</small></span></label>
             <a class="news-feed" href={u("feed.xml")}>Follow the feed</a>
           </div>
           <p class="news-hint" hidden></p>
           <span class="visually-hidden news-status" role="status"></span>
+          </div>
         </div>
         <script is:inline type="application/json" id="news-data" set:html={newsData} />
       </div>

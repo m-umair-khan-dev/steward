@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import Base from "../layouts/Base.astro";
 import Coffee from "../components/Coffee.astro";
+import Mascot from "../components/Mascot.astro";
 import { u, REPO } from "../lib/url";
 import { latestRelease } from "../lib/release";
 
@@ -122,6 +123,25 @@ const mark = (name: string) =>
     </div>}
   </div>
   <div class="dl-dots" aria-hidden="true"></div>
+  <div class="dl-cele" role="dialog" aria-modal="true" aria-labelledby="dl-cele-title" aria-describedby="dl-cele-hint" hidden>
+    <div class="dl-cele-sky" aria-hidden="true"></div>
+    <div class="dl-cele-bits" aria-hidden="true"></div>
+    <div class="dl-cele-card">
+      <div class="dl-cele-stage" aria-hidden="true">
+        <span class="dl-cele-glow"></span>
+        <span class="dl-cele-star t1"></span><span class="dl-cele-star t2"></span><span class="dl-cele-star t3"></span><span class="dl-cele-star t4"></span>
+        <Mascot pose="deliver" class="dl-cele-mascot" />
+      </div>
+      <p class="dl-cele-kind"><span class="dl-cele-logo" aria-hidden="true"></span><span class="dl-cele-label"></span></p>
+      <h2 id="dl-cele-title">Ready to go! Your download has started.</h2>
+      <p class="dl-cele-file"></p>
+      <p class="dl-cele-hint" id="dl-cele-hint">Your browser saves it in your Downloads folder. Installing it takes a few steps.</p>
+      <div class="dl-cele-actions">
+        <a class="button dl-cele-next" href="#deb">How to install it</a>
+        <button class="dl-cele-close" type="button">Back to downloads</button>
+      </div>
+    </div>
+  </div>
   <p class="hint dl-credit">Ubuntu, Snapcraft, Flatpak and Arch Linux names and logos are trademarks of their owners, shown only to say what each file is for; they don’t mean those projects endorse Steward. Logo shapes from <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a>; the Snapcraft and Flatpak logos are under the Creative Commons licences their projects give.</p>
   <p class="hint">Not sure which Ubuntu you have? Open <strong>Settings › System › About</strong>, or run <code>lsb_release -r</code> in a terminal.</p>
 
@@ -289,15 +309,86 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
       });
       pre.appendChild(button);
     });
-    // The download starts at once (the link is the file); the button shows it
-    // has: the arrow drops into the tray, then a tick.
+    // The download opens the file in a new tab; the button shows it has:
+    // the arrow drops into the tray, then a tick. Once the browser has opened
+    // that tab (a blocked one never counts), the Steward celebrates, full
+    // screen, in the platform's colours, and points to the next step: the
+    // install steps for that file (the card's own "how to install").
+    var cele = document.querySelector(".dl-cele"), returnTo = null, PLATFORMS = ["ubuntu", "snap", "flatpak", "arch"];
+    var still = function () { return document.documentElement.dataset.motion !== "on" || window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+    function confetti(colours) {
+      var bits = cele.querySelector(".dl-cele-bits");
+      bits.textContent = "";
+      if (still()) return;
+      for (var i = 0; i < 44; i++) {
+        var bit = document.createElement("i");
+        bit.className = "b" + (i % 3);
+        bit.style.setProperty("--x", (Math.random() * 100).toFixed(1) + "vw");
+        bit.style.setProperty("--drift", ((Math.random() - 0.5) * 18).toFixed(1) + "vw");
+        bit.style.setProperty("--spin", Math.round((Math.random() - 0.5) * 1080) + "deg");
+        bit.style.setProperty("--delay", (Math.random() * 0.9).toFixed(2) + "s");
+        bit.style.setProperty("--fall", (2.4 + Math.random() * 1.6).toFixed(2) + "s");
+        bit.style.setProperty("--c", colours[i % colours.length]);
+        bits.appendChild(bit);
+      }
+    }
+    function celebrate(a) {
+      var card = a.closest(".card"), how = card && card.querySelector("small a[href^='#']");
+      var platform = PLATFORMS.filter(function (p) { return card && card.classList.contains("dl-" + p); })[0] || "ubuntu";
+      cele.className = "dl-cele dl-" + platform;
+      var badge = card && card.querySelector(".dl-badge svg");
+      cele.querySelector(".dl-cele-logo").innerHTML = badge ? badge.outerHTML : "";
+      var eyebrow = card && card.querySelector(".dl-eyebrow");
+      cele.querySelector(".dl-cele-label").textContent = eyebrow ? eyebrow.textContent : "";
+      cele.querySelector(".dl-cele-file").textContent = decodeURIComponent(a.href.split("/").pop());
+      cele.querySelector(".dl-cele-next").setAttribute("href", how ? how.getAttribute("href") : "#deb");
+      var style = getComputedStyle(cele);
+      confetti([style.getPropertyValue("--brand").trim(), style.getPropertyValue("--brand2").trim(), "#f6a31b", "#e95420", "#77216f", "#f8f2ea"]);
+      returnTo = a;
+      // Above everything, the site's header included (main is its own layer).
+      if (cele.parentNode !== document.body) document.body.appendChild(cele);
+      cele.hidden = false;
+      document.documentElement.classList.add("cele-open");
+      void cele.offsetWidth;
+      cele.classList.add("show");
+      cele.querySelector(".dl-cele-next").focus({ preventScroll: true });
+    }
+    function calmDown(back) {
+      if (cele.hidden) return;
+      cele.classList.remove("show");
+      cele.classList.add("leaving");
+      document.documentElement.classList.remove("cele-open");
+      setTimeout(function () { cele.hidden = true; cele.classList.remove("leaving"); cele.querySelector(".dl-cele-bits").textContent = ""; }, still() ? 0 : 320);
+      if (back && returnTo) returnTo.focus({ preventScroll: true });
+    }
+    if (cele) {
+      cele.querySelector(".dl-cele-close").addEventListener("click", function () { calmDown(true); });
+      cele.querySelector(".dl-cele-next").addEventListener("click", function () { calmDown(false); });
+      cele.addEventListener("click", function (e) { if (!e.target.closest(".dl-cele-card")) calmDown(true); });
+      document.addEventListener("keydown", function (e) {
+        if (cele.hidden) return;
+        if (e.key === "Escape") { e.preventDefault(); calmDown(true); }
+        if (e.key === "Tab") {
+          // Keep the keys inside while it is open.
+          var stops = cele.querySelectorAll(".dl-cele-next, .dl-cele-close"), first = stops[0], last = stops[stops.length - 1];
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+      });
+    }
     document.querySelectorAll("a.dl-go").forEach(function (a) {
       var label = a.querySelector(".dl-label"), text = label.textContent;
-      a.addEventListener("click", function () {
+      a.addEventListener("click", function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return; // the browser's own way
+        e.preventDefault();
+        var opened = window.open(a.href, "_blank");
+        if (!opened) { location.href = a.href; return; } // blocked: no tab, so no celebration
+        try { opened.opener = null; } catch (err) { /* already cut off */ }
         if (a.classList.contains("going")) return;
         a.classList.add("going");
         setTimeout(function () { a.classList.add("started"); label.textContent = "Download started"; }, 650);
         setTimeout(function () { a.classList.remove("going", "started"); label.textContent = text; }, 3600);
+        if (cele) setTimeout(function () { celebrate(a); }, still() ? 0 : 700);
       });
     });
     // On a phone the cards become a deck you swipe through (styles.css,

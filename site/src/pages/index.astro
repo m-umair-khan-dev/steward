@@ -6,6 +6,7 @@ import FeatureDemo from "../components/FeatureDemo.astro";
 import AiGate from "../components/AiGate.astro";
 import Reviews from "../components/Reviews.astro";
 import AiQuery from "../components/AiQuery.astro";
+import Mascot from "../components/Mascot.astro";
 import { getCollection } from "astro:content";
 import { u } from "../lib/url";
 
@@ -251,4 +252,10 @@ const faq = [
     <p>Free software for Ubuntu. No account, no telemetry.</p>
     <p class="actions"><a class="button magnet" href={u("download/")}>Download Steward</a> <a class="button plain" href={u("docs/")}>Read the guide</a></p>
   </section>
+
+  {/* The Steward plays peek-a-boo behind the page (P6-T36, public/home-steward.js). */}
+  <div class="home-steward" aria-hidden="true" hidden data-stations={JSON.stringify([{"at": ".hero", "hide": ".hero-demo .win, .hero-demo", "edge": "top", "along": 0.86, "act": "wave"}, {"at": "#features", "hide": ".tour-stage, .tour", "edge": "top", "along": 0.9, "act": "point"}, {"at": ".spot", "hide": ".spot [role=tabpanel]:not([hidden]) .win, .spot [role=tabpanel]:not([hidden]) .card, .spot [role=tabpanel]:not([hidden])", "edge": "left", "along": 0.4, "act": "look"}, {"at": ".promises", "hide": ".pillars .card:nth-child(2), .pillars", "edge": "top", "along": 0.5, "act": "sit"}, {"at": ".scifi", "hide": ".scifi", "edge": "top", "along": 0.88, "act": "think"}, {"at": ".duo", "hide": ".duo .faq, .duo", "edge": "top", "along": 0.85, "act": "point"}, {"at": "#reviews", "hide": ".review-list, .reviews", "edge": "top", "along": 0.12, "act": "joy"}, {"at": ".closing", "hide": ".closing", "edge": "top", "along": 0.5, "act": "wave"}])}>
+    <div class="hs-move"><div class="hs-hop"><Mascot pose="home" class="hs-mascot" /></div></div>
+  </div>
+  <script is:inline defer src={u("home-steward.js")}></script>
 </Base>
