@@ -68,6 +68,7 @@ class Item:
         self.etag = 0
         self.versions: list[tuple[str, bytes, float]] = []
         self.permissions: list[dict] = []
+        self.locked_by: str | None = None    # "me" (the signed-in user), or who else has it
 
 
 class FakeGraph:
@@ -91,6 +92,9 @@ class FakeGraph:
         self.lose_next_answer = False       # an upload is saved, its answer never arrives
         self.alter = None                   # (name, content) -> content, as saved (SharePoint edits Office files)
         self.before_upload = None           # called once, as another device just before an upload
+        self.history = True                 # earlier versions are kept
+        self.no_locks = False               # files cannot be checked out
+        self.offline = False                # no answer to anything
         root = Item(ROOT, "root", None, True)
         self.items[ROOT] = root
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
@@ -159,11 +163,30 @@ class FakeGraph:
                 item = Item(secrets.token_hex(6), name, parent, content is None, content or b"", mtime)
                 self.items[item.id] = item
             elif content is not None:
-                item.versions.append((f"{len(item.versions) + 1}.0", item.content, item.mtime))
+                assert item.locked_by != "me", "checked out: nobody else can change it"
+                self._keep(item)
                 item.content = content
                 item.mtime = mtime or time.time()
             self._touch(item)
             return item.id
+
+    def in_use(self, path: str, by: str | None = "Sara") -> None:
+        """Someone else opens the file in Word (or closes it: by=None)."""
+        with self.lock:
+            self.find(path).locked_by = by
+
+    def lock_of(self, path: str) -> str | None:
+        return self.find(path).locked_by
+
+    def versions(self, path: str) -> list[bytes]:
+        """The contents of a file's versions, the oldest first."""
+        with self.lock:
+            item = self.find(path)
+            return [c for _, c, _ in item.versions] + [item.content]
+
+    def _keep(self, item: Item) -> None:
+        if self.history:
+            item.versions.append((f"{len(item.versions) + 1}.0", item.content, item.mtime))
 
     def delete(self, path: str) -> None:
         with self.lock:
@@ -353,6 +376,9 @@ class FakeGraph:
                 # --- Graph -------------------------------------------------------
                 if not path.startswith("/v1.0/"):
                     return self._error(404, "unknown")
+                if g.offline:
+                    self.close_connection = True
+                    return None
                 if g.throttle_next > 0:
                     g.throttle_next -= 1
                     return self._error(429, "slow down", {"Retry-After": "1"})
@@ -405,6 +431,19 @@ class FakeGraph:
                 item = g.items[item_ref]
                 if item.deleted:
                     return self._error(404, "deleted")
+                if method != "GET" and item.locked_by not in (None, "me") and rest[:1] != ["createLink"]:
+                    return self._error(423, "the resource is locked")
+                if rest in (["checkout"], ["checkin"], ["discardCheckout"]):
+                    if g.no_locks:
+                        return self._error(400, "not supported")
+                    if rest == ["checkout"]:
+                        item.locked_by = "me"
+                    elif item.locked_by != "me":
+                        return self._error(400, "not checked out")
+                    else:
+                        item.locked_by = None
+                    g._touch(item)
+                    return self._send(204)
                 if rest == ["content"] and method == "PUT":
                     return self._put(item.parent, item.name, item, body, query)
                 if rest == ["createUploadSession"]:
@@ -464,13 +503,13 @@ class FakeGraph:
                     item.permissions = [x for x in item.permissions if x["id"] != rest[1]]
                     return self._send(204)
                 if rest == ["versions"]:
-                    current = [{"id": "current", "size": len(item.content), "lastModifiedDateTime": iso(item.mtime)}]
+                    current = [{"id": f"{len(item.versions) + 1}.0", "size": len(item.content), "lastModifiedDateTime": iso(item.mtime)}]
                     older = [{"id": v, "size": len(c), "lastModifiedDateTime": iso(t)} for v, c, t in reversed(item.versions)]
                     return self._send(200, {"value": current + older})
                 if len(rest) == 3 and rest[0] == "versions" and rest[2] == "restoreVersion":
                     for v, c, t in item.versions:
                         if v == rest[1]:
-                            item.versions.append((f"{len(item.versions) + 1}.0", item.content, item.mtime))
+                            g._keep(item)
                             item.content, item.mtime = c, time.time()
                             g._touch(item)
                             return self._send(204)
@@ -539,7 +578,7 @@ class FakeGraph:
                     body = g.alter(name, body)
                 item = existing
                 if existing:
-                    existing.versions.append((f"{len(existing.versions) + 1}.0", existing.content, existing.mtime))
+                    g._keep(existing)
                     existing.content = body
                     existing.mtime = time.time()
                 else:

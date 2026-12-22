@@ -363,6 +363,25 @@ impl Store {
         Ok(())
     }
 
+    /// The kept values whose key begins with `prefix`: (the rest, value).
+    pub fn metas(&self, prefix: &str) -> Vec<(String, String)> {
+        let Ok(mut s) = self
+            .conn
+            .prepare("SELECT key, value FROM meta WHERE substr(key, 1, ?1) = ?2 ORDER BY key")
+        else {
+            return Vec::new();
+        };
+        s.query_map(params![prefix.chars().count() as i64, prefix], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))
+        })
+        .map(|rows| rows.flatten())
+        .map(|rows| {
+            rows.map(|(k, v)| (k[prefix.len()..].to_string(), v))
+                .collect()
+        })
+        .unwrap_or_default()
+    }
+
     pub fn clear_problems(&self) -> rusqlite::Result<()> {
         self.conn.execute(
             "UPDATE item SET state = 'ok', problem = NULL WHERE state = 'error'",

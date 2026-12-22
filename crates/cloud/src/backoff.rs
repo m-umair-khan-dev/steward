@@ -11,6 +11,10 @@ use std::time::Duration;
 pub const MAX_WAIT: Duration = Duration::from_secs(5 * 60);
 /// Attempts before an item is marked as failed (it is tried again later).
 pub const MAX_ATTEMPTS: u32 = 8;
+/// Attempts when OneDrive cannot be reached at all. Fewer, so the account
+/// shows Offline within seconds, not minutes (documents opened offline
+/// open read-only, ADR 0028); the pass is tried again later anyway.
+pub const NETWORK_ATTEMPTS: u32 = 4;
 
 /// Whether an HTTP status is worth retrying.
 pub fn retryable(status: u16) -> bool {
@@ -32,6 +36,12 @@ pub fn delay(attempt: u32, retry_after: Option<u64>, jitter: f64) -> Duration {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unreachable_onedrive_shows_within_seconds() {
+        let waited: Duration = (1..NETWORK_ATTEMPTS).map(|a| delay(a, None, 1.0)).sum();
+        assert!(waited < Duration::from_secs(10), "{waited:?}");
+    }
 
     #[test]
     fn the_server_decides_when_it_says() {

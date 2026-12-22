@@ -933,6 +933,12 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     with_string(&win, "cloud-version-download", |v| {
         controller::with(|c| c.cloud_version_download(v))
     });
+    with_string(&win, "cloud-clash", |v| {
+        controller::with(|c| c.cloud_clash(v))
+    });
+    with_string(&win, "cloud-edit-anyway", |p| {
+        controller::with(|c| c.cloud_edit_anyway(p))
+    });
     with_string(&win, "cloud-view-online", |p| {
         controller::with(|c| c.cloud_view_online(p))
     });
