@@ -22,9 +22,11 @@ const files = `${REPO}/releases/download/v${version}`;
 // GitHub turns the "~" of a Debian version into "." in the file name.
 const deb = (ubuntu: string) => `steward_${version}-1.ubuntu${ubuntu}_amd64.deb`;
 const snap = `steward_${version}_amd64.snap`;
-// Fedora, openSUSE, Arch and the rest (P9-T03): one Flatpak bundle.
+// Fedora, openSUSE and the rest (P9-T03): one Flatpak bundle.
 const flatpak = `steward_${version}_x86_64.flatpak`;
 const appId = "io.github.m_umair_khan_dev.steward";
+// Arch Linux and the systems based on it (P14-T56): pacman installs it.
+const archPkg = `steward-file-manager-${version}-1-x86_64.pkg.tar.zst`;
 
 const releases = [
   { ubuntu: "26.10", name: "Ubuntu 26.10", note: "The newest release" },
@@ -38,8 +40,20 @@ const logo = (d: { name: string; hex: string; dark: boolean; path: string }) =>
   `<svg class="distro-logo${d.dark ? " dark-brand" : ""}" style="color:${d.hex}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="${d.path}"/></svg>`;
 const STRIP = ["fedora", "opensuse", "rockylinux", "almalinux", "archlinux", "manjaro", "debian", "linuxmint", "popos", "elementary"];
 const strip = STRIP.map((slug) => FAMILIES.flatMap((f) => f.distros).find((d) => d.slug === slug)!);
+const archStrip = FAMILIES.find((f) => f.id === "arch")!.distros;
+// Each card's platform (P14-T56): a large faint logo in its corner and a
+// touch of the platform's colour over Steward's own (styles.css, .dl-*).
+// Logo shapes from Simple Icons 16.41.0, as for the distributions.
+const MARKS: Record<string, string> = {
+  ubuntu: "M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z",
+  snap: "M8.17 11.335a.106.106 0 0 0-.173.022L1.754 23.466a.105.105 0 0 0 .032.133c.04.029.101.027.138-.012l8.89-9.11a.107.107 0 0 0 .005-.144l-2.649-3Zm9.76-3.519L.146.39C.041.346-.047.478.028.56l12.034 12.874a.11.11 0 0 0 .075.034.102.102 0 0 0 .075-.03L17.96 7.99a.106.106 0 0 0-.032-.174Zm6.047.547-2.188-4.405a.21.21 0 0 0-.189-.117h-8.77a.212.212 0 0 0-.08.408l10.96 4.405a.211.211 0 0 0 .268-.29z",
+  flatpak: "M12 0c-.556 0-1.111.144-1.61.432l-7.603 4.39a3.217 3.217 0 0 0-1.61 2.788v8.78c0 1.151.612 2.212 1.61 2.788l7.603 4.39a3.217 3.217 0 0 0 3.22 0l7.603-4.39a3.217 3.217 0 0 0 1.61-2.788V7.61a3.217 3.217 0 0 0-1.61-2.788L13.61.432A3.218 3.218 0 0 0 12 0Zm0 2.358c.15 0 .299.039.431.115l7.604 4.39c.132.077.24.187.315.316L12 12v9.642a.863.863 0 0 1-.431-.116l-7.604-4.39a.866.866 0 0 1-.431-.746V7.61c0-.153.041-.302.116-.43L12 12Z",
+  arch: FAMILIES.find((f) => f.id === "arch")!.distros.find((d) => d.slug === "archlinux")!.path,
+};
+const mark = (name: string) =>
+  `<span class="dl-mark" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path fill="currentColor" d="${MARKS[name]}"/></svg></span>`;
 ---
-<Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10, and as a Flatpak for Fedora, openSUSE, Arch and other Linux.`} wide>
+<Base title="Download" description={`Download Steward ${version} for Ubuntu 22.04, 24.04, 26.04 and 26.10, for Arch Linux and CachyOS, and as a Flatpak for Fedora, openSUSE and other Linux.`} wide>
   <div class="dl-page">
   <h1>Download Steward</h1>
   <p class="lead">Version {version}, released {released}. Free software for Ubuntu on 64-bit PCs: no account, no telemetry.</p>
@@ -47,7 +61,8 @@ const strip = STRIP.map((slug) => FAMILIES.flatMap((f) => f.distros).find((d) =>
   <h2 class="pick-title">Pick your Ubuntu</h2>
   <div class="downloads">
     {releases.filter((r) => has(deb(r.ubuntu))).map((r, i) => (
-      <div class="card dl" style={`--i:${i}`}>
+      <div class="card dl dl-ubuntu" style={`--i:${i}`}>
+        <Fragment set:html={mark("ubuntu")} />
         <b>{r.name}</b>
         <span>{r.note}</span>
         <code>{deb(r.ubuntu)}</code>
@@ -55,15 +70,17 @@ const strip = STRIP.map((slug) => FAMILIES.flatMap((f) => f.distros).find((d) =>
         <small>About 9 MB · <a href="#deb">how to install</a></small>
       </div>
     ))}
-    {has(snap) && <div class="card dl" style="--i:3">
+    {has(snap) && <div class="card dl dl-snap" style="--i:3">
+      <Fragment set:html={mark("snap")} />
       <b>Ubuntu 22.04 LTS</b>
       <span>As a snap: the .deb needs a newer Qt than 22.04 has</span>
       <code>{snap}</code>
       <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${snap}`} data-ubuntu="22.04"><Fragment set:html={ARROW} /><span class="dl-label">Download snap</span></a>
       <small>About 27 MB · <a href="#snap-file">how to install</a></small>
     </div>}
-    {has(flatpak) && <div class="card dl dl-wide" style="--i:4">
-      <b>Fedora, openSUSE, Arch and other Linux</b>
+    {has(flatpak) && <div class="card dl dl-wide dl-flatpak" style="--i:4">
+      <Fragment set:html={mark("flatpak")} />
+      <b>Fedora, openSUSE and other Linux</b>
       <span>As a Flatpak: one file for any 64-bit Linux, including RPM-based systems</span>
       <ul class="distro-strip" aria-label="Runs on">
         {strip.map((d) => <li title={d.name}><Fragment set:html={logo(d)} /><span class="visually-hidden">{d.name}</span></li>)}
@@ -73,10 +90,22 @@ const strip = STRIP.map((slug) => FAMILIES.flatMap((f) => f.distros).find((d) =>
       <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${flatpak}`} data-ubuntu="flatpak"><Fragment set:html={ARROW} /><span class="dl-label">Download Flatpak</span></a>
       <small><a href="#flatpak">how to install</a></small>
     </div>}
+    {has(archPkg) && <div class="card dl dl-full dl-arch" style="--i:5">
+      <Fragment set:html={mark("arch")} />
+      <b>Arch Linux, CachyOS, EndeavourOS and Manjaro</b>
+      <span>An Arch package: pacman installs it with everything it needs, and Steward tells you when there’s a new version</span>
+      <ul class="distro-strip" aria-label="For">
+        {archStrip.map((d) => <li title={d.name}><Fragment set:html={logo(d)} /><span class="visually-hidden">{d.name}</span></li>)}
+      </ul>
+      <code>{archPkg}</code>
+      <a class="button dl-go" target="_blank" rel="noopener" href={`${files}/${archPkg}`} data-ubuntu="arch"><Fragment set:html={ARROW} /><span class="dl-label">Download Arch package</span></a>
+      <small><a href="#arch">how to install</a></small>
+    </div>}
   </div>
+  <p class="hint dl-credit">Ubuntu, Snapcraft, Flatpak and Arch Linux names and logos are trademarks of their owners, shown only to say what each file is for; they don’t mean those projects endorse Steward. Logo shapes from <a href="https://simpleicons.org" target="_blank" rel="noopener">Simple Icons</a>; the Snapcraft and Flatpak logos are under the Creative Commons licences their projects give.</p>
   <p class="hint">Not sure which Ubuntu you have? Open <strong>Settings › System › About</strong>, or run <code>lsb_release -r</code> in a terminal.</p>
 
-  <section class="card store dl" id="app-center" style="--i:5">
+  <section class="card store dl" id="app-center" style="--i:6">
     <div class="store-main">
       <h2>Or get it from the Ubuntu App Center</h2>
       <p>One click, and the App Center keeps Steward up to date for you. Works on every Ubuntu from 22.04.</p>
@@ -98,6 +127,7 @@ const strip = STRIP.map((slug) => FAMILIES.flatMap((f) => f.distros).find((d) =>
       <div class="pills" role="tablist" aria-label="How to install">
         <button type="button" role="tab" id="in-deb-tab" aria-controls="in-deb" aria-selected="true">.deb · Ubuntu 24.04 and newer</button>
         <button type="button" role="tab" id="in-snap-tab" aria-controls="in-snap" aria-selected="false">Snap file · Ubuntu 22.04</button>
+        {has(archPkg) && <button type="button" role="tab" id="in-arch-tab" aria-controls="in-arch" aria-selected="false">Arch package · Arch-based</button>}
         {has(flatpak) && <button type="button" role="tab" id="in-flatpak-tab" aria-controls="in-flatpak" aria-selected="false">Flatpak · other Linux</button>}
       </div>
     </div>
@@ -121,9 +151,21 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
       <p>A snap installed this way does not update itself. Once the App Center has {version}, switch to it with <code>sudo snap remove steward && sudo snap install steward</code>; your settings stay.</p>
     </div>
 
+    {has(archPkg) && (
+    <div class="card install-panel" role="tabpanel" id="in-arch" aria-labelledby="in-arch-tab">
+      <h3 id="arch">Arch Linux, CachyOS, EndeavourOS and Manjaro: install the Arch package</h3>
+      <ol class="steps">
+        <li>Open a terminal in the folder you downloaded to.</li>
+        <li>Install the file with pacman, which also fetches anything it needs from your system’s repositories:
+          <pre class="cmd"><code>sudo pacman -U ./steward-file-manager-*-x86_64.pkg.tar.zst</code></pre></li>
+        <li>Open Steward from your applications menu.</li>
+      </ol>
+      <p>When a new version comes out, Steward offers it in <strong>Software Update</strong>, checks it against its published checksum and installs it with pacman after your password.</p>
+    </div>
+    )}
     {has(flatpak) && (
     <div class="card install-panel" role="tabpanel" id="in-flatpak" aria-labelledby="in-flatpak-tab">
-      <h3 id="flatpak">Fedora, openSUSE, Arch and other Linux: install the Flatpak</h3>
+      <h3 id="flatpak">Fedora, openSUSE and other Linux: install the Flatpak</h3>
       <ol class="steps">
         <li>Install Flatpak, if your system doesn’t have it yet. Pick yours:
           <div class="distro-pick" data-tabs>
@@ -178,12 +220,12 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
   <h2 id="check">Check the download</h2>
   <p>Every file has a checksum on the <a href={`${REPO}/releases/tag/v${version}`}>release page</a>. For a .deb, download <code>SHA256SUMS</code> next to it and run:</p>
   <pre class="cmd"><code>sha256sum -c SHA256SUMS --ignore-missing</code></pre>
-  <p>For the snap file, download <code>{snap}.sha256</code> and run <code>sha256sum -c {snap}.sha256</code>{has(flatpak) && <>; for the Flatpak, <code>{flatpak}.sha256</code> and <code>sha256sum -c {flatpak}.sha256</code></>}.</p>
+  <p>For the snap file, download <code>{snap}.sha256</code> and run <code>sha256sum -c {snap}.sha256</code>{has(flatpak) && <>; for the Flatpak, <code>{flatpak}.sha256</code> and <code>sha256sum -c {flatpak}.sha256</code></>}{has(archPkg) && <>; for the Arch package, <code>{archPkg}.sha256</code> and <code>sha256sum -c {archPkg}.sha256</code></>}.</p>
 
     </section>
     <section class="card reveal">
   <h2 id="updating">Updating</h2>
-  <p>From the App Center, updates come on their own. For a .deb, download the newer one and install it the same way; your settings, tags and workspaces stay. What changed in each release is on <a href={u("changelog/")}>What’s new</a>, and every file on the <a href={`${REPO}/releases`}>releases page</a>.</p>
+  <p>From the App Center, updates come on their own. For a .deb, download the newer one and install it the same way; your settings, tags and workspaces stay. The Arch package updates from Steward’s Software Update. What changed in each release is on <a href={u("changelog/")}>What’s new</a>, and every file on the <a href={`${REPO}/releases`}>releases page</a>.</p>
 
     </section>
     <section class="card reveal">
@@ -201,7 +243,7 @@ for i in ${plugs}; do sudo snap connect steward:$i; done`}</code></pre>
     <section class="card reveal">
   <h2 id="removing">Removing Steward</h2>
   <pre class="cmd"><code>sudo apt remove steward</code></pre>
-  <p>Or, for the snap: <code>sudo snap remove steward</code>{has(flatpak) && <>; for the Flatpak: <code>{`flatpak uninstall ${appId}`}</code></>}. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
+  <p>Or, for the snap: <code>sudo snap remove steward</code>{has(archPkg) && <>; for the Arch package: <code>sudo pacman -R steward-file-manager</code></>}{has(flatpak) && <>; for the Flatpak: <code>{`flatpak uninstall ${appId}`}</code></>}. Your files are never touched. Steward’s own data is in <code>~/.local/share/steward</code> and <code>~/.cache/steward</code> (for the snap, <code>~/snap/steward</code>); delete them if you like.</p>
 
     </section>
   </div>

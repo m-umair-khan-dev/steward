@@ -356,7 +356,7 @@ test("the download page offers a .deb for each Ubuntu release, a snap for 22.04,
     els.map((e) => [e.getAttribute("data-ubuntu"), e.getAttribute("href")]));
   expect(links.map(([ubuntu]) => ubuntu)).toEqual(["26.10", "26.04", "24.04"]);
   // A download opens in a new tab, so the install steps stay on screen.
-  for (const target of await page.getByRole("link", { name: /^Download (\.deb|snap|Flatpak)$/ }).evaluateAll((els) => els.map((e) => e.getAttribute("target")))) {
+  for (const target of await page.getByRole("link", { name: /^Download (\.deb|snap|Flatpak|Arch package)$/ }).evaluateAll((els) => els.map((e) => e.getAttribute("target")))) {
     expect(target).toBe("_blank");
   }
   for (const [ubuntu, href] of links) {
@@ -376,7 +376,7 @@ test("the download page offers a .deb for each Ubuntu release, a snap for 22.04,
   // Any other Linux: the Flatpak file, and how to install it.
   const flatpak = page.getByRole("link", { name: "Download Flatpak" });
   await expect(flatpak).toHaveAttribute("href", /releases\/download\/v[0-9.]+\/steward_[0-9.]+_x86_64\.flatpak$/);
-  await page.locator(".dl-wide").getByRole("link", { name: "how to install" }).click();
+  await page.locator(".dl-flatpak").getByRole("link", { name: "how to install" }).click();
   await expect(install.getByRole("tab", { name: /^Flatpak/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: /install the Flatpak/ })).toBeVisible();
   await expect(page.getByText(/^flatpak install --user \.\/steward_[0-9.]+_x86_64\.flatpak$/)).toBeVisible();
@@ -392,7 +392,15 @@ test("the download page offers a .deb for each Ubuntu release, a snap for 22.04,
     await expect(page.getByRole("tabpanel", { name }).getByText(cmd, { exact: true })).toBeVisible();
   }
   await expect(page.getByText(/There’s no \.rpm package/)).toBeVisible();
-  await expect(page.getByText(/trademarks of their owners/)).toBeVisible();
+  await expect(page.locator(".distro-credit")).toContainText("trademarks of their owners");
+  await expect(page.locator(".dl-credit")).toContainText("trademarks of their owners");
+  // Arch Linux and the systems based on it (P14-T56): the Arch package, installed with pacman.
+  const arch = page.getByRole("link", { name: "Download Arch package" });
+  await expect(arch).toHaveAttribute("href", /releases\/download\/v[0-9.]+\/steward-file-manager-[0-9.]+-1-x86_64\.pkg\.tar\.zst$/);
+  for (const name of ["Arch Linux", "CachyOS", "EndeavourOS", "Manjaro"]) await expect(page.getByRole("list", { name: "For" }).getByText(name)).toBeAttached();
+  await page.locator(".dl-arch").getByRole("link", { name: "how to install" }).click();
+  await expect(install.getByRole("tab", { name: /^Arch package/ })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("sudo pacman -U ./steward-file-manager-*-x86_64.pkg.tar.zst")).toBeVisible();
 });
 
 // The same page on a phone, a laptop and a large monitor.

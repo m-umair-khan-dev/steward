@@ -363,6 +363,54 @@ pre.cmd .copy:hover { border-color: var(--accent); }
   .js[data-motion="on"] h2:target { animation: dl-flash 1.4s ease; border-radius: 8px; }
 }
 pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent; }
+/* Each download card's platform (P14-T56): Steward's card and button, with a
+   touch of the platform's own colours: a strip along the top, a large faint
+   logo in the corner, and the light under the mouse in the platform's colour.
+   The colours are only decoration; text keeps Steward's colours. */
+.dl-ubuntu { --brand: #E95420; --brand2: #77216F; }
+.dl-snap { --brand: #E95420; --brand2: #82BEA0; }
+.dl-flatpak { --brand: #4A90D9; --brand2: #77216F; }
+.dl-arch { --brand: #1793D1; --brand2: #77216F; }
+.downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch) {
+  background-image: linear-gradient(90deg, var(--brand), var(--brand2)), linear-gradient(160deg, color-mix(in srgb, var(--brand) 7%, transparent), transparent 55%);
+  background-size: 100% 3px, 100% 100%; background-repeat: no-repeat; background-position: top, center;
+}
+.downloads .card > .dl-mark { position: absolute; top: -18px; right: -14px; width: 112px; height: 112px; color: var(--brand); opacity: 0.1; pointer-events: none; }
+.downloads .dl-full { grid-column: 1 / -1; }
+.downloads :is(.dl-wide, .dl-full) > .dl-mark { top: -26px; right: 4%; width: 150px; height: 150px; }
+.dl-mark svg { width: 100%; height: 100%; display: block; }
+[data-theme="dark"] .downloads .card > .dl-mark { opacity: 0.16; }
+.downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch) .dl-go:hover .dl-ic,
+.downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch) .dl-go:focus-visible .dl-ic { color: color-mix(in srgb, var(--brand) 55%, #fff); }
+@media (prefers-reduced-motion: no-preference) {
+  /* The light under the mouse takes the platform's colour, and keyboard
+     focus gets the same lift as the mouse. */
+  .js[data-motion="on"] .downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch)::before {
+    background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--brand) 18%, transparent), transparent 65%); }
+  .js[data-motion="on"] .downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch):is(:hover, :focus-within) {
+    transform: translateY(-3px); border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
+    box-shadow: 0 22px 40px -26px color-mix(in srgb, var(--brand) 60%, transparent); }
+  .js[data-motion="on"] .downloads .card:focus-within::before { opacity: 1; }
+  /* Each logo moves in its own slow way, and a little more under the mouse:
+     Ubuntu's circle turns, the snap's pieces settle, Flatpak's box floats,
+     Arch's peak rises. The site's pause button stops them all. */
+  .js[data-motion="on"] .dl-mark { transition: opacity 0.4s ease; }
+  .js[data-motion="on"] .dl-ubuntu .dl-mark svg { animation: dl-turn 40s linear infinite; }
+  .js[data-motion="on"] .dl-snap .dl-mark svg { animation: dl-settle 7s ease-in-out infinite; }
+  .js[data-motion="on"] .dl-flatpak .dl-mark svg { animation: dl-float 6s ease-in-out infinite; }
+  .js[data-motion="on"] .dl-arch .dl-mark svg { animation: dl-rise-peak 6.5s ease-in-out infinite; }
+  .js[data-motion="on"] .downloads .card:is(:hover, :focus-within) > .dl-mark { opacity: 0.2; }
+  .js[data-motion="on"] .downloads .card:is(:hover, :focus-within) > .dl-mark svg { animation-duration: 3s; }
+  .js[data-motion="on"] .dl-ubuntu:is(:hover, :focus-within) > .dl-mark svg { animation-duration: 12s; }
+  /* The strip along the top grows under the mouse. */
+  .js[data-motion="on"] .downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch) {
+    transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), border-color 0.35s ease, box-shadow 0.35s ease, background-size 0.5s ease; }
+  .js[data-motion="on"] .downloads .card:is(.dl-ubuntu, .dl-snap, .dl-flatpak, .dl-arch):is(:hover, :focus-within) { background-size: 100% 4px, 100% 100%; }
+}
+@keyframes dl-turn { to { transform: rotate(360deg); } }
+@keyframes dl-settle { 0%, 100% { transform: translate(0, 0) rotate(0deg); } 50% { transform: translate(-4px, 5px) rotate(-6deg); } }
+@keyframes dl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes dl-rise-peak { 0%, 100% { transform: translateY(4px) scale(0.98); } 50% { transform: translateY(-6px) scale(1.02); } }
 @keyframes dl-rise { from { opacity: 0; transform: translateY(26px) scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes dl-edge { to { --edge: 360deg; } }
 @keyframes dl-drop { 0% { transform: none; } 55% { transform: translateY(5px); } 100% { transform: translateY(9px); opacity: 0; } }
