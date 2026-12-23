@@ -335,7 +335,11 @@ test("contribute: ways to help, issues to start with, five steps and the house r
   await expect(page.getByRole("heading", { level: 1, name: "Help make Steward better" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Find a first issue/ })).toHaveAttribute("href", /\/contribute$/);
   const ways = page.locator(".c-way");
-  await expect(ways).toHaveCount(8);
+  // Eight ways to help, then monthly support on Patreon as a full-width strip (P6-T49).
+  await expect(ways).toHaveCount(9);
+  await expect(page.getByRole("link", { name: /Support monthly/ })).toHaveAttribute("href", "https://www.patreon.com/StewardFileManager");
+  const strip = await page.locator(".c-wide").boundingBox(), list = await page.locator(".c-ways").boundingBox();
+  expect(Math.abs(strip!.width - list!.width)).toBeLessThan(2);
   await expect(page.getByRole("link", { name: /Suggest a feature/ })).toHaveAttribute("href", /category=feature-requests/);
   await expect(page.getByRole("link", { name: /Report a bug/ })).toHaveAttribute("href", /issues\/new\/choose/);
   // Without a token the list is unknown, and the page sends people to GitHub's.
