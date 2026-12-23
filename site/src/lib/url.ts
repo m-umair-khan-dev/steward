@@ -10,3 +10,7 @@ export const REPO = "https://github.com/m-umair-khan-dev/steward";
 
 /** Buy Me a Coffee (P6-T17): a plain link, no widget and no script. */
 export const COFFEE = "https://buymeacoffee.com/umairkhandev";
+
+/** Patreon (P6-T49): monthly support. A plain link, without the share
+ * link's tracking parameters. */
+export const PATREON = "https://www.patreon.com/StewardFileManager";

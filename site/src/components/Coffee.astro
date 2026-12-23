@@ -2,8 +2,9 @@
 // The coffee card (P6-T17). Placed where people have just seen what
 // Steward does for them (after the reviews, after a download). It says
 // plainly where the money goes, offers a free way to help as well, and is
-// one click to a plain link: no widget, no script, no tracking.
-import { COFFEE, REPO, u } from "../lib/url";
+// one click to a plain link: no widget, no script, no tracking. Beside the
+// coffee, Patreon (P6-T49) for those who would rather help every month.
+import { COFFEE, PATREON, REPO, u } from "../lib/url";
 interface Props { compact?: boolean; stars?: number | null }
 const { compact = false, stars = null } = Astro.props;
 ---
@@ -34,6 +35,10 @@ const { compact = false, stars = null } = Astro.props;
     <p class="coffee-actions">
       <a class="coffee-button" href={COFFEE} target="_blank" rel="noopener">
         <span aria-hidden="true">☕</span> Buy me a coffee
+      </a>
+      <a class="patreon-button" href={PATREON} target="_blank" rel="noopener">
+        <svg class="patreon-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.4-7.5-10.1A4.4 4.4 0 0 1 12 7.6a4.4 4.4 0 0 1 7.5 2.8c0 5.7-7.5 10.1-7.5 10.1z" /></svg>
+        Support monthly on Patreon
       </a>
       <span class="coffee-free">No coffee money? <a href={REPO} target="_blank" rel="noopener">A star on GitHub</a>{stars && stars >= 25 ? ` (${stars} so far)` : ""} or a review helps just as much.</span>
     </p>

@@ -16,6 +16,7 @@
   <a href="https://github.com/m-umair-khan-dev/steward/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/m-umair-khan-dev/steward?style=flat&logo=github&color=f6a31b"></a>
   <a href="https://github.com/m-umair-khan-dev/steward/discussions/categories/reviews"><img alt="Reviews" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fm-umair-khan-dev.github.io%2Fsteward%2Fbadge%2Frating.json"></a>
   <a href="https://buymeacoffee.com/umairkhandev"><img alt="Buy me a coffee" src="https://img.shields.io/badge/buy%20me%20a%20coffee-%E2%98%95-ffdd00?logo=buymeacoffee&logoColor=black"></a>
+  <a href="https://www.patreon.com/StewardFileManager"><img alt="Support on Patreon" src="https://img.shields.io/badge/patreon-support%20monthly-77216f?logo=patreon&logoColor=white"></a>
 
   </p>
   <p>
@@ -350,9 +351,11 @@ with the others. A ⭐ on this repository helps other people find Steward too.
 **☕ Saved you time?** Steward is free, with no ads, no account and no
 tracking, and one developer builds and tests it on three Ubuntu releases. A
 [coffee](https://buymeacoffee.com/umairkhandev) pays for the evenings that go
-into fixes, testing and new features.
+into fixes, testing and new features. Rather help a little every month?
+[Support Steward on Patreon](https://www.patreon.com/StewardFileManager).
 
 <a href="https://buymeacoffee.com/umairkhandev"><img alt="Buy me a coffee" src="https://img.shields.io/badge/%E2%98%95%20Buy%20me%20a%20coffee-ffdd00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+<a href="https://www.patreon.com/StewardFileManager"><img alt="Support monthly on Patreon" src="https://img.shields.io/badge/%E2%99%A5%20Support%20monthly%20on%20Patreon-77216f?style=for-the-badge&logo=patreon&logoColor=white"></a>
 
 </td>
 <td width="180" align="center" valign="top">

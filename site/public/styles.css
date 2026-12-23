@@ -849,7 +849,22 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
   font-weight: 700; color: #26191f !important; background: #ffdd00; border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 10px 24px -12px rgba(160, 120, 0, 0.7); transition: transform 0.15s, box-shadow 0.15s; }
 .coffee-button:hover { transform: translateY(-2px); box-shadow: 0 14px 28px -12px rgba(160, 120, 0, 0.8); }
-.coffee-free { font-size: 0.92rem; color: var(--faint); }
+/* Patreon (P6-T49): beside the coffee, in Steward's own colours, a step
+   quieter than the yellow coffee button: a gradient ring, a light sweep and
+   one heartbeat on hover. */
+.patreon-button { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.8rem 1.35rem;
+  border-radius: 999px; text-decoration: none; font-weight: 700; color: var(--accent-text) !important; border: 1.5px solid transparent;
+  background: linear-gradient(var(--pane), var(--pane)) padding-box, linear-gradient(120deg, var(--accent), var(--orange), var(--amber)) border-box;
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--accent) 70%, transparent); transition: transform 0.15s, box-shadow 0.15s; }
+.patreon-button::after { content: ""; position: absolute; inset: 0; pointer-events: none; transform: translateX(-120%);
+  background: linear-gradient(100deg, transparent 30%, color-mix(in srgb, var(--orange) 22%, transparent) 50%, transparent 70%); }
+.patreon-heart { width: 1.05em; height: 1.05em; fill: var(--orange); flex: none; }
+.patreon-button:hover, .patreon-button:focus-visible { transform: translateY(-2px); box-shadow: 0 14px 28px -12px color-mix(in srgb, var(--accent) 80%, transparent); }
+.js[data-motion="on"] .patreon-button:hover::after, .js[data-motion="on"] .patreon-button:focus-visible::after { transition: transform 0.7s ease; transform: translateX(120%); }
+.js[data-motion="on"] .patreon-button:hover .patreon-heart, .js[data-motion="on"] .patreon-button:focus-visible .patreon-heart { animation: heartbeat 0.9s ease; }
+@keyframes heartbeat { 0%, 100% { scale: 1; } 20% { scale: 1.28; } 40% { scale: 0.94; } 60% { scale: 1.14; } }
+@media (prefers-reduced-motion: reduce) { .patreon-button, .patreon-button:hover { transform: none; transition: none; } }
+.coffee-free { flex-basis: 100%; font-size: 0.92rem; color: var(--faint); }
 .coffee.compact { margin: 3rem auto 1rem; max-width: 56rem; }
 @keyframes steam { 0% { translate: 0 4px; opacity: 0; } 30% { opacity: 0.6; } 100% { translate: 0 -6px; opacity: 0; } }
 .js[data-motion="on"] .coffee-cup .steam { animation: steam 2.6s ease-in-out infinite; }
@@ -1416,6 +1431,20 @@ main .section-head { margin-top: 4.5rem; }
 .c-way .g-card-text b { font-size: 1.05rem; }
 .c-cta { margin-top: auto; padding-top: 0.5rem; font-style: normal; font-weight: 600; font-size: 0.88rem; color: var(--accent-text); }
 .c-way:hover .c-cta { text-decoration: underline; }
+/* The last way, monthly support (P6-T49), closes the list as a full-width
+   strip: icon, words and its link in one row, with a soft Steward glow. */
+.c-ways .c-wide { grid-column: 1 / -1; }
+.c-wide .c-way { background:
+    radial-gradient(ellipse 50% 120% at 0% 50%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 120% at 100% 50%, color-mix(in srgb, var(--orange) 9%, transparent), transparent 70%), var(--card); }
+.c-wide .c-way .g-badge svg { color: var(--orange); }
+@media (min-width: 561px) {
+  .c-wide .c-way { flex-direction: row; align-items: center; gap: 1rem; }
+  .c-wide .g-card-text { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 0.9rem; flex: 1; }
+  .c-wide .g-card-text > span { flex: 1 1 22rem; }
+  .c-wide .c-cta { margin: 0 0 0 auto; padding: 0; white-space: nowrap; }
+}
+.js[data-motion="on"] .c-wide .c-way:hover .g-badge svg { animation: heartbeat 0.9s ease; }
 .c-issues { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; }
 .c-issue { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2rem 0.8rem; padding: 0.9rem 1.1rem; text-decoration: none; color: inherit; }
 .c-issue:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
