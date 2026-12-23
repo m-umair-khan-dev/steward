@@ -301,8 +301,14 @@ test("shake the mouse and the homepage Steward chases it, then gives up and goes
       return k === steps.length;
     }, { timeout, message: `acts in order: ${steps.join(" then ")}` }).toBe(true);
   };
+  // One quick shake, sent in one go: moved one call at a time, a busy test
+  // machine spreads the ten moves over two seconds, slower than any real
+  // shake, and the Steward rightly does not notice.
   const shake = async () => {
-    for (let i = 0; i < 10; i++) await page.mouse.move(i % 2 ? 1100 : 300, 500);
+    await page.mouse.move(300, 500);
+    await page.evaluate(() => {
+      for (let i = 0; i < 10; i++) document.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", clientX: i % 2 ? 1100 : 300, clientY: 500, bubbles: true }));
+    });
   };
   await shake();
   // It notices: startled, then running after the pointer, which is a ghost now.

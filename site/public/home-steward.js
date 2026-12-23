@@ -228,11 +228,7 @@
     if (chasing || e.pointerType !== "mouse" || !fine.matches || still() || box.hidden || !current) return;
     var now = performance.now();
     if (now - lastChase < COOL) return;
-    // A busy browser folds several moves into one event; a quick shake
-    // must still count, so take every move it folded in.
-    var moves = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    if (!moves.length) moves = [e];
-    moves.forEach(function (m) { trail.push({ x: m.clientX, y: m.clientY, t: now }); });
+    trail.push({ x: e.clientX, y: e.clientY, t: now });
     while (trail.length && now - trail[0].t > 1000) trail.shift();
     // Shaking: four or more sharp turns, or a lot of ground, within a second.
     var turns = 0, dist = 0, dir = 0;
