@@ -44,7 +44,14 @@
   // front of the edge, standing on the block's top for a top edge.
   function spot(station, which) {
     var s = size(), h = s * 140 / 160, el = anchor(station), r = el.getBoundingClientRect();
-    var top = r.top + window.scrollY, left = r.left + window.scrollX, vw = document.documentElement.clientWidth;
+    // Where the block will settle: a block still rising into view (.reveal)
+    // is shifted down for a moment, and the Steward stands where it ends up.
+    var lift = 0;
+    for (var p = el; p && p !== document.body; p = p.parentElement) {
+      var t = getComputedStyle(p).translate;
+      if (t && t !== "none") { var parts = t.split(" "); lift += parseFloat(parts[1] || "0") || 0; }
+    }
+    var top = r.top - lift + window.scrollY, left = r.left + window.scrollX, vw = document.documentElement.clientWidth;
     var edge = station.edge;
     // No room beside the block (a phone): peek over its top instead.
     if (edge === "left" && r.left < s * 0.6) edge = "top";

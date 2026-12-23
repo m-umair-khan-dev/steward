@@ -335,3 +335,27 @@ test("the chase never starts from touch or with reduced motion", async ({ browse
   expect(await page.evaluate(() => document.documentElement.classList.contains("steward-chase"))).toBe(false);
   await calm.close();
 });
+
+test("after the welcome the hero window rises in on a short screen, with the Steward on it, without scrolling", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1612, height: 761 });
+  // Under the welcome nothing rises yet.
+  await page.goto("./?intro");
+  await expect(page.locator("#intro")).toBeVisible();
+  await expect(page.locator(".hero-demo")).not.toHaveClass(/\bin\b/);
+  // As it lifts, the window rises in: no scrolling needed.
+  await expect(page.locator("#intro")).toHaveCount(0, { timeout: 8000 });
+  await expect(page.locator(".hero-demo")).toHaveClass(/\bin\b/, { timeout: 2000 });
+  await expect.poll(() => page.locator(".hero-demo").evaluate((el) => +getComputedStyle(el).opacity)).toBe(1);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  // The Steward ends up standing on its top edge.
+  await expect(page.locator(".home-steward")).toHaveAttribute("data-act", "wave", { timeout: 8000 });
+  const onEdge = await page.evaluate(() => {
+    const m = document.querySelector(".hs-mascot")!.getBoundingClientRect(), b = document.querySelector(".hero-demo .win")!.getBoundingClientRect();
+    return Math.abs(m.top + m.height * 0.89 - b.top) < 8;
+  });
+  expect(onEdge).toBe(true);
+  // Without the welcome (a test robot, or the Home link) it is there at once.
+  await page.goto("./");
+  await expect(page.locator(".hero-demo")).toHaveClass(/\bin\b/, { timeout: 1000 });
+});
