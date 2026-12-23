@@ -9,8 +9,14 @@
   var root = document.documentElement;
   var on = function () { return root.dataset.motion === "on"; };
 
-  // Sections and cards rise in once.
+  // Sections and cards rise in once. Nothing rises while the welcome still
+  // covers the page; as it lifts, everything on the first screen rises in,
+  // however little of it shows (the hero window starts near the bottom of
+  // a short screen, too little of it to count, and stayed invisible under
+  // the Steward standing on it until you scrolled; P6-T45).
+  var welcome = function () { return root.classList.contains("intro"); };
   var reveal = new IntersectionObserver(function (entries) {
+    if (welcome()) return;
     entries.forEach(function (entry) {
       if (entry.isIntersecting) {
         entry.target.classList.add("in");
@@ -19,6 +25,18 @@
     });
   }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach(function (el) { reveal.observe(el); });
+  function firstScreen() {
+    document.querySelectorAll(".reveal:not(.in)").forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) { el.classList.add("in"); reveal.unobserve(el); }
+    });
+  }
+  if (welcome()) {
+    var lifted = new MutationObserver(function () {
+      if (!welcome()) { lifted.disconnect(); requestAnimationFrame(firstScreen); }
+    });
+    lifted.observe(root, { attributes: true, attributeFilter: ["class"] });
+  } else firstScreen();
 
   // Demos play while visible; off screen they rest, which saves the battery.
   var demos = new IntersectionObserver(function (entries) {
