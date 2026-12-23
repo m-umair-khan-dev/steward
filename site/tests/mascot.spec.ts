@@ -282,14 +282,38 @@ test("shake the mouse and the homepage Steward chases it, then gives up and goes
   await page.goto("./");
   const steward = page.locator(".home-steward");
   await expect(steward).toHaveAttribute("data-act", "wave", { timeout: 8000 });
+  // Every act it goes through, in order. A grab lasts 380 ms and a trip
+  // 650 ms, shorter than the gaps between Playwright's checks, so the test
+  // reads this record instead of hoping to look at the right moment.
+  await steward.evaluate((el) => {
+    const w = window as unknown as { acts: string[] };
+    w.acts = [];
+    new MutationObserver(() => { const a = el.getAttribute("data-act") || ""; if (w.acts[w.acts.length - 1] !== a) w.acts.push(a); })
+      .observe(el, { attributes: true, attributeFilter: ["data-act"] });
+  });
+  const acts = () => page.evaluate(() => (window as unknown as { acts: string[] }).acts);
+  // True once the acts so far hold these steps in this order (others may
+  // come between: it runs again after a grab, and trips on the way).
+  const inOrder = async (steps: RegExp[], timeout: number) => {
+    await expect.poll(async () => {
+      let k = 0;
+      for (const a of await acts()) if (k < steps.length && steps[k].test(a)) k++;
+      return k === steps.length;
+    }, { timeout, message: `acts in order: ${steps.join(" then ")}` }).toBe(true);
+  };
+  // One quick shake, sent in one go: moved one call at a time, a busy test
+  // machine spreads the ten moves over two seconds, slower than any real
+  // shake, and the Steward rightly does not notice.
   const shake = async () => {
-    for (let i = 0; i < 10; i++) await page.mouse.move(i % 2 ? 1100 : 300, 500);
+    await page.mouse.move(300, 500);
+    await page.evaluate(() => {
+      for (let i = 0; i < 10; i++) document.dispatchEvent(new PointerEvent("pointermove", { pointerType: "mouse", clientX: i % 2 ? 1100 : 300, clientY: 500, bubbles: true }));
+    });
   };
   await shake();
   // It notices: startled, then running after the pointer, which is a ghost now.
   await expect(steward).toHaveAttribute("data-chase", "on");
-  await expect(steward).toHaveAttribute("data-act", /startle|run/);
-  await expect(steward).toHaveAttribute("data-act", "run", { timeout: 2000 });
+  await inOrder([/^startle$/, /^run$/], 2000);
   expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).toContain("url(");
   // Links keep their own pointer and still work: it is behind the page.
   const guide = page.locator("header.top nav a").first();
@@ -299,9 +323,9 @@ test("shake the mouse and the homepage Steward chases it, then gives up and goes
   expect(await steward.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
   // Hold still: it catches up and grabs; dash off: it trips or huffs.
   await page.mouse.move(720, 450);
-  await expect(steward).toHaveAttribute("data-act", "grab", { timeout: 6000 });
+  await inOrder([/^startle$/, /^run$/, /^grab$/], 6000);
   await page.mouse.move(80, 860);
-  await expect(steward).toHaveAttribute("data-act", /stumble|huff/, { timeout: 3000 });
+  await inOrder([/^startle$/, /^run$/, /^grab$/, /^(stumble|huff)$/], 3000);
   // After a few seconds it gives up, catches its breath and goes back.
   await expect(steward).toHaveAttribute("data-act", "tired", { timeout: 9000 });
   await expect(page.locator(".hs-mascot .x-sweat")).toBeVisible();
