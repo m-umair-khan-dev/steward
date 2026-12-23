@@ -292,9 +292,14 @@ test("shake the mouse and the homepage Steward chases it, then gives up and goes
       .observe(el, { attributes: true, attributeFilter: ["data-act"] });
   });
   const acts = () => page.evaluate(() => (window as unknown as { acts: string[] }).acts);
-  const after = async (first: string, then: RegExp, timeout: number) => {
-    await expect.poll(async () => { const a = await acts(); const i = a.lastIndexOf(first); return i >= 0 && a.slice(i + 1).some((x) => then.test(x)); },
-      { timeout, message: `${then} after ${first}` }).toBe(true);
+  // True once the acts so far hold these steps in this order (others may
+  // come between: it runs again after a grab, and trips on the way).
+  const inOrder = async (steps: RegExp[], timeout: number) => {
+    await expect.poll(async () => {
+      let k = 0;
+      for (const a of await acts()) if (k < steps.length && steps[k].test(a)) k++;
+      return k === steps.length;
+    }, { timeout, message: `acts in order: ${steps.join(" then ")}` }).toBe(true);
   };
   const shake = async () => {
     for (let i = 0; i < 10; i++) await page.mouse.move(i % 2 ? 1100 : 300, 500);
@@ -302,8 +307,7 @@ test("shake the mouse and the homepage Steward chases it, then gives up and goes
   await shake();
   // It notices: startled, then running after the pointer, which is a ghost now.
   await expect(steward).toHaveAttribute("data-chase", "on");
-  await expect.poll(acts).toContain("startle");
-  await after("startle", /^run$/, 2000);
+  await inOrder([/^startle$/, /^run$/], 2000);
   expect(await page.evaluate(() => getComputedStyle(document.body).cursor)).toContain("url(");
   // Links keep their own pointer and still work: it is behind the page.
   const guide = page.locator("header.top nav a").first();
@@ -313,9 +317,9 @@ test("shake the mouse and the homepage Steward chases it, then gives up and goes
   expect(await steward.evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
   // Hold still: it catches up and grabs; dash off: it trips or huffs.
   await page.mouse.move(720, 450);
-  await after("run", /^grab$/, 6000);
+  await inOrder([/^startle$/, /^run$/, /^grab$/], 6000);
   await page.mouse.move(80, 860);
-  await after("grab", /^(stumble|huff)$/, 3000);
+  await inOrder([/^startle$/, /^run$/, /^grab$/, /^(stumble|huff)$/], 3000);
   // After a few seconds it gives up, catches its breath and goes back.
   await expect(steward).toHaveAttribute("data-act", "tired", { timeout: 9000 });
   await expect(page.locator(".hs-mascot .x-sweat")).toBeVisible();
