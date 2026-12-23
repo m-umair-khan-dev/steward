@@ -220,17 +220,36 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
       <>
         <MiniHead title="Pictures" />
         {photos.map((p, i) => <FileCard {...p} photo class={`m-card sh-card c${i}`} style={`left:${18 + (i % 3) * 142}px; top:${66 + Math.floor(i / 3) * 144}px`} />)}
-        <div class="sh-panel">
-          <span class="sh-top"><b>Shelf</b><Glyph name="close" size={13} /></span>
-          <small class="m-cap">Pinned</small>
-          <span class="m-srow"><i class="cv-f"></i>Projects</span>
-          <span class="m-srow"><i class="cv-f"></i>Invoices</span>
-          <small class="m-cap">Holding</small>
-          <span class="m-srow sh-held h1"><i class="sh-thumb" style={`background:${t.dusk}`}></i>sunset.png</span>
-          <span class="m-srow sh-held h2"><i class="sh-thumb" style={`background:${t.leaf}`}></i>garden.jpg</span>
+        <i class="m-dim sh-dim"></i>
+        <div class="sh-win">
+          <span class="sh-top"><Glyph name="package" size={13} /><b>Shelf</b><Glyph name="close" size={10} class="sh-x" /></span>
+          <div class="sh-pins">
+            {[["Documents", "9 items"], ["Downloads", "29 items"], ["Pictures", "6 items"], ["Desktop", "1 item"]].map(([n, c], i) => (
+              <span class="sh-pin"><i class="sh-n">{i + 1}</i><i class="sh-fold"></i><b>{n}</b><small>{c}</small></span>
+            ))}
+          </div>
+          <div class="sh-hold">
+            <span class="sh-cap">Holding <em class="sh-c1">1</em><em class="sh-c2">2</em></span>
+            <span class="sh-hint">Drop files here to keep them at hand. Nothing moves.</span>
+            <span class="sh-chip k1"><i style={`background:${t.dusk}`}>PNG</i>sunset.png</span>
+            <span class="sh-chip k2"><i style={`background:${t.sea}`}>JPG</i>beach.jpg</span>
+          </div>
+          <div class="sh-foot">
+            <div>
+              <span class="sh-cap">Latest downloads</span>
+              <span class="sh-chip"><i style={`background:${t.txt}`}>MD</i>todo.md</span>
+              <span class="sh-chip"><i style={`background:${t.pdf}`}>PDF</i>Boarding-pass.pdf</span>
+              <span class="sh-chip"><i style={`background:${t.deb}`}>DEB</i>photo-tool.deb</span>
+            </div>
+            <div class="sh-quick">
+              <span class="sh-cap">Quick access</span>
+              <span><Glyph name="home" size={9} />Home</span>
+              <span><Glyph name="desktop" size={9} />Desktop</span>
+            </div>
+          </div>
         </div>
         <span class="sh-ghost g1" style={`background:${t.dusk}`}></span>
-        <span class="sh-ghost g2" style={`background:${t.leaf}`}></span>
+        <span class="sh-ghost g2" style={`background:${t.sea}`}></span>
       </>
     )}
     {kind === "undo" && (
