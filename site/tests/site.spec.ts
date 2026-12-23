@@ -80,10 +80,17 @@ test("reviews invite one, and the coffee is a plain link with a free alternative
   await expect(reviews.getByRole("link", { name: /^QR code for Buy me a coffee/ }))
     .toHaveAttribute("href", "https://buymeacoffee.com/umairkhandev");
   await expect(reviews.getByText(/A star on GitHub/)).toBeVisible();
+  // Beside it, monthly support on Patreon: a plain link, without tracking.
+  const patreon = reviews.getByRole("link", { name: "Support monthly on Patreon" });
+  await expect(patreon).toHaveAttribute("href", "https://www.patreon.com/StewardFileManager");
+  await expect(patreon).toHaveAttribute("target", "_blank");
+  await expect(patreon).toHaveAttribute("rel", /noopener/);
+  await expect(page.locator("footer").getByRole("link", { name: /Patreon/ })).toHaveAttribute("href", "https://www.patreon.com/StewardFileManager");
   // On every page, in the footer; and after a download.
   await expect(page.locator("footer").getByRole("link", { name: /Buy me a coffee/ })).toBeVisible();
   await page.goto("download/");
   await expect(page.getByRole("link", { name: /Buy me a coffee/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Support monthly on Patreon" })).toBeVisible();
   await page.goto("reviews/");
   await expect(page.getByRole("heading", { level: 2, name: "Reviews" })).toBeVisible();
   // The README's badge reads this.

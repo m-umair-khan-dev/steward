@@ -5,7 +5,7 @@
 import Ambient from "../components/Ambient.astro";
 import Intro from "../components/Intro.astro";
 import Mascot from "../components/Mascot.astro";
-import { u, REPO, COFFEE } from "../lib/url";
+import { u, REPO, COFFEE, PATREON } from "../lib/url";
 import { news, link } from "../lib/news";
 interface Props { title: string; description: string; wide?: boolean }
 const { title, description, wide = false } = Astro.props;
@@ -189,7 +189,7 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
     </script>
     <footer>
       <p>Steward is free software under the GPL 3.0 or later. It keeps no accounts, sends nothing, and tracks no one.</p>
-      <p><a href={u("privacy/")}>Privacy</a> · <a href={u("contribute/")}>Contribute</a> · <a href={u("changelog/")}>What’s new</a> · <a href={u("reviews/")}>Reviews</a> · <a href={REPO}>Source code</a> · <a href={COFFEE} target="_blank" rel="noopener">☕ Buy me a coffee</a></p>
+      <p><a href={u("privacy/")}>Privacy</a> · <a href={u("contribute/")}>Contribute</a> · <a href={u("changelog/")}>What’s new</a> · <a href={u("reviews/")}>Reviews</a> · <a href={REPO}>Source code</a> · <a href={COFFEE} target="_blank" rel="noopener">☕ Buy me a coffee</a> · <a href={PATREON} target="_blank" rel="noopener">♥ Patreon</a></p>
     </footer>
   </body>
 </html>
