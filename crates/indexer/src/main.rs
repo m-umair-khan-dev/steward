@@ -3,8 +3,10 @@
 
 //! steward-indexer: keeps `index.db` up to date (DESIGN.md §7.1, Phase 3).
 //!
-//! - Crawls the roots at idle priority, then watches every folder (GIO file
-//!   monitors, i.e. inotify). Past the watch limit it re-crawls on a timer.
+//! - Crawls the roots at idle priority, then watches the folders a person
+//!   works in (GIO file monitors, i.e. inotify; see `watches`). Hidden
+//!   folders and build output are crawled again every half hour instead.
+//!   Folders past the watch limit wait for room, re-crawled on a timer.
 //! - Is the only writer of the index; the app reads it.
 //! - D-Bus `io.github.m_umair_khan_dev.steward.Indexer1` at `/io/github/m_umair_khan_dev/steward/Indexer`: Status, Pause,
 //!   Resume, Rescan, WaitIdle, Notify (the app's own changes), and the
@@ -31,6 +33,9 @@ use steward_core::extract::{self, Sandbox};
 use steward_core::index::{Index, Rules};
 
 mod meaning;
+mod watches;
+
+use watches::{Stop, Watches};
 
 const BUS_NAME: &str = "io.github.m_umair_khan_dev.steward.Indexer";
 const OBJECT_PATH: &str = "/io/github/m_umair_khan_dev/steward/Indexer";
@@ -65,10 +70,8 @@ const COOLDOWN: Duration = Duration::from_secs(5);
 /// Quiet folders (see `quiet`) are not watched; a quick crawl this often
 /// keeps them, and anything missed, up to date.
 const QUICK_EVERY: Duration = Duration::from_secs(30 * 60);
-/// Folders of build output and dependencies, which change in bursts of
-/// thousands of files that nobody watches by hand (P11-T07).
-const QUIET_NAMES: &[&str] = &["node_modules", ".git", "__pycache__", ".venv"];
-/// Past the watch limit, everything is re-crawled this often.
+/// While some folders wait for room under the watch limit, everything is
+/// re-crawled this often.
 const POLL_EVERY: Duration = Duration::from_secs(15 * 60);
 
 enum Work {
@@ -102,9 +105,11 @@ struct Main {
     shared: Arc<Shared>,
     jobs: Sender<Work>,
     connection: Option<gio::DBusConnection>,
-    monitors: HashMap<PathBuf, gio::FileMonitor>,
-    watch_limit: usize,
-    polling: bool,
+    /// The roots, to tell which folders are hidden below them.
+    roots: Vec<PathBuf>,
+    watches: Watches<gio::FileMonitor>,
+    /// The re-crawl timer, while some folders wait for room.
+    poll: Option<glib::SourceId>,
     pending: HashSet<PathBuf>,
     /// When the oldest pending change came in.
     pending_since: Option<Instant>,
@@ -158,19 +163,6 @@ fn roots_and_rules(settings: &gio::Settings) -> (Vec<PathBuf>, Rules) {
             .map(|r| PathBuf::from(r.as_str())),
     );
     (roots, rules)
-}
-
-/// Build output and dependency folders: indexed (their sizes count) but
-/// not watched. Rust, Python and others mark cache folders with a
-/// CACHEDIR.TAG file (the Cache Directory Tagging spec).
-fn quiet(folder: &Path) -> bool {
-    folder
-        .components()
-        .any(|c| QUIET_NAMES.iter().any(|q| c.as_os_str() == *q))
-        || folder.join("CACHEDIR.TAG").exists()
-        || folder
-            .parent()
-            .is_some_and(|p| p.join("CACHEDIR.TAG").exists())
 }
 
 // --- the worker -------------------------------------------------------------------------
@@ -285,6 +277,51 @@ fn after_work(index: &Index, shared: &Shared, folders: Vec<PathBuf>, changed: Ve
     });
 }
 
+/// A watch on one folder: its changes are refreshed once they settle.
+fn monitor(folder: &Path) -> Option<gio::FileMonitor> {
+    let Ok(monitor) = gio::File::for_path(folder)
+        .monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE)
+    else {
+        return None;
+    };
+    let dir = folder.to_path_buf();
+    monitor.connect_changed(move |_, file, other, event| {
+        let mut touched = vec![dir.clone()];
+        use gio::FileMonitorEvent as E;
+        match event {
+            E::Deleted
+            | E::MovedOut
+            | E::Renamed
+            | E::MovedIn
+            | E::Created
+            | E::Changed
+            | E::AttributeChanged
+            | E::ChangesDoneHint => {}
+            _ => return,
+        }
+        // A folder that went away (or came in) is handled through its parent.
+        if let Some(path) = file.path().filter(|p| *p == dir)
+            && let Some(parent) = path.parent()
+        {
+            touched.push(parent.to_path_buf());
+        }
+        if let Some(path) = other
+            .and_then(|o| o.path())
+            .and_then(|p| p.parent().map(Path::to_path_buf))
+        {
+            touched.push(path);
+        }
+        with(|main| main.touch(touched));
+    });
+    Some(monitor)
+}
+
+impl Stop for gio::FileMonitor {
+    fn stop(&self) {
+        self.cancel();
+    }
+}
+
 // --- the main thread ----------------------------------------------------------------------
 
 impl Main {
@@ -361,65 +398,39 @@ impl Main {
     }
 
     fn watch(&mut self, folders: &[PathBuf]) {
-        for folder in folders {
-            if self.monitors.contains_key(folder) || quiet(folder) {
-                continue;
+        // The limit is read now, not once at start: it can be raised while
+        // Steward runs.
+        let budget = watches::budget(
+            std::fs::read_to_string(watches::limit_file())
+                .ok()
+                .as_deref(),
+        );
+        let roots = &self.roots;
+        let waiting = self.watches.update(
+            folders,
+            budget,
+            |folder| folder.is_dir() && watches::wanted(folder, roots),
+            monitor,
+        );
+        match (waiting, self.poll.is_some()) {
+            (true, false) => {
+                steward_core::log_warn!(
+                    "{} folders wait for room under the watch limit ({budget}); re-crawling every 15 minutes",
+                    self.watches.waiting()
+                );
+                self.poll = Some(glib::timeout_add_local(POLL_EVERY, || {
+                    with(|main| main.queue(Work::Crawl));
+                    glib::ControlFlow::Continue
+                }));
             }
-            if self.monitors.len() >= self.watch_limit {
-                if !self.polling {
-                    self.polling = true;
-                    steward_core::log_warn!("watch limit reached; re-crawling every 15 minutes");
-                    glib::timeout_add_local(POLL_EVERY, || {
-                        with(|main| main.queue(Work::Crawl));
-                        glib::ControlFlow::Continue
-                    });
+            (false, true) => {
+                steward_core::log_info!("every folder is watched again");
+                if let Some(poll) = self.poll.take() {
+                    poll.remove();
                 }
-                return;
             }
-            let Ok(monitor) = gio::File::for_path(folder)
-                .monitor_directory(gio::FileMonitorFlags::WATCH_MOVES, gio::Cancellable::NONE)
-            else {
-                continue;
-            };
-            let dir = folder.clone();
-            monitor.connect_changed(move |_, file, other, event| {
-                let mut touched = vec![dir.clone()];
-                use gio::FileMonitorEvent as E;
-                match event {
-                    E::Deleted
-                    | E::MovedOut
-                    | E::Renamed
-                    | E::MovedIn
-                    | E::Created
-                    | E::Changed
-                    | E::AttributeChanged
-                    | E::ChangesDoneHint => {}
-                    _ => return,
-                }
-                // A folder that went away (or came in) is handled through its parent.
-                if let Some(path) = file.path().filter(|p| *p == dir)
-                    && let Some(parent) = path.parent()
-                {
-                    touched.push(parent.to_path_buf());
-                }
-                if let Some(path) = other
-                    .and_then(|o| o.path())
-                    .and_then(|p| p.parent().map(Path::to_path_buf))
-                {
-                    touched.push(path);
-                }
-                with(|main| main.touch(touched));
-            });
-            self.monitors.insert(folder.clone(), monitor);
+            _ => {}
         }
-        // Forget watches on folders that are gone.
-        self.monitors.retain(|path, monitor| {
-            let keep = path.exists();
-            if !keep {
-                monitor.cancel();
-            }
-            keep
-        });
     }
 
     /// Folders changed: refresh them once things settle, or after
@@ -427,7 +438,7 @@ impl Main {
     /// refresh for as long as it was busy).
     fn touch(&mut self, folders: Vec<PathBuf>) {
         self.pending
-            .extend(folders.into_iter().filter(|f| !quiet(f)));
+            .extend(folders.into_iter().filter(|f| !watches::quiet(f)));
         if self.pending.is_empty() {
             return;
         }
@@ -517,8 +528,9 @@ impl Main {
             "complete": self.shared.complete.load(Ordering::SeqCst),
             "entries": entries,
             "files": files,
-            "watching": self.monitors.len(),
-            "polling": self.polling,
+            "watching": self.watches.count(),
+            "waitingToWatch": self.watches.waiting(),
+            "polling": self.poll.is_some(),
             "onBattery": self.on_battery,
             "light": self.shared.light.load(Ordering::SeqCst),
             "pid": std::process::id(),
@@ -632,16 +644,6 @@ fn watch_battery() {
             });
         },
     );
-}
-
-/// About half the user's inotify watches, leaving the rest to other apps.
-fn watch_limit() -> usize {
-    std::fs::read_to_string("/proc/sys/fs/inotify/max_user_watches")
-        .ok()
-        .and_then(|s| s.trim().parse::<usize>().ok())
-        .map(|n| n / 2)
-        .unwrap_or(4096)
-        .clamp(256, 200_000)
 }
 
 /// Inside the sandbox: print one file's text. This mode opens nothing but
@@ -776,6 +778,7 @@ fn main() -> ExitCode {
     };
     let settings = settings();
     let (roots, rules) = roots_and_rules(&settings);
+    let roots_for_watching = roots.clone();
     let sandbox = sandbox();
     let content = content_folders(&settings);
     let shared = Arc::new(Shared {
@@ -804,9 +807,9 @@ fn main() -> ExitCode {
             shared,
             jobs,
             connection: None,
-            monitors: HashMap::new(),
-            watch_limit: watch_limit(),
-            polling: false,
+            roots: roots_for_watching,
+            watches: Watches::default(),
+            poll: None,
             pending: HashSet::new(),
             pending_since: None,
             refreshed: HashMap::new(),

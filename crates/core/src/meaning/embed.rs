@@ -139,7 +139,19 @@ mod model {
             tokens: usize,
         ) -> Result<Model, String> {
             let env = environment(runtime)?;
+            // The inputs change size with every batch (how many names, how
+            // long the longest), so ONNX Runtime's arena and memory pattern
+            // would only keep the largest batch's working memory for good:
+            // close to a gigabyte that went to swap once the first reading
+            // was done (P14-T61). Without them, each run gives its memory
+            // back; the weights stay loaded, so searches stay quick.
             let mut builder = Session::builder(env)
+                .map_err(|e| e.to_string())?
+                .with_execution_providers([ort::ep::CPU::default()
+                    .with_arena_allocator(false)
+                    .build()])
+                .map_err(|e| e.to_string())?
+                .with_memory_pattern(false)
                 .map_err(|e| e.to_string())?
                 .with_intra_threads(threads.max(1))
                 .map_err(|e| e.to_string())?
