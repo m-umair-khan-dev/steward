@@ -1,0 +1,48 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+"""Phase 14: the window does not wait for the indexer to start (P14-T62).
+
+At login the indexer's service takes several seconds to come up. The
+window used to wait for it, up to 7 s, then took the slow start for a
+missing indexer and started a second copy of its own.
+"""
+
+import os
+from pathlib import Path
+
+from harness.app import DEFAULT_BIN
+from harness.wait import wait_for
+
+SERVICE = "io.github.m_umair_khan_dev.steward.Indexer"
+
+
+def test_E14_31_a_slow_indexer_service_is_waited_for_not_replaced(app_factory, home):
+    # An indexer service like the installed one, but 10 s slow to start.
+    indexer = Path(os.environ.get("STEWARD_BIN", DEFAULT_BIN)).parent / "steward-indexer"
+    pid_file = home.path.parent / "slow-indexer.pid"
+    script = home.path.parent / "slow-indexer"
+    script.write_text(
+        "#!/bin/sh\n"
+        f"echo $$ > '{pid_file}'\n"
+        "sleep 10\n"
+        f"exec env STEWARD_E2E=1 STEWARD_LOG=debug '{indexer}'\n")
+    script.chmod(0o755)
+    services = home.path / ".local" / "share" / "dbus-1" / "services"
+    services.mkdir(parents=True, exist_ok=True)
+    (services / f"{SERVICE}.service").write_text(
+        f"[D-BUS Service]\nName={SERVICE}\nExec={script}\n")
+
+    app = app_factory()
+    # The window answers while the service is still starting.
+    assert app.state()["index"] is not None
+    wait_for(pid_file.exists, "the bus to start the slow service")
+
+    # The indexer that comes up is the service's, not a copy of the app's own.
+    started = int(pid_file.read_text())
+    status = wait_for(lambda: (s := app.index_status()) and s, "the slow indexer", timeout=40)
+    assert status["pid"] == started, "the app started a second indexer"
+
+    log = app.log_text()
+    assert "steward-indexer not found" not in log
+    assert "has not responded" not in log

@@ -61,45 +61,72 @@ fn indexer_binary() -> Option<PathBuf> {
     sibling.exists().then_some(sibling)
 }
 
-/// Starts the indexer unless it already runs: D-Bus activation first (an
-/// installed build has a service file), else our own copy as a child that
-/// ends with the app.
+/// How long the bus may take to start the indexer: its own limit for
+/// starting a service. At login the service can take several seconds.
+const START_WAIT_MS: i32 = 120_000;
+
+/// How asking the bus to start the indexer went.
+#[derive(Debug, PartialEq, Eq)]
+enum Activation {
+    /// It runs (it was started, or already ran).
+    Started,
+    /// This system has no indexer service (development, tests): start our
+    /// own copy.
+    NoService,
+    /// The bus gave up waiting; the indexer may still come up.
+    Slow,
+    Failed(String),
+}
+
+fn activation(result: &Result<glib::Variant, glib::Error>) -> Activation {
+    match result {
+        Ok(_) => Activation::Started,
+        Err(e) if e.matches(gio::DBusError::ServiceUnknown) => Activation::NoService,
+        Err(e)
+            if e.matches(gio::IOErrorEnum::TimedOut)
+                || e.matches(gio::DBusError::NoReply)
+                || e.matches(gio::DBusError::Timeout)
+                || e.matches(gio::DBusError::TimedOut) =>
+        {
+            Activation::Slow
+        }
+        Err(e) => Activation::Failed(e.message().to_string()),
+    }
+}
+
+/// Starts the indexer unless it already runs, without making the window
+/// wait (P14-T62): the bus is asked to start its service and answers
+/// later; the name watch in `start` turns search on once the indexer is
+/// on the bus. Only a system with no indexer service gets our own copy, a
+/// child that ends with the app. (The window used to wait up to 7 s for
+/// this at login, and took a slow start for a missing indexer.)
 pub fn ensure_running() {
     let Some(bus) = session() else { return };
-    let owned = bus
-        .call_sync(
-            Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            "org.freedesktop.DBus",
-            "NameHasOwner",
-            Some(&(BUS_NAME,).to_variant()),
-            Some(glib::VariantTy::new("(b)").expect("type")),
-            gio::DBusCallFlags::NONE,
-            2000,
-            gio::Cancellable::NONE,
-        )
-        .ok()
-        .and_then(|v| v.child_value(0).get::<bool>())
-        .unwrap_or(false);
-    if owned {
-        return;
-    }
-    let activated = bus
-        .call_sync(
-            Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            "org.freedesktop.DBus",
-            "StartServiceByName",
-            Some(&(BUS_NAME, 0u32).to_variant()),
-            None,
-            gio::DBusCallFlags::NONE,
-            5000,
-            gio::Cancellable::NONE,
-        )
-        .is_ok();
-    if activated {
-        return;
-    }
+    bus.call(
+        Some("org.freedesktop.DBus"),
+        "/org/freedesktop/DBus",
+        "org.freedesktop.DBus",
+        "StartServiceByName",
+        Some(&(BUS_NAME, 0u32).to_variant()),
+        Some(glib::VariantTy::new("(u)").expect("type")),
+        gio::DBusCallFlags::NONE,
+        START_WAIT_MS,
+        gio::Cancellable::NONE,
+        |result| match activation(&result) {
+            Activation::Started => {}
+            Activation::NoService => start_child(),
+            Activation::Slow => steward_core::log_info!(
+                "the indexer is slow to start; search turns on when it is ready"
+            ),
+            Activation::Failed(message) => {
+                steward_core::log_warn!("could not start the indexer: {message}")
+            }
+        },
+    );
+}
+
+/// Our own copy of the indexer, next to our binary.
+fn start_child() {
     let Some(binary) = indexer_binary() else {
         glib::g_warning!(
             "steward",
@@ -326,6 +353,7 @@ impl Controller {
     }
 
     fn index_changed(&mut self, folders: &[String]) {
+        let _busy = steward_core::log::busy("the index changed: reading it again");
         // After a full crawl the file may be new (rebuilt): open it again.
         if folders.iter().any(|f| f == "*") {
             self.index.reader = None;
@@ -738,5 +766,40 @@ impl Controller {
             "meaning": self.index.meaning,
             "plan": self.meaning_plan().key(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Activation, activation};
+
+    fn failed(error: glib::Error) -> Activation {
+        activation(&Err(error))
+    }
+
+    #[test]
+    fn the_bus_answer_decides_what_happens_next() {
+        assert_eq!(
+            activation(&Ok(glib::Variant::from((1u32,)))),
+            Activation::Started
+        );
+        // No service file: our own copy.
+        assert_eq!(
+            failed(glib::Error::new(gio::DBusError::ServiceUnknown, "none")),
+            Activation::NoService
+        );
+        // Slow at login: wait for it; never a second copy.
+        for slow in [
+            glib::Error::new(gio::IOErrorEnum::TimedOut, "slow"),
+            glib::Error::new(gio::DBusError::NoReply, "slow"),
+            glib::Error::new(gio::DBusError::Timeout, "slow"),
+            glib::Error::new(gio::DBusError::TimedOut, "slow"),
+        ] {
+            assert_eq!(failed(slow), Activation::Slow);
+        }
+        assert_eq!(
+            failed(glib::Error::new(gio::DBusError::SpawnChildExited, "exit 1")),
+            Activation::Failed("exit 1".into())
+        );
     }
 }

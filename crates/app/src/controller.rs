@@ -173,6 +173,46 @@ pub mod dirty {
     pub const TOOLS: u32 = 65536;
     pub const CLOUD: u32 = 131072;
     pub const ALL: u32 = 262143;
+
+    const NAMES: [&str; 18] = [
+        "folder",
+        "rows",
+        "items",
+        "selection",
+        "thumbnails",
+        "counts",
+        "sidebar",
+        "preview",
+        "path",
+        "navigation",
+        "preferences",
+        "operations",
+        "search",
+        "peek",
+        "pane",
+        "workspace",
+        "tools",
+        "cloud",
+    ];
+
+    /// The parts in `flags`, in words, for the log (P14-T62).
+    pub fn names(flags: u32) -> String {
+        NAMES
+            .iter()
+            .enumerate()
+            .filter(|(bit, _)| flags & (1 << bit) != 0)
+            .map(|(_, name)| *name)
+            .collect::<Vec<_>>()
+            .join(", ")
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn every_part_has_a_name() {
+        assert_eq!(1u32 << NAMES.len(), ALL + 1);
+        assert_eq!(names(COUNTS | SEARCH), "counts, search");
+        assert_eq!(names(0), "");
+    }
 }
 
 /// One-off things for QML to do.
