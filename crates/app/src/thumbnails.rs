@@ -262,8 +262,6 @@ impl Thumbnailer {
     }
 }
 
-/// The sandbox: read-only /usr, a private /tmp, the input bound read-only, one
-/// writable output folder, every namespace unshared (so no network), no /proc.
 /// A file as it is now: its address, size and time of change. A video that
 /// is still being recorded (an MP4 can't be read until it ends) has another
 /// version once it is finished.
@@ -272,6 +270,14 @@ fn version(entry: &FileEntry) -> String {
     format!("{}\n{}:{}", data.uri(), data.size, data.modified)
 }
 
+/// The sandbox: read-only /usr, a private /tmp, the input bound read-only, one
+/// writable output folder, every namespace unshared (so no network), and a
+/// /proc of its own that shows only the sandbox's processes.
+///
+/// The /proc is for thumbnailers that sandbox themselves. On Ubuntu 26.10 the
+/// video thumbnailer hands the frame to glycin, which starts bwrap again; a
+/// sandbox can't be made inside ours, and glycin falls back to running in
+/// ours only when its check can read /proc. Without it every video failed.
 fn sandbox_argv(
     bwrap: &Path,
     input: &Path,
@@ -301,7 +307,7 @@ fn sandbox_argv(
     ]);
     add(&["--ro-bind-try", "/etc/ld.so.cache", "/etc/ld.so.cache"]);
     add(&["--ro-bind-try", "/etc/fonts", "/etc/fonts"]);
-    add(&["--dev", "/dev", "--tmpfs", "/tmp"]);
+    add(&["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]);
     argv.push("--ro-bind".into());
     argv.push(input.into());
     argv.push(inner_input.into());
@@ -439,6 +445,44 @@ mod tests {
         assert_eq!(size_of_path("/c/thumbnails/x-large/a.png"), 512);
         assert_eq!(size_of_path("/c/thumbnails/xx-large/a.png"), 1024);
         assert_eq!(size_of_path("/elsewhere/a.png"), 256);
+    }
+
+    #[test]
+    fn the_sandbox_has_its_own_proc_and_no_network() {
+        let exec = [
+            "gst-video-thumbnailer",
+            "--input-uri",
+            "%u",
+            "--output",
+            "%o",
+            "--size",
+            "%s",
+        ]
+        .map(OsString::from);
+        let argv = sandbox_argv(
+            Path::new("/usr/bin/bwrap"),
+            Path::new("/home/a/v.mp4"),
+            "/tmp/input.mp4",
+            Path::new("/home/a/.cache/w"),
+            &exec,
+            512,
+        );
+        let text: Vec<String> = argv.iter().map(|a| a.to_string_lossy().into()).collect();
+        let pair = |a: &str, b: &str| text.windows(2).any(|w| w[0] == a && w[1] == b);
+        assert!(
+            pair("--proc", "/proc"),
+            "glycin needs it to see it can't nest"
+        );
+        assert!(text.contains(&"--unshare-all".to_string()));
+        assert!(text.ends_with(&[
+            "gst-video-thumbnailer".into(),
+            "--input-uri".into(),
+            "file:///tmp/input.mp4".into(),
+            "--output".into(),
+            "/tmp/out/thumb.png".into(),
+            "--size".into(),
+            "512".into(),
+        ]));
     }
 
     #[test]
