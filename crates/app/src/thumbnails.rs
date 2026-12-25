@@ -71,6 +71,9 @@ pub struct Thumbnailer {
     serial: Cell<u64>,
     /// The size made now: large, or bigger on a high-DPI screen.
     size: Cell<(&'static str, u32)>,
+    /// Whether the sandbox can have a /proc of its own, found out by trying
+    /// once (a desktop can; a container usually can't).
+    own_proc: Cell<Option<bool>>,
 }
 
 impl Thumbnailer {
@@ -92,6 +95,7 @@ impl Thumbnailer {
             running: Cell::new(0),
             serial: Cell::new(0),
             size: Cell::new(SIZES[0]),
+            own_proc: Cell::new(None),
         })
     }
 
@@ -196,6 +200,54 @@ impl Thumbnailer {
         }
     }
 
+    /// Tries once whether bwrap can give the sandbox a /proc of its own.
+    async fn own_proc(&self, bwrap: &Path) -> bool {
+        if let Some(known) = self.own_proc.get() {
+            return known;
+        }
+        let mut argv: Vec<OsString> = vec![bwrap.into()];
+        argv.extend(
+            [
+                "--ro-bind",
+                "/usr",
+                "/usr",
+                "--symlink",
+                "usr/lib",
+                "/lib",
+                "--symlink",
+                "usr/lib64",
+                "/lib64",
+                "--dev",
+                "/dev",
+                "--proc",
+                "/proc",
+                "--unshare-all",
+                "--die-with-parent",
+                "--",
+                "/usr/bin/true",
+            ]
+            .map(OsString::from),
+        );
+        let refs: Vec<&std::ffi::OsStr> = argv.iter().map(OsString::as_os_str).collect();
+        let works = match gio::Subprocess::newv(
+            &refs,
+            gio::SubprocessFlags::STDOUT_SILENCE | gio::SubprocessFlags::STDERR_SILENCE,
+        ) {
+            Ok(process) => {
+                matches!(
+                    glib::future_with_timeout(TIMEOUT, process.wait_future()).await,
+                    Ok(Ok(()))
+                ) && process.is_successful()
+            }
+            Err(_) => false,
+        };
+        if !works {
+            glib::g_debug!("steward", "thumbnail sandbox: no /proc of its own here");
+        }
+        self.own_proc.set(Some(works));
+        works
+    }
+
     async fn generate(&self, entry: &FileEntry) -> Result<PathBuf, String> {
         let data = entry.data();
         let input = data.file.path().ok_or("not a local file")?;
@@ -221,7 +273,16 @@ impl Thumbnailer {
             .map(|e| format!(".{}", e.to_string_lossy()))
             .unwrap_or_default();
         let inner_input = format!("/tmp/input{ext}");
-        let argv = sandbox_argv(bwrap, &input, &inner_input, &work, &spec.exec, pixels);
+        let own_proc = self.own_proc(bwrap).await;
+        let argv = sandbox_argv(
+            bwrap,
+            &input,
+            &inner_input,
+            &work,
+            &spec.exec,
+            pixels,
+            own_proc,
+        );
         let argv_refs: Vec<&std::ffi::OsStr> = argv.iter().map(OsString::as_os_str).collect();
         let process = gio::Subprocess::newv(
             &argv_refs,
@@ -271,13 +332,16 @@ fn version(entry: &FileEntry) -> String {
 }
 
 /// The sandbox: read-only /usr, a private /tmp, the input bound read-only, one
-/// writable output folder, every namespace unshared (so no network), and a
-/// /proc of its own that shows only the sandbox's processes.
+/// writable output folder, every namespace unshared (so no network), and,
+/// where bwrap can make one (`own_proc`), a /proc of its own that shows only
+/// the sandbox's processes.
 ///
 /// The /proc is for thumbnailers that sandbox themselves. On Ubuntu 26.10 the
 /// video thumbnailer hands the frame to glycin, which starts bwrap again; a
-/// sandbox can't be made inside ours, and glycin falls back to running in
-/// ours only when its check can read /proc. Without it every video failed.
+/// sandbox can't be made inside ours on a desktop, and glycin falls back to
+/// running in ours only when its check can read /proc. Without it every
+/// video failed. A container doesn't allow a new /proc but does allow the
+/// nested sandbox, so there it is left out.
 fn sandbox_argv(
     bwrap: &Path,
     input: &Path,
@@ -285,6 +349,7 @@ fn sandbox_argv(
     work: &Path,
     exec: &[OsString],
     pixels: u32,
+    own_proc: bool,
 ) -> Vec<OsString> {
     let mut argv: Vec<OsString> = vec![bwrap.into()];
     let mut add = |items: &[&str]| argv.extend(items.iter().map(OsString::from));
@@ -307,7 +372,11 @@ fn sandbox_argv(
     ]);
     add(&["--ro-bind-try", "/etc/ld.so.cache", "/etc/ld.so.cache"]);
     add(&["--ro-bind-try", "/etc/fonts", "/etc/fonts"]);
-    add(&["--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]);
+    add(&["--dev", "/dev"]);
+    if own_proc {
+        add(&["--proc", "/proc"]);
+    }
+    add(&["--tmpfs", "/tmp"]);
     argv.push("--ro-bind".into());
     argv.push(input.into());
     argv.push(inner_input.into());
@@ -448,7 +517,7 @@ mod tests {
     }
 
     #[test]
-    fn the_sandbox_has_its_own_proc_and_no_network() {
+    fn the_sandbox_has_its_own_proc_where_it_can_and_no_network() {
         let exec = [
             "gst-video-thumbnailer",
             "--input-uri",
@@ -459,15 +528,24 @@ mod tests {
             "%s",
         ]
         .map(OsString::from);
-        let argv = sandbox_argv(
-            Path::new("/usr/bin/bwrap"),
-            Path::new("/home/a/v.mp4"),
-            "/tmp/input.mp4",
-            Path::new("/home/a/.cache/w"),
-            &exec,
-            512,
-        );
-        let text: Vec<String> = argv.iter().map(|a| a.to_string_lossy().into()).collect();
+        let argv = |own_proc| {
+            sandbox_argv(
+                Path::new("/usr/bin/bwrap"),
+                Path::new("/home/a/v.mp4"),
+                "/tmp/input.mp4",
+                Path::new("/home/a/.cache/w"),
+                &exec,
+                512,
+                own_proc,
+            )
+            .iter()
+            .map(|a| a.to_string_lossy().into())
+            .collect::<Vec<String>>()
+        };
+        let without = argv(false);
+        assert!(!without.contains(&"--proc".to_string()));
+        assert!(without.contains(&"--unshare-all".to_string()));
+        let text = argv(true);
         let pair = |a: &str, b: &str| text.windows(2).any(|w| w[0] == a && w[1] == b);
         assert!(
             pair("--proc", "/proc"),
