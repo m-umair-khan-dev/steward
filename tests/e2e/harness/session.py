@@ -55,7 +55,11 @@ class Session:
             ["dbus-daemon", "--session", "--nofork", "--nopidfile",
              f"--address=unix:path={self.runtime}/bus", "--print-address=1"],
             stdout=subprocess.PIPE, stderr=open(self.logs / "dbus.log", "wb"),
-            env=self.base_env(), text=True,
+            # Without XDG_DATA_HOME the bus finds the user's service files
+            # through the account's home in the user database, not $HOME:
+            # it would read the container user's real home, not the test's.
+            env=self.base_env() | {"XDG_DATA_HOME": str(self.home / ".local" / "share")},
+            text=True,
         )
         assert self._dbus.stdout is not None
         self.bus_address = self._dbus.stdout.readline().strip()

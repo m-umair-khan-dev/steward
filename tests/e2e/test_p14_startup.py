@@ -35,7 +35,8 @@ def test_E14_31_a_slow_indexer_service_is_waited_for_not_replaced(app_factory, h
     (services / f"{SERVICE}.service").write_text(
         f"[D-BUS Service]\nName={SERVICE}\nExec={script}\n")
     # The test's bus started before this folder existed, so it is told to
-    # read its service folders again; it answers once it has.
+    # read its service folders again (the harness points it at the test
+    # home's); it answers once it has.
     bus = Gio.DBusConnection.new_for_address_sync(
         session.bus_address,
         Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT
