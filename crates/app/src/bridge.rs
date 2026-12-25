@@ -204,8 +204,12 @@ impl cxx_qt::Initialize for qobject::Presenter {
 impl qobject::Presenter {
     /// Publishes what changed since the last refresh.
     pub fn refresh(mut self: Pin<&mut Self>) {
+        // Named for the watchdog: a refresh that holds the window says so,
+        // and which parts it was building (P14-T62).
+        let _busy = steward_core::log::busy("refreshing the window");
         let (updates, events, dialog_data) = controller::with(|c| {
             let (flags, events) = c.take_changes();
+            let _parts = steward_core::log::busy(format!("building {}", dirty::names(flags)));
             let mut updates: Vec<(u32, String)> = Vec::new();
             // Only the parts that changed are built (P11-T21): building every
             // part on every refresh made opening a folder rebuild the

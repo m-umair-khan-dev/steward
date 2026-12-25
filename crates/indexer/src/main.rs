@@ -687,6 +687,18 @@ fn sandbox() -> Option<Sandbox> {
     Some(sandbox)
 }
 
+/// The settings that decide what is indexed, as the indexer read them at
+/// start. A real change to any of them needs a fresh start.
+fn layout(settings: &gio::Settings) -> [Vec<String>; 3] {
+    ["index-roots", "index-exclude", "content-folders"].map(|key| {
+        settings
+            .strv(key)
+            .iter()
+            .map(|v| v.as_str().to_string())
+            .collect()
+    })
+}
+
 /// Folders whose files' text is read: Home, plus those the user adds.
 fn content_folders(settings: &gio::Settings) -> Vec<PathBuf> {
     let mut folders = vec![glib::home_dir()];
@@ -777,6 +789,8 @@ fn main() -> ExitCode {
         }
     };
     let settings = settings();
+    // Read before the roots, so a change in between is not missed.
+    let in_use = layout(&settings);
     let (roots, rules) = roots_and_rules(&settings);
     let roots_for_watching = roots.clone();
     let sandbox = sandbox();
@@ -822,7 +836,7 @@ fn main() -> ExitCode {
     });
     // Settings can change inside one of our own calls (Pause sets one), so
     // the reaction waits for the next main-loop turn.
-    settings.connect_changed(None, |settings, key| match key {
+    settings.connect_changed(None, move |settings, key| match key {
         "index-paused" | "index-pause-on-battery" | "smart-search-paused" => {
             glib::idle_add_local_once(|| {
                 with(|m| m.effective_pause());
@@ -835,8 +849,14 @@ fn main() -> ExitCode {
                 with(|m| m.switch_meaning());
             });
         }
+        // GSettings also says "changed" when nothing did (dconf starting
+        // at the same moment as us, or a write of the same value), so the
+        // values are compared with those in use first.
         "index-roots" | "index-exclude" | "content-folders" => {
-            let _ = settings;
+            if layout(settings) == in_use {
+                steward_core::log_debug!("{key} reported changed but is the same; carrying on");
+                return;
+            }
             steward_core::log_warn!("roots or exclusions changed; restarting");
             std::process::exit(0);
         }

@@ -393,6 +393,79 @@ pub fn verdict(silent: Duration, labels: &[String], reported: u32) -> Option<Str
     ))
 }
 
+/// What the main thread is doing, from the kernel: whether it runs, waits
+/// for the disk or sleeps, where, and in which system call. The main
+/// thread's id is the process id.
+fn main_thread_state() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        let dir = format!("/proc/self/task/{}", std::process::id());
+        let stat = std::fs::read_to_string(format!("{dir}/stat")).ok()?;
+        let wchan = std::fs::read_to_string(format!("{dir}/wchan")).unwrap_or_default();
+        let syscall = std::fs::read_to_string(format!("{dir}/syscall")).unwrap_or_default();
+        Some(describe_thread(&stat, &wchan, &syscall))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
+}
+
+/// Words for a thread's state, from its `/proc` `stat`, `wchan` and
+/// `syscall` files.
+pub fn describe_thread(stat: &str, wchan: &str, syscall: &str) -> String {
+    let state = stat
+        .rsplit_once(')')
+        .and_then(|(_, rest)| rest.split_whitespace().next())
+        .unwrap_or("?");
+    let doing = match state {
+        "R" => "running",
+        "S" => "sleeping",
+        "D" => "waiting for the disk",
+        "T" | "t" => "stopped",
+        _ => "in state",
+    };
+    let mut out = format!("main thread {doing} ({state})");
+    let wchan = wchan.trim();
+    if !wchan.is_empty() && wchan != "0" {
+        out.push_str(&format!(" in {wchan}"));
+    }
+    if let Some(number) = syscall
+        .split_whitespace()
+        .next()
+        .and_then(|n| n.parse::<i64>().ok())
+        .filter(|n| *n >= 0)
+    {
+        out.push_str(&format!(", system call {}", syscall_name(number)));
+    }
+    out
+}
+
+/// The name of a system call this machine numbers `number`, for the ones
+/// a stalled window usually waits in; otherwise the number.
+fn syscall_name(number: i64) -> String {
+    #[cfg(target_arch = "x86_64")]
+    let name = match number {
+        0 => Some("read"),
+        1 => Some("write"),
+        7 => Some("poll"),
+        17 => Some("pread64"),
+        18 => Some("pwrite64"),
+        35 => Some("nanosleep"),
+        74 => Some("fsync"),
+        75 => Some("fdatasync"),
+        202 => Some("futex"),
+        230 => Some("clock_nanosleep"),
+        232 => Some("epoll_wait"),
+        271 => Some("ppoll"),
+        281 => Some("epoll_pwait"),
+        _ => None,
+    };
+    #[cfg(not(target_arch = "x86_64"))]
+    let name: Option<&str> = None;
+    name.map_or_else(|| number.to_string(), str::to_string)
+}
+
 /// Starts the thread that watches the main loop's heartbeat (see [`beat`])
 /// and writes down a window that stopped responding, with what it was busy
 /// with. Calling it again does nothing.
@@ -421,6 +494,13 @@ pub fn watchdog() {
                     .map(|t| t.iter().map(|task| task.label.clone()).collect())
                     .unwrap_or_default();
                 if let Some(message) = verdict(silent, &labels, reported) {
+                    // What the kernel says the window's thread is doing, so
+                    // a stall with no marked task still names what held it
+                    // (P14-T62).
+                    let message = match main_thread_state() {
+                        Some(state) => format!("{message}; {state}"),
+                        None => message,
+                    };
                     write(Level::Warn, &message);
                     reported += 1;
                     if let Ok(mut t) = tasks().lock() {
@@ -436,6 +516,29 @@ pub fn watchdog() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_stalled_thread_is_described_in_words() {
+        let stat = "4132 (steward (main)) S 1 4132 4132 0 -1";
+        assert_eq!(
+            describe_thread(stat, "futex_wait_queue", "202 0x7f 0x80 0x0"),
+            if cfg!(target_arch = "x86_64") {
+                "main thread sleeping (S) in futex_wait_queue, system call futex"
+            } else {
+                "main thread sleeping (S) in futex_wait_queue, system call 202"
+            }
+        );
+        assert_eq!(
+            describe_thread("1 (steward) R 0", "0", "running"),
+            "main thread running (R)"
+        );
+        // A page fault: waiting for the disk, not in a system call.
+        assert_eq!(
+            describe_thread("1 (steward) D 0", "folio_wait_bit_common", "-1 0x7ffd 0x55"),
+            "main thread waiting for the disk (D) in folio_wait_bit_common"
+        );
+        assert_eq!(describe_thread("", "", ""), "main thread in state (?)");
+    }
 
     #[test]
     fn levels_parse_with_info_by_default() {
