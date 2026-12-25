@@ -11,13 +11,15 @@ missing indexer and started a second copy of its own.
 import os
 from pathlib import Path
 
+from gi.repository import Gio
+
 from harness.app import DEFAULT_BIN
 from harness.wait import wait_for
 
 SERVICE = "io.github.m_umair_khan_dev.steward.Indexer"
 
 
-def test_E14_31_a_slow_indexer_service_is_waited_for_not_replaced(app_factory, home):
+def test_E14_31_a_slow_indexer_service_is_waited_for_not_replaced(app_factory, home, session):
     # An indexer service like the installed one, but 10 s slow to start.
     indexer = Path(os.environ.get("STEWARD_BIN", DEFAULT_BIN)).parent / "steward-indexer"
     pid_file = home.path.parent / "slow-indexer.pid"
@@ -32,6 +34,15 @@ def test_E14_31_a_slow_indexer_service_is_waited_for_not_replaced(app_factory, h
     services.mkdir(parents=True, exist_ok=True)
     (services / f"{SERVICE}.service").write_text(
         f"[D-BUS Service]\nName={SERVICE}\nExec={script}\n")
+    # The test's bus started before this folder existed, so it is told to
+    # read its service folders again; it answers once it has.
+    bus = Gio.DBusConnection.new_for_address_sync(
+        session.bus_address,
+        Gio.DBusConnectionFlags.AUTHENTICATION_CLIENT
+        | Gio.DBusConnectionFlags.MESSAGE_BUS_CONNECTION, None, None)
+    bus.call_sync("org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus",
+                  "ReloadConfig", None, None, Gio.DBusCallFlags.NONE, 5000, None)
+    bus.close_sync(None)
 
     app = app_factory()
     # The window answers while the service is still starting.
