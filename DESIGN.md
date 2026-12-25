@@ -835,7 +835,7 @@ How:
 - **Incremental everything.** The indexer stores modification times and re-reads only what changed. Folder sizes roll up from children.
 - **Cheap duplicate detection.** Group by size first; hash only candidates; partial hash before full hash.
 - **Slow devices are special.** Phones and network mounts get progressive listing, per-device caches, and no recursive size scans unless asked.
-- **inotify limits.** Watch open folders always; watch indexed trees while under the kernel limit; otherwise re-scan on a timer and on window focus.
+- **inotify limits.** Watch open folders always; watch indexed trees while under the kernel limit; otherwise re-scan on a timer and on window focus. The indexer watches only the folders a person works in: hidden folders (browser profiles, toolchains, caches) and build output are indexed but kept current by the half-hourly quick crawl. The limit is read whenever it matters, since it can be raised while Steward runs, and folders past it wait for room (P14-T61).
 
 ### 8.5 Security and privacy
 
