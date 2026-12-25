@@ -65,6 +65,11 @@ def search(app, query: str) -> dict:
 # --- E3-01 and E3-02 ------------------------------------------------------------------
 
 def test_E3_01_every_file_is_indexed(app, home):
+    app.wait_index_idle()
+    # Start-up writes the settings file (.config/dconf/user) after the first
+    # crawl may have passed it. Hidden folders are not watched (P14-T61); the
+    # half-hourly crawl brings them up to date, so a crawl now does the same.
+    app.indexer("Rescan")
     status = app.wait_index_idle()
     assert status["complete"]
     assert status["files"] == expected_files(home)
