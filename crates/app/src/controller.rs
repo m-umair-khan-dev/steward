@@ -369,6 +369,9 @@ pub fn with<R>(f: impl FnOnce(&mut Controller) -> R) -> R {
 }
 
 /// Runs `f` with the controller on the next main-loop iteration.
+/// How often, in seconds, the free space shown is read again.
+const SPACE_EVERY: u32 = 30;
+
 pub fn later(f: impl FnOnce(&mut Controller) + 'static) {
     glib::idle_add_local_once(move || with(f));
 }
@@ -522,6 +525,12 @@ pub fn init(notifier: impl Fn() + 'static) {
             crate::tray::show(settings::get().boolean("tray-icon"));
         }
         c.refresh_home_space();
+        // Free space changes while the window is open (other programs,
+        // downloads, emptying the Trash); a statfs is cheap.
+        glib::timeout_add_seconds_local(SPACE_EVERY, || {
+            with(|c| c.refresh_space());
+            glib::ControlFlow::Continue
+        });
         // Dual pane comes back with both its folders (E4-10).
         let s = settings::get();
         let dual = s.boolean("dual-pane") && !secondary;
@@ -852,8 +861,10 @@ impl Controller {
                 .ok()
                 .map(|info| info.attribute_uint64("filesystem::free"));
             later(move |c| {
-                c.free = free;
-                c.mark(dirty::FOLDER);
+                if c.free != free {
+                    c.free = free;
+                    c.mark(dirty::FOLDER);
+                }
             });
         });
     }
@@ -875,10 +886,22 @@ impl Controller {
                 info.attribute_uint64("filesystem::size"),
             );
             later(move |c| {
-                c.home_space = Some(space);
-                c.mark(dirty::SIDEBAR);
+                if c.home_space != Some(space) {
+                    c.home_space = Some(space);
+                    c.mark(dirty::SIDEBAR);
+                }
             });
         });
+    }
+
+    /// Reads the free space again, for Home's disk in the sidebar and for
+    /// the open folder's. GIO has no signal for it, so this runs after our
+    /// own file jobs and every SPACE_EVERY for what other programs change.
+    pub(crate) fn refresh_space(&self) {
+        self.refresh_home_space();
+        if let Some(folder) = self.current() {
+            self.refresh_free_space(&folder);
+        }
     }
 
     // --- per-folder view memory ------------------------------------------------------
@@ -2639,6 +2662,7 @@ impl Controller {
             "sidebar": {
                 "entries": sidebar["entries"], "hidden": sidebar["hidden"], "selected": sidebar["selected"],
                 "features": sidebar["features"],
+                "free": sidebar["free"], "usage": sidebar["usage"],
                 "tools": sidebar["tools"].as_array().map(|t| t.iter().map(|x| x["id"].clone()).collect::<Vec<_>>()),
                 "expanded": expanded, "visible": expanded, "rail_visible": !expanded,
                 "rail": self.sidebar.iter().map(|e| e.label.clone()).collect::<Vec<_>>(),

@@ -730,6 +730,7 @@ impl Controller {
                     }
                 }
                 self.finished(job, report);
+                self.refresh_space();
             }
         }
         self.mark(dirty::OPS);

@@ -1,7 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""Phase 14: the window does not wait for the indexer to start (P14-T62).
+"""Phase 14: the window does not wait for the indexer to start, and what
+it shows about the disk stays current (P14-T62).
 
 At login the indexer's service takes several seconds to come up. The
 window used to wait for it, up to 7 s, then took the slow start for a
@@ -58,3 +59,16 @@ def test_E14_31_a_slow_indexer_service_is_waited_for_not_replaced(app_factory, h
     log = app.log_text()
     assert "steward-indexer not found" not in log
     assert "has not responded" not in log
+
+
+def test_E14_32_free_space_follows_changes_made_by_other_programs(app, home):
+    # The sidebar's disk bar was read once, when the window opened, and
+    # showed that figure for the rest of the session (P14-T62).
+    def usage():
+        return app.state()["sidebar"]["usage"]
+
+    before = wait_for(lambda: usage() or None, "the disk use in the sidebar")
+    # Another program takes 256 MB of the disk.
+    with open(home.path / "e14-32.bin", "wb") as big:
+        os.posix_fallocate(big.fileno(), 0, 256 * 1024 * 1024)
+    wait_for(lambda: usage() > before, "the sidebar to show the disk filling", timeout=45)
