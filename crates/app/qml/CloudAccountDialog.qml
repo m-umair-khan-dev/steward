@@ -19,7 +19,10 @@ Sheet {
     title: account ? (account.setupPending ? p.t("Set Up OneDrive") : account.name) : p.t("Add OneDrive Account")
     cardWidth: 520
     onVisibleChanged: if (visible) { mode = account ? account.mode : "full-sync"; folder.text = account ? account.root : "" }
-    onAccountChanged: if (account && folder.text === "") { folder.text = account.root; mode = account.mode }
+    function takeAccount() { if (account && folder.text === "") { folder.text = account.root; mode = account.mode } }
+    onAccountChanged: takeAccount()
+    // Made on first opening (LazyDialog), with its account already set.
+    Component.onCompleted: takeAccount()
     function close() {
         if (root.waiting) p.activate("win.cloud-cancel-signin", "")
         p.shown("")

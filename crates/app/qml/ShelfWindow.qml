@@ -30,6 +30,8 @@ Window {
     color: "transparent"
     visible: !!model.open
     onVisibleChanged: if (visible) { requestActivate(); body.forceActiveFocus() }
+    // Made already open the first time (Main loads it on demand).
+    Component.onCompleted: if (visible) { requestActivate(); body.forceActiveFocus() }
     onClosing: close => p.activate("win.shelf-close", "")
 
     Rectangle {

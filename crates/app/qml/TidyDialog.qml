@@ -24,7 +24,10 @@ Sheet {
             if (off.indexOf(groups[i].folder) < 0) n += groups[i].count
         return n
     }
-    onInfoChanged: { off = []; picked = groups.length > 0 ? groups[0].folder : ""; showStaying = false }
+    function reset() { off = []; picked = groups.length > 0 ? groups[0].folder : ""; showStaying = false }
+    onInfoChanged: reset()
+    // Made on first opening (LazyDialog), with its info already set.
+    Component.onCompleted: reset()
 
     title: p.t("Tidy “") + (info.folder || "") + "”"
     cardWidth: 660

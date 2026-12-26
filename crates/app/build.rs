@@ -17,6 +17,7 @@ const QML_FILES: &[&str] = &[
     "qml/Icon.qml",
     "qml/IconButton.qml",
     "qml/FocusRing.qml",
+    "qml/LazyDialog.qml",
     "qml/ToolbarDialog.qml",
     "qml/Segmented.qml",
     "qml/Sidebar.qml",
