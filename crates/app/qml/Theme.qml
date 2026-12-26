@@ -161,6 +161,44 @@ QtObject {
     readonly property var accentSet: aqua ? paletteSet.marks : (accents[accentName] || accents.steward)
     property bool motion: true
 
+    // --- text size --------------------------------------------------------------
+    // The system's text size (GNOME's Large Text and text-scaling-factor, or
+    // STEWARD_TEXT_SCALE in tests), from the controller. Every UI font size
+    // goes through px(), so Steward's text grows with everyone else's
+    // (WCAG 1.4.4; UX_GUIDELINES F1). A lint keeps new literals out.
+    property real textScale: 1.0
+    // The layout switches (UX_GUIDELINES T48), from Preferences; on = the
+    // design from the UX pass, off = the one before it.
+    property bool popovers: true
+    property bool wrapNames: true
+    property bool quietFolders: true
+    property bool homeInPath: true
+    property bool shortStatus: true
+    property bool groupLabel: true
+    function px(n) { return Math.round(n * textScale) }
+    // The type roles, for new and shared components.
+    readonly property int textCaption: px(11)
+    readonly property int textBody: px(13)
+    readonly property int textBodyLarge: px(14)
+    readonly property int textTitle: px(17)
+    readonly property int textHeadline: px(20)
+    readonly property int textDisplay: px(22)
+
+    // --- spacing and shape -----------------------------------------------------
+    // A 4 px grid and four corner sizes (UX_GUIDELINES F10).
+    readonly property int space1: 4
+    readonly property int space2: 8
+    readonly property int space3: 12
+    readonly property int space4: 16
+    readonly property int space5: 24
+    readonly property int space6: 32
+    readonly property int radiusSmall: 4
+    readonly property int radiusMedium: 8
+    readonly property int radiusLarge: 12
+    readonly property int radiusCard: 14
+    // Dialogs and sheets: the largest surface gets the roundest corner.
+    readonly property int radiusDialog: 18
+
     // --- surfaces ---------------------------------------------------------------
     // The default colours take the icon's warm cream; Ubuntu's accent and the
     // other colours sit on plain neutrals; Aqua Splash takes the surfaces and
@@ -183,13 +221,28 @@ QtObject {
     // about 4.6:1 on sunken. disabled is for controls that cannot be used
     // (WCAG exempts them) and nothing else.
     readonly property color ink: pick("ink", "#26191f", "#f3ede8", "#18181c", "#ededf0")
-    readonly property color muted: pick("muted", "#57494f", "#b8acb1", "#4f4f57", "#afafb7")
-    readonly property color faint: pick("faint", "#71656d", "#96898f", "#6b6b73", "#8d8d97")
+    readonly property color mutedBase: pick("muted", "#57494f", "#b8acb1", "#4f4f57", "#afafb7")
+    readonly property color faintBase: pick("faint", "#71656d", "#96898f", "#6b6b73", "#8d8d97")
+    // "Stronger contrast" (UX_GUIDELINES T39, off by default): secondary text
+    // to 7:1 (WCAG 1.4.6, AAA) and control edges and the focus ring to 4.5:1.
+    property bool strictContrast: false
+    // An assistive tool is on (screen reader, magnifier, on-screen keyboard):
+    // controls otherwise shown only on hover stay shown (UX_GUIDELINES E3).
+    property bool assistive: false
+    readonly property real textMinimum: strictContrast ? 7.0 : 1.0
+    readonly property color muted: ensureContrast(mutedBase, sunken, textMinimum)
+    readonly property color faint: ensureContrast(faintBase, sunken, textMinimum)
     readonly property color disabled: pick("disabled", "#958890", "#7f7379", "#8a8a92", "#6f6f78")
 
     readonly property color line: dark ? Qt.rgba(1, 1, 1, 0.07) : alpha(ink, 0.08)
     readonly property color track: dark ? Qt.rgba(1, 1, 1, 0.06) : alpha(ink, 0.05)
     readonly property color hover: dark ? Qt.rgba(1, 1, 1, 0.05) : alpha(ink, 0.04)
+    // The edge of a control when the edge is what shows it is there (a
+    // secondary button, a text field): 3:1 on every surface (WCAG 1.4.11).
+    // line stays for dividers, which are decoration.
+    readonly property color controlEdge: ensureContrast(disabled, sunken, strictContrast ? 4.5 : 3.0)
+    // The keyboard focus ring: the accent, at least 3:1 on every surface.
+    readonly property color focusRing: ensureContrast(accent, sunken, strictContrast ? 4.5 : 3.0)
     // The pill behind a segmented control's choice.
     readonly property color segment: pick("segment", "#ece6dd", "#2e262c", "#ececf2", "#2c2a3d")
 

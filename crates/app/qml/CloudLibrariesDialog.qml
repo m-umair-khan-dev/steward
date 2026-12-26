@@ -17,7 +17,7 @@ Sheet {
     Column {
         width: parent.width
         spacing: 8
-        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                text: p.t("Libraries of the SharePoint sites you follow. Follow a site on the web to see it here.") }
         Text { visible: root.list === null; text: p.t("Loading…"); color: Theme.muted }
         Text { visible: root.list !== null && root.list.length === 0; text: p.t("No libraries found."); color: Theme.ink }
@@ -31,8 +31,8 @@ Sheet {
                 Column {
                     x: 28; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 140
-                    Text { text: row.modelData.name; color: Theme.ink; font.pixelSize: 14 }
-                    Text { text: row.modelData.site || ""; color: Theme.muted; font.pixelSize: 11 }
+                    Text { text: row.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(14) }
+                    Text { text: row.modelData.site || ""; color: Theme.muted; font.pixelSize: Theme.px(11) }
                 }
                 PillButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                              enabled: !root.added(row.modelData.drive)

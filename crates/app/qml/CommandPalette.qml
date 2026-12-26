@@ -49,7 +49,7 @@ Sheet {
             Accessible.name: p.t("Command")
             color: Theme.ink
             leftPadding: 34
-            background: Rectangle { radius: 10; color: Theme.sunken; border.color: field.activeFocus ? Theme.accent : Theme.line }
+            background: Rectangle { radius: 10; color: Theme.sunken; border.color: field.activeFocus ? Theme.accent : Theme.controlEdge }
             Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 15; color: Theme.faint }
             onTextChanged: root.query = text
             onAccepted: root.run(root.matches[list.currentIndex])
@@ -89,7 +89,7 @@ Sheet {
                     text: row.modelData.title
                     elide: Text.ElideRight
                     color: Theme.ink
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.px(14)
                 }
                 Row {
                     id: keys
@@ -102,7 +102,7 @@ Sheet {
                             required property string modelData
                             width: Math.max(24, cap.implicitWidth + 12); height: 22; radius: 6
                             color: Theme.track; border.color: Theme.line
-                            Text { id: cap; anchors.centerIn: parent; text: parent.modelData; color: Theme.muted; font.pixelSize: 11 }
+                            Text { id: cap; anchors.centerIn: parent; text: parent.modelData; color: Theme.muted; font.pixelSize: Theme.px(11) }
                         }
                     }
                 }
@@ -114,7 +114,7 @@ Sheet {
                 visible: list.count === 0
                 text: p.t("No command matches.")
                 color: Theme.faint
-                font.pixelSize: 14
+                font.pixelSize: Theme.px(14)
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
             }

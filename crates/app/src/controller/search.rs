@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use gettextrs::gettext;
+use gettextrs::{gettext, ngettext};
 use gio::prelude::*;
 use serde_json::{Value, json};
 
@@ -429,6 +429,7 @@ impl Controller {
             "running": self.index.running,
             "paused": crate::settings::get().boolean("index-paused"),
             "status": self.index_status_text(),
+            "scope": search_scope(),
             "chips": if self.search.hits.is_empty() { Vec::new() } else { chips },
             "sections": sections,
             "count": shown.len(),
@@ -445,6 +446,7 @@ impl Controller {
     pub fn search_test_json(&self) -> Value {
         let shown = self.shown();
         json!({
+            "scope": search_scope(),
             "open": self.search.open,
             "query": self.search.query,
             "ran": self.search.ran,
@@ -465,5 +467,68 @@ impl Controller {
             "selected": self.search.selected,
             "running": self.index.running,
         })
+    }
+}
+
+/// Where search looks, for the search field (UX_GUIDELINES T34; Apple HIG,
+/// Search fields: say the scope). The folders chosen in Preferences, or Home.
+fn search_scope() -> String {
+    let roots: Vec<PathBuf> = crate::settings::get()
+        .strv("index-roots")
+        .iter()
+        .map(|r| PathBuf::from(r.as_str()))
+        .collect();
+    scope_text(&roots, &glib::home_dir())
+}
+
+fn scope_text(roots: &[PathBuf], home: &std::path::Path) -> String {
+    let name = |p: &PathBuf| {
+        if p == home {
+            gettext("Home")
+        } else {
+            p.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_else(|| p.display().to_string())
+        }
+    };
+    let Some(first) = roots.first() else {
+        return gettext("Search Home");
+    };
+    let first = name(first);
+    match roots.len() - 1 {
+        0 => format!("{} {first}", gettext("Search")),
+        n => format!(
+            "{} {first} {}",
+            gettext("Search"),
+            ngettext("and {} other folder", "and {} other folders", n as u32)
+                .replace("{}", &n.to_string())
+        ),
+    }
+}
+
+#[cfg(test)]
+mod scope_tests {
+    use super::*;
+
+    #[test]
+    fn the_scope_names_what_search_covers() {
+        let home = PathBuf::from("/home/a");
+        assert_eq!(scope_text(&[], &home), "Search Home");
+        assert_eq!(
+            scope_text(std::slice::from_ref(&home), &home),
+            "Search Home"
+        );
+        assert_eq!(
+            scope_text(&[PathBuf::from("/data/Work")], &home),
+            "Search Work"
+        );
+        assert_eq!(
+            scope_text(&[home.clone(), "/data/Work".into(), "/mnt/b".into()], &home),
+            "Search Home and 2 other folders"
+        );
+        assert_eq!(
+            scope_text(&[home.clone(), "/data/Work".into()], &home),
+            "Search Home and 1 other folder"
+        );
     }
 }

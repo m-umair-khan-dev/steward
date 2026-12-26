@@ -66,6 +66,27 @@ fn path_of(uri: &str) -> Option<PathBuf> {
     gio::File::for_uri(uri).path()
 }
 
+/// What is wrong with `new` as a name for the item now called `current`,
+/// in words for the person, or nothing (UX_GUIDELINES F6, T26). An empty
+/// name isn't wrong: it means "keep the old one". `taken` says whether a
+/// name is already used in the folder.
+fn name_problem_in(current: &str, new: &str, taken: impl Fn(&str) -> bool) -> Option<String> {
+    let new = new.trim();
+    if new.is_empty() || new == current {
+        return None;
+    }
+    if new.contains('/') {
+        return Some(gettext("A name can't contain “/”"));
+    }
+    if new == "." || new == ".." {
+        return Some(gettext("“.” and “..” can't be used as names"));
+    }
+    if taken(new) {
+        return Some(gettext("Another item here already has this name"));
+    }
+    None
+}
+
 /// "“a.txt”" or "3 items".
 fn things(paths: &[PathBuf]) -> String {
     match paths {
@@ -264,6 +285,18 @@ impl Controller {
     }
 
     /// The in-place editor finished: an empty or unchanged name cancels.
+    /// The rename field asks while the person types (T26).
+    pub fn name_problem(&self, uri: &str, name: &str) -> String {
+        let Some(source) = path_of(uri) else {
+            return String::new();
+        };
+        let folder = source.parent().map(Path::to_path_buf).unwrap_or_default();
+        name_problem_in(&display_name(&source), name, |n| {
+            folder.join(n).symlink_metadata().is_ok()
+        })
+        .unwrap_or_default()
+    }
+
     pub fn finish_rename(&mut self, uri: &str, name: &str) {
         if self.ops.renaming.as_deref() != Some(uri) {
             return;
@@ -274,6 +307,13 @@ impl Controller {
         let name = name.trim();
         let Some(source) = path_of(uri) else { return };
         if name.is_empty() || name == display_name(&source) {
+            return;
+        }
+        // The field stops Enter on a wrong name; leaving the field with one
+        // keeps the old name and says why.
+        let problem = self.name_problem(uri, name);
+        if !problem.is_empty() {
+            self.emit(Event::Toast(problem, false));
             return;
         }
         let summary = format!(
@@ -1015,5 +1055,25 @@ impl Controller {
             "id": b.id, "kind": b.kind, "summary": b.summary, "state": b.state, "undoable": b.undoable,
         })).collect::<Vec<_>>());
         state
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_are_checked_as_they_are_typed() {
+        let taken = |n: &str| n == "b.txt";
+        assert_eq!(
+            name_problem_in("a.txt", "", taken),
+            None,
+            "empty keeps the name"
+        );
+        assert_eq!(name_problem_in("a.txt", "a.txt", taken), None);
+        assert_eq!(name_problem_in("a.txt", " c.txt ", taken), None);
+        assert!(name_problem_in("a.txt", "x/y", taken).is_some());
+        assert!(name_problem_in("a.txt", "..", taken).is_some());
+        assert!(name_problem_in("a.txt", "b.txt", taken).is_some());
     }
 }

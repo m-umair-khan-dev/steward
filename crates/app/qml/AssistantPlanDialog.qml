@@ -20,7 +20,7 @@ Sheet {
             visible: !!root.info.reason
             text: root.info.reason || ""
             color: Theme.ink
-            font.pixelSize: 14
+            font.pixelSize: Theme.px(14)
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }
@@ -41,7 +41,7 @@ Sheet {
                 elide: Text.ElideMiddle
                 text: "• " + modelData
                 color: Theme.ink
-                font.pixelSize: 13
+                font.pixelSize: Theme.px(13)
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData
             }
@@ -51,7 +51,7 @@ Sheet {
             wrapMode: Text.WordWrap
             text: p.t("Nothing changes until you approve. Deleting is never possible: items only go to the Trash, and Undo reverses this assistant’s changes.")
             color: Theme.muted
-            font.pixelSize: 12
+            font.pixelSize: Theme.px(12)
         }
         Row {
             anchors.right: parent.right

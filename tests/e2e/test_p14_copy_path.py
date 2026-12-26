@@ -13,7 +13,7 @@ def test_E14_24_copy_as_path(app, home):
 
     # From the item's menu, as the discussion asks.
     app.select("notes.txt")
-    app.mouse_click("notes.txt", role="button", button="right")
+    app.mouse_click("notes.txt", role="list item", button="right")
     wait_for(lambda: app.find_node_role(("menu", "popup menu")), "the menu")
     app.mouse_click("Copy as Path", role="menu item")
     wait_for(lambda: copied() == str(downloads / "notes.txt"), "the file's path copied")

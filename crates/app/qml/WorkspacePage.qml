@@ -36,7 +36,7 @@ Rectangle {
         spacing: 6
         Item {
             width: parent.width; height: 44
-            Text { text: root.model.name || ""; color: Theme.ink; font.pixelSize: 34; font.weight: Font.Bold
+            Text { text: root.model.name || ""; color: Theme.ink; font.pixelSize: Theme.px(34); font.weight: Font.Bold
                    anchors.verticalCenter: parent.verticalCenter
                    Accessible.role: Accessible.Heading; Accessible.name: text }
             Row {
@@ -47,7 +47,7 @@ Rectangle {
                              onClicked: p.activate("win.workspace-edit-ask", String(root.model.id)) }
             }
         }
-        Text { width: parent.width; color: Theme.muted; font.pixelSize: 15; wrapMode: Text.WordWrap
+        Text { width: parent.width; color: Theme.muted; font.pixelSize: Theme.px(15); wrapMode: Text.WordWrap
                text: (root.model.description ? root.model.description + " · " : "") + (root.model.summary || "") }
         Row {
             spacing: 26
@@ -67,12 +67,12 @@ Rectangle {
                         id: tabRow
                         spacing: 8
                         anchors.verticalCenter: parent.verticalCenter
-                        Text { text: tab.modelData.label; font.pixelSize: 16; color: tab.chosen ? Theme.ink : Theme.muted
+                        Text { text: tab.modelData.label; font.pixelSize: Theme.px(16); color: tab.chosen ? Theme.ink : Theme.muted
                                font.weight: tab.chosen ? Font.Bold : Font.Normal }
                         Rectangle { width: countText.implicitWidth + 14; height: 22; radius: 11; color: Theme.track
                                     anchors.verticalCenter: parent.verticalCenter
                                     Text { id: countText; anchors.centerIn: parent; text: tab.modelData.count
-                                           color: Theme.muted; font.pixelSize: 12 } }
+                                           color: Theme.muted; font.pixelSize: Theme.px(12) } }
                     }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 3; radius: 1.5
                                 visible: tab.chosen; color: Theme.deep(root.model.color || "folders") }
@@ -121,15 +121,15 @@ Rectangle {
                         width: parent.width - x - 16
                         spacing: 3
                         Text { width: parent.width; text: card.modelData.name; elide: Text.ElideMiddle; color: Theme.ink
-                               font.pixelSize: 17; font.weight: Font.Bold }
+                               font.pixelSize: Theme.px(17); font.weight: Font.Bold }
                         Text { width: parent.width; text: card.modelData.label || card.modelData.meta; color: Theme.muted
-                               font.pixelSize: 14; elide: Text.ElideRight }
+                               font.pixelSize: Theme.px(14); elide: Text.ElideRight }
                         Item {
                             width: parent.width; height: 20
                             Text { text: card.modelData.where; width: parent.width - date.width - 8; elide: Text.ElideMiddle
-                                   color: Theme.faint; font.pixelSize: 13 }
+                                   color: Theme.faint; font.pixelSize: Theme.px(13) }
                             Text { id: date; anchors.right: parent.right; text: card.modelData.date; color: Theme.faint
-                                   font.pixelSize: 13 }
+                                   font.pixelSize: Theme.px(13) }
                         }
                         PillButton {
                             visible: card.modelData.state === "missing"

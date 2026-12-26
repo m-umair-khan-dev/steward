@@ -26,7 +26,7 @@ Sheet {
             Accessible.name: modelData.description + ": "
                              + (modelData.keys.length ? modelData.keys.join(p.t(" or ")) : p.t("no shortcut"))
             Text { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.description
-                   color: Theme.ink; font.pixelSize: 13; width: parent.width - keys.width - 12; elide: Text.ElideRight }
+                   color: Theme.ink; font.pixelSize: Theme.px(13); width: parent.width - keys.width - 12; elide: Text.ElideRight }
             Row {
                 id: keys
                 anchors.right: parent.right; anchors.rightMargin: 8
@@ -39,7 +39,7 @@ Sheet {
                         required property string modelData
                         width: Math.max(26, key.implicitWidth + 14); height: 24; radius: 6
                         color: Theme.track; border.color: Theme.line
-                        Text { id: key; anchors.centerIn: parent; text: parent.modelData; color: Theme.ink; font.pixelSize: 12 }
+                        Text { id: key; anchors.centerIn: parent; text: parent.modelData; color: Theme.ink; font.pixelSize: Theme.px(12) }
                     }
                 }
             }

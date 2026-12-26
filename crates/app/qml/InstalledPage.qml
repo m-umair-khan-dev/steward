@@ -38,9 +38,9 @@ Rectangle {
                         id: titleRow
                         spacing: 12
                         Text { text: root.model.looking && !root.model.title ? p.t("Looking…") : (root.model.title || "")
-                               color: Theme.ink; font.pixelSize: 30; font.weight: Font.Bold
+                               color: Theme.ink; font.pixelSize: Theme.px(30); font.weight: Font.Bold
                                Accessible.role: Accessible.Heading; Accessible.name: text }
-                        Text { text: root.model.summary || ""; color: Theme.muted; font.pixelSize: 15
+                        Text { text: root.model.summary || ""; color: Theme.muted; font.pixelSize: Theme.px(15)
                                anchors.baseline: parent.children[0].baseline }
                     }
                     Row {
@@ -91,10 +91,10 @@ Rectangle {
                                             anchors.verticalCenter: parent.verticalCenter
                                             Text { anchors.centerIn: parent; text: chip.modelData.name.substring(0, 2)
                                                    color: Theme.accentInk; font.pixelSize: 10; font.weight: Font.Bold } }
-                                Text { text: chip.modelData.name; color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold
+                                Text { text: chip.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold
                                        anchors.verticalCenter: parent.verticalCenter }
                                 Text { text: chip.modelData.count + " · " + chip.modelData.bytesText; color: Theme.muted
-                                       font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                                       font.pixelSize: Theme.px(14); anchors.verticalCenter: parent.verticalCenter }
                             }
                             TapHandler { onTapped: p.activate("win.installed-tool", chip.modelData.id) }
                         }
@@ -125,8 +125,8 @@ Rectangle {
                         id: filterRow
                         anchors.centerIn: parent
                         spacing: 6
-                        Text { text: filter.modelData.label; color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
-                        Text { text: filter.modelData.count; color: Theme.muted; font.pixelSize: 15 }
+                        Text { text: filter.modelData.label; color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold }
+                        Text { text: filter.modelData.count; color: Theme.muted; font.pixelSize: Theme.px(15) }
                     }
                     TapHandler { onTapped: p.activate("win.installed-filter", filter.modelData.id) }
                 }
@@ -146,10 +146,10 @@ Rectangle {
         Item {
             id: columns
             width: parent.width; height: 40
-            Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: p.t("Name"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold }
-            Text { x: parent.width * 0.55; anchors.verticalCenter: parent.verticalCenter; text: p.t("Tool"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold }
-            Text { x: parent.width * 0.70; anchors.verticalCenter: parent.verticalCenter; text: p.t("Why it’s here"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold }
-            Text { anchors.right: parent.right; anchors.rightMargin: 64; anchors.verticalCenter: parent.verticalCenter; text: p.t("Size"); color: Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Text { x: 18; anchors.verticalCenter: parent.verticalCenter; text: p.t("Name"); color: Theme.muted; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
+            Text { x: parent.width * 0.55; anchors.verticalCenter: parent.verticalCenter; text: p.t("Tool"); color: Theme.muted; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
+            Text { x: parent.width * 0.70; anchors.verticalCenter: parent.verticalCenter; text: p.t("Why it’s here"); color: Theme.muted; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
+            Text { anchors.right: parent.right; anchors.rightMargin: 64; anchors.verticalCenter: parent.verticalCenter; text: p.t("Size"); color: Theme.muted; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
         }
         ListView {
@@ -177,7 +177,7 @@ Rectangle {
                     x: 18; anchors.verticalCenter: parent.verticalCenter
                     width: 30; height: 30; radius: 8; color: Theme.badge(row.modelData.color)
                     Text { anchors.centerIn: parent; text: row.modelData.name.substring(0, 1).toUpperCase()
-                           color: Theme.accentInk; font.pixelSize: 14; font.weight: Font.Bold }
+                           color: Theme.accentInk; font.pixelSize: Theme.px(14); font.weight: Font.Bold }
                 }
                 Column {
                     x: 62; anchors.verticalCenter: parent.verticalCenter
@@ -185,24 +185,24 @@ Rectangle {
                     spacing: 2
                     Row {
                         spacing: 6
-                        Text { text: row.modelData.name; color: Theme.ink; font.pixelSize: 15; font.weight: Font.Bold }
-                        Text { text: row.modelData.version; color: Theme.muted; font.pixelSize: 14 }
+                        Text { text: row.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.Bold }
+                        Text { text: row.modelData.version; color: Theme.muted; font.pixelSize: Theme.px(14) }
                     }
                     Text { width: parent.width; text: row.modelData.summary || row.modelData.date; color: Theme.faint
-                           font.pixelSize: 12; elide: Text.ElideRight; visible: text !== "" }
+                           font.pixelSize: Theme.px(12); elide: Text.ElideRight; visible: text !== "" }
                 }
                 Text { x: parent.width * 0.55; anchors.verticalCenter: parent.verticalCenter
-                       text: row.modelData.toolName; color: Theme.muted; font.pixelSize: 14 }
+                       text: row.modelData.toolName; color: Theme.muted; font.pixelSize: Theme.px(14) }
                 Rectangle {
                     x: parent.width * 0.70; anchors.verticalCenter: parent.verticalCenter
                     height: 24; radius: 12; width: whyText.implicitWidth + 20
                     color: row.modelData.why === "app" ? Theme.badge("documents")
                          : row.modelData.why === "you" ? Theme.accentFill : Theme.sunken
-                    Text { id: whyText; anchors.centerIn: parent; text: row.modelData.whyLabel; font.pixelSize: 12
+                    Text { id: whyText; anchors.centerIn: parent; text: row.modelData.whyLabel; font.pixelSize: Theme.px(12)
                            font.weight: Font.DemiBold; color: row.modelData.why === "came-with" ? Theme.muted : Theme.accentInk }
                 }
                 Text { anchors.right: parent.right; anchors.rightMargin: 64; anchors.verticalCenter: parent.verticalCenter
-                       text: row.modelData.sizeText; color: Theme.ink; font.pixelSize: 14 }
+                       text: row.modelData.sizeText; color: Theme.ink; font.pixelSize: Theme.px(14) }
                 IconButton {
                     anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                     width: 30; height: 30; iconSize: 15; flat: true; icon: "copy"
@@ -215,7 +215,7 @@ Rectangle {
             anchors.centerIn: parent
             visible: !!root.model.looking && (root.model.packages || []).length === 0
             text: p.t("Asking apt, Snap, Flatpak and the other tools…")
-            color: Theme.muted; font.pixelSize: 15
+            color: Theme.muted; font.pixelSize: Theme.px(15)
         }
     }
 
@@ -227,7 +227,7 @@ Rectangle {
         spacing: 10
         Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "lock"; size: 34; color: Theme.faint }
         Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-               text: root.model.unavailable || ""; color: Theme.muted; font.pixelSize: 15
+               text: root.model.unavailable || ""; color: Theme.muted; font.pixelSize: Theme.px(15)
                Accessible.role: Accessible.StaticText; Accessible.name: text }
     }
 

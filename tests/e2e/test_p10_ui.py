@@ -62,14 +62,14 @@ def _menu(app, item, opener=None, right_click=None):
     if opener:
         app.mouse_click(opener, role="button")
     else:
-        app.mouse_click(right_click, role="button", button="right")
+        app.mouse_click(right_click, role="list item", button="right")
     app.mouse_click(item, role="menu item")
 
 
 def _first_file_on_screen(app):
     tree = app.a11y_tree()
     return next(n for n in app.folder()["items"]
-                if "." in n and app.find_node(n, role="button", tree=tree))
+                if "." in n and app.find_node(n, role="list item", tree=tree))
 
 
 def _restart(app_factory, app):

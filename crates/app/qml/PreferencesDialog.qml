@@ -50,13 +50,19 @@ Sheet {
     property string page: "general"
     // Every version's release notes, read when What's New is first shown.
     property var releases: []
-    onPageChanged: if (page === "news" && releases.length === 0) releases = JSON.parse(p.releases())
+    onPageChanged: {
+        lastPage = page
+        if (page === "news" && releases.length === 0) releases = JSON.parse(p.releases())
+    }
     title: p.t("Preferences")
     // Wide enough for all seven page names in one row (with the tabs'
     // narrower padding), down to the window's smallest width.
     cardWidth: 900
     cardHeight: 600
-    onVisibleChanged: { if (visible) page = root.info.page || "general"; else recording = "" }
+    // Reopens where the person left it, unless a caller asks for a page
+    // (UX_GUIDELINES T33; GNOME HIG, Preferences). Kept for this run only.
+    property string lastPage: "general"
+    onVisibleChanged: { if (visible) page = root.info.page || lastPage; else recording = "" }
 
     // A terminal or editor chooser: the apps found, the system's default
     // (terminals), and "Your own command" with {} for the folder.
@@ -75,7 +81,7 @@ Sheet {
         spacing: 4
         Item {
             width: parent.width; height: 48
-            Text { anchors.verticalCenter: parent.verticalCenter; text: openIn.label; color: Theme.ink; font.pixelSize: 14 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: openIn.label; color: Theme.ink; font.pixelSize: Theme.px(14) }
             ComboBox {
                 id: combo
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -87,11 +93,11 @@ Sheet {
                 onActivated: index => p.setpref("open-in-" + openIn.role, openIn.options[index].id)
                 // In the app's style: a white rounded box with a chevron.
                 implicitHeight: 34
-                background: Rectangle { radius: 10; color: Theme.pane; border.color: combo.activeFocus ? Theme.accent : Theme.line }
+                background: Rectangle { radius: 10; color: Theme.pane; border.color: combo.activeFocus ? Theme.accent : Theme.controlEdge }
                 contentItem: Text {
                     leftPadding: 12; rightPadding: 30
                     verticalAlignment: Text.AlignVCenter
-                    text: combo.displayText; color: Theme.ink; font.pixelSize: 13; elide: Text.ElideRight
+                    text: combo.displayText; color: Theme.ink; font.pixelSize: Theme.px(13); elide: Text.ElideRight
                 }
                 indicator: Icon { x: combo.width - width - 10; anchors.verticalCenter: parent.verticalCenter
                                   name: "chevron"; size: 14; rotation: 90; color: Theme.muted }
@@ -101,7 +107,7 @@ Sheet {
                     required property int index
                     width: combo.width
                     highlighted: combo.highlightedIndex === index
-                    contentItem: Text { text: parent.modelData.label; color: Theme.ink; font.pixelSize: 13
+                    contentItem: Text { text: parent.modelData.label; color: Theme.ink; font.pixelSize: Theme.px(13)
                                         verticalAlignment: Text.AlignVCenter }
                     background: Rectangle { radius: 8; color: parent.highlighted ? Theme.hover : "transparent" }
                 }
@@ -126,19 +132,23 @@ Sheet {
         property string note: ""
         property string key: ""
         property bool on: false
+        // Held on by a system setting: shown on and not changeable here.
+        property bool locked: false
         width: parent.width; height: 70
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 70
-            Text { text: ps.label; color: Theme.ink; font.pixelSize: 14 }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12; text: ps.note }
+            Text { text: ps.label; color: Theme.ink; font.pixelSize: Theme.px(14) }
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12); text: ps.note
+                   Accessible.role: Accessible.StaticText; Accessible.name: text }
         }
         Switch {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            checked: ps.on
+            checked: ps.on || ps.locked
+            enabled: !ps.locked
             Accessible.name: ps.label
             // Any change (a click, or an accessibility Toggle); writes only a real change.
-            onCheckedChanged: if (checked !== ps.on) p.setpref(ps.key, checked ? "true" : "false")
+            onCheckedChanged: if (!ps.locked && checked !== ps.on) p.setpref(ps.key, checked ? "true" : "false")
         }
     }
 
@@ -149,7 +159,7 @@ Sheet {
         property var options: []
         width: parent.width
         height: 48
-        Text { anchors.verticalCenter: parent.verticalCenter; text: choice.label; color: Theme.ink; font.pixelSize: 14 }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: choice.label; color: Theme.ink; font.pixelSize: Theme.px(14) }
         Segmented {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -241,7 +251,7 @@ Sheet {
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     color: entry.current ? Theme.accentText : Theme.ink
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.px(13)
                     font.weight: entry.current ? Font.DemiBold : Font.Normal
                 }
                 HoverHandler { id: entryHover }
@@ -286,14 +296,14 @@ Sheet {
                     Text {
                         id: versionTitle
                         text: "Steward " + modelData.version
-                        color: Theme.ink; font.pixelSize: 16; font.weight: Font.Bold
+                        color: Theme.ink; font.pixelSize: Theme.px(16); font.weight: Font.Bold
                         Accessible.role: Accessible.Heading
                         Accessible.name: text
                     }
                     Text {
                         anchors.baseline: versionTitle.baseline
                         text: new Date(modelData.date + "T12:00:00").toLocaleDateString(Qt.locale(), "d MMMM yyyy")
-                        color: Theme.muted; font.pixelSize: 12
+                        color: Theme.muted; font.pixelSize: Theme.px(12)
                     }
                 }
                 Text {
@@ -301,7 +311,7 @@ Sheet {
                     visible: text !== ""
                     text: modelData.summary
                     wrapMode: Text.WordWrap
-                    color: Theme.muted; font.pixelSize: 13
+                    color: Theme.muted; font.pixelSize: Theme.px(13)
                 }
                 Repeater {
                     model: modelData.items
@@ -315,7 +325,7 @@ Sheet {
                             wrapMode: Text.WordWrap
                             textFormat: Text.StyledText
                             text: parent.modelData
-                            color: Theme.ink; font.pixelSize: 13
+                            color: Theme.ink; font.pixelSize: Theme.px(13)
                             Accessible.role: Accessible.StaticText
                             Accessible.name: text.replace(/<[^>]*>/g, "")
                         }
@@ -356,9 +366,9 @@ Sheet {
                     width: parent.width - 62
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 3
-                    Text { text: p.t("Optional Features"); color: Theme.ink; font.pixelSize: 17; font.weight: Font.DemiBold
+                    Text { text: p.t("Optional Features"); color: Theme.ink; font.pixelSize: Theme.px(17); font.weight: Font.DemiBold
                            Accessible.role: Accessible.Heading; Accessible.name: text }
-                    Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+                    Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
                            text: p.t("These stay off until you turn them on. Each works on this computer only.") }
                 }
             }
@@ -402,9 +412,9 @@ Sheet {
             id: gateFolders
             width: gateCard.width - 32
             spacing: 6
-            Text { text: p.t("Shared folders"); color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
+            Text { text: p.t("Shared folders"); color: Theme.ink; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
             Text { visible: (root.prefs.agentFolders || []).length === 0; width: parent.width; wrapMode: Text.WordWrap
-                   color: Theme.muted; font.pixelSize: 12
+                   color: Theme.muted; font.pixelSize: Theme.px(12)
                    text: p.t("No folders yet: assistants see nothing until you add one.") }
             Repeater {
                 model: root.prefs.agentFolders || []
@@ -421,7 +431,7 @@ Sheet {
                         width: parent.width - shareControls.width - 36
                         elide: Text.ElideMiddle
                         text: shareRow.modelData.display
-                        color: Theme.ink; font.pixelSize: 13
+                        color: Theme.ink; font.pixelSize: Theme.px(13)
                     }
                     Row {
                         id: shareControls
@@ -436,7 +446,7 @@ Sheet {
                                                   (shareRow.modelData.mayChange ? "ro:" : "rw:") + shareRow.modelData.path)
                         }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("May change")
-                               color: Theme.ink; font.pixelSize: 12 }
+                               color: Theme.ink; font.pixelSize: Theme.px(12) }
                         IconButton {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 28; height: 28; iconSize: 12
@@ -452,9 +462,9 @@ Sheet {
                 PillButton { text: p.t("Add Folder…"); onClicked: agentFolderDialog.open() }
                 PillButton { text: p.t("Activity"); onClicked: p.activate("win.assistant-activity", "") }
             }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                    text: p.t("To connect an assistant, add an MCP server with the command “steward mcp”.") }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                    text: p.t("What the gate cannot do: Steward cannot stop an assistant that has another way to your disk, such as its own file tools or a terminal. Turn those off in the assistant.") }
         }
         }
@@ -482,7 +492,7 @@ Sheet {
                            { id: "columns", label: p.t("Columns") }] }
         Item {
             width: parent.width; height: 48
-            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Show hidden files"); color: Theme.ink; font.pixelSize: 14 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Show hidden files"); color: Theme.ink; font.pixelSize: Theme.px(14) }
             Switch {
                 id: hidden
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -500,8 +510,8 @@ Sheet {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 70
-                Text { text: p.t("Use as default file manager"); color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                Text { text: p.t("Use as default file manager"); color: Theme.ink; font.pixelSize: Theme.px(14) }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                        text: p.t("Folders open in Steward, and other apps' “Show in folder” comes here.") }
             }
             Switch {
@@ -520,8 +530,8 @@ Sheet {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 70
-                Text { text: p.t("Fetch link titles and pictures"); color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                Text { text: p.t("Fetch link titles and pictures"); color: Theme.ink; font.pixelSize: Theme.px(14) }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                        text: p.t("When you save a bookmark, Steward contacts that link’s site for its title and picture.") }
             }
             Switch {
@@ -539,7 +549,7 @@ Sheet {
         // Which folder is Downloads (P4-T06).
         Item {
             width: parent.width; height: 48
-            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Downloads folder"); color: Theme.ink; font.pixelSize: 14 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Downloads folder"); color: Theme.ink; font.pixelSize: Theme.px(14) }
             TextField {
                 id: downloadsField
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -555,7 +565,7 @@ Sheet {
 
         // Check for Updates (P14-T05): how often, and now.
         Text {
-            text: p.t("Updates"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold
+            text: p.t("Updates"); color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold
             topPadding: 18; bottomPadding: 4
             Accessible.role: Accessible.Heading; Accessible.name: text
         }
@@ -572,9 +582,9 @@ Sheet {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 70
-                Text { text: p.t("Install updates automatically"); color: Theme.ink; font.pixelSize: 14 }
+                Text { text: p.t("Install updates automatically"); color: Theme.ink; font.pixelSize: Theme.px(14) }
                 Text {
-                    width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                    width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                     text: autoRow.u.edition === "flatpak"
                         ? p.t("New versions download and are checked in the background; your software installer finishes them with one click.")
                         : autoRow.u.edition === "arch"
@@ -602,8 +612,8 @@ Sheet {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - checkNow.width - 16
                 Text { text: p.t("Steward %1 · %2").arg(parent.parent.u.current || "").arg(parent.parent.u.editionLabel || "")
-                       color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                       color: Theme.ink; font.pixelSize: Theme.px(14) }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                        text: p.t("Steward asks its GitHub releases for a newer version made for this edition. Last checked: %1")
                              .arg(parent.parent.u.lastChecked || "") }
             }
@@ -618,7 +628,7 @@ Sheet {
         // The sidebar (issue #4): keep it open or let it hide, and which
         // Favorites it shows. Hidden ones come back here.
         Text {
-            text: p.t("Sidebar"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold
+            text: p.t("Sidebar"); color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold
             topPadding: 18; bottomPadding: 4
             Accessible.role: Accessible.Heading; Accessible.name: text
         }
@@ -627,8 +637,8 @@ Sheet {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 70
-                Text { text: p.t("Keep sidebar open"); color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                Text { text: p.t("Keep sidebar open"); color: Theme.ink; font.pixelSize: Theme.px(14) }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                        text: p.t("When off, the sidebar hides to a row of icons and slides out when you point at it.") }
             }
             Switch {
@@ -646,7 +656,7 @@ Sheet {
                 width: parent ? parent.width : 0; height: 40
                 Icon { x: 2; anchors.verticalCenter: parent.verticalCenter; name: sidebarItem.modelData.icon; size: 18; color: Theme.accentText }
                 Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: sidebarItem.modelData.label
-                       color: Theme.ink; font.pixelSize: 14 }
+                       color: Theme.ink; font.pixelSize: Theme.px(14) }
                 Switch {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     checked: !!sidebarItem.modelData.shown
@@ -664,9 +674,9 @@ Sheet {
                 anchors.bottom: parent.bottom; anchors.bottomMargin: 4
                 width: parent.width
                 spacing: 2
-                Text { id: featuresTitle; text: p.t("Features"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold
+                Text { id: featuresTitle; text: p.t("Features"); color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold
                        Accessible.role: Accessible.Heading; Accessible.name: text }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                        text: p.t("Turn off what you don’t use. It leaves the sidebar; nothing is deleted.") }
             }
         }
@@ -681,8 +691,8 @@ Sheet {
                     x: 32
                     width: parent.width - 32 - 70
                     anchors.verticalCenter: parent.verticalCenter
-                    Text { text: featureItem.modelData.label; color: Theme.ink; font.pixelSize: 14 }
-                    Text { width: parent.width; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: 12
+                    Text { text: featureItem.modelData.label; color: Theme.ink; font.pixelSize: Theme.px(14) }
+                    Text { width: parent.width; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: Theme.px(12)
                            text: featureItem.modelData.note }
                 }
                 Switch {
@@ -701,7 +711,7 @@ Sheet {
         Item {
             width: parent.width; height: 48
             Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - restoreSidebar.width - 12
-                   wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                   wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                    text: p.t("Shows every item again, in the usual order.") }
             PillButton { id: restoreSidebar; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                          text: p.t("Restore Sidebar"); onClicked: p.activate("win.sidebar-reset", "") }
@@ -720,13 +730,13 @@ Sheet {
         Item {
             width: parent.width; height: 52
             readonly property bool followsSystem: (root.prefs.colorScheme || "system") === "system"
-            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Colour"); color: Theme.ink; font.pixelSize: 14 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Colour"); color: Theme.ink; font.pixelSize: Theme.px(14) }
             // Style "System": the colour is Ubuntu's (Settings › Appearance).
             Row {
                 visible: parent.followsSystem
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
-                Text { anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font.pixelSize: 12
+                Text { anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font.pixelSize: Theme.px(12)
                        text: p.t("Ubuntu’s accent colour, from Settings › Appearance")
                        Accessible.role: Accessible.StaticText; Accessible.name: text }
                 Rectangle { width: 28; height: 28; radius: 14; color: Theme.systemAccentColor
@@ -821,20 +831,20 @@ Sheet {
                         spacing: 3
                         Row {
                             spacing: 8
-                            Text { text: p.t("Aqua Splash"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.Bold }
+                            Text { text: p.t("Aqua Splash"); color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.Bold }
                             // "New · Free": a feature for everyone, nothing to buy.
                             Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: badge.implicitWidth + 14; height: 20; radius: 10
                                 color: Theme.accentFill
                                 Text { id: badge; anchors.centerIn: parent; text: p.t("New · Free")
-                                       color: Theme.accentInk; font.pixelSize: 11; font.weight: Font.DemiBold
+                                       color: Theme.accentInk; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold
                                        Accessible.role: Accessible.StaticText; Accessible.name: text }
                             }
                         }
-                        Text { text: p.t("Colour of the Year 2027"); color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold
+                        Text { text: p.t("Colour of the Year 2027"); color: Theme.accentText; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                                Accessible.role: Accessible.StaticText; Accessible.name: text }
-                        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                                text: p.t("A calm blue-green for the whole window, in six palettes, light and dark.") }
                     }
                     Switch {
@@ -853,7 +863,7 @@ Sheet {
                     spacing: 8
                     Accessible.role: Accessible.List
                     Accessible.name: p.t("Aqua Splash palettes")
-                    Text { text: p.t("Palette"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold }
+                    Text { text: p.t("Palette"); color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
                     Repeater {
                         model: [
                             { id: "surf-turf", name: p.t("Surf & Turf"), note: p.t("Sand dunes and cool ocean water. Calm and easy on the eyes.") },
@@ -905,14 +915,14 @@ Sheet {
                                 spacing: 2
                                 Row {
                                     spacing: 6
-                                    Text { text: choice.modelData.name; color: Theme.ink; font.pixelSize: 14
+                                    Text { text: choice.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(14)
                                            font.weight: choice.chosen ? Font.Bold : Font.DemiBold }
                                     Text { visible: choice.index === 0; text: p.t("Default")
                                            anchors.verticalCenter: parent.verticalCenter
-                                           color: Theme.faint; font.pixelSize: 11 }
+                                           color: Theme.faint; font.pixelSize: Theme.px(11) }
                                 }
                                 Text { width: parent.width; elide: Text.ElideRight; text: choice.modelData.note
-                                       color: Theme.muted; font.pixelSize: 12 }
+                                       color: Theme.muted; font.pixelSize: Theme.px(12) }
                             }
                             // Selected: a filled circle with a tick; otherwise an empty ring.
                             Rectangle {
@@ -934,8 +944,42 @@ Sheet {
         }
         Choice { label: p.t("Card size"); key: "row-size"
                  options: [{ id: "small", label: p.t("Small") }, { id: "medium", label: p.t("Medium") }, { id: "large", label: p.t("Large") }] }
+        PrefSwitch { label: p.t("Stronger contrast"); key: "ui-strict-contrast"
+                     // Follows High Contrast in Settings, as Apple's apps follow
+                     // Increase Contrast (UX_GUIDELINES T39).
+                     note: root.prefs.systemContrast === true
+                           ? p.t("On while High Contrast is on in Settings › Accessibility.")
+                           : p.t("Draws secondary text and the edges of controls darker (lighter in Dark), to the strictest level for readability.")
+                     locked: root.prefs.systemContrast === true
+                     on: root.prefs.uiStrictContrast === true }
+
+        // Layout (UX_GUIDELINES T48): each change from the UX pass can be
+        // turned off to get the earlier look back. All on by default.
         Text {
-            width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13; topPadding: 10
+            text: p.t("Layout"); color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold
+            topPadding: 18; bottomPadding: 4
+            Accessible.role: Accessible.Heading; Accessible.name: text
+        }
+        PrefSwitch { label: p.t("Small windows open beside their button"); key: "ui-popovers"
+                     note: p.t("Add Bookmark, New Collection and Folder Style open as a bubble next to the button. Off: in the middle of the window.")
+                     on: root.prefs.uiPopovers !== false }
+        PrefSwitch { label: p.t("Long names use two lines"); key: "ui-wrap-names"
+                     note: p.t("Off: one line, shortened in the middle.")
+                     on: root.prefs.uiWrapNames !== false }
+        PrefSwitch { label: p.t("Quieter folder cards"); key: "ui-quiet-folders"
+                     note: p.t("Empty folders say “Empty”, and the info button shows when you point at a folder.")
+                     on: root.prefs.uiQuietFolders !== false }
+        PrefSwitch { label: p.t("“Home” in the path"); key: "ui-home-in-path"
+                     note: p.t("Inside your home folder the path starts at Home. Off: it starts at Computer.")
+                     on: root.prefs.uiHomeInPath !== false }
+        PrefSwitch { label: p.t("Short status bar"); key: "ui-short-status"
+                     note: p.t("Shows what is selected and the free space; the item count is already above. Off: the count too.")
+                     on: root.prefs.uiShortStatus !== false }
+        PrefSwitch { label: p.t("Label the grouping buttons"); key: "ui-group-label"
+                     note: p.t("Puts “Group” before None, Kind and Date in the toolbar.")
+                     on: root.prefs.uiGroupLabel !== false }
+        Text {
+            width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13); topPadding: 10
             text: p.t("Animations follow the system: Settings › Accessibility › Seeing › Reduce Animation.")
         }
     }
@@ -948,7 +992,7 @@ Sheet {
         Item {
             width: parent.width; height: 44
             Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - reset.width - 12
-                   wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                   wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                    text: root.recording ? p.t("Press the new shortcut for “") + root.recordingName + p.t("”. Esc cancels.")
                                         : p.t("Choose Change, then press the keys you want.") }
             PillButton { id: reset; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -961,7 +1005,7 @@ Sheet {
             placeholderText: p.t("Find a shortcut")
             Accessible.name: p.t("Find a shortcut")
             color: Theme.ink
-            background: Rectangle { radius: 9; color: Theme.pane; border.color: shortcutFilter.activeFocus ? Theme.accent : Theme.line }
+            background: Rectangle { radius: 9; color: Theme.pane; border.color: shortcutFilter.activeFocus ? Theme.accent : Theme.controlEdge }
         }
         Item { width: 1; height: 6 }
         Item {
@@ -991,17 +1035,17 @@ Sheet {
                         Accessible.name: modelData.description + ": "
                                          + (modelData.keys.length ? modelData.keys.join(p.t(" or ")) : p.t("no shortcut"))
                         Text { x: 6; anchors.verticalCenter: parent.verticalCenter; text: entry.modelData.description
-                               color: Theme.ink; font.pixelSize: 13; width: parent.width - right.width - 18; elide: Text.ElideRight
+                               color: Theme.ink; font.pixelSize: Theme.px(13); width: parent.width - right.width - 18; elide: Text.ElideRight
                                font.weight: entry.modelData.custom ? Font.DemiBold : Font.Normal }
                         Row {
                             id: right
                             anchors.right: parent.right; anchors.rightMargin: 4
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 4
-                            Text { visible: entry.on; text: p.t("Press keys…"); color: Theme.accentText; font.pixelSize: 12
+                            Text { visible: entry.on; text: p.t("Press keys…"); color: Theme.accentText; font.pixelSize: Theme.px(12)
                                    anchors.verticalCenter: parent.verticalCenter }
                             Text { visible: !entry.on && entry.modelData.keys.length === 0; text: p.t("None")
-                                   color: Theme.faint; font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                                   color: Theme.faint; font.pixelSize: Theme.px(12); anchors.verticalCenter: parent.verticalCenter }
                             Repeater {
                                 model: entry.on || entry.modelData.keys.length === 0 ? []
                                        : entry.modelData.keys[0].split(/\+(?!$)/).filter(k => k !== "")
@@ -1010,7 +1054,7 @@ Sheet {
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: Math.max(26, key.implicitWidth + 14); height: 24; radius: 6
                                     color: Theme.track; border.color: Theme.line
-                                    Text { id: key; anchors.centerIn: parent; text: parent.modelData; color: Theme.ink; font.pixelSize: 12 }
+                                    Text { id: key; anchors.centerIn: parent; text: parent.modelData; color: Theme.ink; font.pixelSize: Theme.px(12) }
                                 }
                             }
                             IconButton { width: 26; height: 26; iconSize: 13; flat: true; icon: "pencil"
@@ -1039,8 +1083,8 @@ Sheet {
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 70
-                Text { text: p.t("Open the Shelf with a key"); color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                Text { text: p.t("Open the Shelf with a key"); color: Theme.ink; font.pixelSize: Theme.px(14) }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                        text: p.t("Works from any app. Steward adds it to GNOME’s keyboard shortcuts and removes it when you turn this off.") }
             }
             Switch {
@@ -1052,12 +1096,12 @@ Sheet {
         }
         Item {
             width: parent.width; height: 44
-            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Key"); color: Theme.ink; font.pixelSize: 14 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Key"); color: Theme.ink; font.pixelSize: Theme.px(14) }
             Row {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 spacing: 4
                 Text { visible: root.recording === "__shelf"; text: p.t("Press keys…"); color: Theme.accentText
-                       font.pixelSize: 12; anchors.verticalCenter: parent.verticalCenter }
+                       font.pixelSize: Theme.px(12); anchors.verticalCenter: parent.verticalCenter }
                 Repeater {
                     model: root.recording === "__shelf" ? [] : (root.prefs.shelfShortcut || "").split(/\+(?!$)/).filter(k => k !== "")
                     delegate: Rectangle {
@@ -1065,7 +1109,7 @@ Sheet {
                         anchors.verticalCenter: parent.verticalCenter
                         width: Math.max(26, keyText.implicitWidth + 14); height: 24; radius: 6
                         color: Theme.track; border.color: Theme.line
-                        Text { id: keyText; anchors.centerIn: parent; text: parent.modelData; color: Theme.ink; font.pixelSize: 12 }
+                        Text { id: keyText; anchors.centerIn: parent; text: parent.modelData; color: Theme.ink; font.pixelSize: Theme.px(12) }
                     }
                 }
                 IconButton { width: 26; height: 26; iconSize: 13; flat: true; icon: "pencil"
@@ -1104,7 +1148,7 @@ Sheet {
         Text {
             width: parent.width
             wrapMode: Text.WordWrap
-            color: Theme.muted; font.pixelSize: 13
+            color: Theme.muted; font.pixelSize: Theme.px(13)
             text: !root.prefs.indexRunning ? p.t("The index is not running.")
                   : root.prefs.indexPaused ? p.t("Indexing is paused.") : p.t("The index is up to date and following changes.")
             Accessible.role: Accessible.StaticText
@@ -1112,7 +1156,7 @@ Sheet {
         }
         Item {
             width: parent.width; height: 44
-            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Pause indexing"); color: Theme.ink; font.pixelSize: 14 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Pause indexing"); color: Theme.ink; font.pixelSize: Theme.px(14) }
             Switch {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 checked: !!root.prefs.indexPaused
@@ -1124,7 +1168,7 @@ Sheet {
         }
         Item {
             width: parent.width; height: 44
-            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Lighter on battery"); color: Theme.ink; font.pixelSize: 14 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Lighter on battery"); color: Theme.ink; font.pixelSize: Theme.px(14) }
             Switch {
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 checked: !!root.prefs.indexPauseOnBattery
@@ -1135,18 +1179,18 @@ Sheet {
             }
         }
         Text {
-            width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 13; topPadding: 6
+            width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(13); topPadding: 6
             text: p.t("Indexed: ") + ((root.prefs.indexRoots || []).length ? root.prefs.indexRoots.join(", ") : (root.prefs.home || p.t("Home")))
                   + ". Removable drives and network shares are left out."
         }
-        Text { text: p.t("Left out"); color: Theme.ink; font.pixelSize: 14; topPadding: 8; visible: (root.prefs.indexExclude || []).length > 0 }
+        Text { text: p.t("Left out"); color: Theme.ink; font.pixelSize: Theme.px(14); topPadding: 8; visible: (root.prefs.indexExclude || []).length > 0 }
         Repeater {
             model: root.prefs.indexExclude || []
             delegate: Item {
                 required property string modelData
                 width: parent.width; height: 34
                 Text { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData; color: Theme.ink
-                       font.pixelSize: 13; elide: Text.ElideMiddle; width: parent.width - 40 }
+                       font.pixelSize: Theme.px(13); elide: Text.ElideMiddle; width: parent.width - 40 }
                 IconButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                              width: 26; height: 26; iconSize: 12; flat: true; icon: "close"
                              label: p.t("Stop leaving out ") + parent.modelData

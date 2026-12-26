@@ -56,20 +56,20 @@ Sheet {
                 anchors.verticalCenter: parent.verticalCenter
                 text: (root.info.refusal || {}).title || ""
                 wrapMode: Text.WordWrap
-                color: Theme.ink; font.pixelSize: 17; font.weight: Font.DemiBold
+                color: Theme.ink; font.pixelSize: Theme.px(17); font.weight: Font.DemiBold
             }
         }
         Text {
             width: parent.width
             text: (root.info.refusal || {}).body || ""
             wrapMode: Text.WordWrap
-            color: Theme.muted; font.pixelSize: 14; lineHeight: 1.15
+            color: Theme.muted; font.pixelSize: Theme.px(14); lineHeight: 1.15
         }
         Text {
             width: parent.width
             text: p.t("To see these files sorted without moving anything, use Group by Kind.")
             wrapMode: Text.WordWrap
-            color: Theme.muted; font.pixelSize: 14
+            color: Theme.muted; font.pixelSize: Theme.px(14)
         }
         Item { width: 1; height: 4 }
         Row {
@@ -99,7 +99,7 @@ Sheet {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.info.summary || ""
                 wrapMode: Text.WordWrap
-                color: Theme.ink; font.pixelSize: 14; lineHeight: 1.1
+                color: Theme.ink; font.pixelSize: Theme.px(14); lineHeight: 1.1
             }
         }
 
@@ -120,7 +120,7 @@ Sheet {
                 x: 36; y: 10; width: parent.width - 48
                 text: p.t("This looks like a software project. Moving its files can stop it from building or running.")
                 wrapMode: Text.WordWrap
-                color: Theme.ink; font.pixelSize: 13
+                color: Theme.ink; font.pixelSize: Theme.px(13)
             }
         }
 
@@ -141,7 +141,7 @@ Sheet {
                 Text {
                     visible: root.groups.length > 0
                     text: p.t("WILL MOVE INTO")
-                    color: Theme.faint; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.6
+                    color: Theme.faint; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; font.letterSpacing: 0.6
                 }
                 // The kind folders as cards: tick to move, click to list the files.
                 Flow {
@@ -177,19 +177,19 @@ Sheet {
                                 x: 14; y: 56; height: 18; width: newText.implicitWidth + 12; radius: 9
                                 color: Theme.tint(Theme.accent, 0.16)
                                 Text { id: newText; anchors.centerIn: parent; text: p.t("New")
-                                       color: Theme.accentText; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                       color: Theme.accentText; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold }
                             }
                             Text {
                                 x: 14; y: 78; width: parent.width - 28
                                 text: card.modelData.folder
                                 elide: Text.ElideRight
-                                color: Theme.ink; font.pixelSize: 14; font.weight: Font.DemiBold
+                                color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold
                             }
                             Text {
                                 x: 14; y: 97; width: parent.width - 28
                                 text: card.on ? card.modelData.countText : p.t("Stay where they are")
                                 elide: Text.ElideRight
-                                color: Theme.muted; font.pixelSize: 12
+                                color: Theme.muted; font.pixelSize: Theme.px(12)
                             }
                         }
                     }
@@ -215,7 +215,7 @@ Sheet {
                         spacing: 6
                         Text {
                             text: parent.parent.group ? parent.parent.group.folder + " — " + parent.parent.group.countText : ""
-                            color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold
+                            color: Theme.ink; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold
                         }
                         Flow {
                             width: parent.width
@@ -233,7 +233,7 @@ Sheet {
                                     Text { id: fileName; x: 8; width: parent.width - 16
                                            anchors.verticalCenter: parent.verticalCenter
                                            text: parent.modelData; elide: Text.ElideMiddle
-                                           color: Theme.muted; font.pixelSize: 12 }
+                                           color: Theme.muted; font.pixelSize: Theme.px(12) }
                                 }
                             }
                         }
@@ -255,7 +255,7 @@ Sheet {
                         x: 36; y: 10; width: parent.width - 48
                         text: root.info.checked || ""
                         wrapMode: Text.WordWrap
-                        color: Theme.ink; font.pixelSize: 13
+                        color: Theme.ink; font.pixelSize: Theme.px(13)
                     }
                 }
 
@@ -276,7 +276,7 @@ Sheet {
                         id: stayingLabel
                         x: 28; anchors.verticalCenter: parent.verticalCenter
                         text: p.t("Staying where they are") + " (" + (root.info.stayingCount || 0) + ")"
-                        color: Theme.ink; font.pixelSize: 14; font.weight: Font.DemiBold
+                        color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold
                     }
                 }
                 Column {
@@ -293,11 +293,11 @@ Sheet {
                             Accessible.role: Accessible.Grouping
                             Accessible.name: modelData.title
                             Text { text: reason.modelData.title + " · " + reason.modelData.files.length
-                                   color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                   color: Theme.ink; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
                             Text { width: parent.width; text: reason.modelData.why; wrapMode: Text.WordWrap
-                                   color: Theme.muted; font.pixelSize: 12 }
+                                   color: Theme.muted; font.pixelSize: Theme.px(12) }
                             Text { width: parent.width; text: reason.modelData.files.join(", "); wrapMode: Text.WordWrap
-                                   color: Theme.faint; font.pixelSize: 12
+                                   color: Theme.faint; font.pixelSize: Theme.px(12)
                                    Accessible.role: Accessible.StaticText; Accessible.name: text }
                         }
                     }

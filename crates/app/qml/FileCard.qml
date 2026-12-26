@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Controls.Basic
 
 // A file card (DESIGN.md §3.2): preview area (thumbnail or tinted art),
 // coloured type badge, name, kind and size.
@@ -24,10 +25,23 @@ Item {
     signal menuRequested()
 
     width: 196
-    height: Math.round(width * 0.8)
+    // Room under the picture for two lines of name and one of details, so a
+    // long name wraps before it is cut (UX_GUIDELINES F8, T29). Every card
+    // keeps the same height, whatever its name, so rows stay even.
+    FontMetrics { id: nameMetrics; font.pixelSize: Theme.textBody; font.weight: Font.Medium }
+    FontMetrics { id: metaMetrics; font.pixelSize: Theme.textCaption }
+    // Off (T48): one line, at least the 58 px it had before.
+    readonly property int infoHeight: Theme.wrapNames
+        ? Math.ceil(2 * nameMetrics.height + metaMetrics.height) + 22
+        : Math.max(58, Math.ceil(nameMetrics.height + metaMetrics.height) + 22)
+    height: Math.round(width * 0.8) - 58 + infoHeight
 
-    Accessible.role: Accessible.Button
+    // A selectable item in the folder's list, not a button: Orca says
+    // "selected" and reads the kind and size (WCAG 4.1.2; UX_GUIDELINES F4).
+    Accessible.role: Accessible.ListItem
     Accessible.name: name
+    Accessible.description: meta
+    Accessible.selectable: true
     Accessible.selected: selected
     Accessible.onPressAction: root.doubleTapped()
 
@@ -50,7 +64,7 @@ Item {
         height: parent.height
         y: root.lifted ? -4 : 0
         Behavior on y { enabled: Theme.motion; SpringAnimation { spring: 4; damping: 0.3 } }
-        radius: 14
+        radius: Theme.radiusCard
         color: Theme.card
         border.color: root.selected ? Theme.accent
                                     : (root.lifted ? Theme.alpha(Theme.accent, 0.55) : Theme.line)
@@ -71,7 +85,7 @@ Item {
             id: preview
             x: 1; y: 1
             width: parent.width - 2
-            height: parent.height - 58
+            height: parent.height - root.infoHeight
             radius: 13
             color: Theme.sunken
             clip: true
@@ -80,7 +94,7 @@ Item {
             Rectangle {
                 visible: image.status !== Image.Ready
                 anchors.centerIn: parent
-                width: parent.width * 0.6; height: parent.height * 0.62; radius: 8
+                width: parent.width * 0.6; height: parent.height * 0.62; radius: Theme.radiusMedium
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: Theme.light(root.kind) }
@@ -103,7 +117,7 @@ Item {
         // A small page with the type on a coloured label (reference: design.png).
         Item {
             id: badgeBox
-            x: 12; anchors.verticalCenter: info.verticalCenter
+            anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: info.verticalCenter
             width: 26; height: 30
             Rectangle {
                 x: 3; width: 20; height: 26; radius: 3
@@ -125,23 +139,37 @@ Item {
             icon: "more"
             rotation: 90
             label: p.t("More for ") + root.name
+            // One Tab stop for the whole folder: the Menu key opens this.
+            activeFocusOnTab: false
             opacity: root.lifted || root.selected ? 1 : 0.55
             onClicked: { root.tapped(0); root.menuRequested() }
         }
         Column {
             id: info
             anchors.left: badgeBox.right; anchors.leftMargin: 9
-            anchors.right: more.left; anchors.rightMargin: 4
+            anchors.right: more.left; anchors.rightMargin: Theme.space1
             y: preview.height + 12
-            Text { width: parent.width; text: root.name; elide: Text.ElideMiddle; color: Theme.ink
-                   font.pixelSize: 13; font.weight: Font.Medium; visible: !root.renaming }
+            Text {
+                id: nameText
+                width: parent.width; text: root.name; color: Theme.ink
+                // Two lines, cut at the end; off (T48), one line cut in the middle.
+                wrapMode: Theme.wrapNames ? Text.Wrap : Text.NoWrap
+                maximumLineCount: Theme.wrapNames ? 2 : 1
+                elide: Theme.wrapNames ? Text.ElideRight : Text.ElideMiddle
+                font.pixelSize: Theme.textBody; font.weight: Font.Medium; visible: !root.renaming
+                // The whole name when it doesn't fit.
+                HoverHandler { id: nameHover; enabled: nameText.truncated }
+                ToolTip.visible: nameHover.hovered && nameText.truncated
+                ToolTip.text: root.name
+                ToolTip.delay: 600
+            }
             Loader {
                 active: root.renaming
                 visible: active
                 width: parent.width
                 sourceComponent: RenameField { uri: root.uri; original: root.name; horizontalAlignment: TextInput.AlignLeft }
             }
-            Text { width: parent.width; text: root.meta; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: 11 }
+            Text { width: parent.width; text: root.meta; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: Theme.textCaption }
         }
     }
 }

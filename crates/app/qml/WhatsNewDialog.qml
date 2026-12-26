@@ -13,7 +13,7 @@ Sheet {
     Column {
         width: parent.width
         spacing: 10
-        Text { text: root.info.title || ""; color: Theme.ink; font.pixelSize: 20; font.weight: Font.Bold
+        Text { text: root.info.title || ""; color: Theme.ink; font.pixelSize: Theme.px(20); font.weight: Font.Bold
                Accessible.role: Accessible.Heading; Accessible.name: text }
         Repeater {
             model: root.info.items || []
@@ -27,7 +27,7 @@ Sheet {
                     wrapMode: Text.WordWrap
                     textFormat: Text.StyledText
                     text: parent.modelData
-                    color: Theme.ink; font.pixelSize: 14
+                    color: Theme.ink; font.pixelSize: Theme.px(14)
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text.replace(/<[^>]*>/g, "")
                 }

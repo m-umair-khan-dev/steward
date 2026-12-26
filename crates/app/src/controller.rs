@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use gettextrs::{gettext, ngettext};
 use gio::prelude::*;
@@ -243,6 +243,14 @@ struct Stop {
 
 pub struct Controller {
     model: FolderModel,
+    /// Items that appeared in the open folder while it was shown (a download
+    /// landing, a copy arriving), as opposed to the folder's first listing:
+    /// their cards fade in (UX_GUIDELINES T25). Cleared a moment later, so
+    /// scrolling back to them later doesn't fade them again.
+    fresh: HashSet<String>,
+    /// Every item URI of the open folder at the last recompute, and the
+    /// folder's URI, to tell new items from a new folder.
+    listed: (Option<String>, HashSet<String>),
     back: Vec<Stop>,
     forward: Vec<Stop>,
     /// What was selected in each folder when it was left (folder URI ->
@@ -348,6 +356,10 @@ pub struct Controller {
     /// How many times something started moving in the grid (test hook).
     flights: u32,
     interface: Option<gio::Settings>,
+    /// GNOME's accessibility settings (High Contrast), where the schema has it.
+    a11y: Option<gio::Settings>,
+    /// GNOME's assistive tools (screen reader, magnifier, on-screen keyboard).
+    assistive: Option<gio::Settings>,
     notifier: Option<Notifier>,
     thumbnailer: Rc<Thumbnailer>,
 }
@@ -382,6 +394,8 @@ pub fn init(notifier: impl Fn() + 'static) {
     let settings = settings::get();
     let controller = Controller {
         model: FolderModel::new(),
+        fresh: HashSet::new(),
+        listed: (None, HashSet::new()),
         back: Vec::new(),
         forward: Vec::new(),
         left: HashMap::new(),
@@ -466,6 +480,8 @@ pub fn init(notifier: impl Fn() + 'static) {
         flying: 0,
         flights: 0,
         interface: interface_settings(),
+        a11y: a11y_settings(),
+        assistive: assistive_settings(),
         notifier: Some(Rc::new(notifier)),
         thumbnailer: Thumbnailer::new(),
     };
@@ -496,12 +512,28 @@ pub fn init(notifier: impl Fn() + 'static) {
             for key in ["accent-color", "gtk-theme"] {
                 interface.connect_changed(Some(key), |_, _| later(|c| c.mark(dirty::PREFS)));
             }
+            // Large Text (Settings › Accessibility) scales Steward's text too.
+            interface.connect_changed(Some("text-scaling-factor"), |_, _| {
+                later(|c| c.mark(dirty::PREFS));
+            });
             interface.connect_changed(Some("enable-animations"), |_, _| {
                 later(|c| {
                     c.motion = c.motion_wanted();
                     c.mark(dirty::PREFS);
                 });
             });
+        }
+        // High Contrast (Settings › Accessibility › Seeing), live.
+        if let Some(a11y) = &c.a11y {
+            a11y.connect_changed(Some("high-contrast"), |_, _| {
+                later(|c| c.mark(dirty::PREFS));
+            });
+        }
+        // A screen reader, magnifier or on-screen keyboard turned on or off.
+        if let Some(assistive) = &c.assistive {
+            for key in ASSISTIVE_KEYS {
+                assistive.connect_changed(Some(key), |_, _| later(|c| c.mark(dirty::PREFS)));
+            }
         }
     });
     settings.connect_changed(None, |_, key| {
@@ -1094,6 +1126,7 @@ impl Controller {
             self.selection.retain(|uri| uris.contains(uri));
         }
         self.visible = visible;
+        self.note_fresh();
         // A file on screen that changed (a recording that just finished) has
         // a new entry: ask for its thumbnail again.
         let changed: Vec<FileEntry> = self
@@ -1374,6 +1407,32 @@ impl Controller {
     }
 
     // --- dialogs, path bar, events from QML --------------------------------------------------------
+
+    /// Shows or hides one optional toolbar button (UX_GUIDELINES T36).
+    pub fn toolbar_toggle(&mut self, id: &str) {
+        if !TOOLBAR_ITEMS.contains(&id) {
+            return;
+        }
+        let s = settings::get();
+        let mut items: Vec<String> = s
+            .strv("toolbar-items")
+            .iter()
+            .map(|r| r.to_string())
+            .collect();
+        if let Some(at) = items.iter().position(|i| i == id) {
+            items.remove(at);
+        } else {
+            items.push(id.to_string());
+        }
+        // Kept in the toolbar's own order, whatever order they were chosen in.
+        items.sort_by_key(|i| TOOLBAR_ITEMS.iter().position(|t| t == i));
+        let refs: Vec<&str> = items.iter().map(String::as_str).collect();
+        let _ = s.set_strv("toolbar-items", refs.as_slice());
+    }
+
+    pub fn toolbar_reset(&mut self) {
+        settings::get().reset("toolbar-items");
+    }
 
     pub fn show_dialog(&mut self, kind: &str) {
         self.dialog = kind.to_string();
@@ -1684,6 +1743,68 @@ impl Controller {
             .is_none_or(|s| s.boolean("enable-animations"))
     }
 
+    /// Whether the window is laid out right to left: the language's own
+    /// direction, or STEWARD_RTL=1, which forces it so the mirrored layout
+    /// can be tested in any language (UX_GUIDELINES T31, AGENTS rule 13).
+    fn right_to_left(&self) -> bool {
+        if let Ok(forced) = std::env::var("STEWARD_RTL") {
+            return forced == "1";
+        }
+        // gettext has no direction of its own; the translators say it with
+        // this one string, as GTK's translators do.
+        gettext("default:LTR") == "default:RTL"
+    }
+
+    /// How much bigger than normal text should be: GNOME's Large Text and
+    /// text-size setting, or STEWARD_TEXT_SCALE, which forces it so the
+    /// larger layout can be tested on any desktop (AGENTS rule 13).
+    fn text_scale(&self) -> f64 {
+        let forced = std::env::var("STEWARD_TEXT_SCALE")
+            .ok()
+            .and_then(|v| v.parse::<f64>().ok());
+        let scale = forced.unwrap_or_else(|| {
+            self.interface
+                .as_ref()
+                .filter(|s| {
+                    s.settings_schema()
+                        .is_some_and(|schema| schema.has_key("text-scaling-factor"))
+                })
+                .map_or(1.0, |s| s.double("text-scaling-factor"))
+        });
+        text_scale_bounded(scale)
+    }
+
+    /// Whether the system asks for high contrast: GNOME's High Contrast, or
+    /// STEWARD_HIGH_CONTRAST=1, which forces it so the stronger colours can
+    /// be tested on any desktop (UX_GUIDELINES T39, AGENTS rule 13).
+    fn system_high_contrast(&self) -> bool {
+        if let Ok(forced) = std::env::var("STEWARD_HIGH_CONTRAST") {
+            return forced == "1";
+        }
+        self.a11y
+            .as_ref()
+            .is_some_and(|s| s.boolean("high-contrast"))
+    }
+
+    /// Whether an assistive tool is on in Settings › Accessibility: the
+    /// screen reader, the magnifier or the on-screen keyboard. Controls that
+    /// are otherwise shown only on hover then stay shown, so people who aim
+    /// by name (voice control) or see one part of the screen at a time can
+    /// find them (UX_GUIDELINES E3). STEWARD_ASSISTIVE=1 forces it for tests
+    /// (AGENTS rule 13).
+    fn assistive_on(&self) -> bool {
+        if let Ok(forced) = std::env::var("STEWARD_ASSISTIVE") {
+            return forced == "1";
+        }
+        self.assistive.as_ref().is_some_and(|s| {
+            ASSISTIVE_KEYS.iter().any(|key| {
+                s.settings_schema()
+                    .is_some_and(|schema| schema.has_key(key))
+                    && s.boolean(key)
+            })
+        })
+    }
+
     pub fn set_flying(&mut self, count: i32) {
         if self.flying == 0 && count > 0 {
             self.flights += 1;
@@ -1972,6 +2093,49 @@ impl Controller {
         }
     }
 
+    /// The one step that gets the person out of a state page (UX_GUIDELINES
+    /// T28): `{label, action, param}`, or null where there is none. An empty
+    /// folder offers New Folder only where one can be made: not in the Trash,
+    /// and not where the folder can't be written (a read-only drive, another
+    /// user's folder).
+    fn state_action(&self) -> Value {
+        let step = |label: String, action: &str, param: &str| json!({ "label": label, "action": action, "param": param });
+        match &self.state {
+            LoadState::NotFound => step(gettext("Go Home"), "win.home", ""),
+            LoadState::PermissionDenied | LoadState::NotAFolder => {
+                step(gettext("Go Up"), "win.up", "")
+            }
+            LoadState::Failed(_) => step(gettext("Try Again"), "win.reload", ""),
+            LoadState::Ready if self.visible.is_empty() => {
+                if !self.name_filter.is_empty() {
+                    step(gettext("Clear Filter"), "clear-filter", "")
+                } else if self.kind_filter.is_some() {
+                    step(gettext("Show All"), "win.filter-kind", "all")
+                } else if !self.in_trash() && self.can_write_here() {
+                    step(gettext("New Folder"), "win.new-folder", "")
+                } else {
+                    Value::Null
+                }
+            }
+            _ => Value::Null,
+        }
+    }
+
+    /// Whether new items can be made in the folder shown. Asked only for an
+    /// empty folder's page, so the one query costs nothing in a full one.
+    fn can_write_here(&self) -> bool {
+        self.current()
+            .and_then(|f| {
+                f.query_info(
+                    gio::FILE_ATTRIBUTE_ACCESS_CAN_WRITE,
+                    gio::FileQueryInfoFlags::NONE,
+                    gio::Cancellable::NONE,
+                )
+                .ok()
+            })
+            .is_some_and(|info| info.boolean(gio::FILE_ATTRIBUTE_ACCESS_CAN_WRITE))
+    }
+
     pub fn folder_json(&self) -> Value {
         let totals = self.kind_totals();
         let folders: u32 = totals
@@ -2010,8 +2174,21 @@ impl Controller {
         if selected > 0 {
             status = format!("{status}, {selected} {}", gettext("selected"));
         }
+        // The short form leaves out the item count, which the chips and the
+        // summary already show: only what is selected, and the free space.
+        let mut short = if selected > 0 {
+            format!("{selected} {}", gettext("selected"))
+        } else {
+            String::new()
+        };
         if let Some(free) = self.free {
-            status = format!("{status} · {} {}", format::size(free), gettext("available"));
+            let free = format!("{} {}", format::size(free), gettext("available"));
+            status = format!("{status} · {free}");
+            short = if short.is_empty() {
+                free
+            } else {
+                format!("{short} · {free}")
+            };
         }
         let mut chips = Vec::new();
         if total > 0 {
@@ -2047,8 +2224,10 @@ impl Controller {
             "statusIcon": status_icon,
             "statusTitle": status_title,
             "statusText": status_text,
+            "statusAction": self.state_action(),
             "summary": summary,
             "status": if ready { status } else { String::new() },
+            "statusShort": if ready { short } else { String::new() },
             "chips": chips,
             "viewMode": self.view.id(),
             "rowSize": self.row_size.id(),
@@ -2103,6 +2282,31 @@ impl Controller {
         }
     }
 
+    /// Marks the items that are new in a folder that was already listed.
+    fn note_fresh(&mut self) {
+        let store = self.model.store().clone();
+        let folder = self.current().map(|f| f.uri().to_string());
+        let ready = matches!(self.model.state(), LoadState::Ready);
+        let all: HashSet<String> = (0..store.n_items())
+            .filter_map(|i| store.item(i).and_downcast::<FileEntry>())
+            .map(|e| e.data().uri())
+            .collect();
+        let same_folder = ready && self.listed.0.is_some() && self.listed.0 == folder;
+        if same_folder {
+            let new: Vec<String> = all.difference(&self.listed.1).cloned().collect();
+            if !new.is_empty() {
+                self.fresh.extend(new);
+                glib::timeout_add_local_once(Duration::from_millis(1500), || {
+                    with(|c| c.fresh.clear())
+                });
+            }
+        } else {
+            self.fresh.clear();
+        }
+        // Only a finished listing counts as "already listed".
+        self.listed = (if ready { folder } else { None }, all);
+    }
+
     fn item_json(&self, position: usize, entry: &FileEntry) -> Value {
         let data = entry.data();
         let look = match data.file.path() {
@@ -2125,6 +2329,7 @@ impl Controller {
         json!({
             "pos": position,
             "name": self.shown_name(entry),
+            "fresh": self.fresh.contains(&data.uri()),
             "uri": data.uri(),
             "dir": data.is_dir,
             "kind": data.kind.id(),
@@ -2295,6 +2500,7 @@ impl Controller {
                         "pos": position,
                         "name": self.shown_name(entry),
                         "uri": data.uri(),
+                        "fresh": self.fresh.contains(&data.uri()),
                         "dir": data.is_dir,
                         "kind": data.kind.id(),
                         "kindText": if data.is_dir { gettext("Folder") } else { format::kind(data.kind) },
@@ -2487,9 +2693,10 @@ impl Controller {
         } else {
             paths::segments(&path, &gettext("Computer"))
         };
+        let home = glib::home_dir();
         json!({
             "segments": segments.into_iter()
-                .map(|(label, p)| json!({ "label": label, "path": p.display().to_string() }))
+                .map(|(label, p)| json!({ "label": label, "home": (p == home), "path": p.display().to_string() }))
                 .collect::<Vec<_>>(),
             "editing": self.path_editing,
             "git": self.git_json(),
@@ -2533,6 +2740,9 @@ impl Controller {
             "height": s.int("window-height"),
             "maximized": s.boolean("window-maximized"),
             "motion": self.motion,
+            "textScale": self.text_scale(),
+            "rtl": self.right_to_left(),
+            "toolbar": s.strv("toolbar-items").iter().map(|r| r.to_string()).collect::<Vec<_>>(),
             // Search and index (P3-T12).
             "downloadsFolder": crate::paths::display_path(&downloads_folder()),
             "indexRoots": s.strv("index-roots").iter().map(|r| r.to_string()).collect::<Vec<_>>(),
@@ -2571,6 +2781,20 @@ impl Controller {
         // Outside the json! block, which is at the macro's recursion limit.
         // List columns (P11-T45).
         prefs["listFit"] = json!(s.boolean("list-fit"));
+        prefs["systemContrast"] = json!(self.system_high_contrast());
+        prefs["assistive"] = json!(self.assistive_on());
+        // The layout switches (UX_GUIDELINES T48): on = this pass's design.
+        for (field, key) in [
+            ("uiPopovers", "ui-popovers"),
+            ("uiWrapNames", "ui-wrap-names"),
+            ("uiQuietFolders", "ui-quiet-folders"),
+            ("uiHomeInPath", "ui-home-in-path"),
+            ("uiShortStatus", "ui-short-status"),
+            ("uiGroupLabel", "ui-group-label"),
+            ("uiStrictContrast", "ui-strict-contrast"),
+        ] {
+            prefs[field] = json!(s.boolean(key));
+        }
         prefs["listColumns"] = json!(s.string("list-columns").to_string());
         prefs["features"] = self.features_prefs();
         // Check for Updates (P14-T05).
@@ -2641,6 +2865,9 @@ impl Controller {
                 "show_hidden": self.show_hidden, "filter_kind": folder["filterKind"],
                 "name_filter": folder["nameFilter"],
                 "items": names(self.visible.iter().collect()),
+                "fresh": self.visible.iter().filter(|e| self.fresh.contains(&e.data().uri()))
+                    .map(|e| e.display_name()).collect::<Vec<_>>(),
+                "status_action": folder["statusAction"],
                 "selection": names(self.selected()),
                 "sections": sections,
                 "chips": folder["chips"],
@@ -2785,12 +3012,61 @@ fn detect_sandbox() -> Option<steward_core::sandbox::Sandbox> {
     )
 }
 
+/// The optional toolbar buttons, in the order they appear (T36).
+pub const TOOLBAR_ITEMS: [&str; 10] = [
+    "new-folder",
+    "search",
+    "dual-pane",
+    "show-hidden",
+    "terminal",
+    "group",
+    "view",
+    "sort",
+    "preview",
+    "filter",
+];
+
+/// GNOME allows 0.5 to 3; past 2 the layout stops being usable, and below
+/// 1 text gets too small to read.
+fn text_scale_bounded(scale: f64) -> f64 {
+    if scale.is_finite() {
+        scale.clamp(1.0, 2.0)
+    } else {
+        1.0
+    }
+}
+
 fn interface_settings() -> Option<gio::Settings> {
     let schema =
         gio::SettingsSchemaSource::default()?.lookup("org.gnome.desktop.interface", true)?;
     schema
         .has_key("enable-animations")
         .then(|| gio::Settings::new("org.gnome.desktop.interface"))
+}
+
+/// The switches in Settings › Accessibility that turn on an assistive tool.
+const ASSISTIVE_KEYS: [&str; 3] = [
+    "screen-reader-enabled",
+    "screen-magnifier-enabled",
+    "screen-keyboard-enabled",
+];
+
+/// GNOME's assistive-tool settings, where this desktop has them.
+fn assistive_settings() -> Option<gio::Settings> {
+    const SCHEMA: &str = "org.gnome.desktop.a11y.applications";
+    gio::SettingsSchemaSource::default()?
+        .lookup(SCHEMA, true)
+        .map(|_| gio::Settings::new(SCHEMA))
+}
+
+/// GNOME's accessibility interface settings, if this desktop has the
+/// High Contrast key (GNOME 44 and later; probed, not assumed).
+fn a11y_settings() -> Option<gio::Settings> {
+    const SCHEMA: &str = "org.gnome.desktop.a11y.interface";
+    let schema = gio::SettingsSchemaSource::default()?.lookup(SCHEMA, true)?;
+    schema
+        .has_key("high-contrast")
+        .then(|| gio::Settings::new(SCHEMA))
 }
 
 /// Names of the non-hidden items in a folder, sorted.
@@ -2831,6 +3107,15 @@ fn copy_text(text: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_scale_stays_readable() {
+        assert_eq!(text_scale_bounded(1.0), 1.0);
+        assert_eq!(text_scale_bounded(1.25), 1.25, "GNOME's Large Text");
+        assert_eq!(text_scale_bounded(0.5), 1.0, "never smaller than normal");
+        assert_eq!(text_scale_bounded(3.0), 2.0, "the layout's limit");
+        assert_eq!(text_scale_bounded(f64::NAN), 1.0);
+    }
 
     #[test]
     fn row_sizes_round_trip_and_step() {

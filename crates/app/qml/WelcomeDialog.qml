@@ -55,10 +55,10 @@ Sheet {
             visible: root.info.step === "demo"
             width: parent.width
             spacing: 10
-            Text { text: p.t("A messy folder, sorted"); color: Theme.ink; font.pixelSize: 22; font.weight: Font.Bold
+            Text { text: p.t("A messy folder, sorted"); color: Theme.ink; font.pixelSize: Theme.px(22); font.weight: Font.Bold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
             Text {
-                width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 14
+                width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(14)
                 text: root.info.sorted
                       ? "That is Tidy. In your own folders it shows the plan first, and one Undo puts everything back."
                       : "Downloads fill up fast. Steward sorts loose files into folders by kind, and moves nothing until you agree."
@@ -85,7 +85,7 @@ Sheet {
                             spacing: 6
                             MiniFolder { size: 72; kind: parent.modelData.id }
                             Text { anchors.horizontalCenter: parent.horizontalCenter; text: parent.modelData.label + " · 2"
-                                   color: Theme.ink; font.pixelSize: 12; font.weight: Font.DemiBold }
+                                   color: Theme.ink; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
                         }
                     }
                 }
@@ -112,7 +112,7 @@ Sheet {
                         Rectangle { x: 8; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 18; radius: 3
                                     color: Theme.deep(file.modelData.kind) }
                         Text { x: 28; anchors.verticalCenter: parent.verticalCenter; text: file.modelData.name
-                               color: Theme.ink; font.pixelSize: 11 }
+                               color: Theme.ink; font.pixelSize: Theme.px(11) }
                     }
                 }
             }
@@ -127,7 +127,7 @@ Sheet {
             visible: root.info.step === "tour"
             width: parent.width
             spacing: 10
-            Text { text: p.t("Four keys worth knowing"); color: Theme.ink; font.pixelSize: 22; font.weight: Font.Bold
+            Text { text: p.t("Four keys worth knowing"); color: Theme.ink; font.pixelSize: Theme.px(22); font.weight: Font.Bold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
             Repeater {
                 model: root.info.tour || []
@@ -141,13 +141,13 @@ Sheet {
                         x: 14; anchors.verticalCenter: parent.verticalCenter
                         width: 130; height: 32; radius: 8; color: Theme.card; border.color: Theme.line
                         Text { anchors.centerIn: parent; text: parent.parent.modelData.keys; color: Theme.ink
-                               font.pixelSize: 13; font.weight: Font.DemiBold; font.family: "monospace" }
+                               font.pixelSize: Theme.px(13); font.weight: Font.DemiBold; font.family: "monospace" }
                     }
                     Column {
                         x: 160; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 176
-                        Text { text: parent.parent.modelData.title; color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
-                        Text { width: parent.width; text: parent.parent.modelData.text; color: Theme.muted; font.pixelSize: 13
+                        Text { text: parent.parent.modelData.title; color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold }
+                        Text { width: parent.width; text: parent.parent.modelData.text; color: Theme.muted; font.pixelSize: Theme.px(13)
                                elide: Text.ElideRight }
                     }
                 }
@@ -158,13 +158,13 @@ Sheet {
                 topPadding: 2
                 Icon { anchors.verticalCenter: parent.verticalCenter; name: "tips"; size: 16; color: Theme.accentText }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("More tips any time: Main menu › Tips.")
-                       color: Theme.muted; font.pixelSize: 13
+                       color: Theme.muted; font.pixelSize: Theme.px(13)
                        Accessible.role: Accessible.StaticText; Accessible.name: text }
                 Text {
                     id: tipsLink
                     anchors.verticalCenter: parent.verticalCenter
                     text: p.t("Show Tips")
-                    color: Theme.accentText; font.pixelSize: 13; font.weight: Font.DemiBold
+                    color: Theme.accentText; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold
                     font.underline: tipsHover.hovered
                     Accessible.role: Accessible.Button
                     Accessible.name: text
@@ -181,13 +181,13 @@ Sheet {
             visible: root.info.step === "yours"
             width: parent.width
             spacing: 12
-            Text { text: p.t("Make it yours"); color: Theme.ink; font.pixelSize: 22; font.weight: Font.Bold
+            Text { text: p.t("Make it yours"); color: Theme.ink; font.pixelSize: Theme.px(22); font.weight: Font.Bold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 14
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(14)
                    text: p.t("You can change these any time in Preferences (Ctrl+,).") }
             Item {
                 width: parent.width; height: 44
-                Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Style"); color: Theme.ink; font.pixelSize: 14 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Style"); color: Theme.ink; font.pixelSize: Theme.px(14) }
                 Segmented {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     name: p.t("Style")
@@ -198,7 +198,7 @@ Sheet {
             }
             Item {
                 width: parent.width; height: 44
-                Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Accent"); color: Theme.ink; font.pixelSize: 14 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Accent"); color: Theme.ink; font.pixelSize: Theme.px(14) }
                 Segmented {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     name: p.t("Accent")
@@ -209,7 +209,7 @@ Sheet {
             }
             Item {
                 width: parent.width; height: 44
-                Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Card size"); color: Theme.ink; font.pixelSize: 14 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Card size"); color: Theme.ink; font.pixelSize: Theme.px(14) }
                 Segmented {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                     name: p.t("Card size")

@@ -39,10 +39,10 @@ Rectangle {
                     id: heading
                     width: parent.width - 160
                     spacing: 6
-                    Text { text: p.t("Free Up Space"); color: Theme.ink; font.pixelSize: 28; font.weight: Font.Bold
+                    Text { text: p.t("Free Up Space"); color: Theme.ink; font.pixelSize: Theme.px(28); font.weight: Font.Bold
                            Accessible.role: Accessible.Heading; Accessible.name: text }
                     Text {
-                        width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 14
+                        width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(14)
                         text: p.t("Keep your disk roomy. Nothing goes until you have seen it; everything goes to the Trash, and Undo brings it back.")
                     }
                 }
@@ -91,10 +91,10 @@ Rectangle {
                         anchors.centerIn: parent
                         Text { anchors.horizontalCenter: parent.horizontalCenter
                                text: (root.model.disk || {}).looking ? "…" : root.model.disk.freeText
-                               color: Theme.ink; font.pixelSize: 18; font.weight: Font.Bold }
+                               color: Theme.ink; font.pixelSize: Theme.px(18); font.weight: Font.Bold }
                         Text { anchors.horizontalCenter: parent.horizontalCenter
                                text: (root.model.disk || {}).sizeText || ""
-                               color: Theme.faint; font.pixelSize: 10 }
+                               color: Theme.faint; font.pixelSize: Theme.px(11) }
                     }
                 }
                 Column {
@@ -105,8 +105,8 @@ Rectangle {
                     Row {
                         spacing: 10
                         Text { text: (root.model.disk || {}).label || p.t("Home disk"); color: Theme.ink
-                               font.pixelSize: 17; font.weight: Font.Bold }
-                        Text { text: (root.model.disk || {}).usedText || p.t("Looking…"); color: Theme.faint; font.pixelSize: 13
+                               font.pixelSize: Theme.px(17); font.weight: Font.Bold }
+                        Text { text: (root.model.disk || {}).usedText || p.t("Looking…"); color: Theme.faint; font.pixelSize: Theme.px(13)
                                anchors.baseline: parent.children[0].baseline }
                     }
                     Flow {
@@ -121,8 +121,8 @@ Rectangle {
                                 Accessible.name: modelData.label + " " + modelData.text
                                 Rectangle { width: 9; height: 9; radius: 4.5; color: Theme.deep(parent.modelData.color)
                                             anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: parent.modelData.label; color: Theme.ink; font.pixelSize: 13 }
-                                Text { text: parent.modelData.text; color: Theme.faint; font.pixelSize: 13 }
+                                Text { text: parent.modelData.label; color: Theme.ink; font.pixelSize: Theme.px(13) }
+                                Text { text: parent.modelData.text; color: Theme.faint; font.pixelSize: Theme.px(13) }
                             }
                         }
                     }
@@ -138,7 +138,7 @@ Rectangle {
                             spacing: 8
                             Icon { name: "clean"; size: 15; color: Theme.success; anchors.verticalCenter: parent.verticalCenter }
                             Text { id: headline; text: root.model.headline || ""; color: Theme.successText
-                                   font.pixelSize: 14; font.weight: Font.DemiBold }
+                                   font.pixelSize: Theme.px(14); font.weight: Font.DemiBold }
                         }
                     }
                 }
@@ -185,9 +185,9 @@ Rectangle {
                     Row {
                         spacing: 8
                         Icon { name: "cloud"; size: 22; color: Theme.accentText }
-                        Text { text: p.t("OneDrive files you haven't opened lately"); color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
+                        Text { text: p.t("OneDrive files you haven't opened lately"); color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold }
                     }
-                    Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+                    Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
                            text: root.cloudUnused.length + p.t(" files, ") + (parent.parent.bytes / 1048576).toFixed(0)
                                  + p.t(" MB. They stay in OneDrive and download again when opened.") }
                     PillButton {
@@ -200,7 +200,7 @@ Rectangle {
 
             // In a sandbox (P9-T01): why there are no administrator rows.
             Text {
-                width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+                width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
                 visible: !!(root.model.admin || {}).unavailable
                 text: (root.model.admin || {}).unavailable || ""
                 Accessible.role: Accessible.StaticText; Accessible.name: text
@@ -212,7 +212,7 @@ Rectangle {
                 visible: ((root.model.admin || {}).rows || []).length > 0
                 GroupHeading { group: "admin"; label: p.t("Needs administrator"); total: "" }
                 Text {
-                    width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+                    width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
                     text: p.t("Steward never runs these. Copy a command and run it in a terminal if you want to.")
                 }
                 Rectangle {
@@ -239,14 +239,14 @@ Rectangle {
                                     x: 54; anchors.verticalCenter: parent.verticalCenter
                                     width: parent.width - x - 220
                                     spacing: 3
-                                    Text { text: adminRow.modelData.title; color: Theme.ink; font.pixelSize: 15 }
-                                    Text { text: adminRow.modelData.detail; color: Theme.faint; font.pixelSize: 12
+                                    Text { text: adminRow.modelData.title; color: Theme.ink; font.pixelSize: Theme.px(15) }
+                                    Text { text: adminRow.modelData.detail; color: Theme.faint; font.pixelSize: Theme.px(12)
                                            width: parent.width; elide: Text.ElideRight }
-                                    Text { text: adminRow.modelData.command; color: Theme.muted; font.pixelSize: 12
+                                    Text { text: adminRow.modelData.command; color: Theme.muted; font.pixelSize: Theme.px(12)
                                            font.family: "monospace"; width: parent.width; elide: Text.ElideRight }
                                 }
                                 Text { anchors.right: copy.left; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
-                                       text: adminRow.modelData.sizeText; color: Theme.ink; font.pixelSize: 15 }
+                                       text: adminRow.modelData.sizeText; color: Theme.ink; font.pixelSize: Theme.px(15) }
                                 PillButton {
                                     id: copy
                                     anchors.right: parent.right; anchors.rightMargin: 16
@@ -267,7 +267,7 @@ Rectangle {
                 width: parent.width; height: 64
                 radius: 14; color: Theme.card; border.color: Theme.line
                 Icon { x: 18; anchors.verticalCenter: parent.verticalCenter; name: "trash"; size: 22; color: Theme.muted }
-                Text { x: 54; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink; font.pixelSize: 15
+                Text { x: 54; anchors.verticalCenter: parent.verticalCenter; color: Theme.ink; font.pixelSize: Theme.px(15)
                        text: p.t("In the Trash: ") + (root.model.trashText || "…") }
                 PillButton {
                     anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
@@ -294,7 +294,7 @@ Rectangle {
             spacing: 16
             Text {
                 text: p.t("‹ All suggestions")
-                color: Theme.accentText; font.pixelSize: 15
+                color: Theme.accentText; font.pixelSize: Theme.px(15)
                 Accessible.role: Accessible.Link
                 Accessible.name: p.t("All suggestions")
                 Accessible.onPressAction: p.activate("win.clean-review", "")
@@ -311,11 +311,11 @@ Rectangle {
                     spacing: 6
                     Row {
                         spacing: 12
-                        Text { text: root.review ? root.review.title : ""; color: Theme.ink; font.pixelSize: 22
+                        Text { text: root.review ? root.review.title : ""; color: Theme.ink; font.pixelSize: Theme.px(22)
                                font.weight: Font.Bold; Accessible.role: Accessible.Heading; Accessible.name: text }
                         GroupBadge { group: root.review ? root.review.group : "safe"; anchors.verticalCenter: parent.verticalCenter }
                     }
-                    Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 14
+                    Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(14)
                            text: root.review ? root.review.explain : "" }
                 }
             }
@@ -326,7 +326,7 @@ Rectangle {
                     label: p.t("Tick all")
                     onToggled: p.activate("win.clean-tick", "card:" + root.review.id)
                 }
-                Text { text: p.t("Tick all"); color: Theme.muted; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+                Text { text: p.t("Tick all"); color: Theme.muted; font.pixelSize: Theme.px(14); anchors.verticalCenter: parent.verticalCenter }
             }
         }
 
@@ -366,14 +366,14 @@ Rectangle {
                     color: Theme.alpha(Theme.accent, 0.14)
                     Accessible.role: Accessible.StaticText
                     Accessible.name: p.t("Keep ") + row.modelData.title
-                    Text { anchors.centerIn: parent; text: p.t("Keep"); color: Theme.accentText; font.pixelSize: 11; font.weight: Font.DemiBold }
+                    Text { anchors.centerIn: parent; text: p.t("Keep"); color: Theme.accentText; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold }
                 }
                 Column {
                     x: 60; anchors.verticalCenter: parent.verticalCenter
                     width: parent.width * 0.42
                     spacing: 2
-                    Text { width: parent.width; text: row.modelData.title; color: Theme.ink; font.pixelSize: 15; elide: Text.ElideMiddle }
-                    Text { width: parent.width; text: row.modelData.where; color: Theme.faint; font.pixelSize: 12; elide: Text.ElideMiddle }
+                    Text { width: parent.width; text: row.modelData.title; color: Theme.ink; font.pixelSize: Theme.px(15); elide: Text.ElideMiddle }
+                    Text { width: parent.width; text: row.modelData.where; color: Theme.faint; font.pixelSize: Theme.px(12); elide: Text.ElideMiddle }
                 }
                 Row {
                     anchors.right: size.left; anchors.rightMargin: 18
@@ -385,12 +385,12 @@ Rectangle {
                     IconButton { width: 28; height: 28; iconSize: 15; flat: true; icon: "folder"
                                  visible: rowHover.hovered; label: p.t("Show ") + row.modelData.title + " in its folder"
                                  onClicked: p.activate("win.clean-show", row.modelData.path) }
-                    Text { text: row.modelData.why; color: Theme.muted; font.pixelSize: 13
+                    Text { text: row.modelData.why; color: Theme.muted; font.pixelSize: Theme.px(13)
                            anchors.verticalCenter: parent.verticalCenter
                            width: Math.min(implicitWidth, reviewList.width * 0.3); elide: Text.ElideRight }
                 }
                 Text { id: size; anchors.right: parent.right; anchors.rightMargin: 20; anchors.verticalCenter: parent.verticalCenter
-                       text: row.modelData.sizeText; color: Theme.ink; font.pixelSize: 15 }
+                       text: row.modelData.sizeText; color: Theme.ink; font.pixelSize: Theme.px(15) }
             }
         }
 
@@ -401,7 +401,7 @@ Rectangle {
             width: parent.width; height: 70
             color: Theme.pane
             Rectangle { width: parent.width; height: 1; color: Theme.line }
-            Text { x: 36; anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font.pixelSize: 15
+            Text { x: 36; anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font.pixelSize: Theme.px(15)
                    text: root.review ? root.review.tickedText : "" }
             PillButton {
                 anchors.right: parent.right; anchors.rightMargin: 36; anchors.verticalCenter: parent.verticalCenter
@@ -428,7 +428,7 @@ Rectangle {
             Icon { name: "shield"; size: 11; color: parent.parent.tone; visible: parent.parent.group === "safe"
                    anchors.verticalCenter: parent.verticalCenter }
             Text { text: parent.parent.group === "safe" ? p.t("Safe to clear") : (parent.parent.group === "admin" ? p.t("Needs administrator") : p.t("Your call"))
-                   color: parent.parent.tone; font.pixelSize: 11; font.weight: Font.DemiBold }
+                   color: parent.parent.tone; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold }
         }
     }
 
@@ -444,7 +444,7 @@ Rectangle {
             spacing: 10
             anchors.verticalCenter: parent.verticalCenter
             GroupBadge { group: parent.parent.group }
-            Text { text: parent.parent.total; color: Theme.ink; font.pixelSize: 14; font.weight: Font.Bold
+            Text { text: parent.parent.total; color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.Bold
                    anchors.verticalCenter: parent.verticalCenter }
         }
         Rectangle { anchors.left: headingRow.right; anchors.leftMargin: 14; anchors.right: parent.right
@@ -473,11 +473,11 @@ Rectangle {
             y: 76; width: parent.width
             spacing: 4
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: card.modelData.title
-                   color: Theme.ink; font.pixelSize: 15; font.weight: Font.Bold }
+                   color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.Bold }
             Text { anchors.horizontalCenter: parent.horizontalCenter; text: card.modelData.subtitle
                    width: parent.width - 24; horizontalAlignment: Text.AlignHCenter
                    wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                   color: Theme.muted; font.pixelSize: 12
+                   color: Theme.muted; font.pixelSize: Theme.px(12)
                    SequentialAnimation on opacity {
                        running: card.looking && Theme.motion; loops: Animation.Infinite
                        NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 }
@@ -486,7 +486,7 @@ Rectangle {
         }
         Rectangle { x: 16; y: 138; width: parent.width - 32; height: 1; color: Theme.line }
         Text { x: 18; y: 156; text: card.looking ? "—" : card.modelData.totalText; color: Theme.ink
-               font.pixelSize: 16; font.weight: Font.Bold }
+               font.pixelSize: Theme.px(16); font.weight: Font.Bold }
         GroupBadge { anchors.right: parent.right; anchors.rightMargin: 16; y: 154; group: card.modelData.group }
     }
 }

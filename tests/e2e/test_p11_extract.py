@@ -28,7 +28,7 @@ def extract_from_menu(app, name):
     app.select(name)
     wait_for(lambda: app.folder()["selection"] == [name], f"{name} selected")
     # The real right-click menu (the card is on screen: few items in Documents).
-    app.mouse_click(name, role="button", button="right")
+    app.mouse_click(name, role="list item", button="right")
     app.mouse_click("Extract Here", role="menu item")
 
 

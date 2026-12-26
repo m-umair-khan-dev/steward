@@ -263,7 +263,7 @@ def test_E11_40_look_inside_an_archive(app_factory, home):
     app.select("kit.zip")
     wait_for(lambda: app.folder()["selection"] == ["kit.zip"], "the archive selected")
     # The real right-click menu.
-    app.mouse_click("kit.zip", role="button", button="right")
+    app.mouse_click("kit.zip", role="list item", button="right")
     app.mouse_click("Look Inside", role="menu item")
     wait_for(lambda: app.state()["tools"]["page"] == "archive", "the archive page")
     wait_for(lambda: [i["name"] for i in archive_page(app).get("items", [])] == ["docs", "readme.txt"],
@@ -299,7 +299,7 @@ def blue_dot_on(app, name, tmp_path) -> bool:
     """Whether the card's top left corner, where its dots go, shows the
     blue tag's colour (Theme.qml: #3b82f6)."""
     from PIL import Image
-    x, y, w, h = app.find_node(name, role="button")["extents"]
+    x, y, w, h = app.find_node(name, role="list item")["extents"]
     shot = Image.open(app.screenshot(tmp_path / "card.png")).convert("RGB")
     for dx in range(0, min(48, w)):
         for dy in range(0, min(48, h)):
@@ -321,7 +321,7 @@ def test_E11_41_colour_tags(app, home, tmp_path):
     wait_for(lambda: app.folder()["selection"] == ["plan.txt"], "plan.txt selected")
 
     # The real right-click menu: the blue dot.
-    app.mouse_click("plan.txt", role="button", button="right")
+    app.mouse_click("plan.txt", role="list item", button="right")
     app.mouse_click("Tag: Blue", role="menu item")
     wait_for(lambda: folder_tags(app) == {"plan.txt": ["blue"]}, "a blue dot on plan.txt")
     # And on screen, at once: the card is drawn again with its dot (the
@@ -447,7 +447,7 @@ def test_E11_43_open_as_administrator(app_factory, home):
     wait_for(lambda: app.folder()["selection"] == ["hosts.txt"], "hosts.txt selected")
 
     # The real right-click menu.
-    app.mouse_click("hosts.txt", role="button", button="right")
+    app.mouse_click("hosts.txt", role="list item", button="right")
     app.mouse_click("Open as Administrator", role="menu item")
     wanted = "admin://" + str(folder / "hosts.txt")
     wait_for(lambda: calls.exists() and wanted in calls.read_text(), "the app given the admin:// file")
@@ -506,7 +506,7 @@ def test_E11_44_turn_off_features(app, home):
     app.action("win.sidebar-hide", s("feature:tags"))
     wait_for(lambda: folder_tags(app) == {}, "no tag dots on the files")
     wait_for(lambda: "Colour tags" not in app.a11y_names(), "the sidebar's tags gone")
-    app.mouse_click("plan.txt", role="button", button="right")
+    app.mouse_click("plan.txt", role="list item", button="right")
     wait_for(lambda: app.find_node("Open", role="menu item") is not None, "the item menu")
     assert app.find_node("Tag: Green", role="menu item") is None, "no tag dots in the menu"
     app.press("escape")

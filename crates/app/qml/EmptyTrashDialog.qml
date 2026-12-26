@@ -17,7 +17,7 @@ Sheet {
             wrapMode: Text.WordWrap
             text: (root.info.count || "") + p.t(" will be deleted for good. This cannot be undone.")
             color: Theme.ink
-            font.pixelSize: 14
+            font.pixelSize: Theme.px(14)
         }
         Row {
             anchors.right: parent.right

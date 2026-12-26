@@ -103,7 +103,7 @@ Sheet {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: root.heading()
-                    color: Theme.ink; font.pixelSize: 20; font.weight: Font.Bold
+                    color: Theme.ink; font.pixelSize: Theme.px(20); font.weight: Font.Bold
                     Accessible.role: Accessible.Heading; Accessible.name: text
                 }
                 Text {
@@ -112,7 +112,7 @@ Sheet {
                     wrapMode: Text.WordWrap
                     text: root.subtitle()
                     color: root.phase === "failed" ? Theme.dangerText : Theme.muted
-                    font.pixelSize: 13; lineHeight: 1.2
+                    font.pixelSize: Theme.px(13); lineHeight: 1.2
                     Accessible.role: Accessible.StaticText; Accessible.name: text
                 }
                 // Facts as small chips: this edition, this version, the release date.
@@ -132,7 +132,7 @@ Sheet {
                             color: Theme.sunken
                             border.color: Theme.line
                             Text { id: chip; anchors.centerIn: parent; text: parent.modelData
-                                   color: Theme.muted; font.pixelSize: 12 }
+                                   color: Theme.muted; font.pixelSize: Theme.px(12) }
                             Accessible.role: Accessible.StaticText; Accessible.name: modelData
                         }
                     }
@@ -201,7 +201,7 @@ Sheet {
                 x: 16
                 width: notesBox.width - 32 - (notesBox.scrolls ? 8 : 0)
                 spacing: 8
-                Text { text: p.t("What’s new"); color: Theme.ink; font.pixelSize: 14; font.weight: Font.DemiBold
+                Text { text: p.t("What’s new"); color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold
                        Accessible.role: Accessible.Heading; Accessible.name: text }
                 Repeater {
                     model: root.u.highlights || []
@@ -214,7 +214,7 @@ Sheet {
                             width: parent.width - 16
                             wrapMode: Text.WordWrap
                             text: parent.modelData
-                            color: Theme.ink; font.pixelSize: 13; lineHeight: 1.15
+                            color: Theme.ink; font.pixelSize: Theme.px(13); lineHeight: 1.15
                             Accessible.role: Accessible.StaticText; Accessible.name: text
                         }
                     }
@@ -236,7 +236,7 @@ Sheet {
                 anchors.verticalCenter: parent.verticalCenter
                 elide: Text.ElideRight
                 text: p.t("Install updates automatically")
-                color: Theme.ink; font.pixelSize: 13
+                color: Theme.ink; font.pixelSize: Theme.px(13)
             }
             Switch {
                 id: autoSwitch
@@ -253,7 +253,7 @@ Sheet {
         Text {
                 width: parent.width
                 elide: Text.ElideRight
-                color: Theme.faint; font.pixelSize: 12
+                color: Theme.faint; font.pixelSize: Theme.px(12)
                 text: {
                     const every = { daily: p.t("Checks every day"), weekly: p.t("Checks every week"),
                                     monthly: p.t("Checks every month"), never: p.t("Automatic checks are off") }

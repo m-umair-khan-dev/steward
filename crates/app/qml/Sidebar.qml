@@ -28,7 +28,7 @@ Rectangle {
 
     Item {
         id: appRow
-        x: 18; y: 18
+        anchors.left: parent.left; anchors.leftMargin: 18; y: 18
         width: parent.width - 30
         height: 42
         DragHandler { target: null; onActiveChanged: if (active) root.Window.window.startSystemMove() }
@@ -45,7 +45,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: p.t("Steward")
             color: Theme.ink
-            font.pixelSize: 24; font.weight: Font.Bold
+            font.pixelSize: Theme.px(24); font.weight: Font.Bold
         }
         IconButton {
             anchors.right: parent.right
@@ -180,7 +180,7 @@ Rectangle {
             }
             Row {
                 visible: root.featureOn("tags")
-                x: 22
+                anchors.left: parent.left; anchors.leftMargin: 22
                 height: 30
                 spacing: 6
                 Accessible.role: Accessible.List
@@ -201,6 +201,20 @@ Rectangle {
                         Accessible.role: Accessible.Button
                         Accessible.name: modelData.a11y
                         Accessible.onPressAction: p.activate("win.tag-page", modelData.id)
+                        // Keyboard: a Tab stop, Up and Down between rows, Enter or Space
+                        // opens (UX_GUIDELINES F2, T11).
+                        activeFocusOnTab: true
+                        Accessible.focusable: true
+                        Keys.onReturnPressed: p.activate("win.tag-page", tagDot.modelData.id)
+                        Keys.onEnterPressed: p.activate("win.tag-page", tagDot.modelData.id)
+                        Keys.onSpacePressed: p.activate("win.tag-page", tagDot.modelData.id)
+                        // Space and Enter press this control, before the window's own
+                        // shortcuts (Space is Peek) can take them (WCAG 2.1.1).
+                        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+                            || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                        Keys.onDownPressed: { const next = nextItemInFocusChain(true); if (next) next.forceActiveFocus(Qt.TabFocusReason) }
+                        Keys.onUpPressed: { const before = nextItemInFocusChain(false); if (before) before.forceActiveFocus(Qt.BacktabFocusReason) }
+                        FocusRing { gap: 0 }
                         // The page on screen: a ring around the dot.
                         Rectangle {
                             visible: tagDot.modelData.selected
@@ -272,6 +286,20 @@ Rectangle {
                 Accessible.role: Accessible.Button
                 Accessible.name: p.t("Locations")
                 Accessible.onPressAction: root.locationsOpen = !root.locationsOpen
+                // Keyboard: a Tab stop, Up and Down between rows, Enter or Space
+                // opens (UX_GUIDELINES F2, T11).
+                activeFocusOnTab: true
+                Accessible.focusable: true
+                Keys.onReturnPressed: root.locationsOpen = !root.locationsOpen
+                Keys.onEnterPressed: root.locationsOpen = !root.locationsOpen
+                Keys.onSpacePressed: root.locationsOpen = !root.locationsOpen
+                // Space and Enter press this control, before the window's own
+                // shortcuts (Space is Peek) can take them (WCAG 2.1.1).
+                Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+                    || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+                Keys.onDownPressed: { const next = nextItemInFocusChain(true); if (next) next.forceActiveFocus(Qt.TabFocusReason) }
+                Keys.onUpPressed: { const before = nextItemInFocusChain(false); if (before) before.forceActiveFocus(Qt.BacktabFocusReason) }
+                FocusRing { gap: 0 }
                 Icon {
                     x: parent.implicitWidth + 4
                     y: parent.topPadding + 2
@@ -326,13 +354,27 @@ Rectangle {
         Accessible.name: p.t("Computer")
         Accessible.description: p.t("About This Computer")
         Accessible.onPressAction: p.activate("win.tool-open", "about")
+        // Keyboard: a Tab stop, Up and Down between rows, Enter or Space
+        // opens (UX_GUIDELINES F2, T11).
+        activeFocusOnTab: true
+        Accessible.focusable: true
+        Keys.onReturnPressed: p.activate("win.tool-open", "about")
+        Keys.onEnterPressed: p.activate("win.tool-open", "about")
+        Keys.onSpacePressed: p.activate("win.tool-open", "about")
+        // Space and Enter press this control, before the window's own
+        // shortcuts (Space is Peek) can take them (WCAG 2.1.1).
+        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+            || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+        Keys.onDownPressed: { const next = nextItemInFocusChain(true); if (next) next.forceActiveFocus(Qt.TabFocusReason) }
+        Keys.onUpPressed: { const before = nextItemInFocusChain(false); if (before) before.forceActiveFocus(Qt.BacktabFocusReason) }
+        FocusRing { gap: 0 }
         Rectangle { width: parent.width; height: 1; color: Theme.line }
-        Icon { x: 6; anchors.verticalCenter: parent.verticalCenter; name: "computer"; size: 30; color: Theme.ink }
+        Icon { anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter; name: "computer"; size: 30; color: Theme.ink }
         Column {
-            x: 46; anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left; anchors.leftMargin: 46; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 52
             spacing: 5
-            Text { text: p.t("Computer"); color: Theme.ink; font.pixelSize: 16; font.weight: Font.Bold }
+            Text { text: p.t("Computer"); color: Theme.ink; font.pixelSize: Theme.px(16); font.weight: Font.Bold }
             Row {
                 spacing: 8
                 Rectangle {
@@ -340,7 +382,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     Rectangle { width: parent.width * (root.model.usage || 0); height: 5; radius: 2.5; color: Theme.accentFill }
                 }
-                Text { text: root.model.free || ""; color: Theme.muted; font.pixelSize: 11 }
+                Text { text: root.model.free || ""; color: Theme.muted; font.pixelSize: Theme.px(11) }
             }
         }
         HoverHandler { id: computerHover }
@@ -348,11 +390,11 @@ Rectangle {
     }
 
     component Heading: Text {
-        x: 22
+        anchors.left: parent.left; anchors.leftMargin: 22
         topPadding: 16
         bottomPadding: 6
         color: Theme.muted
-        font.pixelSize: 14
+        font.pixelSize: Theme.px(14)
         font.weight: Font.DemiBold
     }
 
@@ -371,6 +413,21 @@ Rectangle {
         Accessible.role: Accessible.Button
         Accessible.name: modelData.label
         Accessible.onPressAction: p.activate("win.go-to", modelData.path)
+        // Keyboard: a Tab stop, Up and Down between rows, Enter or Space
+        // opens (UX_GUIDELINES F2, T11).
+        activeFocusOnTab: true
+        Accessible.focusable: true
+        Keys.onReturnPressed: p.activate("win.go-to", row.modelData.path)
+        Keys.onEnterPressed: p.activate("win.go-to", row.modelData.path)
+        Keys.onSpacePressed: p.activate("win.go-to", row.modelData.path)
+        // Space and Enter press this control, before the window's own
+        // shortcuts (Space is Peek) can take them (WCAG 2.1.1).
+        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+            || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+        Keys.onDownPressed: { const next = nextItemInFocusChain(true); if (next) next.forceActiveFocus(Qt.TabFocusReason) }
+        Keys.onUpPressed: { const before = nextItemInFocusChain(false); if (before) before.forceActiveFocus(Qt.BacktabFocusReason) }
+        Keys.onMenuPressed: { menu.key = row.modelData.key; menu.popup() }
+        FocusRing { gap: 0 }
 
         // One area for both buttons, told apart by the button pressed. Two
         // TapHandlers (left, right) let a left click or touchpad tap open
@@ -389,14 +446,14 @@ Rectangle {
             }
         }
 
-        Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.icon; size: 20; color: Theme.accentText }
+        Icon { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; name: row.modelData.icon; size: 20; color: Theme.accentText }
         Text {
-            x: 42; anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left; anchors.leftMargin: 42; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 52 - (eject.visible ? 26 : 0) - (count.visible ? count.implicitWidth + 8 : 0)
             elide: Text.ElideRight
             text: row.modelData.label
             color: Theme.ink
-            font.pixelSize: 15
+            font.pixelSize: Theme.px(15)
             font.weight: row.selected ? Font.Bold : Font.Normal
         }
         Text {
@@ -406,7 +463,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: row.modelData.count || ""
             color: Theme.faint
-            font.pixelSize: 14
+            font.pixelSize: Theme.px(14)
         }
         IconButton {
             id: eject
@@ -443,20 +500,34 @@ Rectangle {
         Accessible.name: modelData.label
         Accessible.description: modelData.tip
         Accessible.onPressAction: cloudRow.go()
+        // Keyboard: a Tab stop, Up and Down between rows, Enter or Space
+        // opens (UX_GUIDELINES F2, T11).
+        activeFocusOnTab: true
+        Accessible.focusable: true
+        Keys.onReturnPressed: cloudRow.go()
+        Keys.onEnterPressed: cloudRow.go()
+        Keys.onSpacePressed: cloudRow.go()
+        // Space and Enter press this control, before the window's own
+        // shortcuts (Space is Peek) can take them (WCAG 2.1.1).
+        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+            || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+        Keys.onDownPressed: { const next = nextItemInFocusChain(true); if (next) next.forceActiveFocus(Qt.TabFocusReason) }
+        Keys.onUpPressed: { const before = nextItemInFocusChain(false); if (before) before.forceActiveFocus(Qt.BacktabFocusReason) }
+        FocusRing { gap: 0 }
         function go() {
             if (modelData.state === "setup") p.activate("win.cloud-setup-ask", modelData.id)
             else if (browse) p.activate("win.cloud-page", "browse|" + modelData.id)
             else p.activate("win.go-to", modelData.path)
         }
-        Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: cloudRow.modelData.kind === "library" ? "building" : "cloud"
+        Icon { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; name: cloudRow.modelData.kind === "library" ? "building" : "cloud"
                size: 20; color: Theme.accentText }
         Text {
-            x: 42; anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left; anchors.leftMargin: 42; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 70
             elide: Text.ElideRight
             text: cloudRow.modelData.label
             color: Theme.ink
-            font.pixelSize: 15
+            font.pixelSize: Theme.px(15)
         }
         // Status: arrows while syncing, bars when paused, red when it needs you.
         Item {
@@ -499,6 +570,7 @@ Rectangle {
 
     MenuPopup {
         id: cloudMenu
+        context: true
         property var account: ({})
         readonly property string id: account.id || ""
         model: [
@@ -531,14 +603,28 @@ Rectangle {
         Accessible.role: Accessible.Button
         Accessible.name: modelData.label
         Accessible.onPressAction: tool.go()
+        // Keyboard: a Tab stop, Up and Down between rows, Enter or Space
+        // opens (UX_GUIDELINES F2, T11).
+        activeFocusOnTab: true
+        Accessible.focusable: true
+        Keys.onReturnPressed: tool.go()
+        Keys.onEnterPressed: tool.go()
+        Keys.onSpacePressed: tool.go()
+        // Space and Enter press this control, before the window's own
+        // shortcuts (Space is Peek) can take them (WCAG 2.1.1).
+        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+            || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+        Keys.onDownPressed: { const next = nextItemInFocusChain(true); if (next) next.forceActiveFocus(Qt.TabFocusReason) }
+        Keys.onUpPressed: { const before = nextItemInFocusChain(false); if (before) before.forceActiveFocus(Qt.BacktabFocusReason) }
+        FocusRing { gap: 0 }
         // Tools open a page; Bookmarks rows pass their own action (P7-T08).
         function go() { p.activate(modelData.action || "win.tool-open", modelData.param !== undefined ? modelData.param : modelData.id) }
-        Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: tool.modelData.icon; size: 20; color: Theme.accentText }
+        Icon { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; name: tool.modelData.icon; size: 20; color: Theme.accentText }
         Text {
-            x: 42; anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left; anchors.leftMargin: 42; anchors.verticalCenter: parent.verticalCenter
             text: tool.modelData.label
             color: Theme.ink
-            font.pixelSize: 15
+            font.pixelSize: Theme.px(15)
             font.weight: tool.modelData.selected ? Font.Bold : Font.Normal
         }
         Text {
@@ -547,7 +633,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             text: tool.modelData.count === undefined || tool.modelData.count === null ? "" : tool.modelData.count
             color: Theme.faint
-            font.pixelSize: 14
+            font.pixelSize: Theme.px(14)
         }
         HoverHandler { id: toolHover }
         TapHandler { onTapped: tool.go() }
@@ -567,9 +653,23 @@ Rectangle {
         Accessible.role: Accessible.Button
         Accessible.name: modelData.name
         Accessible.onPressAction: p.activate("win.workspace-open", String(modelData.id))
-        MiniFolder { x: 9; anchors.verticalCenter: parent.verticalCenter; size: 22; kind: wsRow.modelData.color }
-        Text { x: 42; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 52; elide: Text.ElideRight
-               text: wsRow.modelData.name; color: Theme.ink; font.pixelSize: 15
+        // Keyboard: a Tab stop, Up and Down between rows, Enter or Space
+        // opens (UX_GUIDELINES F2, T11).
+        activeFocusOnTab: true
+        Accessible.focusable: true
+        Keys.onReturnPressed: p.activate("win.workspace-open", String(wsRow.modelData.id))
+        Keys.onEnterPressed: p.activate("win.workspace-open", String(wsRow.modelData.id))
+        Keys.onSpacePressed: p.activate("win.workspace-open", String(wsRow.modelData.id))
+        // Space and Enter press this control, before the window's own
+        // shortcuts (Space is Peek) can take them (WCAG 2.1.1).
+        Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+            || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+        Keys.onDownPressed: { const next = nextItemInFocusChain(true); if (next) next.forceActiveFocus(Qt.TabFocusReason) }
+        Keys.onUpPressed: { const before = nextItemInFocusChain(false); if (before) before.forceActiveFocus(Qt.BacktabFocusReason) }
+        FocusRing { gap: 0 }
+        MiniFolder { anchors.left: parent.left; anchors.leftMargin: 9; anchors.verticalCenter: parent.verticalCenter; size: 22; kind: wsRow.modelData.color }
+        Text { anchors.left: parent.left; anchors.leftMargin: 42; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 52; elide: Text.ElideRight
+               text: wsRow.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(15)
                font.weight: wsRow.modelData.open ? Font.Bold : Font.Normal }
         HoverHandler { id: wsHover }
         FolderDrop { id: wsDrop; anchors.fill: parent; target: "workspace:" + wsRow.modelData.id }

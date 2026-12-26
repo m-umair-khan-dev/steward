@@ -62,8 +62,8 @@ FocusScope {
                 x: 60; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - x - buttons.width - 24
                 Text { width: parent.width; text: root.model.name || ""; elide: Text.ElideMiddle; color: Theme.ink
-                       font.pixelSize: 15; font.weight: Font.Bold }
-                Text { width: parent.width; text: root.model.meta || ""; color: Theme.muted; font.pixelSize: 12 }
+                       font.pixelSize: Theme.px(15); font.weight: Font.Bold }
+                Text { width: parent.width; text: root.model.meta || ""; color: Theme.muted; font.pixelSize: Theme.px(12) }
             }
             Row {
                 id: buttons
@@ -119,16 +119,16 @@ FocusScope {
                 x: 18; y: 16
                 width: parent.width - 36
                 spacing: 8
-                Text { text: p.t("Info"); color: Theme.ink; font.pixelSize: 14; font.weight: Font.Bold }
+                Text { text: p.t("Info"); color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.Bold }
                 Repeater {
                     model: root.model.facts || []
                     delegate: Item {
                         required property var modelData
                         width: parent.width
                         height: Math.max(k.height, v.height)
-                        Text { id: k; text: parent.modelData[0]; color: Theme.faint; font.pixelSize: 12; width: 84 }
+                        Text { id: k; text: parent.modelData[0]; color: Theme.faint; font.pixelSize: Theme.px(12); width: 84 }
                         Text { id: v; x: 88; width: parent.width - 88; text: parent.modelData[1]; color: Theme.ink
-                               font.pixelSize: 12; wrapMode: Text.WrapAnywhere
+                               font.pixelSize: Theme.px(12); wrapMode: Text.WrapAnywhere
                                Accessible.role: Accessible.StaticText; Accessible.name: parent.modelData[0] + " " + text }
                     }
                 }
@@ -143,7 +143,7 @@ FocusScope {
             Text {
                 anchors.centerIn: parent
                 text: (root.model.position || "") + p.t("    ← → to move · Space or Esc to close")
-                color: Theme.muted; font.pixelSize: 12
+                color: Theme.muted; font.pixelSize: Theme.px(12)
             }
         }
     }
@@ -187,7 +187,7 @@ FocusScope {
                 Accessible.name: p.t("Contents of ") + (root.model.name || "")
                 text: root.model.text || ""
                 font.family: "monospace"
-                font.pixelSize: 13
+                font.pixelSize: Theme.px(13)
                 color: Theme.ink
                 wrapMode: TextArea.NoWrap
                 background: null
@@ -232,7 +232,7 @@ FocusScope {
                 width: 120; height: 150; radius: 12
                 color: Theme.badge(root.model.kind || "other")
                 Text { anchors.centerIn: parent; text: root.model.badge || ""; color: Theme.accentInk
-                       font.pixelSize: 22; font.weight: Font.Black }
+                       font.pixelSize: Theme.px(22); font.weight: Font.Black }
             }
         }
     }

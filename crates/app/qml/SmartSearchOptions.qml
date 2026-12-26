@@ -44,7 +44,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 wrapMode: Text.WordWrap
                 text: root.smart.slowNote || ""
-                color: Theme.ink; font.pixelSize: 12
+                color: Theme.ink; font.pixelSize: Theme.px(12)
                 Accessible.name: text
             }
             PillButton {
@@ -91,7 +91,7 @@ Column {
 
     Text {
         text: p.t("Search model")
-        color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold
+        color: Theme.ink; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold
         Accessible.role: Accessible.Heading; Accessible.name: text
     }
 
@@ -160,11 +160,11 @@ Column {
                         Flow {
                             width: parent.width
                             spacing: 6
-                            Text { text: tile.modelData.title; color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
+                            Text { text: tile.modelData.title; color: Theme.ink; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
                             Text {
                                 visible: !!tile.modelData.size
                                 text: tile.modelData.size
-                                color: Theme.faint; font.pixelSize: 12
+                                color: Theme.faint; font.pixelSize: Theme.px(12)
                             }
                             Rectangle {
                                 visible: !!tile.modelData.fitLabel
@@ -175,7 +175,7 @@ Column {
                                     anchors.centerIn: parent
                                     text: tile.modelData.fitLabel
                                     color: root.badgeColor(tile.modelData.fit)
-                                    font.pixelSize: 11; font.weight: Font.DemiBold
+                                    font.pixelSize: Theme.px(11); font.weight: Font.DemiBold
                                 }
                             }
                         }
@@ -183,7 +183,7 @@ Column {
                             width: parent.width
                             wrapMode: Text.WordWrap
                             text: tile.modelData.text
-                            color: Theme.muted; font.pixelSize: 12
+                            color: Theme.muted; font.pixelSize: Theme.px(12)
                         }
                     }
                 }

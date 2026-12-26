@@ -13,6 +13,9 @@ AT-SPI library binds to one session bus per process.
     atspi_tool.py PID focus NAME [ROLE] [WITHIN] give a node keyboard focus
     atspi_tool.py PID windows                    JSON list of the top-level windows:
                                                  name, role and whether it is active
+    atspi_tool.py PID watch-focus                prints "ready", then one JSON line
+                                                 (name, role) each time a node of the
+                                                 app gains focus, as Orca hears it
 
 ROLE is an AT-SPI role name such as "button" (empty string for any); see ROLE_ALIASES.
 WITHIN limits the search to the subtree of the first showing node with that
@@ -165,6 +168,7 @@ def described(node, children: list) -> dict:
         "enabled": states.contains(Atspi.StateType.ENABLED),
         "active": states.contains(Atspi.StateType.ACTIVE),
         "focused": states.contains(Atspi.StateType.FOCUSED),
+        "selected": states.contains(Atspi.StateType.SELECTED),
         "actions": actions_of(node),
         "extents": extents_of(node),
         "children": children,
@@ -325,8 +329,33 @@ def focus(app, name: str, role: str | None, within: str | None) -> None:
         time.sleep(0.1)
 
 
+def watch_focus(pid: int) -> None:
+    """Listens as a screen reader does: Orca and GNOME's Zoom follow the
+    "object:state-changed:focused" event, not the tree's state."""
+    pids = family(pid)
+
+    def gained(event) -> None:
+        if not event.detail1:
+            return
+        source = event.source
+        try:
+            if source is None or source.get_process_id() not in pids:
+                return
+            print(json.dumps({"name": source.get_name() or "", "role": role_of(source)}), flush=True)
+        except GLib.Error:
+            return
+
+    listener = Atspi.EventListener.new(gained)
+    listener.register("object:state-changed:focused")
+    print("ready", flush=True)
+    GLib.MainLoop().run()
+
+
 def main() -> None:
     pid, command, *rest = sys.argv[1:]
+    if command == "watch-focus":
+        watch_focus(int(pid))
+        return
     app = find_app(int(pid))
     if command == "dump":
         json.dump(dump(int(pid), app), sys.stdout)

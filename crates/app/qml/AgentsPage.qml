@@ -42,7 +42,7 @@ Rectangle {
                     Row {
                         x: 22; y: 20; spacing: 8
                         Icon { name: "chart"; size: 18; color: Theme.accentText; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: p.t("Usage"); color: Theme.ink; font.pixelSize: 17; font.weight: Font.Bold
+                        Text { text: p.t("Usage"); color: Theme.ink; font.pixelSize: Theme.px(17); font.weight: Font.Bold
                                Accessible.role: Accessible.Heading; Accessible.name: text }
                     }
                     Segmented {
@@ -55,9 +55,9 @@ Rectangle {
                     }
                     Row {
                         x: 22; y: 66; spacing: 10
-                        Text { id: big; text: root.usage.totalText || "0"; color: Theme.ink; font.pixelSize: 34; font.weight: Font.Bold
+                        Text { id: big; text: root.usage.totalText || "0"; color: Theme.ink; font.pixelSize: Theme.px(34); font.weight: Font.Bold
                                Accessible.role: Accessible.StaticText; Accessible.name: text + " " + (root.usage.caption || "") }
-                        Text { text: root.usage.caption || ""; color: Theme.muted; font.pixelSize: 14
+                        Text { text: root.usage.caption || ""; color: Theme.muted; font.pixelSize: Theme.px(14)
                                anchors.baseline: big.baseline }
                     }
                     // One bar per day.
@@ -89,7 +89,7 @@ Rectangle {
                                 required property var modelData
                                 spacing: 6
                                 Rectangle { width: 10; height: 10; radius: 3; color: Theme.chart; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: parent.modelData.tool + " " + parent.modelData.text; color: Theme.muted; font.pixelSize: 13 }
+                                Text { text: parent.modelData.tool + " " + parent.modelData.text; color: Theme.muted; font.pixelSize: Theme.px(13) }
                             }
                         }
                     }
@@ -104,18 +104,18 @@ Rectangle {
                     Row {
                         x: 22; y: 20; spacing: 8
                         Icon { name: "globe"; size: 18; color: Theme.success; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: p.t("On localhost"); color: Theme.ink; font.pixelSize: 17; font.weight: Font.Bold
+                        Text { text: p.t("On localhost"); color: Theme.ink; font.pixelSize: Theme.px(17); font.weight: Font.Bold
                                Accessible.role: Accessible.Heading; Accessible.name: text }
                         Text { text: (root.model.servers || []).length
                                      + ((root.model.servers || []).length === 1 ? p.t(" server") : p.t(" servers"))
-                               color: Theme.muted; font.pixelSize: 14
+                               color: Theme.muted; font.pixelSize: Theme.px(14)
                                anchors.verticalCenter: parent.verticalCenter }
                     }
                     Text {
                         x: 22; y: 64
                         visible: (root.model.servers || []).length === 0
                         text: p.t("Nothing of yours is listening on this computer.")
-                        color: Theme.faint; font.pixelSize: 13
+                        color: Theme.faint; font.pixelSize: Theme.px(13)
                     }
                     ListView {
                         x: 12; y: 56
@@ -136,7 +136,7 @@ Rectangle {
                                 width: portText.implicitWidth + 18; height: 30; radius: 8
                                 color: Theme.successFill
                                 Text { id: portText; anchors.centerIn: parent; text: ":" + server.modelData.port
-                                       color: Theme.successText; font.family: "monospace"; font.pixelSize: 14; font.weight: Font.Bold }
+                                       color: Theme.successText; font.family: "monospace"; font.pixelSize: Theme.px(14); font.weight: Font.Bold }
                             }
                             Text {
                                 x: 100; anchors.verticalCenter: parent.verticalCenter
@@ -145,7 +145,7 @@ Rectangle {
                                 text: "<b>" + server.modelData.program + "</b>"
                                       + (server.modelData.project ? " · " + server.modelData.project : "")
                                       + (server.modelData.uptime ? " · " + server.modelData.uptime : "")
-                                color: Theme.ink; font.pixelSize: 14
+                                color: Theme.ink; font.pixelSize: Theme.px(14)
                             }
                             Row {
                                 anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
@@ -165,7 +165,7 @@ Rectangle {
             // --- projects -----------------------------------------------------------
             Item {
                 width: parent.width; height: 30
-                Text { text: p.t("Projects"); color: Theme.ink; font.pixelSize: 18; font.weight: Font.Bold
+                Text { text: p.t("Projects"); color: Theme.ink; font.pixelSize: Theme.px(18); font.weight: Font.Bold
                        anchors.verticalCenter: parent.verticalCenter
                        Accessible.role: Accessible.Heading; Accessible.name: text }
                 PillButton { anchors.right: parent.right; implicitHeight: 30; text: p.t("Look Again")
@@ -174,7 +174,7 @@ Rectangle {
             Text {
                 visible: !root.model.looking && (root.model.projects || []).length === 0
                 text: p.t("No projects are set up for coding agents yet.")
-                color: Theme.faint; font.pixelSize: 14
+                color: Theme.faint; font.pixelSize: Theme.px(14)
             }
             Flow {
                 width: parent.width
@@ -200,8 +200,8 @@ Rectangle {
                                 spacing: 10
                                 MiniFolder { size: 30; kind: "code"; anchors.verticalCenter: parent.verticalCenter }
                                 Column {
-                                    Text { text: project.modelData.name; color: Theme.ink; font.pixelSize: 15; font.weight: Font.Bold }
-                                    Text { text: project.modelData.where; color: Theme.faint; font.pixelSize: 12 }
+                                    Text { text: project.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.Bold }
+                                    Text { text: project.modelData.where; color: Theme.faint; font.pixelSize: Theme.px(12) }
                                 }
                             }
                             Flow {
@@ -213,20 +213,20 @@ Rectangle {
                                         height: 22; radius: 11; width: toolText.implicitWidth + 16
                                         color: Theme.alpha(Theme.accent, 0.12)
                                         Text { id: toolText; anchors.centerIn: parent; text: parent.modelData
-                                               color: Theme.accentText; font.pixelSize: 11; font.weight: Font.DemiBold }
+                                               color: Theme.accentText; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold }
                                     }
                                 }
                             }
-                            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                                    text: project.modelData.files.join(" · ") }
                             Text {
                                 visible: project.modelData.servers.length > 0
-                                width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 12
+                                width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(12)
                                 text: p.t("MCP: ") + project.modelData.servers.map(s => s.name).join(", ")
                             }
                             Text {
                                 visible: !!project.modelData.tokensText
-                                color: Theme.faint; font.pixelSize: 12
+                                color: Theme.faint; font.pixelSize: Theme.px(12)
                                 text: project.modelData.tokensText + (project.modelData.last ? " · " + project.modelData.last : "")
                             }
                             Row {
@@ -239,7 +239,7 @@ Rectangle {
                     }
                 }
             }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.faint; font.pixelSize: 12
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.faint; font.pixelSize: Theme.px(12)
                    text: root.usage.note || "" }
         }
     }

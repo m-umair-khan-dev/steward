@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Controls.Basic
 
 // A tinted glass folder (ADR 0008, DESIGN.md §3.2): coloured back with a tab,
 // two sheets of paper, and a frosted front that really blurs what is behind.
@@ -18,6 +19,10 @@ Item {
     property bool acceptsDrops: true
     property string uri: ""
     property bool renaming: false
+    // Known to hold nothing: says "Empty" once instead of "0 items" and
+    // "0 bytes" (F18, under the "Quieter folders" switch).
+    property bool empty: false
+    readonly property bool sayEmpty: empty && Theme.quietFolders
     signal tapped(int modifiers)
     signal doubleTapped()
     signal menuRequested()
@@ -29,10 +34,16 @@ Item {
     readonly property color ink: Theme.glass(kind)
 
     width: 148
-    height: shape.height + 44
+    // Room for two lines of name (F15), so every folder in a row is as tall.
+    FontMetrics { id: nameMetrics; font.pixelSize: Theme.textBody; font.weight: Font.Medium }
+    readonly property int nameLines: Theme.wrapNames ? 2 : 1
+    height: shape.height + 20 + Math.max(24, Math.ceil(nameLines * nameMetrics.height) + 6)
 
-    Accessible.role: Accessible.Button
+    // A selectable item in the folder's list (WCAG 4.1.2; UX_GUIDELINES F4).
+    Accessible.role: Accessible.ListItem
     Accessible.name: label
+    Accessible.description: root.sayEmpty ? p.t("Empty") : size
+    Accessible.selectable: true
     Accessible.selected: selected
     Accessible.onPressAction: root.doubleTapped()
 
@@ -123,13 +134,23 @@ Item {
 
             Text {
                 x: 10; y: 6
-                text: root.count
-                color: root.ink; font.pixelSize: 11; font.weight: Font.Bold
+                text: root.sayEmpty ? p.t("Empty") : root.count
+                color: root.ink; font.pixelSize: Theme.px(11); font.weight: Font.Bold
                 width: parent.width - 20; elide: Text.ElideRight
             }
             // "i": select the folder and show it in the preview pane.
             Item {
                 visible: root.uri !== ""
+                // With "Quieter folders" (F20) it shows while the card is
+                // pointed at, selected or focused. See-through, Qt also leaves
+                // it out of the accessibility tree, so while an assistive tool
+                // is on in Settings (screen reader, magnifier, on-screen
+                // keyboard) it always shows: readable, and visible to people
+                // who aim by name or see part of the screen at a time (E3).
+                // Selecting the folder and showing the Preview pane does the
+                // same in any case.
+                opacity: !Theme.quietFolders || Theme.assistive || root.lifted || root.activeFocus ? 1 : 0
+                Behavior on opacity { enabled: Theme.motion; NumberAnimation { duration: 120 } }
                 anchors.right: parent.right; anchors.rightMargin: 7
                 y: 5
                 width: 16; height: 16
@@ -146,10 +167,23 @@ Item {
                 size: Math.round(front.height * 0.34)
                 color: Theme.fillInk(0.92)
             }
-            Text {
-                x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 5
-                text: root.size
-                color: Theme.fillInk(0.92); font.pixelSize: 10
+            // The size, in white at 4.5:1 or more (F14, WCAG 1.4.3; it was
+            // about 3:1 on light folder colours): where the folder's colour
+            // is too light for that, a band of it darkened just enough sits
+            // behind the text. Always on: not a layout choice.
+            Rectangle {
+                visible: !root.sayEmpty && root.size !== ""
+                readonly property bool needed: Theme.contrast(Theme.fillInk(1), root.deep) < (Theme.strictContrast ? 7 : 4.5)
+                x: 6; anchors.bottom: parent.bottom; anchors.bottomMargin: 3
+                width: sizeText.implicitWidth + 8; height: sizeText.implicitHeight + 2
+                radius: Theme.radiusSmall
+                color: needed ? Theme.ensureContrast(root.deep, Theme.fillInk(1), Theme.strictContrast ? 7.1 : 4.6) : "transparent"
+                Text {
+                    id: sizeText
+                    anchors.centerIn: parent
+                    text: root.size
+                    color: Theme.fillInk(1); font.pixelSize: Theme.textCaption
+                }
             }
         }
     }
@@ -169,7 +203,7 @@ Item {
         anchors.top: shape.bottom
         anchors.topMargin: 8
         width: Math.min(name.implicitWidth + 14, root.width)
-        height: 24
+        height: name.height + 6
         radius: 8
         color: root.selected ? Theme.accentFill : "transparent"
         Text {
@@ -178,10 +212,18 @@ Item {
             width: Math.min(implicitWidth, root.width - 14)
             text: root.label
             color: root.selected ? Theme.accentInk : Theme.ink
-            font.pixelSize: 13
+            font.pixelSize: Theme.textBody
             font.weight: Font.Medium
-            elide: Text.ElideMiddle
+            // Two lines, cut at the end (F15); off (T48), one line cut in the
+            // middle, as before.
+            wrapMode: Theme.wrapNames ? Text.Wrap : Text.NoWrap
+            maximumLineCount: root.nameLines
+            elide: Theme.wrapNames ? Text.ElideRight : Text.ElideMiddle
             horizontalAlignment: Text.AlignHCenter
+            HoverHandler { id: nameHover; enabled: name.truncated }
+            ToolTip.visible: nameHover.hovered && name.truncated
+            ToolTip.text: root.label
+            ToolTip.delay: 600
         }
     }
 }

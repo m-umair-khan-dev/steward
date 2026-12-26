@@ -142,6 +142,10 @@ pub mod qobject {
         /// middle moved `t` and crashed the app at start-up.
         #[qinvokable]
         fn releases(self: &Presenter) -> QString;
+        /// Why a name can't be used, while it is typed (T26). Last, as the
+        /// note above asks.
+        #[qinvokable]
+        fn nameproblem(self: Pin<&mut Presenter>, uri: &QString, name: &QString) -> QString;
     }
 
     impl cxx_qt::Threading for Presenter {}
@@ -324,6 +328,12 @@ impl qobject::Presenter {
 
     pub fn rename(self: Pin<&mut Self>, uri: &QString, name: &QString) {
         controller::with(|c| c.finish_rename(&uri.to_string(), &name.to_string()));
+    }
+
+    pub fn nameproblem(self: Pin<&mut Self>, uri: &QString, name: &QString) -> QString {
+        q(&controller::with(|c| {
+            c.name_problem(&uri.to_string(), &name.to_string())
+        }))
     }
 
     pub fn answer(self: Pin<&mut Self>, choice: &QString, all: bool) {

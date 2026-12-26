@@ -117,7 +117,7 @@ Rectangle {
                 visible: !!root.model.modified
                 anchors.verticalCenter: parent.verticalCenter
                 text: p.t("Unsaved changes")
-                color: Theme.muted; font.pixelSize: 13
+                color: Theme.muted; font.pixelSize: Theme.px(13)
                 Accessible.role: Accessible.StaticText; Accessible.name: text
             }
             PillButton { text: p.t("Revert"); enabled: !!root.model.modified; implicitHeight: 32
@@ -138,7 +138,7 @@ Rectangle {
         Text {
             x: 18; y: 16
             text: p.t("Outline"); color: Theme.muted
-            font.pixelSize: 12; font.weight: Font.DemiBold; font.capitalization: Font.AllUppercase
+            font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; font.capitalization: Font.AllUppercase
         }
         ListView {
             x: 8; y: 42
@@ -161,7 +161,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     text: parent.modelData.text; elide: Text.ElideRight
                     color: parent.modelData.level === 1 ? Theme.ink : Theme.muted
-                    font.pixelSize: 13; font.weight: parent.modelData.level === 1 ? Font.DemiBold : Font.Normal
+                    font.pixelSize: Theme.px(13); font.weight: parent.modelData.level === 1 ? Font.DemiBold : Font.Normal
                 }
                 HoverHandler { id: hover }
                 TapHandler { onTapped: root.jump(parent.modelData.line) }
@@ -188,7 +188,7 @@ Rectangle {
                 id: editor
                 Accessible.name: p.t("Markdown text")
                 font.family: "monospace"
-                font.pixelSize: 14
+                font.pixelSize: Theme.px(14)
                 color: Theme.ink
                 selectionColor: Theme.alpha(Theme.accent, 0.35)
                 selectedTextColor: Theme.ink
@@ -226,7 +226,7 @@ Rectangle {
                 color: Theme.ink
                 selectionColor: Theme.alpha(Theme.accent, 0.35)
                 selectedTextColor: Theme.ink
-                font.pixelSize: 15
+                font.pixelSize: Theme.px(15)
                 Accessible.name: p.t("Preview")
                 onLinkActivated: link => root.follow(link)
                 HoverHandler { cursorShape: preview.hoveredLink ? Qt.PointingHandCursor : Qt.IBeamCursor }

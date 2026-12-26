@@ -20,8 +20,21 @@ Rectangle {
     property bool twoPanes: false
     // A tiled window (P14-T34): what doesn't fit folds into the Sort menu,
     // and the filter shrinks to its icon until it is used.
-    readonly property bool groupShown: width >= 820
-    readonly property bool viewShown: width >= 560
+    // Which optional buttons the person keeps (Customise Toolbar, T36).
+    // What they hide folds into the menus, like what doesn't fit.
+    function has(id) { return (root.prefs.toolbar || ["group", "view", "sort", "preview", "filter"]).indexOf(id) >= 0 }
+    readonly property bool groupShown: width >= 820 && has("group")
+    readonly property bool viewShown: width >= 560 && has("view")
+    readonly property bool sortShown: !root.navOnly && has("sort")
+    readonly property bool previewShown: root.width >= 640 && has("preview")
+    // What the toolbar doesn't show, at the top of the main menu.
+    readonly property var folded: root.tool ? [] : (root.sortShown ? [] : [
+        { text: p.t("Sort and View"), icon: "sort", submenu: root.sortEntries }
+    ]).concat(root.navOnly || !has("filter") ? [
+        { text: p.t("Filter This Folder…"), action: "win.filter", param: "" }
+    ] : []).concat(!root.previewShown && root.width >= 640 ? [
+        { text: p.t("Preview Pane"), action: "win.toggle-preview", param: "", checked: !!root.prefs.preview }
+    ] : [])
     readonly property bool filterSmall: width < 700
     // The smallest windows (a toolbar under 460, a window under about 534):
     // the toolbar keeps only navigation, so the folder’s name has room. Sort moves into the main
@@ -59,6 +72,17 @@ Rectangle {
     Accessible.name: p.t("Main toolbar")
 
     DragHandler { target: null; onActiveChanged: if (active) root.Window.window.startSystemMove() }
+    // Right-click on the toolbar's free space: Customise Toolbar (T36), as
+    // in Finder.
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: toolbarMenu.popup()
+    }
+    MenuPopup {
+        id: toolbarMenu
+        context: true
+        model: [{ text: p.t("Customise Toolbar…"), action: "win.customize-toolbar", param: "" }]
+    }
     TapHandler {
         onDoubleTapped: {
             const w = root.Window.window
@@ -68,7 +92,8 @@ Rectangle {
 
     Row {
         id: left
-        x: 16
+        anchors.left: parent.left
+        anchors.leftMargin: 16
         anchors.verticalCenter: parent.verticalCenter
         spacing: 14
         Rectangle {
@@ -80,9 +105,9 @@ Rectangle {
             layer.effect: FxShadow { shadowOpacity: 0.10; shadowBlur: 0.5; shadowVerticalOffset: 1 }
             Row {
                 anchors.centerIn: parent
-                IconButton { width: 36; height: 32; flat: true; icon: "back"; label: p.t("Back")
+                IconButton { width: 36; height: 32; flat: true; icon: "back"; label: p.t("Back"); action: "win.back"
                              enabled: !!root.nav.back; onClicked: p.activate("win.back", "") }
-                IconButton { width: 36; height: 32; flat: true; icon: "forward"; label: p.t("Forward")
+                IconButton { width: 36; height: 32; flat: true; icon: "forward"; label: p.t("Forward"); action: "win.forward"
                              enabled: !!root.nav.forward; onClicked: p.activate("win.forward", "") }
             }
         }
@@ -92,7 +117,7 @@ Rectangle {
             color: Theme.ink
             Accessible.role: Accessible.StaticText
             Accessible.name: text
-            font.pixelSize: root.navOnly ? 18 : 21
+            font.pixelSize: Theme.px(root.navOnly ? 18 : 21)
             font.weight: Font.DemiBold
             elide: Text.ElideRight
             // Room left of the controls: margins, the nav pill and the spacing.
@@ -107,6 +132,17 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
 
+        // Says what None, Kind and Date are about (F16; Apple HIG, Segmented
+        // controls); under its own switch (T48). The control already has the
+        // name "Group by" for screen readers, so this is not read twice.
+        Text {
+            visible: !root.tool && root.groupShown && Theme.groupLabel
+            anchors.verticalCenter: parent.verticalCenter
+            text: p.t("Group")
+            color: Theme.muted
+            font.pixelSize: Theme.textBody
+            Accessible.ignored: true
+        }
         Segmented {
             visible: !root.tool && root.groupShown
             name: p.t("Group by")
@@ -122,8 +158,25 @@ Rectangle {
             current: root.folder.viewMode || "grid"
             onPicked: id => p.activate("win.view-mode", id)
         }
+        // Extra buttons the person added (T36), before the standard ones.
+        Repeater {
+            model: root.tool || root.navOnly ? [] : [
+                { id: "new-folder", icon: "folder-plus", label: p.t("New Folder"), action: "win.new-folder" },
+                { id: "search", icon: "search", label: p.t("Find Anything"), action: "win.search" },
+                { id: "dual-pane", icon: "columns", label: p.t("Two Panes"), action: "win.dual-pane" },
+                { id: "show-hidden", icon: "eye", label: p.t("Show Hidden Files"), action: "win.show-hidden" },
+                { id: "terminal", icon: "terminal", label: p.t("Open in Terminal"), action: "win.open-terminal" }
+            ].filter(b => root.has(b.id))
+            delegate: IconButton {
+                required property var modelData
+                icon: modelData.icon; label: modelData.label; action: modelData.action
+                checked: (modelData.id === "show-hidden" && !!root.prefs.showHidden)
+                         || (modelData.id === "dual-pane" && root.twoPanes)
+                onClicked: p.activate(modelData.action, "")
+            }
+        }
         IconButton {
-            visible: !root.tool && !root.navOnly
+            visible: !root.tool && root.sortShown
             icon: "sort"; label: p.t("Sort and size")
             onClicked: sortMenu.popup()
             MenuPopup {
@@ -133,15 +186,15 @@ Rectangle {
         }
         IconButton {
             // Hidden where the preview has no room (under 640, Main.qml).
-            visible: !root.tool && root.width >= 640
-            icon: "preview"; label: p.t("Preview pane")
+            visible: !root.tool && root.previewShown
+            icon: "preview"; label: p.t("Preview pane"); action: "win.toggle-preview"
             checked: !!root.prefs.preview
             onClicked: p.activate("win.toggle-preview", "")
         }
         TextField {
             id: filter
             visible: !root.tool
-            readonly property bool folded: root.navOnly && !activeFocus && text === ""
+            readonly property bool folded: (root.navOnly || !root.has("filter")) && !activeFocus && text === ""
             // Narrower on small windows, so the folder title keeps its room;
             // none at all in the smallest, until Ctrl+F or the menu opens it.
             width: folded ? 0 : root.filterSmall && !activeFocus && text === "" ? 36 : root.width < 1100 ? 150 : 200
@@ -152,12 +205,12 @@ Rectangle {
             placeholderTextColor: Theme.faint
             color: Theme.ink
             leftPadding: 34
-            font.pixelSize: 13
+            font.pixelSize: Theme.px(13)
             Accessible.name: p.t("Filter this folder")
             background: Rectangle {
                 radius: 18
                 color: Theme.pane
-                border.color: filter.activeFocus ? Theme.accent : Theme.line
+                border.color: filter.activeFocus ? Theme.accent : Theme.controlEdge
                 border.width: 1.5
                 Icon { x: 11; anchors.verticalCenter: parent.verticalCenter; name: "search"; size: 16; color: Theme.faint }
             }
@@ -246,7 +299,7 @@ Rectangle {
                 anchors.centerIn: parent
                 spacing: 5
                 Icon { name: "download"; size: 13; color: Theme.accentInk; anchors.verticalCenter: parent.verticalCenter }
-                Text { text: p.t("Update"); color: Theme.accentInk; font.pixelSize: 12; font.weight: Font.DemiBold
+                Text { text: p.t("Update"); color: Theme.accentInk; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                        anchors.verticalCenter: parent.verticalCenter }
             }
             HoverHandler { id: updateTap; cursorShape: Qt.PointingHandCursor }
@@ -280,11 +333,7 @@ Rectangle {
                     { text: p.t("Paste"), icon: "paste", action: "win.paste", param: "", enabled: !root.ops.trash },
                     { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" }
                 ]
-                model: (root.navOnly && !root.tool ? [
-                    { text: p.t("Sort and View"), icon: "sort", submenu: root.sortEntries },
-                    { text: p.t("Filter This Folder…"), action: "win.filter", param: "" },
-                    { separator: true }
-                ] : []).concat([
+                model: (root.folded.length ? root.folded.concat([{ separator: true }]) : []).concat([
                     { text: p.t("Select Matching…"), action: "win.select-matching-ask", param: "" },
                     { text: p.t("Invert Selection"), action: "win.invert-selection", param: "" },
                     { separator: true },
@@ -294,6 +343,7 @@ Rectangle {
                     { text: p.t("Two Panes"), action: "win.dual-pane", param: "", checked: root.twoPanes,
                       visible: !root.tool },
                     { text: p.t("Restore Sidebar"), action: "win.sidebar-reset", param: "" },
+                    { text: p.t("Customise Toolbar…"), action: "win.customize-toolbar", param: "", visible: !root.tool },
                     { separator: true },
                     { text: p.t("Style"), choices: [
                         { icon: "auto-style", a11y: p.t("Follow System Style"), action: "app.color-scheme", param: "system",
@@ -324,7 +374,7 @@ Rectangle {
         IconButton { width: 28; height: 28; iconSize: 13; icon: "maximize"; label: p.t("Maximize")
                      onClicked: { const w = root.Window.window
                                   w.visibility = w.visibility === Window.Maximized ? Window.Windowed : Window.Maximized } }
-        IconButton { width: 28; height: 28; iconSize: 14; icon: "close"; label: p.t("Close")
+        IconButton { width: 28; height: 28; iconSize: 14; icon: "close"; label: p.t("Close"); action: "win.close-window"
                      onClicked: p.activate("win.close-window", "") }
     }
 }

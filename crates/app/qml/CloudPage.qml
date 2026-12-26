@@ -29,7 +29,7 @@ Rectangle {
         spacing: 12
         Text {
             text: root.page === "shared" ? p.t("Shared with me") : root.page === "activity" ? p.t("Activity") : p.t("OneDrive")
-            color: Theme.ink; font.pixelSize: 22; font.weight: Font.Bold
+            color: Theme.ink; font.pixelSize: Theme.px(22); font.weight: Font.Bold
         }
 
         // Browse: where we are
@@ -37,7 +37,7 @@ Rectangle {
             visible: root.page === "browse"
             spacing: 6
             PillButton { visible: root.browse.trail.length > 0; text: p.t("Up"); onClicked: p.activate("win.cloud-browse", "..") }
-            Text { anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font.pixelSize: 13
+            Text { anchors.verticalCenter: parent.verticalCenter; color: Theme.muted; font.pixelSize: Theme.px(13)
                    text: "/" + root.browse.trail.map(t => t.name).join("/") }
         }
 
@@ -94,13 +94,13 @@ Rectangle {
             Column {
                 x: 42; anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 260
-                Text { width: parent.width; elide: Text.ElideMiddle; color: Theme.ink; font.pixelSize: 14
+                Text { width: parent.width; elide: Text.ElideMiddle; color: Theme.ink; font.pixelSize: Theme.px(14)
                        text: row.isActivity ? row.modelData.path : row.modelData.name }
-                Text { width: parent.width; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: 11
+                Text { width: parent.width; elide: Text.ElideRight; color: Theme.muted; font.pixelSize: Theme.px(11)
                        text: row.isActivity ? (row.modelData.detail || "") : (root.size(row.modelData.size) + "  " + root.date(row.modelData.modified)) }
             }
             Text { visible: row.isActivity; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                   text: row.isActivity ? root.when(row.modelData.at) : ""; color: Theme.faint; font.pixelSize: 12 }
+                   text: row.isActivity ? root.when(row.modelData.at) : ""; color: Theme.faint; font.pixelSize: Theme.px(12) }
             Row {
                 visible: !row.isActivity
                 anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
@@ -115,7 +115,7 @@ Rectangle {
             HoverHandler { id: rowHover }
             TapHandler { onDoubleTapped: row.go() }
         }
-        Text { anchors.centerIn: parent; visible: list.count === 0; color: Theme.muted; font.pixelSize: 14
+        Text { anchors.centerIn: parent; visible: list.count === 0; color: Theme.muted; font.pixelSize: Theme.px(14)
                text: root.page === "activity" ? p.t("Nothing yet.") : p.t("Nothing here.") }
     }
 }

@@ -13,7 +13,7 @@ Sheet {
     Column {
         width: parent.width
         spacing: 6
-        Text { width: parent.width; text: root.info.file || ""; color: Theme.muted; font.pixelSize: 13
+        Text { width: parent.width; text: root.info.file || ""; color: Theme.muted; font.pixelSize: Theme.px(13)
                elide: Text.ElideMiddle; bottomPadding: 6 }
         Repeater {
             model: root.info.apps || []
@@ -26,7 +26,7 @@ Sheet {
                 Accessible.name: modelData
                 Accessible.onPressAction: p.launch(index)
                 Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData
-                       color: Theme.ink; font.pixelSize: 14 }
+                       color: Theme.ink; font.pixelSize: Theme.px(14) }
                 HoverHandler { id: hover }
                 TapHandler { onTapped: p.launch(parent.index) }
             }

@@ -119,6 +119,46 @@
       <summary>The folder treated as Downloads</summary>
       <description>Empty means the system's Downloads folder.</description>
     </key>
+    <key name="ui-popovers" type="b">
+      <default>true</default>
+      <summary>Small dialogs open as popovers</summary>
+      <description>Add Link, Edit Bookmark, New Collection and Folder Style open beside the control that opened them. Off: centred dialogs.</description>
+    </key>
+    <key name="ui-wrap-names" type="b">
+      <default>true</default>
+      <summary>Names wrap to two lines in the grid</summary>
+      <description>File and folder names in the grid use up to two lines. Off: one line, shortened in the middle.</description>
+    </key>
+    <key name="ui-quiet-folders" type="b">
+      <default>true</default>
+      <summary>Quieter folder cards</summary>
+      <description>Empty folders say Empty, and the folder info button shows on hover, selection or focus. Off: item count, size and the info button always.</description>
+    </key>
+    <key name="ui-home-in-path" type="b">
+      <default>true</default>
+      <summary>Home in the path bar</summary>
+      <description>The home folder shows as Home with a house icon in the path bar. Off: its folder name.</description>
+    </key>
+    <key name="ui-short-status" type="b">
+      <default>true</default>
+      <summary>Short status bar</summary>
+      <description>The status bar shows the selection and free space. Off: the item count too.</description>
+    </key>
+    <key name="ui-group-label" type="b">
+      <default>true</default>
+      <summary>Label the grouping control</summary>
+      <description>A Group label before None, Kind and Date. Off: no label.</description>
+    </key>
+    <key name="ui-strict-contrast" type="b">
+      <default>false</default>
+      <summary>Stronger contrast</summary>
+      <description>Secondary text at 7:1 (WCAG AAA) and control edges at 4.5:1. Off: 4.5:1 and 3:1.</description>
+    </key>
+    <key name="toolbar-items" type="as">
+      <default>['group', 'view', 'sort', 'preview', 'filter']</default>
+      <summary>Buttons shown in the toolbar</summary>
+      <description>The optional toolbar buttons, from group, view, sort, preview, filter, new-folder, search, dual-pane, show-hidden and terminal. Hidden ones stay in the menus.</description>
+    </key>
     <key name="index-roots" type="as">
       <default>[]</default>
       <summary>Folders the search index covers</summary>

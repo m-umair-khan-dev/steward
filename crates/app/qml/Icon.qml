@@ -16,6 +16,12 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
+    // Arrows that point along the reading direction turn round in a
+    // right-to-left language (UX_GUIDELINES T32; Apple HIG, Right to left).
+    readonly property bool mirrored: LayoutMirroring.enabled
+        && ["back", "forward", "chevron", "undo", "redo"].indexOf(root.name) >= 0
+    transform: Scale { origin.x: root.width / 2; xScale: root.mirrored ? -1 : 1 }
+
     // Qt 6.4: the recoloured SVG. A new colour (a theme or palette change
     // recolours every icon at once) is drawn off the main thread by `next`,
     // and shown when ready, so the window does not stall and nothing

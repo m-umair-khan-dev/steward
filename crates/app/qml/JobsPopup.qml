@@ -17,7 +17,9 @@ Popup {
         for (let i = 0; i < list.length; i++) {
             const j = list[i]
             const row = { jobId: String(j.id), summary: j.summary || "", running: !!j.running,
-                          fraction: j.fraction || 0, progress: j.progress || "" }
+                          fraction: j.fraction || 0, progress: j.progress || "",
+                          current: String(j.current || "").split("/").pop(),
+                          items: j.items || 0, totalItems: j.totalItems || 0 }
             let at = -1
             for (let k = i; k < jobModel.count; k++)
                 if (jobModel.get(k).jobId === row.jobId) { at = k; break }
@@ -49,7 +51,7 @@ Popup {
             visible: jobModel.count === 0
             text: p.t("Nothing is running.")
             color: Theme.muted
-            font.pixelSize: 13
+            font.pixelSize: Theme.px(13)
         }
         Repeater {
             model: jobModel
@@ -60,6 +62,9 @@ Popup {
                 required property bool running
                 required property real fraction
                 required property string progress
+                required property string current
+                required property int items
+                required property int totalItems
                 width: 312
                 spacing: 6
                 Item {
@@ -70,7 +75,7 @@ Popup {
                         text: jobRow.summary
                         elide: Text.ElideMiddle
                         color: Theme.ink
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.px(13)
                         font.weight: Font.DemiBold
                     }
                     IconButton {
@@ -89,13 +94,29 @@ Popup {
                         height: parent.height; radius: 3
                         color: Theme.accent
                         width: parent.width * Math.max(0.02, jobRow.fraction)
-                        Behavior on width { NumberAnimation { duration: 120 } }
+                        Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 120 } }
                     }
                 }
                 Text {
-                    text: jobRow.running ? (jobRow.progress || p.t("Working…")) : p.t("Waiting")
+                    // What is happening, not "Working…" (Apple HIG, Progress
+                    // indicators; UX_GUIDELINES F13, T22): bytes once they
+                    // are counted, else the item at hand and how many are
+                    // done. The title above already names the job.
+                    width: parent.width
+                    elide: Text.ElideMiddle
+                    text: {
+                        if (!jobRow.running) return p.t("Waiting")
+                        const count = jobRow.totalItems > 1
+                            ? jobRow.items + " " + p.t("of") + " " + jobRow.totalItems + " " + p.t("items") : ""
+                        const now = jobRow.progress !== "" ? jobRow.progress
+                                  : jobRow.current !== "" ? jobRow.current : ""
+                        if (now !== "" && count !== "") return now + " · " + count
+                        if (now !== "" || count !== "") return now + count
+                        return jobRow.fraction > 0 ? Math.round(jobRow.fraction * 100) + p.t("% done")
+                                                   : p.t("Getting ready…")
+                    }
                     color: Theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.textCaption
                 }
             }
         }

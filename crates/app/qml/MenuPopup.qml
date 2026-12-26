@@ -33,7 +33,26 @@ Menu {
     // grows out of it.
     property real pointAt: -1
 
-    readonly property var entries: tidy((model || []).filter(e => e && e.visible !== false))
+    // A context menu (right click, Menu key) leaves out what can't be done
+    // here rather than showing it dimmed; Cut, Copy and Paste stay, dimmed,
+    // so their place doesn't jump (Apple HIG, Context menus; UX_GUIDELINES
+    // F13, T24). Main menus keep dimming, which shows what exists.
+    // Where the menu is, for a dialog its entry opens as a popover (T37).
+    function noteAnchor() {
+        const w = root.parent ? root.parent.Window.window : null
+        if (w && w.notePopoverAnchor && root.contentItem) {
+            const at = root.contentItem.mapToItem(null, 0, 0)
+            w.notePopoverAnchor(at.x + 16, at.y)
+        }
+    }
+    property bool context: false
+    readonly property var keepDimmed: ["win.cut", "win.copy", "win.paste"]
+    function shown(e) {
+        if (!e || e.visible === false) return false
+        if (context && e.enabled === false && !e.separator && keepDimmed.indexOf(e.action) < 0) return false
+        return true
+    }
+    readonly property var entries: tidy((model || []).filter(e => shown(e)))
     readonly property var buttons: (quick || []).filter(e => e && e.visible !== false)
     readonly property bool hasLead: entries.some(e => !e.separator && !e.tags && (!!e.icon || e.checked !== undefined))
     readonly property bool hasSub: entries.some(e => !!e.submenu)
@@ -59,8 +78,8 @@ Menu {
         return out
     }
 
-    FontMetrics { id: labelMetrics; font.pixelSize: 13 }
-    FontMetrics { id: keyMetrics; font.pixelSize: 12 }
+    FontMetrics { id: labelMetrics; font.pixelSize: Theme.px(13) }
+    FontMetrics { id: keyMetrics; font.pixelSize: Theme.px(12) }
     readonly property real labelWidth: entries.reduce((w, e) => Math.max(w, labelMetrics.advanceWidth(e.text || "")), 0)
     readonly property real keyWidth: entries.reduce((w, e) => Math.max(w, keyMetrics.advanceWidth(keysFor(e))), 0)
     readonly property real wanted: 10 + (hasLead ? 28 : 0) + labelWidth + (keyWidth > 0 ? 32 + keyWidth : 0)
@@ -134,7 +153,7 @@ Menu {
             // Our own tick and chevron are drawn below, not the style's.
             arrow: null
             indicator: null
-            onTriggered: if (!subMenu && !separator) p.activate(modelData.action, modelData.param || "")
+            onTriggered: if (!subMenu && !separator) { root.noteAnchor(); p.activate(modelData.action, modelData.param || "") }
 
             // The parts read the entry through `row`, which copes with `item`
             // being null while Qt 6.4 (Ubuntu 24.04) takes a removed row down.
@@ -166,7 +185,7 @@ Menu {
                     text: item ? item.text : ""
                     elide: Text.ElideRight
                     color: row.on ? Theme.ink : Theme.disabled
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.px(13)
                 }
                 // A tick beside an entry that has an icon of its own. Beside
                 // the row below, not in it: Qt 6.4 cannot make it there.
@@ -190,7 +209,7 @@ Menu {
                         anchors.verticalCenter: parent.verticalCenter
                         text: item ? item.keys : ""
                         color: row.on ? Theme.muted : Theme.disabled
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.px(12)
                     }
                     Icon {
                         visible: !!item && !!item.subMenu
@@ -235,6 +254,7 @@ Menu {
                         arrow: null
                         indicator: null
                         onClicked: {
+                            root.noteAnchor()
                             root.dismiss()
                             p.activate(modelData.action, modelData.param || "")
                         }
@@ -254,7 +274,7 @@ Menu {
                                 elide: Text.ElideRight
                                 text: button.text
                                 color: button.enabled ? Theme.muted : Theme.disabled
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.px(12)
                             }
                         }
                         background: Rectangle {
@@ -339,7 +359,7 @@ Menu {
                 x: 10
                 text: choiceRow.modelData.text || ""
                 color: Theme.ink
-                font.pixelSize: 13
+                font.pixelSize: Theme.px(13)
             }
             Rectangle {
                 id: pill
@@ -371,6 +391,7 @@ Menu {
                             arrow: null
                             indicator: null
                             onClicked: {
+                                root.noteAnchor()
                                 root.dismiss()
                                 p.activate(modelData.action, modelData.param || "")
                             }

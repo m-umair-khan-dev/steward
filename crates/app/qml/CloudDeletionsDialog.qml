@@ -15,9 +15,9 @@ Sheet {
     Column {
         width: parent.width
         spacing: 12
-        Text { visible: root.held[0] > 0; width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+        Text { visible: root.held[0] > 0; width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(14)
                text: root.held[0] + p.t(" items were deleted in OneDrive. Delete them on this computer too? They go to the Trash.") }
-        Text { visible: root.held[1] > 0; width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+        Text { visible: root.held[1] > 0; width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(14)
                text: root.held[1] + p.t(" items were deleted on this computer. Delete them in OneDrive too? OneDrive keeps them in its recycle bin.") }
         // Which ones: the answer is for these alone.
         Rectangle {
@@ -45,7 +45,7 @@ Sheet {
                     textFormat: Text.PlainText
                     elide: Text.ElideMiddle
                     color: Theme.muted
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.px(12)
                     lineHeight: 1.3
                 }
             }

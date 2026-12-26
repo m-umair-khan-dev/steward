@@ -11,6 +11,9 @@ Item {
     property string title: ""
     property string text: ""
     property bool loading: false
+    // {label, action, param} for the button under the text, or null (T28).
+    property var action: null
+    signal clearFilter()
     // The spinner waits a moment (P11-T21): most folders list in a few
     // milliseconds, and a spinner flashing up for them reads as slowness.
     // Only a folder that is still loading after this long shows one.
@@ -29,7 +32,7 @@ Item {
 
     Column {
         anchors.centerIn: parent
-        spacing: 12
+        spacing: Theme.space3
         width: Math.min(parent.width - 48, 420)
         BusyIndicator {
             visible: root.loading && root.slow
@@ -48,7 +51,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             text: root.title
             color: Theme.ink
-            font.pixelSize: 20; font.weight: Font.Bold
+            font.pixelSize: Theme.textHeadline; font.weight: Font.Bold
             wrapMode: Text.WordWrap
         }
         Text {
@@ -56,8 +59,17 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             text: root.text
             color: Theme.muted
-            font.pixelSize: 14
+            font.pixelSize: Theme.textBodyLarge
             wrapMode: Text.WordWrap
+        }
+        PillButton {
+            visible: !root.loading && !!root.action
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.action ? root.action.label : ""
+            onClicked: {
+                if (root.action.action === "clear-filter") root.clearFilter()
+                else p.activate(root.action.action, root.action.param)
+            }
         }
     }
 }

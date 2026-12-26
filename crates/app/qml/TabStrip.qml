@@ -172,7 +172,7 @@ Rectangle {
                 elide: Text.ElideRight
                 color: Theme.ink
                 opacity: tab.open
-                font.pixelSize: 13
+                font.pixelSize: Theme.px(13)
                 font.weight: tab.active ? Font.DemiBold : Font.Normal
             }
             HoverHandler { id: tabHover }

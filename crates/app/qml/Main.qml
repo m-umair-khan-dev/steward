@@ -49,8 +49,13 @@ Window {
     Presenter {
         id: p
         onQuitting: Qt.quit()
-        // Test1.Screenshot; "shelf:PATH" captures the Shelf window instead.
+        // Test1.Screenshot; "shelf:PATH" captures the Shelf window instead,
+        // and "drag:PATH" the picture the last drag carried (T23).
         onShoot: path => {
+            if (path.startsWith("drag:")) {
+                p.shot(path, !!win.dragPicture && win.dragPicture.saveToFile(path.slice(5)))
+                return
+            }
             const shelfShot = path.startsWith("shelf:")
             const file = shelfShot ? path.slice(6) : path
             const item = shelfShot ? shelfWindow.contentItem : win.contentItem
@@ -157,6 +162,23 @@ Window {
     Binding { target: Theme; property: "featured"; value: win.prefs.featured || "" }
     Binding { target: Theme; property: "palette"; value: win.prefs.featuredPalette || "surf-turf" }
     Binding { target: Theme; property: "motion"; value: win.prefs.motion === true }
+    Binding { target: Theme; property: "textScale"; value: win.prefs.textScale || 1.0 }
+    Binding { target: Theme; property: "popovers"; value: win.prefs.uiPopovers !== false }
+    Binding { target: Theme; property: "wrapNames"; value: win.prefs.uiWrapNames !== false }
+    Binding { target: Theme; property: "quietFolders"; value: win.prefs.uiQuietFolders !== false }
+    Binding { target: Theme; property: "homeInPath"; value: win.prefs.uiHomeInPath !== false }
+    Binding { target: Theme; property: "shortStatus"; value: win.prefs.uiShortStatus !== false }
+    Binding { target: Theme; property: "groupLabel"; value: win.prefs.uiGroupLabel !== false }
+    Binding { target: Theme; property: "assistive"; value: win.prefs.assistive === true }
+    Binding { target: Theme; property: "strictContrast"; value: win.prefs.uiStrictContrast === true || win.prefs.systemContrast === true }
+    // Right-to-left languages mirror the whole layout (T31). Text keeps its
+    // own direction; only placement is mirrored.
+    LayoutMirroring.enabled: win.prefs.rtl === true
+    // Right to left (T31): anchors and rows mirror by themselves; the few
+    // places that set x directly (the sidebar, the content beside it, the
+    // sliding sidebar) use this to start from the other edge.
+    readonly property bool rtl: win.prefs.rtl === true
+    LayoutMirroring.childrenInherit: true
     // Ubuntu's own accent setting first; the platform palette where it has none.
     Binding { target: Theme; property: "systemAccentColor"; value: win.prefs.systemAccentColor || platform.highlight }
     Connections {
@@ -201,7 +223,11 @@ Window {
             sequences: modelData.keys
             context: Qt.ApplicationShortcut
             // Paused while Preferences records a new shortcut (P7-T11).
+            // Tab and F6 are the dual pane's keys only while it is open;
+            // otherwise Tab moves keyboard focus and F6 moves between the
+            // window's regions, as everywhere else (UX_GUIDELINES F2).
             enabled: !(modelData.typing && win.typing) && prefsDialog.recording === ""
+                     && (win.pane.open || win.paneKeys.indexOf(modelData.action) < 0)
             onActivated: {
                 // Ctrl+F focuses the filter at once, in this key press, so
                 // letters typed straight after it land in the field rather
@@ -220,6 +246,44 @@ Window {
         // swallow it. Turn each one off as it goes (newer Qt deletes it).
         onObjectRemoved: (index, shortcut) => { shortcut.enabled = false; shortcut.sequences = [] }
     }
+
+    // --- keyboard regions (UX_GUIDELINES F2, T12) ---------------------------
+    // F6 and Shift+F6 move between the sidebar, the header, the folder and
+    // the preview, as in GTK apps; Ctrl+F6 does it in dual pane too, where
+    // F6 moves files. Escape in the header or the sidebar returns to the
+    // folder (T13).
+    readonly property var paneKeys: ["win.switch-pane", "win.move-across"]
+    function inside(item, region) {
+        for (let x = item; x; x = x.parent) if (x === region) return true
+        return false
+    }
+    function firstFocusable(region) {
+        let item = region.nextItemInFocusChain(true)
+        for (let i = 0; i < 500 && item; i++) {
+            if (inside(item, region) && item.visible && item.enabled) return item
+            item = item.nextItemInFocusChain(true)
+            if (item === region) break
+        }
+        return null
+    }
+    function regions() {
+        const list = [win.expanded ? side : rail, header, content]
+        if (previewPane.visible) list.push(previewPane)
+        return list.filter(r => r.visible && r.enabled)
+    }
+    function cycleRegion(step) {
+        const list = regions()
+        let at = list.findIndex(r => inside(win.activeFocusItem, r))
+        for (let n = 1; n <= list.length; n++) {
+            const region = list[((at < 0 ? 0 : at) + step * n + list.length * n) % list.length]
+            if (region === content) { content.forceActiveFocus(Qt.TabFocusReason); return }
+            const target = firstFocusable(region)
+            if (target) { target.forceActiveFocus(Qt.TabFocusReason); return }
+        }
+    }
+    Shortcut { sequences: ["F6"]; enabled: !win.pane.open && !win.modal; onActivated: win.cycleRegion(1) }
+    Shortcut { sequences: ["Shift+F6"]; enabled: !win.modal; onActivated: win.cycleRegion(-1) }
+    Shortcut { sequences: ["Ctrl+F6"]; enabled: !win.modal; onActivated: win.cycleRegion(1) }
 
     // Resize from the window edges (no system frame).
     MouseArea {
@@ -256,6 +320,17 @@ Window {
     // pointer handler under it even after an item above took it, so a
     // click on a dialog's Close also pressed the chip behind (P11-T34).
     readonly property bool modal: p.dialog !== ""
+    // Where the control that opens a small dialog is, and when it was
+    // pressed: the dialog shows beside it as a popover (T37). Older than a
+    // moment (a shortcut, the command palette), it is ignored.
+    property point popoverAnchor: Qt.point(-1, -1)
+    property double popoverAnchorTime: 0
+    // The picture of the last drag, kept for Test1.Screenshot("drag:...").
+    property var dragPicture: null
+    function notePopoverAnchor(x, y) {
+        popoverAnchor = Qt.point(x, y)
+        popoverAnchorTime = Date.now()
+    }
     // A closed dialog gives the keyboard back to the folder (the dialog
     // took it on opening). Reading win.activeFocusItem here crashed Qt 6.4
     // (Ubuntu 24.04) in compiled QML. A dialog opened again before this
@@ -268,7 +343,9 @@ Window {
 
     Sidebar {
         id: side
-        x: 8; y: 8
+        Keys.onEscapePressed: content.forceActiveFocus()
+        x: win.rtl ? win.width - width - 8 : 8
+        y: 8
         width: win.sideWidth
         height: win.height - 16
         visible: win.expanded
@@ -279,7 +356,9 @@ Window {
 
     Rail {
         id: rail
-        x: 8; y: 8
+        Keys.onEscapePressed: content.forceActiveFocus()
+        x: win.rtl ? win.width - width - 8 : 8
+        y: 8
         height: win.height - 16
         visible: !win.expanded
         enabled: !win.modal
@@ -294,9 +373,9 @@ Window {
     Item {
         id: peek
         property bool open: false
-        visible: !win.expanded && x > -width
+        visible: !win.expanded && (win.rtl ? x < win.width : x > -width)
         enabled: !win.modal
-        x: open ? 8 : -win.sideWidth - 20
+        x: win.rtl ? (open ? win.width - width - 8 : win.width + 20) : (open ? 8 : -win.sideWidth - 20)
         y: 8
         z: 50
         width: win.sideWidth
@@ -319,15 +398,18 @@ Window {
     Rectangle {
         id: pane
         enabled: !win.modal
-        x: win.expanded ? side.width + 16 : rail.width + 16
+        // Beside the sidebar: to its right, or to its left right to left.
+        readonly property int beside: win.expanded ? side.width + 16 : rail.width + 16
+        x: win.rtl ? 0 : beside
         y: 0
-        width: win.width - x
+        width: win.width - beside
         height: win.height
         color: Theme.pane
         Behavior on x { enabled: Theme.motion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
         Header {
             id: header
+            Keys.onEscapePressed: content.forceActiveFocus()
             width: parent.width
             folder: win.folder
             cloud: win.cloud
@@ -374,6 +456,9 @@ Window {
                 width: win.pane.open && !body.stacked ? Math.round(parent.width / 2) : parent.width - body.previewWidth
                 height: win.pane.open && body.stacked ? Math.round(parent.height / 2) : parent.height
                 focus: true
+                // The folder is one stop in the Tab order; arrows move
+                // inside it (the APG grid pattern).
+                activeFocusOnTab: true
                 Behavior on width { enabled: Theme.motion; NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
                 // Switching tabs (P11-T43): the folder slides in from the
@@ -530,6 +615,8 @@ Window {
                     icon: win.folder.statusIcon || "folder"
                     title: win.folder.statusTitle || ""
                     text: win.folder.statusText || ""
+                    action: win.folder.statusAction || null
+                    onClearFilter: { header.filterField.text = ""; content.forceActiveFocus() }
                 }
             }
 
@@ -619,6 +706,8 @@ Window {
             }
 
             PreviewPane {
+                id: previewPane
+                Keys.onEscapePressed: content.forceActiveFocus()
                 anchors.right: parent.right
                 width: Math.max(body.previewWidth, 0)
                 height: parent.height
@@ -639,7 +728,7 @@ Window {
             // Dual pane: copy and move across, with their keys (reference footer).
             Row {
                 visible: !!win.pane.open
-                x: 14; anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left; anchors.leftMargin: 14; anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
                 PillButton { implicitHeight: 30; primary: true
                              text: p.t("Copy to “") + (win.pane.target || "") + "”   F5"
@@ -650,20 +739,51 @@ Window {
                 visible: !!win.pane.open
                 anchors.right: parent.right; anchors.rightMargin: 18; anchors.verticalCenter: parent.verticalCenter
                 text: p.t("Tab switches pane · drag to move, Ctrl-drag to copy")
-                color: Theme.muted; font.pixelSize: 12
+                color: Theme.muted; font.pixelSize: Theme.px(12)
             }
             Text {
                 visible: !win.pane.open
-                x: 22; anchors.verticalCenter: parent.verticalCenter
-                text: win.folder.status || ""
+                anchors.left: parent.left; anchors.leftMargin: 22; anchors.verticalCenter: parent.verticalCenter
+                text: (Theme.shortStatus ? win.folder.statusShort : win.folder.status) || ""
                 color: Theme.muted
-                font.pixelSize: 12
+                font.pixelSize: Theme.px(12)
                 Accessible.role: Accessible.StatusBar
                 Accessible.name: text
             }
         }
 
         Toast { id: toast }
+
+        // Selection changes said out loud (WCAG 4.1.3; UX_GUIDELINES F4,
+        // T17): "3 items selected", a moment after the last change, so a run
+        // of Shift+arrows is read once, not at every step.
+        Item {
+            id: selectionNews
+            property string text: ""
+            // Shown only while it has news, then gone, as an alert should
+            // be: Orca reads it as it appears. An Item draws nothing, so
+            // being shown costs nothing on screen.
+            visible: text !== ""
+            width: 1; height: 1
+            Accessible.role: Accessible.AlertMessage
+            Accessible.name: text
+            Timer {
+                id: selectionNewsTimer
+                interval: 350
+                onTriggered: {
+                    const n = win.selectedCount
+                    selectionNews.text = n === 0 ? p.t("Nothing selected")
+                                       : n === 1 ? p.t("1 item selected")
+                                       : n + p.t(" items selected")
+                    selectionNewsGone.restart()
+                }
+            }
+            Timer { id: selectionNewsGone; interval: 3000; onTriggered: selectionNews.text = "" }
+            Connections {
+                target: win
+                function onSelectedCountChanged() { selectionNewsTimer.restart() }
+            }
+        }
     }
 
     // --- context menus (P2-T10) ---------------------------------------------------
@@ -703,6 +823,7 @@ Window {
     // submenus. What does not apply to the selection is left out.
     MenuPopup {
         id: itemMenu
+        context: true
         readonly property bool one: win.selectedCount === 1
         readonly property var workspaces: win.sidebar.workspaces || []
         quick: win.ops.trash ? [] : [
@@ -754,6 +875,7 @@ Window {
     }
     MenuPopup {
         id: backgroundMenu
+        context: true
         model: win.ops.trash ? [
             { text: p.t("Empty Trash…"), icon: "trash", action: "win.empty-trash", param: "" },
             { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" }
@@ -817,9 +939,9 @@ Window {
     ShelfWindow { id: shelfWindow; model: (win.tools || {}).shelf || ({ open: false }) }
     AddLinkDialog { visible: p.dialog === "bookmark-add"; info: win.dialogData }
     BookmarkDialog { visible: p.dialog === "bookmark-edit"; info: win.dialogData }
+    ToolbarDialog { visible: p.dialog === "toolbar"; prefs: win.prefs }
     CollectionDialog { visible: p.dialog === "collection-new"; info: win.dialogData }
-    PreferencesDialog { id: prefsDialog; visible: p.dialog === "preferences"; prefs: win.prefs; accels: win.accels
-                        cloud: win.cloud; info: win.dialogData }
+    PreferencesDialog { id: prefsDialog; visible: p.dialog === "preferences"; prefs: win.prefs; accels: win.accels; cloud: win.cloud; info: win.dialogData }
     // OneDrive (ADR 0017)
     CloudAccountDialog { visible: p.dialog === "cloud-account"; info: win.dialogData; cloud: win.cloud }
     CloudFoldersDialog { visible: p.dialog === "cloud-folders"; info: win.dialogData; cloud: win.cloud }

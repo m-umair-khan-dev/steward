@@ -21,11 +21,27 @@ Rectangle {
     radius: height / 2
     // White pill with a thin border; the choice gets a soft grey fill (reference).
     color: Theme.pane
-    border.color: Theme.line
+    // The frame is the control's edge (WCAG 1.4.11).
+    border.color: Theme.controlEdge
     border.width: 1
 
     Accessible.role: Accessible.Grouping
     Accessible.name: name
+
+    // Keyboard: one Tab stop; Left and Right choose the next option, as a
+    // radio group does (UX_GUIDELINES F2, T11).
+    activeFocusOnTab: enabled && visible && options.length > 0
+    Accessible.focusable: true
+    function step(by) {
+        if (!options.length) return
+        const next = Math.min(options.length - 1, Math.max(0, index + by))
+        if (next !== index) picked(options[next].id)
+    }
+    Keys.onLeftPressed: step(LayoutMirroring.enabled ? 1 : -1)
+    Keys.onRightPressed: step(LayoutMirroring.enabled ? -1 : 1)
+    Keys.onUpPressed: step(-1)
+    Keys.onDownPressed: step(1)
+    FocusRing {}
 
     Rectangle {
         id: indicator
@@ -62,7 +78,7 @@ Rectangle {
                     visible: !parent.modelData.icon
                     text: parent.modelData.label || ""
                     color: Theme.ink
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.px(13)
                     font.weight: root.current === parent.modelData.id ? Font.DemiBold : Font.Normal
                 }
                 Icon {

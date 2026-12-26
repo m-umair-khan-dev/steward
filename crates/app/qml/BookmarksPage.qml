@@ -42,11 +42,11 @@ Rectangle {
         Row {
             x: 28; anchors.verticalCenter: parent.verticalCenter
             spacing: 12
-            Text { id: heading; text: root.model.title || ""; color: Theme.ink; font.pixelSize: 24; font.weight: Font.Bold
+            Text { id: heading; text: root.model.title || ""; color: Theme.ink; font.pixelSize: Theme.px(24); font.weight: Font.Bold
                    Accessible.role: Accessible.Heading; Accessible.name: text }
             Text { text: (root.model.summary || "") + " · " + ({ grid: p.t("Grid"), list: p.t("List"),
                          headlines: p.t("Headlines"), masonry: p.t("Masonry") })[root.view]
-                   color: Theme.faint; font.pixelSize: 14; anchors.baseline: heading.baseline }
+                   color: Theme.faint; font.pixelSize: Theme.px(14); anchors.baseline: heading.baseline }
         }
         Row {
             anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter
@@ -89,7 +89,7 @@ Rectangle {
                 Accessible.checked: on
                 Accessible.onPressAction: p.activate("win.bookmarks-tag", modelData)
                 Text { id: tagText; anchors.centerIn: parent; text: "#" + parent.modelData
-                       color: parent.on ? Theme.accentInk : Theme.ink; font.pixelSize: 13 }
+                       color: parent.on ? Theme.accentInk : Theme.ink; font.pixelSize: Theme.px(13) }
                 TapHandler { onTapped: p.activate("win.bookmarks-tag", parent.modelData) }
             }
         }
@@ -102,7 +102,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: p.t("No links here yet. Paste a link with Ctrl+V, drop one onto this page, or choose Add Link.")
-        color: Theme.faint; font.pixelSize: 15
+        color: Theme.faint; font.pixelSize: Theme.px(15)
     }
 
     // --- the links ----------------------------------------------------------------
@@ -238,7 +238,7 @@ Rectangle {
             Text { anchors.centerIn: parent; text: (parent.parent.card.site || "?").charAt(0).toUpperCase()
                    color: Theme.accentInk; font.pixelSize: 10; font.weight: Font.Bold }
         }
-        Text { text: parent.card.site || ""; color: Theme.muted; font.pixelSize: 12
+        Text { text: parent.card.site || ""; color: Theme.muted; font.pixelSize: Theme.px(12)
                anchors.verticalCenter: parent.verticalCenter }
     }
 
@@ -251,7 +251,7 @@ Rectangle {
                 required property string modelData
                 height: 20; radius: 10; width: t.implicitWidth + 14
                 color: Theme.alpha(Theme.accent, 0.12)
-                Text { id: t; anchors.centerIn: parent; text: parent.modelData; color: Theme.accentText; font.pixelSize: 11 }
+                Text { id: t; anchors.centerIn: parent; text: parent.modelData; color: Theme.accentText; font.pixelSize: Theme.px(11) }
             }
         }
     }
@@ -286,12 +286,12 @@ Rectangle {
                 SiteLine { card: c.card }
                 Text { width: parent.width; text: c.card.title || c.card.url; wrapMode: Text.Wrap
                        maximumLineCount: 2; elide: Text.ElideRight
-                       color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
+                       color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold }
                 Item {
                     width: parent.width; height: 22
                     Tags { card: c.card; anchors.verticalCenter: parent.verticalCenter }
                     Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-                           text: c.card.date; color: Theme.faint; font.pixelSize: 12 }
+                           text: c.card.date; color: Theme.faint; font.pixelSize: Theme.px(12) }
                 }
             }
             Actions {
@@ -330,12 +330,12 @@ Rectangle {
                 width: parent.width - x - 240
                 spacing: 4
                 Text { width: parent.width; text: r.card.title || r.card.url; elide: Text.ElideRight
-                       color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
+                       color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold }
                 SiteLine { card: r.card }
             }
             Tags { card: r.card; anchors.right: parent.right; anchors.rightMargin: 200; anchors.verticalCenter: parent.verticalCenter }
             Text { anchors.right: parent.right; anchors.rightMargin: 110; anchors.verticalCenter: parent.verticalCenter
-                   text: r.card.date; color: Theme.faint; font.pixelSize: 12 }
+                   text: r.card.date; color: Theme.faint; font.pixelSize: Theme.px(12) }
             Actions { card: r.card; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter }
             Rectangle { anchors.bottom: parent.bottom; x: 8; width: parent.width - 16; height: 1; color: Theme.line }
             HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
@@ -362,7 +362,7 @@ Rectangle {
                 textFormat: Text.StyledText
                 text: "<b>" + (h.card.title || h.card.url).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b>"
                       + "&nbsp;&nbsp;<font color='" + Theme.faint + "'>" + h.card.site + " · " + h.card.date + "</font>"
-                color: Theme.ink; font.pixelSize: 15
+                color: Theme.ink; font.pixelSize: Theme.px(15)
             }
             Actions { card: h.card; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter }
             Rectangle { anchors.bottom: parent.bottom; x: 8; width: parent.width - 16; height: 1; color: Theme.line }

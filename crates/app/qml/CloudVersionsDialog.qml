@@ -19,7 +19,7 @@ Sheet {
     Column {
         width: parent.width
         spacing: 8
-        Text { text: root.info.name || ""; color: Theme.muted; font.pixelSize: 13 }
+        Text { text: root.info.name || ""; color: Theme.muted; font.pixelSize: Theme.px(13) }
         Text { visible: root.list === null; text: p.t("Loading…"); color: Theme.muted }
         Repeater {
             model: root.list || []
@@ -32,9 +32,9 @@ Sheet {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 220
                     Text { text: root.date(row.modelData.lastModifiedDateTime) + (row.index === 0 ? p.t(" (current)") : "")
-                           color: Theme.ink; font.pixelSize: 13 }
+                           color: Theme.ink; font.pixelSize: Theme.px(13) }
                     Text { text: root.size(row.modelData.size || 0) + " · " + (((row.modelData.lastModifiedBy || {}).user || {}).displayName || "")
-                           color: Theme.muted; font.pixelSize: 11 }
+                           color: Theme.muted; font.pixelSize: Theme.px(11) }
                 }
                 Row {
                     anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter

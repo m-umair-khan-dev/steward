@@ -17,7 +17,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: p.t("Items here can be put back where they were.")
         color: Theme.muted
-        font.pixelSize: 13
+        font.pixelSize: Theme.px(13)
     }
     Row {
         anchors.right: parent.right

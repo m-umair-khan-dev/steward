@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import gi
@@ -200,6 +201,14 @@ class App:
                    GLib.Variant("(s)", (str(path),)), "(b)")
         return path
 
+    def drag_picture(self, path: Path | str) -> Path:
+        """Saves the picture the last drag carried (UX_GUIDELINES T23)."""
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self._call(f"{APP_PATH}/Test1", TEST_IFACE, "Screenshot",
+                   GLib.Variant("(s)", (f"drag:{path}",)), "(b)")
+        return path
+
     def wait_for(self, condition, what: str, timeout: float = 5.0):
         return wait_for(condition, what, timeout)
 
@@ -275,6 +284,19 @@ class App:
         end = wait_for(lambda: self.find_node(target, role), f"a showing {target!r} to drop on")
         (x0, y0, w0, h0), (x1, y1, w1, h1) = start["extents"], end["extents"]
         self.drag_at(x0 + w0 / 2, y0 + h0 / 2, x1 + w1 / 2, y1 + h1 / 2)
+
+    def pointer_down(self, x: float, y: float) -> None:
+        """Presses the left button at (x, y) and keeps it down."""
+        device = self._pointer()
+        device.move_to(x, y)
+        self.wait_idle()
+        device.button("left", True)
+        self.wait_idle()
+
+    def pointer_up(self) -> None:
+        """Lets go of the left button where the pointer is."""
+        self._pointer().button("left", False)
+        self.wait_idle()
 
     def point_at(self, x: float, y: float) -> None:
         """Moves the real pointer there (hover) without clicking."""
@@ -390,6 +412,13 @@ class App:
             [sys.executable, "-I", str(ATSPI_TOOL), str(self.process.pid), *args],
             env=self.session.base_env(), capture_output=True, text=True, timeout=timeout)
 
+    def watch_focus(self) -> "FocusWatch":
+        """Starts listening for focus events, as Orca does; use as a context
+        manager. `watch.names()` is what gained focus so far."""
+        assert self.process is not None
+        return FocusWatch([sys.executable, "-I", str(ATSPI_TOOL), str(self.process.pid), "watch-focus"],
+                          self.session.base_env())
+
     def a11y_tree(self) -> dict:
         # Dumping a whole screen walks every accessible over D-Bus; on a busy
         # machine (the full suite) that can take longer than one click.
@@ -442,3 +471,35 @@ class App:
             self.screenshot(dest / "screenshot.png")
         except Exception as error:  # noqa: BLE001 - best effort
             (dest / "screenshot.error").write_text(repr(error))
+
+
+class FocusWatch:
+    """A running `atspi_tool.py watch-focus`; its output is read on a thread."""
+
+    def __init__(self, command: list[str], env: dict):
+        self.events: list[dict] = []
+        self.process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE,
+                                        stderr=subprocess.DEVNULL, text=True)
+        self.ready = threading.Event()
+        self.thread = threading.Thread(target=self._read, daemon=True)
+        self.thread.start()
+
+    def _read(self) -> None:
+        assert self.process.stdout is not None
+        for line in self.process.stdout:
+            line = line.strip()
+            if line == "ready":
+                self.ready.set()
+            elif line:
+                self.events.append(json.loads(line))
+
+    def names(self) -> list[str]:
+        return [event["name"] for event in self.events]
+
+    def __enter__(self) -> "FocusWatch":
+        wait_for(self.ready.is_set, "the focus listener", timeout=15)
+        return self
+
+    def __exit__(self, *_exc) -> None:
+        self.process.terminate()
+        self.process.wait(timeout=10)

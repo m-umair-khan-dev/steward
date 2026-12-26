@@ -8,6 +8,7 @@ import QtQuick.Controls.Basic
 Sheet {
     id: root
     property var info: ({ collections: [] })
+    popover: true
     title: p.t("Edit Bookmark")
     cardWidth: 480
     onVisibleChanged: if (visible) { name.text = info.title || ""; tags.text = info.tags || ""
@@ -17,19 +18,19 @@ Sheet {
                    + tags.text.replace(/\|/g, " ") + "|" + collection.text.replace(/\|/g, " "))
     }
 
-    component Label_: Text { color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; topPadding: 4 }
+    component Label_: Text { color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; topPadding: 4 }
 
     component Field: TextField {
         width: parent.width
         color: Theme.ink
-        background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.line }
+        background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.controlEdge }
         onAccepted: root.save()
     }
 
     Column {
         width: parent.width
         spacing: 10
-        Text { width: parent.width; elide: Text.ElideMiddle; text: root.info.url || ""; color: Theme.muted; font.pixelSize: 12 }
+        Text { width: parent.width; elide: Text.ElideMiddle; text: root.info.url || ""; color: Theme.muted; font.pixelSize: Theme.px(12) }
         Label_ { text: p.t("Title") }
         Field { id: name; placeholderText: p.t("Title"); Accessible.name: p.t("Title") }
         Label_ { text: p.t("Tags") }
@@ -47,7 +48,7 @@ Sheet {
                     Accessible.role: Accessible.Button
                     Accessible.name: p.t("Collection ") + modelData
                     Accessible.onPressAction: collection.text = modelData
-                    Text { id: chip; anchors.centerIn: parent; text: parent.modelData; color: Theme.ink; font.pixelSize: 12 }
+                    Text { id: chip; anchors.centerIn: parent; text: parent.modelData; color: Theme.ink; font.pixelSize: Theme.px(12) }
                     TapHandler { onTapped: collection.text = parent.modelData }
                 }
             }
