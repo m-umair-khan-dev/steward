@@ -33,11 +33,11 @@ Rectangle {
                 required property var modelData
                 required property int index
                 spacing: 4
-                Text { visible: parent.index > 0; text: "›"; color: Theme.faint; font.pixelSize: 15 }
+                Text { visible: parent.index > 0; text: "›"; color: Theme.faint; font.pixelSize: Theme.px(15) }
                 Text {
                     text: parent.modelData.label
                     color: parent.index === root.crumbs.length - 1 ? Theme.ink : Theme.muted
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.px(15)
                     font.weight: parent.index === root.crumbs.length - 1 ? Font.Bold : Font.Normal
                     MouseArea { anchors.fill: parent; onClicked: root.crumb(parent.parent.modelData.path) }
                 }
@@ -50,7 +50,7 @@ Rectangle {
         anchors.rightMargin: root.closable ? 4 : 18
         anchors.verticalCenter: parent.verticalCenter
         text: root.summary
-        color: Theme.muted; font.pixelSize: 13
+        color: Theme.muted; font.pixelSize: Theme.px(13)
     }
     IconButton {
         id: closeButton

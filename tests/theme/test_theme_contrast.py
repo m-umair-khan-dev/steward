@@ -110,7 +110,9 @@ MODES = ("warm light", "warm dark", "plain light", "plain dark",
 def picked(role):
     """pick(role, warmLight, warmDark, plainLight, plainDark), plus the role's
     shades in every Aqua Splash palette."""
-    found = re.search(rf'property color {role}: pick\("{role}", ("#\w+"), ("#\w+"), ("#\w+"), ("#\w+")\)', THEME)
+    # muted and faint are picked as mutedBase and faintBase, then raised by
+    # "Stronger contrast" (T39); the picked shades are what is checked here.
+    found = re.search(rf'property color {role}(?:Base)?: pick\("{role}", ("#\w+"), ("#\w+"), ("#\w+"), ("#\w+")\)', THEME)
     assert found, f"{role} is not a pick(...) role"
     shades = dict(zip(MODES[:4], (rgb(v.strip('"')) for v in found.groups())))
     for name, palette in PALETTES.items():
@@ -229,7 +231,9 @@ def test_folder_count_is_readable_on_the_glass(name):
 def test_glass_folder_uses_the_glass_ink():
     folder = (QML / "GlassFolder.qml").read_text()
     assert "Theme.glass(kind)" in folder
-    count = folder.split("text: root.count")[1].split("\n")[1]
+    # The count's text line (it says "Empty" instead for an empty folder, F18).
+    lines = folder.splitlines()
+    count = next(lines[i + 1] for i, line in enumerate(lines) if "text:" in line and "root.count" in line)
     assert "root.ink" in count, "the count is drawn in the glass ink"
     assert 'name: "info"; size: 16; color: root.ink' in folder, "so is the info mark"
 

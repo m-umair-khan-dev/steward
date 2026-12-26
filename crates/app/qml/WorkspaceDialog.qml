@@ -30,7 +30,7 @@ Sheet {
             placeholderText: p.t("Name, e.g. Taxes 2026")
             Accessible.name: p.t("Workspace name")
             color: Theme.ink
-            background: Rectangle { radius: 9; color: Theme.pane; border.color: name.activeFocus ? Theme.accent : Theme.line }
+            background: Rectangle { radius: 9; color: Theme.pane; border.color: name.activeFocus ? Theme.accent : Theme.controlEdge }
             onAccepted: root.save()
         }
         TextField {

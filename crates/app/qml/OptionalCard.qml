@@ -69,17 +69,17 @@ Rectangle {
                 spacing: 3
                 Row {
                     spacing: 8
-                    Text { text: card.title; color: Theme.ink; font.pixelSize: 15; font.weight: Font.DemiBold }
+                    Text { text: card.title; color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold }
                     Rectangle {
                         visible: card.checked
                         anchors.verticalCenter: parent.verticalCenter
                         width: onWord.implicitWidth + 14; height: 18; radius: 9
                         color: Theme.alpha(card.tint, 0.16)
                         Text { id: onWord; anchors.centerIn: parent; text: p.t("On")
-                               color: Theme.ink; font.pixelSize: 11; font.weight: Font.DemiBold }
+                               color: Theme.ink; font.pixelSize: Theme.px(11); font.weight: Font.DemiBold }
                     }
                 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                        lineHeight: 1.1; text: card.text }
             }
             Switch {
@@ -120,7 +120,7 @@ Rectangle {
                             onRunningChanged: if (!running) dot.opacity = 1
                         }
                     }
-                    Text { width: parent.width - 16; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 12
+                    Text { width: parent.width - 16; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(12)
                            text: card.status; Accessible.name: text }
                 }
                 Rectangle {

@@ -17,7 +17,7 @@ Rectangle {
         id: heading
         x: 40; y: 28
         text: root.model.title || ""
-        color: Theme.ink; font.pixelSize: 30; font.weight: Font.Bold
+        color: Theme.ink; font.pixelSize: Theme.px(30); font.weight: Font.Bold
         Accessible.role: Accessible.Heading; Accessible.name: text
     }
     Text {
@@ -27,7 +27,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: root.model.empty || ""
-        color: Theme.muted; font.pixelSize: 15
+        color: Theme.muted; font.pixelSize: Theme.px(15)
     }
     ListView {
         id: list
@@ -57,16 +57,16 @@ Rectangle {
                 x: 50
                 width: parent.width - 50 - tail.width - 16
                 anchors.verticalCenter: parent.verticalCenter
-                Text { width: parent.width; text: row.modelData.name; elide: Text.ElideMiddle; color: Theme.ink; font.pixelSize: 14 }
-                Text { width: parent.width; text: row.modelData.where; elide: Text.ElideMiddle; color: Theme.muted; font.pixelSize: 12 }
+                Text { width: parent.width; text: row.modelData.name; elide: Text.ElideMiddle; color: Theme.ink; font.pixelSize: Theme.px(14) }
+                Text { width: parent.width; text: row.modelData.where; elide: Text.ElideMiddle; color: Theme.muted; font.pixelSize: Theme.px(12) }
             }
             Row {
                 id: tail
                 anchors.right: parent.right; anchors.rightMargin: 8
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 10
-                Text { anchors.verticalCenter: parent.verticalCenter; text: row.modelData.size; color: Theme.faint; font.pixelSize: 12 }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: row.modelData.when; color: Theme.faint; font.pixelSize: 12 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: row.modelData.size; color: Theme.faint; font.pixelSize: Theme.px(12) }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: row.modelData.when; color: Theme.faint; font.pixelSize: Theme.px(12) }
                 IconButton { width: 30; height: 30; iconSize: 15; flat: true; icon: "open"
                              label: p.t("Show in folder: ") + row.modelData.name
                              onClicked: p.activate("win.files-reveal", row.modelData.path) }

@@ -96,6 +96,7 @@ Item {
                         color: selected ? Theme.alpha(Theme.accent, 0.24) : (hover.hovered ? Theme.hover : "transparent")
                         Accessible.role: Accessible.ListItem
                         Accessible.name: modelData.name
+                        Accessible.selectable: true
                         Accessible.selected: selected
                         Accessible.onPressAction: p.open(modelData.pos)
                         HoverHandler { id: hover }
@@ -134,7 +135,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: line.modelData.name
                             elide: Text.ElideMiddle
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.px(13)
                             color: Theme.ink
                             visible: root.renaming !== line.modelData.uri
                         }
@@ -235,7 +236,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: sideLine.modelData.name
                     elide: Text.ElideMiddle
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.px(13)
                     font.weight: sideLine.modelData.on ? Font.DemiBold : Font.Normal
                     color: Theme.ink
                 }

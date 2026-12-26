@@ -120,8 +120,8 @@ def menu_on_item(app):
     in_folder("Downloads")(app)
     tree = app.a11y_tree()
     files = [n for n in app.folder()["items"] if "." in n]
-    name = next(n for n in files if app.find_node(n, role="button", tree=tree))
-    app.mouse_click(name, role="button", button="right")
+    name = next(n for n in files if app.find_node(n, role="list item", tree=tree))
+    app.mouse_click(name, role="list item", button="right")
     wait_for(lambda: app.find_node_role(("menu", "popup menu")), "the item menu")
 
 

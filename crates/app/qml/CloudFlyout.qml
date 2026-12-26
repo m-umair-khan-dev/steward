@@ -49,8 +49,8 @@ Popup {
             spacing: 10
             Icon { name: root.account && root.account.kind === "library" ? "building" : "cloud"; size: 28; color: Theme.accentText }
             Column {
-                Text { text: root.account ? root.account.name : ""; color: Theme.ink; font.pixelSize: 15; font.weight: Font.Bold }
-                Text { text: root.account ? root.account.email : ""; color: Theme.muted; font.pixelSize: 12 }
+                Text { text: root.account ? root.account.name : ""; color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.Bold }
+                Text { text: root.account ? root.account.email : ""; color: Theme.muted; font.pixelSize: Theme.px(12) }
             }
         }
         // Storage
@@ -66,14 +66,14 @@ Popup {
                             width: parent.width * Math.min(1, (root.status.quotaUsed || 0) / Math.max(1, root.status.quotaTotal || 1)) }
             }
             Text { text: root.gb(root.status.quotaUsed || 0) + p.t(" of ") + root.gb(root.status.quotaTotal || 0) + p.t(" used")
-                   color: Theme.muted; font.pixelSize: 12 }
+                   color: Theme.muted; font.pixelSize: Theme.px(12) }
         }
         // State
         Row {
             spacing: 8
             CloudBadge { anchors.verticalCenter: parent.verticalCenter
                          state: root.status.state === "syncing" ? "syncing" : (root.status.state === "error" || root.status.state === "signin" ? "error" : "available") }
-            Text { width: 300; wrapMode: Text.WordWrap; text: root.stateText(); color: Theme.ink; font.pixelSize: 13 }
+            Text { width: 300; wrapMode: Text.WordWrap; text: root.stateText(); color: Theme.ink; font.pixelSize: Theme.px(13) }
         }
         PillButton {
             visible: root.status.state === "confirm"
@@ -96,7 +96,7 @@ Popup {
                 text: modelData + " — " + p.t("Open on this computer. OneDrive has a newer version; close it to get that one too.")
                 textFormat: Text.PlainText
                 color: Theme.ink
-                font.pixelSize: 12
+                font.pixelSize: Theme.px(12)
             }
         }
         // Documents locked for others while they are open here
@@ -108,7 +108,7 @@ Popup {
                 text: modelData + " — " + p.t("Locked for others while you have it open.")
                 textFormat: Text.PlainText
                 color: Theme.muted
-                font.pixelSize: 12
+                font.pixelSize: Theme.px(12)
             }
         }
         // Documents someone else is using
@@ -124,7 +124,7 @@ Popup {
                     text: busy.modelData + " — " + p.t("Waiting: in use by someone else. Your changes are sent once it is free. To work on it together, view it online.")
                     textFormat: Text.PlainText
                     color: Theme.ink
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.px(12)
                 }
                 PillButton { text: p.t("View Online"); Accessible.name: p.t("View Online") + " " + busy.modelData
                              onClicked: { root.close(); p.activate("win.cloud-view-online", root.account.root + "/" + busy.modelData) } }
@@ -143,7 +143,7 @@ Popup {
                     text: clash.modelData + " — " + p.t("Someone else changed this too. Your version is in its Version History.")
                     textFormat: Text.PlainText
                     color: Theme.ink
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.px(12)
                 }
                 Row {
                     spacing: 6
@@ -162,12 +162,12 @@ Popup {
                 width: 328; elide: Text.ElideMiddle
                 text: "⚠ " + modelData[0] + " — " + modelData[1]
                 color: Theme.dangerText
-                font.pixelSize: 12
+                font.pixelSize: Theme.px(12)
                 Accessible.name: modelData[0] + ": " + modelData[1]
             }
         }
         // Recent activity
-        Text { text: p.t("Recent activity"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold
+        Text { text: p.t("Recent activity"); color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                visible: root.activity.length > 0 }
         Column {
             width: parent.width
@@ -182,8 +182,8 @@ Popup {
                     Icon { name: modelData.kind === "upload" ? "up" : modelData.kind === "download" ? "download"
                                  : modelData.kind === "error" ? "warning" : modelData.kind === "delete" ? "trash" : "sync"
                            size: 14; color: modelData.kind === "error" ? Theme.danger : Theme.muted }
-                    Text { width: 250; elide: Text.ElideMiddle; text: modelData.path; color: Theme.ink; font.pixelSize: 12 }
-                    Text { text: root.when(modelData.at); color: Theme.faint; font.pixelSize: 11 }
+                    Text { width: 250; elide: Text.ElideMiddle; text: modelData.path; color: Theme.ink; font.pixelSize: Theme.px(12) }
+                    Text { text: root.when(modelData.at); color: Theme.faint; font.pixelSize: Theme.px(11) }
                 }
             }
         }

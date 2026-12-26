@@ -18,7 +18,7 @@ Sheet {
             width: parent.width
             wrapMode: Text.WordWrap
             color: Theme.ink
-            font.pixelSize: 14
+            font.pixelSize: Theme.px(14)
             lineHeight: 1.2
             text: p.t("Reports are written on GitHub, where you can follow the fix. Open GitHub fills in the details below; describe what you did and what happened, then submit. You need a free GitHub account.")
         }
@@ -26,7 +26,7 @@ Sheet {
             width: parent.width
             wrapMode: Text.WordWrap
             color: Theme.muted
-            font.pixelSize: 13
+            font.pixelSize: Theme.px(13)
             lineHeight: 1.2
             text: p.t("Steward keeps a log of what went wrong. Show Log opens its folder; attach steward.log to the report.")
         }
@@ -48,7 +48,7 @@ Sheet {
                 text: root.info.details || ""
                 color: Theme.muted
                 font.family: "Ubuntu Sans Mono"
-                font.pixelSize: 13
+                font.pixelSize: Theme.px(13)
                 Accessible.name: p.t("Details for the report")
             }
         }

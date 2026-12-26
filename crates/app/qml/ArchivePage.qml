@@ -25,7 +25,7 @@ Rectangle {
             width: Math.min(implicitWidth, root.width - 80 - 40 - extractAll.width - 24)
             text: root.model.name || ""
             elide: Text.ElideMiddle
-            color: Theme.ink; font.pixelSize: 30; font.weight: Font.Bold
+            color: Theme.ink; font.pixelSize: Theme.px(30); font.weight: Font.Bold
             Accessible.role: Accessible.Heading; Accessible.name: text
         }
     }
@@ -57,13 +57,13 @@ Rectangle {
                     visible: crumb.index > 0
                     text: "›"
                     color: Theme.faint
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.px(14)
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
                     text: crumb.modelData.name
                     color: crumb.last ? Theme.ink : Theme.muted
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.px(14)
                     font.weight: crumb.last ? Font.Bold : Font.Normal
                     leftPadding: 4; rightPadding: 4
                     anchors.verticalCenter: parent.verticalCenter
@@ -83,7 +83,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: root.model.empty || ""
-        color: Theme.muted; font.pixelSize: 15
+        color: Theme.muted; font.pixelSize: Theme.px(15)
     }
     ListView {
         id: list
@@ -129,15 +129,15 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: row.modelData.name
                 elide: Text.ElideMiddle
-                color: Theme.ink; font.pixelSize: 14
+                color: Theme.ink; font.pixelSize: Theme.px(14)
             }
             Row {
                 id: tail
                 anchors.right: parent.right; anchors.rightMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 18
-                Text { anchors.verticalCenter: parent.verticalCenter; text: row.modelData.size; color: Theme.faint; font.pixelSize: 12 }
-                Text { anchors.verticalCenter: parent.verticalCenter; text: row.modelData.when; color: Theme.faint; font.pixelSize: 12 }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: row.modelData.size; color: Theme.faint; font.pixelSize: Theme.px(12) }
+                Text { anchors.verticalCenter: parent.verticalCenter; text: row.modelData.when; color: Theme.faint; font.pixelSize: Theme.px(12) }
             }
             HoverHandler { id: rowHover }
             TapHandler {

@@ -16,8 +16,14 @@ Item {
     Flickable {
         id: flick
         readonly property bool overflows: contentWidth > width + 1
-        x: 22
-        width: Math.max(0, parent.width - x - summaryText.implicitWidth - 44)
+        anchors.left: parent.left; anchors.leftMargin: 22
+        width: Math.max(0, parent.width - 22 - summaryText.implicitWidth - 44)
+        // Right to left the first chips are on the right: start scrolled there.
+        readonly property bool rtl: LayoutMirroring.enabled
+        function startAtFirst() { if (rtl) contentX = Math.max(0, contentWidth - width) }
+        onContentWidthChanged: startAtFirst()
+        onWidthChanged: startAtFirst()
+        onRtlChanged: contentX = rtl ? Math.max(0, contentWidth - width) : 0
         height: 32
         anchors.verticalCenter: parent.verticalCenter
         contentWidth: chipRow.implicitWidth
@@ -70,7 +76,7 @@ Item {
                         textFormat: Text.StyledText
                         text: chip.modelData.label + "&nbsp;&nbsp;<font color='" + Theme.faint + "'>" + chip.modelData.count + "</font>"
                         color: chip.modelData.active ? Theme.accentText : Theme.ink
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.px(13)
                         font.weight: chip.modelData.active ? Font.Bold : Font.Medium
                     }
                     HoverHandler { id: hover }
@@ -105,6 +111,6 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         text: root.summary
         color: Theme.muted
-        font.pixelSize: 13
+        font.pixelSize: Theme.px(13)
     }
 }

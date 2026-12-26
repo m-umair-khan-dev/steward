@@ -293,7 +293,7 @@ Sheet {
                             text: root.groupName(group.modelData.key)
                             elide: Text.ElideRight
                             color: group.holdsCurrent && !group.open ? Theme.accentText : Theme.ink
-                            font.pixelSize: 13; font.weight: Font.DemiBold
+                            font.pixelSize: Theme.px(13); font.weight: Font.DemiBold
                         }
                         // The count, in a soft pill; it takes the accent when
                         // the tip on screen is folded away inside.
@@ -308,7 +308,7 @@ Sheet {
                                 anchors.centerIn: parent
                                 text: group.modelData.items.length
                                 color: group.holdsCurrent && !group.open ? Theme.accentText : Theme.muted
-                                font.pixelSize: 12; font.weight: Font.DemiBold
+                                font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                             }
                         }
                         HoverHandler { id: headHover }
@@ -363,7 +363,7 @@ Sheet {
                                         text: row.words.eyebrow
                                         elide: Text.ElideRight
                                         color: row.current ? Theme.accentText : Theme.ink
-                                        font.pixelSize: 14
+                                        font.pixelSize: Theme.px(14)
                                         font.weight: row.current ? Font.DemiBold : Font.Normal
                                     }
                                     HoverHandler { id: rowHover }
@@ -398,7 +398,7 @@ Sheet {
                 anchors.verticalCenter: parent.verticalCenter
                 wrapMode: Text.WordWrap
                 text: notAtStart.label
-                color: Theme.muted; font.pixelSize: 13
+                color: Theme.muted; font.pixelSize: Theme.px(13)
                 TapHandler { onTapped: parent.parent.flip() }
             }
         }
@@ -458,14 +458,14 @@ Sheet {
                     Text {
                         text: root.words.eyebrow.toUpperCase()
                         color: Theme.accentText
-                        font.pixelSize: 12; font.weight: Font.Bold; font.letterSpacing: 1.2
+                        font.pixelSize: Theme.px(12); font.weight: Font.Bold; font.letterSpacing: 1.2
                     }
                     Text {
                         width: parent.width
                         wrapMode: Text.WordWrap
                         text: root.words.title
                         color: Theme.ink
-                        font.pixelSize: 22; font.weight: Font.Bold
+                        font.pixelSize: Theme.px(22); font.weight: Font.Bold
                         Accessible.role: Accessible.Heading
                         Accessible.name: text
                     }
@@ -474,7 +474,7 @@ Sheet {
                         wrapMode: Text.WordWrap
                         text: root.words.body
                         color: Theme.muted
-                        font.pixelSize: 14
+                        font.pixelSize: Theme.px(14)
                         lineHeight: 1.15
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text
@@ -491,7 +491,7 @@ Sheet {
                                 width: 20; height: 20; radius: 10
                                 color: Theme.alpha(Theme.accent, 0.16)
                                 Text { anchors.centerIn: parent; text: index + 1; color: Theme.accentText
-                                       font.pixelSize: 11; font.weight: Font.Bold }
+                                       font.pixelSize: Theme.px(11); font.weight: Font.Bold }
                             }
                             Text {
                                 width: parent.width - 30
@@ -499,7 +499,7 @@ Sheet {
                                 wrapMode: Text.WordWrap
                                 text: parent.modelData
                                 color: Theme.ink
-                                font.pixelSize: 14
+                                font.pixelSize: Theme.px(14)
                                 Accessible.role: Accessible.StaticText
                                 Accessible.name: (parent.index + 1) + ". " + text
                             }
@@ -530,7 +530,7 @@ Sheet {
                                     width: Math.max(26, cap.implicitWidth + 14); height: 24; radius: 6
                                     color: Theme.track; border.color: Theme.line
                                     Text { id: cap; anchors.centerIn: parent; text: parent.modelData
-                                           color: Theme.ink; font.pixelSize: 12 }
+                                           color: Theme.ink; font.pixelSize: Theme.px(12) }
                                 }
                             }
                         }
@@ -542,7 +542,7 @@ Sheet {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         text: (root.index + 1) + " / " + root.tips.length
-                        color: Theme.faint; font.pixelSize: 13
+                        color: Theme.faint; font.pixelSize: Theme.px(13)
                         rightPadding: 4
                     }
                     IconButton {

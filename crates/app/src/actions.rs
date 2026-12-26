@@ -322,6 +322,7 @@ const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
     ("app.about", "", &[], "About Steward"),
     ("app.report-bug", "", &[], "Report a Bug"),
     ("win.update-check", "", &[], "Check for updates"),
+    ("win.customize-toolbar", "", &[], "Customise the toolbar"),
     ("win.new-file", "", &[], "New document"),
     ("win.compress-ask", "", &[], "Compress the selection"),
     (
@@ -831,6 +832,15 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     });
     with_string(&win, "bookmark-edit", |v| {
         controller::with(|c| c.bookmark_edit(v))
+    });
+    simple(&win, "customize-toolbar", || {
+        controller::with(|c| c.show_dialog("toolbar"))
+    });
+    with_string(&win, "toolbar-toggle", |id| {
+        controller::with(|c| c.toolbar_toggle(id))
+    });
+    simple(&win, "toolbar-reset", || {
+        controller::with(|c| c.toolbar_reset())
     });
     simple(&win, "collection-new", || {
         controller::with(|c| c.collection_new_ask())

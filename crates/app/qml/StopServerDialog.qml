@@ -14,7 +14,7 @@ Sheet {
         width: parent.width
         spacing: 14
         Text {
-            width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+            width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(14)
             text: (root.info.program || "") + p.t(" on port ") + (root.info.port || "")
                   + (root.info.project ? " (" + root.info.project + ")" : "")
                   + p.t(" will be asked to stop. Unsaved work in it may be lost.")

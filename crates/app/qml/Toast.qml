@@ -24,8 +24,8 @@ Rectangle {
     property bool shown: false
 
     width: row.implicitWidth + 40
-    height: 44
-    radius: 22
+    height: Math.max(44, row.implicitHeight + 16)
+    radius: height / 2
     color: Theme.toastBg
     anchors.horizontalCenter: parent.horizontalCenter
     y: parent.height - (shown ? height + 28 : -10)
@@ -43,20 +43,44 @@ Rectangle {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 16
-        Text { id: label; anchors.verticalCenter: parent.verticalCenter; text: root.text; color: Theme.fillInk(1); font.pixelSize: 14 }
+        spacing: Theme.space4
+        Text { id: label; anchors.verticalCenter: parent.verticalCenter; text: root.text; color: Theme.fillInk(1); font.pixelSize: Theme.textBodyLarge }
         Rectangle {
             visible: root.undo
             anchors.verticalCenter: parent.verticalCenter
-            width: undoLabel.implicitWidth + 22; height: 28; radius: 14
+            id: undoButton
+            width: undoLabel.implicitWidth + 22; height: Math.max(28, undoLabel.implicitHeight + 10); radius: height / 2
             color: undoHover.hovered ? Theme.fillInk(0.22) : Theme.fillInk(0.12)
             Accessible.role: Accessible.Button
+            // The lasting way to undo, said with the button (T21).
+            // The name stays the command; the key is extra detail, read after
+            // it (T21).
             Accessible.name: root.undoText
+            Accessible.description: root.undoAction === "win.undo" ? p.t("Ctrl+Z") : ""
+            activeFocusOnTab: root.shown
+            Keys.onReturnPressed: { root.shown = false; p.activate(root.undoAction, root.undoParam) }
+            Keys.onSpacePressed: { root.shown = false; p.activate(root.undoAction, root.undoParam) }
+            FocusRing {}
             Accessible.onPressAction: { root.shown = false; p.activate(root.undoAction, root.undoParam) }
-            Text { id: undoLabel; anchors.centerIn: parent; text: root.undoText; color: Theme.fillInk(1); font.pixelSize: 13; font.weight: Font.Bold }
+            Text { id: undoLabel; anchors.centerIn: parent; text: root.undoText; color: Theme.fillInk(1); font.pixelSize: Theme.textBody; font.weight: Font.Bold }
             HoverHandler { id: undoHover }
             TapHandler { onTapped: { root.shown = false; p.activate(root.undoAction, root.undoParam) } }
         }
+        // Undo stays one key away after the toast has gone (T21).
+        Text {
+            visible: root.undo && root.undoAction === "win.undo"
+            anchors.verticalCenter: parent.verticalCenter
+            text: p.t("Ctrl+Z")
+            // The Undo button's description says it already; read once.
+            Accessible.ignored: true
+            color: Theme.fillInk(0.7)
+            font.pixelSize: Theme.textCaption
+        }
     }
-    Timer { id: hide; interval: root.undo ? 7000 : 4000; onTriggered: root.shown = false }
+    // The toast waits while the pointer is on it or its button has focus, so
+    // nobody loses Undo while reaching for it (WCAG 2.2.1; UX_GUIDELINES F7).
+    HoverHandler { id: toastHover }
+    readonly property bool held: toastHover.hovered || undoButton.activeFocus
+    onHeldChanged: if (held) hide.stop(); else if (shown) hide.restart()
+    Timer { id: hide; interval: root.undo ? 7000 : 4000; onTriggered: if (!root.held) root.shown = false }
 }

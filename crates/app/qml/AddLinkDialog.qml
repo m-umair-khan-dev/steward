@@ -8,6 +8,7 @@ import QtQuick.Controls.Basic
 Sheet {
     id: root
     property var info: ({})
+    popover: true
     title: p.t("Add Link")
     cardWidth: 460
     onVisibleChanged: if (visible) { address.text = ""; address.forceActiveFocus() }
@@ -22,7 +23,7 @@ Sheet {
             placeholderText: "https://"
             Accessible.name: p.t("Link address")
             color: Theme.ink
-            background: Rectangle { radius: 9; color: Theme.pane; border.color: address.activeFocus ? Theme.accent : Theme.line }
+            background: Rectangle { radius: 9; color: Theme.pane; border.color: address.activeFocus ? Theme.accent : Theme.controlEdge }
             onAccepted: root.save()
         }
         Row {

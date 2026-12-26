@@ -30,14 +30,14 @@ Rectangle {
             width: parent.width
             text: p.t("Administrator")
             color: Theme.ink
-            font.pixelSize: 13; font.weight: Font.DemiBold
+            font.pixelSize: Theme.px(13); font.weight: Font.DemiBold
         }
         Text {
             width: parent.width
             elide: Text.ElideRight
             text: p.t("Changes here affect the whole computer. Open files to edit them with administrator rights.")
             color: Theme.muted
-            font.pixelSize: 12
+            font.pixelSize: Theme.px(12)
         }
     }
     PillButton {

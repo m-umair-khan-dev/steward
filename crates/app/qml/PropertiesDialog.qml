@@ -48,7 +48,7 @@ Sheet {
         width: parent.width
         spacing: 14
 
-        Text { width: parent.width; text: root.info.name || ""; color: Theme.ink; font.pixelSize: 17
+        Text { width: parent.width; text: root.info.name || ""; color: Theme.ink; font.pixelSize: Theme.px(17)
                font.weight: Font.DemiBold; elide: Text.ElideMiddle
                Accessible.role: Accessible.Heading; Accessible.name: text }
 
@@ -91,17 +91,17 @@ Sheet {
                         width: index % 2 ? root.cardWidth - 150 : 90
                         text: String(modelData)
                         color: index % 2 ? Theme.ink : Theme.muted
-                        font.pixelSize: 13
+                        font.pixelSize: Theme.px(13)
                         elide: Text.ElideMiddle
                         horizontalAlignment: index % 2 ? Text.AlignLeft : Text.AlignRight
                     }
                 }
             }
 
-            Text { visible: !root.info.symlink; text: p.t("Permissions"); color: Theme.ink; font.pixelSize: 14
+            Text { visible: !root.info.symlink; text: p.t("Permissions"); color: Theme.ink; font.pixelSize: Theme.px(14)
                    font.weight: Font.DemiBold; topPadding: 4 }
             Text { visible: !root.info.symlink && !root.canChange; width: parent.width; wrapMode: Text.WordWrap
-                   text: p.t("Only the owner can change these."); color: Theme.muted; font.pixelSize: 13 }
+                   text: p.t("Only the owner can change these."); color: Theme.muted; font.pixelSize: Theme.px(13) }
             Repeater {
                 model: root.info.symlink ? [] : [
                     { label: p.t("You (owner)"), shift: 6 },
@@ -114,7 +114,7 @@ Sheet {
                     width: parent.width
                     height: 38
                     Text { anchors.verticalCenter: parent.verticalCenter; text: permRow.modelData.label
-                           color: Theme.ink; font.pixelSize: 13 }
+                           color: Theme.ink; font.pixelSize: Theme.px(13) }
                     Segmented {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
@@ -143,13 +143,13 @@ Sheet {
                     onToggled: root.setExecutable(!root.executable)
                 }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Allow running as a program")
-                       color: Theme.ink; font.pixelSize: 13 }
+                       color: Theme.ink; font.pixelSize: Theme.px(13) }
             }
 
             Text { visible: (root.info.apps || []).length > 0; text: p.t("Opens with"); color: Theme.ink
-                   font.pixelSize: 14; font.weight: Font.DemiBold; topPadding: 4 }
+                   font.pixelSize: Theme.px(14); font.weight: Font.DemiBold; topPadding: 4 }
             Text { visible: (root.info.apps || []).length > 0; width: parent.width; wrapMode: Text.WordWrap
-                   text: p.t("The app you choose opens every file of this kind."); color: Theme.muted; font.pixelSize: 13 }
+                   text: p.t("The app you choose opens every file of this kind."); color: Theme.muted; font.pixelSize: Theme.px(13) }
             Flow {
                 width: parent.width
                 spacing: 6
@@ -168,7 +168,7 @@ Sheet {
                         Accessible.checkable: true
                         Accessible.checked: chosen
                         Accessible.onPressAction: p.activate("win.set-default-app", String(index))
-                        Text { id: appText; anchors.centerIn: parent; text: appRow.modelData; color: Theme.ink; font.pixelSize: 13 }
+                        Text { id: appText; anchors.centerIn: parent; text: appRow.modelData; color: Theme.ink; font.pixelSize: Theme.px(13) }
                         HoverHandler { id: appHover }
                         TapHandler { onTapped: p.activate("win.set-default-app", String(appRow.index)) }
                     }
@@ -186,32 +186,32 @@ Sheet {
             readonly property bool kept: !!(root.versions && root.versions.kept)
             readonly property string locked: root.versions ? (root.versions.locked || "") : ""
 
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
                    visible: versionsPage.looking && versionsPage.list.length === 0
                    text: p.t("Looking for earlier copies…") }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(14)
                    font.weight: Font.DemiBold
                    visible: !versionsPage.looking && !versionsPage.kept
                    text: p.t("No snapshots on this disk")
                    Accessible.role: Accessible.Heading; Accessible.name: text }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
                    visible: !versionsPage.looking && !versionsPage.kept
                    text: root.versions ? (root.versions.help || "") : "" }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
                    visible: !versionsPage.looking && versionsPage.kept && versionsPage.list.length === 0 && !versionsPage.locked
                    text: p.t("No earlier copies: every snapshot holds this item as it is now.") }
             // Snapper keeps snapshots here, readable by root only (ADR 0021):
             // the one command that lets this user read them.
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(14)
                    font.weight: Font.DemiBold
                    visible: !versionsPage.looking && versionsPage.locked !== "" && versionsPage.list.length === 0
                    text: p.t("Only the administrator can read these snapshots")
                    Accessible.role: Accessible.Heading; Accessible.name: text }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 13
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
                    visible: !versionsPage.looking && versionsPage.locked !== "" && versionsPage.list.length === 0
                    text: p.t("Snapper keeps snapshots of this disk, but only for the administrator. To see your earlier copies here, run this once in a terminal:") }
             TextEdit { width: parent.width; wrapMode: TextEdit.WrapAnywhere; readOnly: true; selectByMouse: true
-                       color: Theme.ink; font.family: "monospace"; font.pixelSize: 12
+                       color: Theme.ink; font.family: "monospace"; font.pixelSize: Theme.px(12)
                        selectionColor: Theme.alpha(Theme.accent, 0.35); selectedTextColor: Theme.ink
                        visible: !versionsPage.looking && versionsPage.locked !== "" && versionsPage.list.length === 0
                        text: versionsPage.locked
@@ -245,12 +245,12 @@ Sheet {
                         width: parent.width - versionButtons.width - 36
                         spacing: 2
                         Text { width: parent.width; text: versionRow.modelData.modified; color: Theme.ink
-                               font.pixelSize: 13; font.weight: Font.DemiBold; elide: Text.ElideRight }
+                               font.pixelSize: Theme.px(13); font.weight: Font.DemiBold; elide: Text.ElideRight }
                         Text {
                             width: parent.width
                             elide: Text.ElideRight
                             color: Theme.muted
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.px(12)
                             text: [versionRow.modelData.taken ? p.t("Snapshot") + " " + versionRow.modelData.taken
                                                               : versionRow.modelData.snapshot,
                                    versionRow.modelData.size].filter(t => t).join(" · ")
@@ -276,7 +276,7 @@ Sheet {
                 }
             }
 
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                    visible: versionsPage.list.length > 0
                    text: p.t("Copies open read-only. Restore puts the current item in the Trash; Undo brings it back.") }
         }

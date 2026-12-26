@@ -45,7 +45,7 @@ Item {
     property real nameNeed: 0
     property real kindNeed: 0
     property real sizeNeed: 0
-    TextMetrics { id: metrics; font.pixelSize: 13 }
+    TextMetrics { id: metrics; font.pixelSize: Theme.px(13) }
     function widest(key) {
         let most = 0
         const n = Math.min(items.length, 3000)
@@ -75,6 +75,10 @@ Item {
                                   : fit ? fitted
                                   : [width * saved[0], width * saved[1], width * saved[2]]
     readonly property real kindX: starts[0]
+    // Right to left (T31) the columns run from the right: a cell placed at x
+    // with width w inside a row of width total sits at total - x - w.
+    readonly property bool rtl: LayoutMirroring.enabled
+    function flip(x, w, total) { return root.rtl ? total - x - w : x }
     readonly property real sizeX: starts[1]
     readonly property real dateX: starts[2]
 
@@ -86,11 +90,11 @@ Item {
             model: [[p.t("Name"), 54], [p.t("Kind"), root.kindX], [p.t("Size"), root.sizeX], [p.t("Modified"), root.dateX]]
             delegate: Text {
                 required property var modelData
-                x: modelData[1]
+                x: root.flip(modelData[1], implicitWidth, parent.width)
                 anchors.verticalCenter: parent.verticalCenter
                 text: modelData[0]
                 color: Theme.faint
-                font.pixelSize: 12
+                font.pixelSize: Theme.px(12)
                 font.weight: Font.DemiBold
                 Accessible.role: Accessible.ColumnHeader
                 Accessible.name: text
@@ -103,7 +107,7 @@ Item {
                 id: divider
                 required property string modelData
                 required property int index
-                x: root.starts[index] - 16
+                x: root.flip(root.starts[index] - 16, width, parent.width)
                 width: 12; height: parent.height
                 Accessible.role: Accessible.Separator
                 Accessible.name: modelData
@@ -155,16 +159,20 @@ Item {
             id: slot
             required property var modelData
             required property int index
+            // A new item in an open folder fades in (T25).
+            NumberAnimation { id: fadeIn; target: slot; property: "opacity"; from: 0; to: 1; duration: 150 }
+            Component.onCompleted: if (modelData.fresh && Theme.motion) fadeIn.start()
             readonly property bool opensSection: !!modelData.section
                 && (index === 0 || root.items[index - 1].section !== modelData.section)
             width: list.width
             height: line.height + (opensSection ? 36 : 0)
             Text {
                 visible: slot.opensSection
-                x: 24; y: 12
+                anchors.left: parent.left; anchors.leftMargin: 24
+                y: 12
                 text: slot.modelData.section
                 color: Theme.ink
-                font.pixelSize: 13; font.weight: Font.Bold
+                font.pixelSize: Theme.px(13); font.weight: Font.Bold
                 Accessible.role: Accessible.Heading
                 Accessible.name: text
             }
@@ -181,6 +189,8 @@ Item {
             color: selected ? Theme.alpha(Theme.accent, 0.22) : (hover.hovered ? Theme.hover : (index % 2 ? Theme.alpha(Theme.ink, 0.025) : "transparent"))
             Accessible.role: Accessible.ListItem
             Accessible.name: modelData.name
+            Accessible.description: modelData.meta || ""
+            Accessible.selectable: true
             Accessible.selected: selected
             Accessible.onPressAction: p.open(modelData.pos)
             HoverHandler { id: hover }
@@ -206,7 +216,7 @@ Item {
                 border.color: Theme.accent; border.width: 2; visible: rowDrop.containsDrag
             }
             Rectangle {
-                x: 12; anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left; anchors.leftMargin: 12; anchors.verticalCenter: parent.verticalCenter
                 width: 22; height: 22; radius: 6
                 color: Theme.alpha(Theme.deep(line.modelData.kind), 0.16)
                 Icon {
@@ -216,35 +226,37 @@ Item {
                     color: Theme.deep(line.modelData.kind)
                 }
             }
-            CloudBadge { x: root.kindX - 34; anchors.verticalCenter: parent.verticalCenter; state: line.modelData.cloud || "" }
+            CloudBadge { x: root.flip(root.kindX - 34, width, line.width); anchors.verticalCenter: parent.verticalCenter; state: line.modelData.cloud || "" }
             Text { id: nameText
-                   x: 42; width: root.kindX - 54 - (line.modelData.cloud ? 22 : 0) - (rowTags.visible ? rowTags.width + 8 : 0)
+                   x: root.flip(42, width, line.width); width: root.kindX - 54 - (line.modelData.cloud ? 22 : 0) - (rowTags.visible ? rowTags.width + 8 : 0)
                    anchors.verticalCenter: parent.verticalCenter; text: line.modelData.name
-                   elide: Text.ElideMiddle; font.pixelSize: 13; color: Theme.ink
+                   elide: Text.ElideMiddle; font.pixelSize: Theme.px(13); color: Theme.ink
                    visible: root.renaming !== line.modelData.uri }
             TagDots {
                 id: rowTags
-                x: nameText.x + Math.min(nameText.implicitWidth, nameText.width) + 8
+                // Just after the name: to its right, or right to left to its left.
+                readonly property real shown: Math.min(nameText.implicitWidth, nameText.width)
+                x: root.rtl ? nameText.x + nameText.width - shown - 8 - width : nameText.x + shown + 8
                 anchors.verticalCenter: parent.verticalCenter
                 tags: line.modelData.tags || []
                 ring: line.color.a > 0.05 ? Theme.solid(line.color) : Theme.pane
             }
             Loader {
                 active: root.renaming === line.modelData.uri
-                x: 38; width: root.kindX - 46; height: 28
+                x: root.flip(38, width, line.width); width: root.kindX - 46; height: 28
                 anchors.verticalCenter: parent.verticalCenter
                 sourceComponent: RenameField {
                     uri: line.modelData.uri; original: line.modelData.name; isFolder: line.modelData.dir
                     horizontalAlignment: TextInput.AlignLeft
                 }
             }
-            Text { x: root.kindX - 12; width: root.sizeX - root.kindX - 8; anchors.verticalCenter: parent.verticalCenter
-                   text: line.modelData.kindText; elide: Text.ElideRight; font.pixelSize: 13
+            Text { x: root.flip(root.kindX - 12, width, line.width); width: root.sizeX - root.kindX - 8; anchors.verticalCenter: parent.verticalCenter
+                   text: line.modelData.kindText; elide: Text.ElideRight; font.pixelSize: Theme.px(13)
                    color: Theme.muted }
-            Text { x: root.sizeX - 12; width: root.dateX - root.sizeX - 8; anchors.verticalCenter: parent.verticalCenter
-                   text: line.modelData.sizeText; font.pixelSize: 13; color: Theme.muted }
-            Text { x: root.dateX - 12; width: parent.width - x - 12; anchors.verticalCenter: parent.verticalCenter
-                   text: line.modelData.modified; elide: Text.ElideRight; font.pixelSize: 13
+            Text { x: root.flip(root.sizeX - 12, width, line.width); width: root.dateX - root.sizeX - 8; anchors.verticalCenter: parent.verticalCenter
+                   text: line.modelData.sizeText; font.pixelSize: Theme.px(13); color: Theme.muted }
+            Text { x: root.flip(root.dateX - 12, width, line.width); width: line.width - root.dateX; anchors.verticalCenter: parent.verticalCenter
+                   text: line.modelData.modified; elide: Text.ElideRight; font.pixelSize: Theme.px(13)
                    color: Theme.muted }
         }
         }

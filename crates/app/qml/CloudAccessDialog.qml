@@ -24,7 +24,7 @@ Sheet {
         width: parent.width
         spacing: 10
         Text { visible: root.list === null; text: p.t("Loading…"); color: Theme.muted }
-        Text { visible: root.list !== null && root.list.length === 0; text: p.t("Only you can open it."); color: Theme.ink; font.pixelSize: 14 }
+        Text { visible: root.list !== null && root.list.length === 0; text: p.t("Only you can open it."); color: Theme.ink; font.pixelSize: Theme.px(14) }
         Repeater {
             model: root.list || []
             delegate: Item {
@@ -33,7 +33,7 @@ Sheet {
                 width: parent.width; height: 40
                 Icon { anchors.verticalCenter: parent.verticalCenter; name: row.modelData.link ? "link" : "people"; size: 18; color: Theme.accentText }
                 Text { x: 28; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 130; elide: Text.ElideRight
-                       text: root.who(row.modelData); color: Theme.ink; font.pixelSize: 13 }
+                       text: root.who(row.modelData); color: Theme.ink; font.pixelSize: Theme.px(13) }
                 PillButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: p.t("Remove")
                              onClicked: p.activate("win.cloud-access-remove", root.info.path + "|" + row.modelData.id) }
             }

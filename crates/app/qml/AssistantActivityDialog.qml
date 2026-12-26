@@ -19,7 +19,7 @@ Sheet {
             wrapMode: Text.WordWrap
             text: p.t("No assistant has asked for anything yet.")
             color: Theme.muted
-            font.pixelSize: 13
+            font.pixelSize: Theme.px(13)
         }
         ListView {
             id: activityList
@@ -53,13 +53,13 @@ Sheet {
                         elide: Text.ElideMiddle
                         text: activityRow.modelData.label + " · " + activityRow.modelData.tool
                               + (activityRow.modelData.path ? " · " + activityRow.modelData.path : "")
-                        color: Theme.ink; font.pixelSize: 13
+                        color: Theme.ink; font.pixelSize: Theme.px(13)
                     }
                     Text {
                         width: parent.width
                         elide: Text.ElideRight
                         text: activityRow.modelData.time + (activityRow.modelData.reason ? " · " + activityRow.modelData.reason : "")
-                        color: Theme.muted; font.pixelSize: 11
+                        color: Theme.muted; font.pixelSize: Theme.px(11)
                     }
                 }
             }

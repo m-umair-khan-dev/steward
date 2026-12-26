@@ -34,9 +34,9 @@ Sheet {
             visible: root.waiting
             width: parent.width
             spacing: 10
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(14)
                    text: p.t("Sign in to Microsoft in the browser window that opened. Steward never sees your password.") }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                    visible: (root.cloud.signinUrl || "") !== ""
                    text: p.t("No browser window? Open the sign-in page yourself.") }
             Row {
@@ -50,7 +50,7 @@ Sheet {
             Text {
                 visible: !root.own
                 text: p.t("Use my own app registration…")
-                color: Theme.accentText; font.pixelSize: 12; font.underline: true
+                color: Theme.accentText; font.pixelSize: Theme.px(12); font.underline: true
                 Accessible.role: Accessible.Link
                 Accessible.name: text
                 Accessible.onPressAction: p.activate("win.cloud-add-own-ask", "")
@@ -64,39 +64,39 @@ Sheet {
             visible: !root.waiting && !root.account && root.own
             width: parent.width
             spacing: 8
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(14)
                    text: p.t("Sign in with your own Microsoft Entra app registration. Your files and sign-in go only between this computer and Microsoft.") }
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                    text: p.t("In entra.microsoft.com: App registrations › New registration; redirect URI “Public client/native” http://localhost; delegated permissions Files.ReadWrite.All, User.Read, offline_access, Sites.Read.All; no client secret.") }
             Text {
                 text: p.t("How to register an app")
-                color: Theme.accentText; font.pixelSize: 12; font.underline: true
+                color: Theme.accentText; font.pixelSize: Theme.px(12); font.underline: true
                 Accessible.role: Accessible.Link
                 Accessible.name: text
                 Accessible.onPressAction: Qt.openUrlExternally("https://github.com/m-umair-khan-dev/steward/blob/main/docs/onedrive-app-registration.md")
                 HoverHandler { cursorShape: Qt.PointingHandCursor }
                 TapHandler { onTapped: Qt.openUrlExternally("https://github.com/m-umair-khan-dev/steward/blob/main/docs/onedrive-app-registration.md") }
             }
-            Text { text: p.t("Application (client) ID"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; topPadding: 4 }
+            Text { text: p.t("Application (client) ID"); color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; topPadding: 4 }
             TextField {
                 id: clientId
                 width: parent.width
                 color: Theme.ink
                 placeholderText: "1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f"
                 Accessible.name: p.t("Application (client) ID")
-                background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.line }
+                background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.controlEdge }
             }
-            Text { text: p.t("Directory (tenant) ID or domain, optional"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold }
+            Text { text: p.t("Directory (tenant) ID or domain, optional"); color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
             TextField {
                 id: tenant
                 width: parent.width
                 color: Theme.ink
                 placeholderText: p.t("Empty: any account the registration allows")
                 Accessible.name: p.t("Directory (tenant) ID or domain")
-                background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.line }
+                background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.controlEdge }
             }
             Text { visible: (root.cloud.signinError || "") !== ""; width: parent.width; wrapMode: Text.WordWrap
-                   color: Theme.dangerText; font.pixelSize: 13; text: root.cloud.signinError || "" }
+                   color: Theme.dangerText; font.pixelSize: Theme.px(13); text: root.cloud.signinError || "" }
             Row {
                 anchors.right: parent.right
                 spacing: 8
@@ -111,7 +111,7 @@ Sheet {
             visible: !root.waiting && !root.account && !root.own
             width: parent.width
             spacing: 10
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.dangerText; font.pixelSize: 14
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.dangerText; font.pixelSize: Theme.px(14)
                    text: root.cloud.signinError || "" }
             Row {
                 anchors.right: parent.right
@@ -126,8 +126,8 @@ Sheet {
             visible: !!root.account && !!root.account.setupPending
             width: parent.width
             spacing: 10
-            Text { text: root.account ? root.account.email : ""; color: Theme.muted; font.pixelSize: 13 }
-            Text { text: p.t("How should your files sync?"); color: Theme.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
+            Text { text: root.account ? root.account.email : ""; color: Theme.muted; font.pixelSize: Theme.px(13) }
+            Text { text: p.t("How should your files sync?"); color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold }
             Repeater {
                 model: [
                     { id: "full-sync", label: p.t("Full sync"), hint: p.t("Every file is kept on this computer. Works offline.") },
@@ -147,22 +147,22 @@ Sheet {
                     Column {
                         x: 12; anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 24
-                        Text { text: option.modelData.label; color: Theme.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
-                        Text { width: parent.width; elide: Text.ElideRight; text: option.modelData.hint; color: Theme.muted; font.pixelSize: 12 }
+                        Text { text: option.modelData.label; color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold }
+                        Text { width: parent.width; elide: Text.ElideRight; text: option.modelData.hint; color: Theme.muted; font.pixelSize: Theme.px(12) }
                     }
                     TapHandler { onTapped: root.mode = option.modelData.id }
                 }
             }
-            Text { visible: root.mode !== "browse"; text: p.t("Folder on this computer"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold }
+            Text { visible: root.mode !== "browse"; text: p.t("Folder on this computer"); color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
             TextField {
                 id: folder
                 visible: root.mode !== "browse"
                 width: parent.width
                 color: Theme.ink
                 Accessible.name: p.t("Folder on this computer")
-                background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.line }
+                background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.controlEdge }
             }
-            Text { visible: root.mode === "on-demand"; width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+            Text { visible: root.mode === "on-demand"; width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                    text: p.t("The folder must be empty. Files on demand need FUSE (the fuse3 package).") }
             Row {
                 anchors.right: parent.right
@@ -183,7 +183,7 @@ Sheet {
             visible: !!root.account && !root.account.setupPending
             width: parent.width
             spacing: 10
-            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: 14
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.ink; font.pixelSize: Theme.px(14)
                    text: p.t("You are signed in. Syncing continues.") }
             Row {
                 anchors.right: parent.right

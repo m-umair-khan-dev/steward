@@ -17,6 +17,11 @@ They apply to every contributor, human or agent.
 12. **Do not copy from the reference.** No text, icons, images or demo data from `fileosmac/`. It is there to look at.
 13. **An older release or another edition never costs the others a feature.** Ubuntu 24.04 and 26.04, the Snap and the Flatpak each lack something the newest Ubuntu has (a Qt API, an effect, an animation, access to the host), and it can be the other way round. Never remove or tone down a feature everywhere because one release or edition cannot have it. Check at run time and either use it or skip it (or use a fallback that keeps the result): probe for the capability where you can rather than comparing version numbers (the `QtQuick.Effects` probe in `Main.qml`), or ask what this installation is (`steward_core::sandbox::available`, `update::Edition`). Each fallback gets a switch that forces it on the newest release (like `STEWARD_LEGACY_FX=1`) and a scenario that runs it, so both paths stay tested (ADR 0012).
 
+Before adding or changing anything a person sees, read
+[docs/ux-guidelines.md](docs/ux-guidelines.md): theme tokens, contrast,
+keyboard and screen-reader access, right-to-left, layout switches, and how to
+check a UI change.
+
 ## Credit to the original author
 
 Steward was created by Muhammad Umair Khan (<umair.ims19@gmail.com>). This applies

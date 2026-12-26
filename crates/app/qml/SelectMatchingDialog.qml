@@ -24,7 +24,7 @@ Sheet {
             placeholderText: p.t("e.g. *.jpg, *.png or report")
             Accessible.name: p.t("Pattern")
             color: Theme.ink
-            background: Rectangle { radius: 9; color: Theme.pane; border.color: field.activeFocus ? Theme.accent : Theme.line }
+            background: Rectangle { radius: 9; color: Theme.pane; border.color: field.activeFocus ? Theme.accent : Theme.controlEdge }
             onAccepted: root.run()
             Keys.onEscapePressed: root.close()
         }
@@ -33,7 +33,7 @@ Sheet {
             wrapMode: Text.WordWrap
             text: root.info.error || p.t("* stands for any characters and ? for one. A word alone matches names that contain it.")
             color: root.info.error ? Theme.dangerText : Theme.muted
-            font.pixelSize: 13
+            font.pixelSize: Theme.px(13)
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }

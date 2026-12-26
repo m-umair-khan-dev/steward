@@ -70,10 +70,12 @@ FocusScope {
             anchors.rightMargin: 56 + contentsSwitch.width + 12
             background: null
             color: Theme.ink
-            font.pixelSize: 24
-            placeholderText: p.t("Find folders and files")
+            font.pixelSize: Theme.px(24)
+            // Says where it looks (T34): "Search Home and 2 other folders".
+            placeholderText: root.model.scope || p.t("Find folders and files")
             placeholderTextColor: Theme.faint
             Accessible.name: p.t("Find anything")
+            Accessible.description: root.model.scope || ""
             onTextChanged: p.searchquery(text)
             Keys.onPressed: event => root.keys(event, true)
         }
@@ -82,7 +84,7 @@ FocusScope {
             id: contentsSwitch
             anchors.right: parent.right; anchors.rightMargin: 58; anchors.verticalCenter: parent.verticalCenter
             spacing: 6
-            Text { text: p.t("Contents"); color: Theme.muted; font.pixelSize: 14; anchors.verticalCenter: parent.verticalCenter }
+            Text { text: p.t("Contents"); color: Theme.muted; font.pixelSize: Theme.px(14); anchors.verticalCenter: parent.verticalCenter }
             Switch {
                 anchors.verticalCenter: parent.verticalCenter
                 checked: !!root.model.contents
@@ -138,7 +140,7 @@ FocusScope {
                 Column {
                     visible: !root.model.running
                     spacing: 10
-                    Text { text: root.model.status || ""; color: Theme.ink; font.pixelSize: 15 }
+                    Text { text: root.model.status || ""; color: Theme.ink; font.pixelSize: Theme.px(15) }
                     PillButton { text: p.t("Start Indexing"); primary: true; onClicked: p.activate("win.start-indexer", "") }
                 }
 
@@ -148,7 +150,7 @@ FocusScope {
                     visible: !!root.model.running && !!root.model.paused
                     spacing: 10
                     Text { anchors.verticalCenter: parent.verticalCenter; text: p.t("Indexing is paused.")
-                           color: Theme.ink; font.pixelSize: 14 }
+                           color: Theme.ink; font.pixelSize: Theme.px(14) }
                     PillButton { text: p.t("Resume"); onClicked: p.activate("win.index-paused", "false") }
                 }
 
@@ -159,7 +161,7 @@ FocusScope {
                     width: column.width - 40
                     wrapMode: Text.WordWrap
                     color: Theme.muted
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.px(13)
                     text: p.t("Understood as:") + " " + (root.model.understood || []).join(" · ")
                     Accessible.role: Accessible.StaticText
                     Accessible.name: text
@@ -190,7 +192,7 @@ FocusScope {
                                 textFormat: Text.StyledText
                                 text: "<b>" + chip.modelData.label + "</b>&nbsp;&nbsp;<font color='" + Theme.faint + "'>"
                                       + chip.modelData.count + "</font>"
-                                color: Theme.ink; font.pixelSize: 14
+                                color: Theme.ink; font.pixelSize: Theme.px(14)
                             }
                             MouseArea { anchors.fill: parent; onClicked: p.activate("win.search-kind", chip.modelData.id) }
                         }
@@ -200,7 +202,7 @@ FocusScope {
                 Text {
                     visible: !!root.model.running && (root.model.ran || "") !== "" && (root.model.count || 0) === 0
                     text: root.model.contents ? p.t("Nothing has that in its name or text.") : p.t("Nothing is called that.")
-                    color: Theme.muted; font.pixelSize: 15
+                    color: Theme.muted; font.pixelSize: Theme.px(15)
                 }
 
                 Repeater {
@@ -213,7 +215,7 @@ FocusScope {
                         spacing: 6
                         Text {
                             text: section.modelData.title.toUpperCase()
-                            color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.6
+                            color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; font.letterSpacing: 0.6
                             topPadding: 4; bottomPadding: 2
                         }
                         // Images and videos as tiles; the rest as rows.
@@ -243,7 +245,7 @@ FocusScope {
                     Accessible.name: p.t("In OneDrive")
                     Text {
                         text: p.t("In OneDrive").toUpperCase()
-                        color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; font.letterSpacing: 0.6
+                        color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; font.letterSpacing: 0.6
                         topPadding: 4; bottomPadding: 2
                     }
                     Repeater {
@@ -262,7 +264,7 @@ FocusScope {
                             }
                             Icon { x: 10; anchors.verticalCenter: parent.verticalCenter; name: hit.modelData.folder ? "folder" : "cloud"; size: 18; color: Theme.accentText }
                             Text { x: 38; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 50; elide: Text.ElideMiddle
-                                   text: hit.modelData.name; color: Theme.ink; font.pixelSize: 14 }
+                                   text: hit.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(14) }
                             HoverHandler { id: hitHover }
                             TapHandler { onTapped: hit.go() }
                         }
@@ -281,7 +283,7 @@ FocusScope {
             Text {
                 x: 20; anchors.verticalCenter: parent.verticalCenter
                 text: root.model.summary || ""
-                color: Theme.muted; font.pixelSize: 13
+                color: Theme.muted; font.pixelSize: Theme.px(13)
                 width: parent.width - hints.width - 40; elide: Text.ElideRight
             }
             Text {
@@ -289,7 +291,7 @@ FocusScope {
                 anchors.right: parent.right; anchors.rightMargin: 20
                 anchors.verticalCenter: parent.verticalCenter
                 text: p.t("↑↓ move   ↵ open   Space peek   Ctrl+↵ show in folder")
-                color: Theme.muted; font.pixelSize: 13
+                color: Theme.muted; font.pixelSize: Theme.px(13)
             }
         }
     }
@@ -316,15 +318,15 @@ FocusScope {
             x: 62; anchors.verticalCenter: parent.verticalCenter
             width: parent.width - x - date.width - 20
             Text { width: parent.width; text: row.item.name; elide: Text.ElideMiddle; color: Theme.ink
-                   font.pixelSize: 15; font.weight: Font.DemiBold }
+                   font.pixelSize: Theme.px(15); font.weight: Font.DemiBold }
             // Found by its text: the line, with the word in bold.
             Text { width: parent.width; visible: !!row.item.line; text: row.item.line || ""; textFormat: Text.StyledText
-                   elide: Text.ElideRight; color: Theme.ink; font.pixelSize: 13
+                   elide: Text.ElideRight; color: Theme.ink; font.pixelSize: Theme.px(13)
                    Accessible.role: Accessible.StaticText; Accessible.name: text.replace(/<\/?b>/g, "") }
-            Text { width: parent.width; text: row.item.meta; elide: Text.ElideMiddle; color: Theme.muted; font.pixelSize: 13 }
+            Text { width: parent.width; text: row.item.meta; elide: Text.ElideMiddle; color: Theme.muted; font.pixelSize: Theme.px(13) }
         }
         Text { id: date; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-               text: row.item.dir ? "" : row.item.date; color: Theme.muted; font.pixelSize: 13 }
+               text: row.item.dir ? "" : row.item.date; color: Theme.muted; font.pixelSize: Theme.px(13) }
         HoverHandler { id: rowHover }
         MouseArea {
             anchors.fill: parent
@@ -356,8 +358,8 @@ FocusScope {
         Column {
             x: 8; y: 128; width: parent.width - 16
             Text { width: parent.width; text: tile.item.name; elide: Text.ElideRight; color: Theme.ink
-                   font.pixelSize: 14; font.weight: Font.DemiBold }
-            Text { width: parent.width; text: tile.item.where; elide: Text.ElideMiddle; color: Theme.muted; font.pixelSize: 12 }
+                   font.pixelSize: Theme.px(14); font.weight: Font.DemiBold }
+            Text { width: parent.width; text: tile.item.where; elide: Text.ElideMiddle; color: Theme.muted; font.pixelSize: Theme.px(12) }
         }
         MouseArea {
             anchors.fill: parent

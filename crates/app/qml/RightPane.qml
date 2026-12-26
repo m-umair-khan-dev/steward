@@ -33,11 +33,11 @@ Rectangle {
         width: parent.width
         height: 34
         Text { x: 22; anchors.verticalCenter: parent.verticalCenter; text: p.t("Name"); color: Theme.faint
-               font.pixelSize: 12; font.weight: Font.DemiBold }
+               font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
         Text { x: parent.width * 0.58; anchors.verticalCenter: parent.verticalCenter; text: p.t("Modified")
-               color: Theme.faint; font.pixelSize: 12; font.weight: Font.DemiBold }
+               color: Theme.faint; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
         Text { anchors.right: parent.right; anchors.rightMargin: 22; anchors.verticalCenter: parent.verticalCenter
-               text: p.t("Size"); color: Theme.faint; font.pixelSize: 12; font.weight: Font.DemiBold }
+               text: p.t("Size"); color: Theme.faint; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold }
     }
 
     ListView {
@@ -70,11 +70,11 @@ Rectangle {
                 color: Theme.deep(line.modelData.kind)
             }
             Text { x: 40; width: parent.width * 0.58 - 48; anchors.verticalCenter: parent.verticalCenter
-                   text: line.modelData.name; elide: Text.ElideMiddle; color: Theme.ink; font.pixelSize: 13 }
+                   text: line.modelData.name; elide: Text.ElideMiddle; color: Theme.ink; font.pixelSize: Theme.px(13) }
             Text { x: parent.width * 0.58 - 10; anchors.verticalCenter: parent.verticalCenter
-                   text: line.modelData.modified; color: Theme.muted; font.pixelSize: 13 }
+                   text: line.modelData.modified; color: Theme.muted; font.pixelSize: Theme.px(13) }
             Text { anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
-                   text: line.modelData.sizeText; color: Theme.muted; font.pixelSize: 13 }
+                   text: line.modelData.sizeText; color: Theme.muted; font.pixelSize: Theme.px(13) }
             MouseArea {
                 anchors.fill: parent
                 onClicked: mouse => {

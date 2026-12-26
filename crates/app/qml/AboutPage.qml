@@ -79,7 +79,7 @@ Rectangle {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.model.looking ? p.t("Looking…") : (root.model.title || "")
-                color: Theme.ink; font.pixelSize: 26; font.weight: Font.Bold
+                color: Theme.ink; font.pixelSize: Theme.px(26); font.weight: Font.Bold
                 Accessible.role: Accessible.Heading; Accessible.name: text
             }
             Text {
@@ -87,7 +87,7 @@ Rectangle {
                 width: Math.min(implicitWidth, parent.width)
                 horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 text: root.model.subtitle || ""
-                color: Theme.muted; font.pixelSize: 14
+                color: Theme.muted; font.pixelSize: Theme.px(14)
             }
             Row {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -106,7 +106,7 @@ Rectangle {
                             anchors.centerIn: parent
                             textFormat: Text.StyledText
                             text: parent.modelData.label + "&nbsp;&nbsp;<b>" + parent.modelData.value + "</b>"
-                            color: Theme.muted; font.pixelSize: 13
+                            color: Theme.muted; font.pixelSize: Theme.px(13)
                         }
                     }
                 }
@@ -130,7 +130,7 @@ Rectangle {
                         Row {
                             spacing: 8
                             Icon { name: section.modelData.icon; size: 16; color: Theme.accentText }
-                            Text { text: section.modelData.title; color: Theme.ink; font.pixelSize: 14; font.weight: Font.Bold
+                            Text { text: section.modelData.title; color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.Bold
                                    Accessible.role: Accessible.Heading; Accessible.name: text }
                         }
                         Rectangle {
@@ -157,8 +157,8 @@ Rectangle {
                                             Column {
                                                 x: 16; y: 14
                                                 spacing: 6
-                                                Text { text: parent.parent.modelData.label; color: Theme.muted; font.pixelSize: 12 }
-                                                Text { text: parent.parent.modelData.value; color: Theme.ink; font.pixelSize: 20; font.weight: Font.Bold }
+                                                Text { text: parent.parent.modelData.label; color: Theme.muted; font.pixelSize: Theme.px(12) }
+                                                Text { text: parent.parent.modelData.value; color: Theme.ink; font.pixelSize: Theme.px(20); font.weight: Font.Bold }
                                             }
                                         }
                                     }
@@ -171,11 +171,11 @@ Rectangle {
                                         x: 16; y: 14; width: parent.width - 32; height: 6; radius: 3; color: Theme.track
                                         Rectangle { width: parent.width * Math.min(1, section.modelData.bar || 0); height: 6; radius: 3; color: Theme.accentFill }
                                     }
-                                    Text { x: 16; y: 30; text: section.modelData.caption || ""; color: Theme.muted; font.pixelSize: 12 }
+                                    Text { x: 16; y: 30; text: section.modelData.caption || ""; color: Theme.muted; font.pixelSize: Theme.px(12) }
                                     Text {
                                         visible: !!section.modelData.link
                                         anchors.right: parent.right; anchors.rightMargin: 16; y: 30
-                                        text: section.modelData.link || ""; color: Theme.accentText; font.pixelSize: 12; font.weight: Font.DemiBold
+                                        text: section.modelData.link || ""; color: Theme.accentText; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                                         Accessible.role: Accessible.Link
                                         Accessible.name: p.t("Free Up Space")
                                         Accessible.onPressAction: p.activate("win.tool-open", "clean")
@@ -192,11 +192,11 @@ Rectangle {
                                         Accessible.name: modelData.label + ": " + modelData.value
                                         Rectangle { width: parent.width; height: 1; color: Theme.line }
                                         Text { x: 16; anchors.verticalCenter: parent.verticalCenter; text: parent.modelData.label
-                                               color: Theme.ink; font.pixelSize: 13; width: parent.width * 0.45; elide: Text.ElideRight }
+                                               color: Theme.ink; font.pixelSize: Theme.px(13); width: parent.width * 0.45; elide: Text.ElideRight }
                                         Text { anchors.right: parent.right; anchors.rightMargin: 16; anchors.verticalCenter: parent.verticalCenter
                                                horizontalAlignment: Text.AlignRight
                                                width: parent.width * 0.5; elide: Text.ElideLeft
-                                               text: parent.modelData.value; color: Theme.muted; font.pixelSize: 13 }
+                                               text: parent.modelData.value; color: Theme.muted; font.pixelSize: Theme.px(13) }
                                     }
                                 }
                             }

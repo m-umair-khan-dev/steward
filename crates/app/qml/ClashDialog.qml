@@ -20,14 +20,14 @@ Sheet {
             wrapMode: Text.WordWrap
             text: "“" + (root.info.name || "") + p.t("” is already in “") + (root.info.folder || "") + "”."
             color: Theme.ink
-            font.pixelSize: 14
+            font.pixelSize: Theme.px(14)
         }
         Text {
             width: parent.width
             wrapMode: Text.WordWrap
             text: p.t("Replace puts the existing item in the Trash, so Undo can bring it back.")
             color: Theme.muted
-            font.pixelSize: 13
+            font.pixelSize: Theme.px(13)
         }
         CheckBox {
             id: all
@@ -47,7 +47,7 @@ Sheet {
                 leftPadding: all.indicator.width + 8
                 text: all.text
                 color: Theme.ink
-                font.pixelSize: 13
+                font.pixelSize: Theme.px(13)
                 verticalAlignment: Text.AlignVCenter
             }
         }

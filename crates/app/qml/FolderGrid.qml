@@ -178,7 +178,7 @@ Item {
                 text: "<b>" + parent.parent.rowData.title + "</b>&nbsp;&nbsp;<font color='" + Theme.faint + "'>"
                       + parent.parent.rowData.count + "</font>"
                 color: Theme.ink
-                font.pixelSize: 15
+                font.pixelSize: Theme.px(15)
                 Accessible.role: Accessible.Heading
                 Accessible.name: parent.parent.rowData.title
             }
@@ -207,10 +207,15 @@ Item {
                     // Folders: "N items" and the size from the index ("—" while unknown).
                     readonly property string count: (root.counts[modelData.uri] || {}).count || ""
                     readonly property string size: (root.counts[modelData.uri] || {}).size || ""
+                    readonly property bool empty: (root.counts[modelData.uri] || {}).items === 0
                     readonly property bool selected: !!root.selection[modelData.pos]
                     onThumbChanged: p.card(name, thumb !== "", count, 0)
                     onCountChanged: p.card(name, thumb !== "", count, 0)
+                    // A new item in an open folder fades in (T25); a folder's
+                    // first listing and scrolling don't.
+                    NumberAnimation { id: fadeIn; target: slot; property: "opacity"; from: 0; to: 1; duration: 150 }
                     Component.onCompleted: {
+                        if (modelData.fresh && Theme.motion) fadeIn.start()
                         root.liveCards[modelData.pos] = slot
                         p.card(name, thumb !== "", count, 1)
                         p.seen(modelData.uri, true)
@@ -223,7 +228,7 @@ Item {
                     // Colour tags (P11-T49), top left of the card.
                     TagDots {
                         z: 5
-                        x: 12; y: 12
+                        anchors.left: parent.left; anchors.leftMargin: 12; y: 12
                         size: 11
                         tags: slot.modelData.tags || []
                         ring: Theme.card
@@ -248,6 +253,7 @@ Item {
             count: parent.count
             size: parent.size
             symbol: parent.symbol
+            empty: parent.empty
             selected: parent.selected
             uri: parent.modelData.uri
             renaming: root.renaming === parent.modelData.uri

@@ -33,11 +33,11 @@ def _first_file_on_screen(app):
     """A plain file (not an archive) whose card is on screen."""
     tree = app.a11y_tree()
     return next(n for n in app.folder()["items"]
-                if "." in n and not n.lower().endswith(ARCHIVES) and app.find_node(n, role="button", tree=tree))
+                if "." in n and not n.lower().endswith(ARCHIVES) and app.find_node(n, role="list item", tree=tree))
 
 
 def _right_click(app, name):
-    app.mouse_click(name, role="button", button="right")
+    app.mouse_click(name, role="list item", button="right")
     wait_for(lambda: app.find_node_role(("menu", "popup menu")), "the menu")
 
 

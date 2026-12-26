@@ -8,6 +8,7 @@ import QtQuick.Controls.Basic
 Sheet {
     id: root
     property var info: ({})
+    popover: true
     title: p.t("New Collection")
     cardWidth: 420
     onVisibleChanged: if (visible) { name.text = ""; name.forceActiveFocus() }
@@ -22,7 +23,7 @@ Sheet {
             placeholderText: p.t("Name, e.g. Reading")
             Accessible.name: p.t("Collection name")
             color: Theme.ink
-            background: Rectangle { radius: 9; color: Theme.pane; border.color: name.activeFocus ? Theme.accent : Theme.line }
+            background: Rectangle { radius: 9; color: Theme.pane; border.color: name.activeFocus ? Theme.accent : Theme.controlEdge }
             onAccepted: root.save()
         }
         Row {

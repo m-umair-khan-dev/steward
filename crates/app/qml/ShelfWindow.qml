@@ -67,7 +67,7 @@ Window {
                     spacing: 10
                     anchors.verticalCenter: parent.verticalCenter
                     Icon { name: "box"; size: 18; color: Theme.accentText; anchors.verticalCenter: parent.verticalCenter }
-                    Text { text: p.t("Shelf"); color: Theme.ink; font.pixelSize: 16; font.weight: Font.Bold
+                    Text { text: p.t("Shelf"); color: Theme.ink; font.pixelSize: Theme.px(16); font.weight: Font.Bold
                            anchors.verticalCenter: parent.verticalCenter
                            Accessible.role: Accessible.Heading; Accessible.name: text }
                 }
@@ -76,7 +76,7 @@ Window {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
                     visible: !!shelf.model.result
-                    Text { id: resultText; text: (shelf.model.result || {}).text || ""; color: Theme.ink; font.pixelSize: 13
+                    Text { id: resultText; text: (shelf.model.result || {}).text || ""; color: Theme.ink; font.pixelSize: Theme.px(13)
                            anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle
                            width: Math.min(implicitWidth, 360)
                            Accessible.role: Accessible.StaticText; Accessible.name: text }
@@ -113,7 +113,7 @@ Window {
                             x: 10; y: 10; width: 20; height: 20; radius: 6
                             color: Theme.alpha(Theme.accent, 0.14)
                             Text { anchors.centerIn: parent; text: pin.modelData.n; color: Theme.accentText
-                                   font.pixelSize: 12; font.weight: Font.Bold }
+                                   font.pixelSize: Theme.px(12); font.weight: Font.Bold }
                         }
                         MiniFolder { anchors.horizontalCenter: parent.horizontalCenter; y: 16; size: 34; kind: "folders" }
                         Column {
@@ -121,10 +121,10 @@ Window {
                             y: 52
                             width: parent.width - 16
                             Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideMiddle
-                                   text: pin.modelData.name; color: Theme.ink; font.pixelSize: 13; font.weight: Font.DemiBold }
+                                   text: pin.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
                             Text { width: parent.width; horizontalAlignment: Text.AlignHCenter
                                    text: pin.modelData.count === null ? "" : pin.modelData.count + p.t(" items")
-                                   color: Theme.faint; font.pixelSize: 11 }
+                                   color: Theme.faint; font.pixelSize: Theme.px(11) }
                         }
                         HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
                         TapHandler { onTapped: p.activate("win.shelf-open-pin", String(pin.modelData.n)) }
@@ -146,7 +146,7 @@ Window {
                 Text {
                     visible: shelf.pins.length === 0
                     text: p.t("Pin a folder from its menu to see it here.")
-                    color: Theme.faint; font.pixelSize: 13
+                    color: Theme.faint; font.pixelSize: Theme.px(13)
                 }
             }
 
@@ -162,9 +162,9 @@ Window {
                 Accessible.name: p.t("Holding")
                 Row {
                     x: 14; y: 10; spacing: 8
-                    Text { text: p.t("Holding"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold
+                    Text { text: p.t("Holding"); color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                            font.capitalization: Font.AllUppercase }
-                    Text { text: shelf.held.length ? shelf.held.length : ""; color: Theme.faint; font.pixelSize: 12 }
+                    Text { text: shelf.held.length ? shelf.held.length : ""; color: Theme.faint; font.pixelSize: Theme.px(12) }
                 }
                 PillButton { anchors.right: parent.right; anchors.rightMargin: 10; y: 6; implicitHeight: 24
                              visible: shelf.held.length > 0; text: p.t("Clear")
@@ -173,7 +173,7 @@ Window {
                     x: 14; y: 32
                     visible: shelf.held.length === 0
                     text: p.t("Drop files here to keep them at hand. Nothing moves.")
-                    color: Theme.faint; font.pixelSize: 13
+                    color: Theme.faint; font.pixelSize: Theme.px(13)
                 }
                 Flow {
                     id: heldFlow
@@ -212,10 +212,10 @@ Window {
                     id: latestColumn
                     width: parent.width - quickColumn.width - 20
                     spacing: 6
-                    Text { text: p.t("Latest downloads"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold
+                    Text { text: p.t("Latest downloads"); color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                            font.capitalization: Font.AllUppercase }
                     Text { visible: shelf.latest.length === 0; text: p.t("Nothing downloaded yet.")
-                           color: Theme.faint; font.pixelSize: 13 }
+                           color: Theme.faint; font.pixelSize: Theme.px(13) }
                     Flow {
                         width: parent.width
                         spacing: 8
@@ -232,7 +232,7 @@ Window {
                     anchors.right: parent.right
                     width: 170
                     spacing: 4
-                    Text { text: p.t("Quick access"); color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold
+                    Text { text: p.t("Quick access"); color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold
                            font.capitalization: Font.AllUppercase }
                     Repeater {
                         model: shelf.quick
@@ -247,7 +247,7 @@ Window {
                                 x: 6; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                                 Icon { name: parent.parent.modelData.icon; size: 16; color: Theme.accentText
                                        anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: parent.parent.modelData.label; color: Theme.ink; font.pixelSize: 13
+                                Text { text: parent.parent.modelData.label; color: Theme.ink; font.pixelSize: Theme.px(13)
                                        anchors.verticalCenter: parent.verticalCenter }
                             }
                             HoverHandler { id: qHover; cursorShape: Qt.PointingHandCursor }
@@ -286,7 +286,7 @@ Window {
                        font.pixelSize: 7; font.weight: Font.Black }
                 Icon { visible: !!chip.item.dir; anchors.centerIn: parent; name: "folder"; size: 12; color: Theme.deep("folders") }
             }
-            Text { text: chip.item.name; color: Theme.ink; font.pixelSize: 12; elide: Text.ElideMiddle
+            Text { text: chip.item.name; color: Theme.ink; font.pixelSize: Theme.px(12); elide: Text.ElideMiddle
                    width: Math.min(implicitWidth, chip.removable ? 140 : 160); anchors.verticalCenter: parent.verticalCenter }
             IconButton { visible: chip.removable; width: 20; height: 20; iconSize: 10; flat: true; icon: "close"
                          anchors.verticalCenter: parent.verticalCenter

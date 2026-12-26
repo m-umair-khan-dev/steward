@@ -37,13 +37,13 @@ Sheet {
     Column {
         width: parent.width
         spacing: 10
-        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
                text: p.t("Tick the folders to keep on this computer. With none ticked, everything syncs. Unticked folders stay in OneDrive.") }
         Row {
             spacing: 6
             PillButton { visible: root.trail.length > 0; text: p.t("Up")
                          onClicked: root.trail = root.trail.slice(0, root.trail.length - 1) }
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "/" + root.herePath; color: Theme.ink; font.pixelSize: 13 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "/" + root.herePath; color: Theme.ink; font.pixelSize: Theme.px(13) }
         }
         Rectangle {
             width: parent.width; height: 330; radius: 10
@@ -65,7 +65,7 @@ Sheet {
                               checked: root.isChosen(row.path); onToggled: root.toggle(row.path) }
                     Icon { x: 38; anchors.verticalCenter: parent.verticalCenter; name: "folder"; size: 18; color: Theme.accentText }
                     Text { x: 64; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 150; elide: Text.ElideRight
-                           text: row.modelData.name; color: Theme.ink; font.pixelSize: 14 }
+                           text: row.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(14) }
                     IconButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                                  width: 28; height: 28; flat: true; icon: "chevron"; iconSize: 13
                                  label: p.t("Open ") + row.modelData.name; onClicked: root.open(row.modelData) }

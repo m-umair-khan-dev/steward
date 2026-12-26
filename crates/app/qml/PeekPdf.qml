@@ -30,7 +30,7 @@ Item {
             id: pageLabel
             anchors.centerIn: parent
             text: p.t("Page ") + (pages.currentPage + 1) + p.t(" of ") + doc.pageCount
-            color: Theme.accentInk; font.pixelSize: 12
+            color: Theme.accentInk; font.pixelSize: Theme.px(12)
             Accessible.role: Accessible.StaticText
             Accessible.name: text
         }

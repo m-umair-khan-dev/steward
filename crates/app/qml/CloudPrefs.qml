@@ -21,7 +21,7 @@ Column {
         p.activate("win.cloud-settings", JSON.stringify(next))
     }
 
-    component Heading_: Text { topPadding: 12; bottomPadding: 4; color: Theme.muted; font.pixelSize: 13; font.weight: Font.DemiBold }
+    component Heading_: Text { topPadding: 12; bottomPadding: 4; color: Theme.muted; font.pixelSize: Theme.px(13); font.weight: Font.DemiBold }
     component Toggle: Item {
         id: toggle
         property string label: ""
@@ -31,8 +31,8 @@ Column {
         Column {
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - 70
-            Text { text: toggle.label; color: Theme.ink; font.pixelSize: 14 }
-            Text { visible: toggle.hint !== ""; width: parent.width; wrapMode: Text.WordWrap; text: toggle.hint; color: Theme.muted; font.pixelSize: 12 }
+            Text { text: toggle.label; color: Theme.ink; font.pixelSize: Theme.px(14) }
+            Text { visible: toggle.hint !== ""; width: parent.width; wrapMode: Text.WordWrap; text: toggle.hint; color: Theme.muted; font.pixelSize: Theme.px(12) }
         }
         Switch {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
@@ -47,7 +47,7 @@ Column {
         property string key: ""
         property var options: []
         width: root.width; height: 48
-        Text { anchors.verticalCenter: parent.verticalCenter; text: pick.label; color: Theme.ink; font.pixelSize: 14 }
+        Text { anchors.verticalCenter: parent.verticalCenter; text: pick.label; color: Theme.ink; font.pixelSize: Theme.px(14) }
         Segmented {
             anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
             name: pick.label
@@ -61,13 +61,13 @@ Column {
         visible: root.cloud.builtIn === false
         width: root.width; wrapMode: Text.WordWrap
         text: p.t("This build has no app registration of its own: sign in with yours (Add Account).")
-        color: Theme.muted; font.pixelSize: 13
+        color: Theme.muted; font.pixelSize: Theme.px(13)
         Accessible.role: Accessible.StaticText; Accessible.name: text
     }
 
     Heading_ { text: p.t("Accounts") }
     Text {
-        width: root.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+        width: root.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
         text: p.t("Steward talks to Microsoft only after you add an account: sign-in at login.microsoftonline.com and your files at graph.microsoft.com. Your sign-in is kept in the keyring, never in a file.")
     }
     Repeater {
@@ -88,13 +88,13 @@ Column {
                     spacing: 8
                     Icon { name: acc.modelData.kind === "library" ? "building" : "cloud"; size: 20; color: Theme.accentText }
                     Column {
-                        Text { text: acc.modelData.name; color: Theme.ink; font.pixelSize: 14; font.weight: Font.DemiBold }
+                        Text { text: acc.modelData.name; color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold }
                         Text { text: acc.modelData.email + " · " + (acc.modelData.mode === "on-demand" ? p.t("Files on demand")
                                        : acc.modelData.mode === "browse" ? p.t("Online only") : p.t("Full sync"))
-                               color: Theme.muted; font.pixelSize: 12 }
-                        Text { visible: acc.modelData.mode !== "browse"; text: acc.modelData.root; color: Theme.muted; font.pixelSize: 12 }
+                               color: Theme.muted; font.pixelSize: Theme.px(12) }
+                        Text { visible: acc.modelData.mode !== "browse"; text: acc.modelData.root; color: Theme.muted; font.pixelSize: Theme.px(12) }
                         Text { visible: !!acc.modelData.ownApp; text: p.t("Signed in with your own app registration")
-                               color: Theme.muted; font.pixelSize: 12 }
+                               color: Theme.muted; font.pixelSize: Theme.px(12) }
                     }
                 }
                 Item {
@@ -103,8 +103,8 @@ Column {
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - 70
-                        Text { text: p.t("Back up Desktop, Documents and Pictures"); color: Theme.ink; font.pixelSize: 13 }
-                        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 11
+                        Text { text: p.t("Back up Desktop, Documents and Pictures"); color: Theme.ink; font.pixelSize: Theme.px(13) }
+                        Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(11)
                                text: p.t("They move into OneDrive; a link keeps them where apps expect them. When you turn this off they move back, and the copies in OneDrive stay there.") }
                     }
                     Switch {
@@ -159,7 +159,7 @@ Column {
     Heading_ { text: p.t("Conflicts") }
     Pick { label: p.t("When a file changed in both places"); key: "conflicts"
            options: [{ id: "one-file", label: p.t("One file") }, { id: "both-files", label: p.t("Keep both") }, { id: "prefer-newer", label: p.t("Newer") }, { id: "prefer-cloud", label: p.t("OneDrive’s") }] }
-    Text { width: root.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+    Text { width: root.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
            visible: (root.settings.conflicts || "one-file") === "one-file"
            text: p.t("OneDrive’s version stays, and yours goes into the file’s Version History.") }
     Toggle { label: p.t("Lock documents while they are open"); key: "lockOpen"
@@ -168,7 +168,7 @@ Column {
            options: [{ id: "25", label: "25" }, { id: "100", label: "100" }, { id: "500", label: "500" }] }
 
     Heading_ { text: p.t("Not synced") }
-    Text { width: root.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: 12
+    Text { width: root.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(12)
            text: p.t("Names and patterns, separated by commas; * matches anything.") }
     TextField {
         id: exclude
@@ -176,7 +176,7 @@ Column {
         color: Theme.ink
         text: (root.settings.exclude || []).join(", ")
         Accessible.name: p.t("Names and patterns not to sync")
-        background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.line }
+        background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.controlEdge }
         onEditingFinished: root.set("exclude", text.split(",").map(s => s.trim()).filter(s => s.length > 0))
     }
     Pick { label: p.t("Files larger than"); key: "maxFileMb"

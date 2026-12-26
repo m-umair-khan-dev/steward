@@ -20,9 +20,9 @@ Sheet {
     component Field: TextField {
         width: parent.width
         color: Theme.ink
-        background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.line }
+        background: Rectangle { radius: 9; color: Theme.pane; border.color: parent.activeFocus ? Theme.accent : Theme.controlEdge }
     }
-    component Label_: Text { color: Theme.muted; font.pixelSize: 12; font.weight: Font.DemiBold; topPadding: 2 }
+    component Label_: Text { color: Theme.muted; font.pixelSize: Theme.px(12); font.weight: Font.DemiBold; topPadding: 2 }
 
     Column {
         width: parent.width
@@ -61,7 +61,7 @@ Sheet {
             Field { id: password; echoMode: TextInput.Password; Accessible.name: p.t("Link password") }
         }
         Text { visible: (root.cloud.link || "") !== ""; width: parent.width; elide: Text.ElideMiddle
-               text: root.cloud.link || ""; color: Theme.accentText; font.pixelSize: 13 }
+               text: root.cloud.link || ""; color: Theme.accentText; font.pixelSize: Theme.px(13) }
         Row {
             anchors.right: parent.right
             spacing: 8

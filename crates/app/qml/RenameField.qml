@@ -6,22 +6,45 @@ import QtQuick.Controls.Basic
 
 // Edits an item's name in place (F2, P2-T03). Enter or leaving the field
 // renames; Escape cancels. Files start with the name before the extension
-// selected.
+// selected. A name that can't be used is explained under the field while it
+// is typed, and Enter waits until it is fixed (UX_GUIDELINES T26).
 TextField {
     id: field
     property string uri: ""
     property string original: ""
     property bool isFolder: false
     property bool finished: false
+    // Why the name can't be used, or "".
+    readonly property string problem: finished ? "" : p.nameproblem(uri, text)
 
     text: original
     horizontalAlignment: TextInput.AlignHCenter
     color: Theme.ink
-    font.pixelSize: 13
+    font.pixelSize: Theme.px(13)
     padding: 4
     selectByMouse: true
     Accessible.name: p.t("New name")
-    background: Rectangle { radius: 7; color: Theme.card; border.color: Theme.accent; border.width: 2 }
+    Accessible.description: problem
+    background: Rectangle {
+        radius: 7; color: Theme.card; border.width: 2
+        border.color: field.problem !== "" ? Theme.danger : Theme.accent
+    }
+
+    ToolTip {
+        id: problemTip
+        visible: field.problem !== "" && field.activeFocus
+        text: field.problem
+        y: field.height + 4
+        delay: 0
+        timeout: -1
+        contentItem: Text {
+            text: problemTip.text
+            color: Theme.ink
+            font.pixelSize: Theme.textBody
+            wrapMode: Text.Wrap
+        }
+        background: Rectangle { radius: Theme.radiusSmall; color: Theme.card; border.color: Theme.danger }
+    }
 
     function finish(name) {
         if (finished) return
@@ -35,8 +58,8 @@ TextField {
     }
     // TextInput passes Return on after "accepted"; here it must stop, or the
     // folder view would also open the item that was just renamed.
-    Keys.onReturnPressed: event => { finish(text); event.accepted = true }
-    Keys.onEnterPressed: event => { finish(text); event.accepted = true }
+    Keys.onReturnPressed: event => { if (problem === "") finish(text); event.accepted = true }
+    Keys.onEnterPressed: event => { if (problem === "") finish(text); event.accepted = true }
     Keys.onEscapePressed: event => { finish(""); event.accepted = true }
     onActiveFocusChanged: if (!activeFocus) finish(text)
 }

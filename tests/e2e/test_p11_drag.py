@@ -34,17 +34,17 @@ def _folder(home):
 def test_E11_21_drag_a_file_and_a_folder_onto_a_folder(app, home):
     folder = _folder(home)
     app.open_folder(folder)
-    app.wait_for(lambda: app.find_node("a note.txt", "button") is not None, "the note's card")
+    app.wait_for(lambda: app.find_node("a note.txt", "list item") is not None, "the note's card")
 
     # A file card dragged up onto a folder card moves the file into it.
-    app.mouse_drag("a note.txt", "Archive", role="button")
+    app.mouse_drag("a note.txt", "Archive", role="list item")
     wait_for(lambda: (folder / "Archive" / "a note.txt").exists(), "the note moved into Archive")
     assert not (folder / "a note.txt").exists()
     assert app.running(), "the app quit during the drag"
 
     # A folder card dragged onto another folder card moves the whole folder.
-    app.wait_for(lambda: app.find_node("Projects", "button") is not None, "the Projects card")
-    app.mouse_drag("Projects", "Archive", role="button")
+    app.wait_for(lambda: app.find_node("Projects", "list item") is not None, "the Projects card")
+    app.mouse_drag("Projects", "Archive", role="list item")
     wait_for(lambda: (folder / "Archive" / "Projects" / "plan.txt").exists(),
              "Projects moved into Archive")
     assert not (folder / "Projects").exists()
