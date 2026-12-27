@@ -650,3 +650,41 @@ def test_E14_55_a_kind_opens_in_place_without_moving_the_view(app_factory, home)
     wait_for(lambda: app.folder()["expanded_kind"] is None, "PDFs closed")
     closed = pdfs()["extents"]
     assert abs(closed[1] - before[1]) <= 2, (before, closed)
+
+
+def test_E14_56_folder_sizes_are_a_choice_and_start_off(app, home, tmp_path):
+    """Preferences › Appearance › Show sizes on folders, off by default:
+    folder cards show how many items they hold and no size. Turned on, the
+    size appears under the count on every folder card. Requested by the
+    product owner, 2026-12-27."""
+    from PIL import Image, ImageChops, ImageStat
+
+    from harness.settings import steward
+
+    assert steward(app, "get", "folder-sizes") == "false"
+    app.open_folder(home)
+    app.wait_index_idle()
+    app.wait_idle()
+
+    def front_of(name, shot):
+        x, y, w, h = wait_for(lambda: app.find_node(name, role="list item"), name)["extents"]
+        with Image.open(app.screenshot(tmp_path / shot)) as image:
+            # The lower part of the folder's front, where the size goes.
+            return image.convert("L").crop((x, y + int(h * 0.45), x + w, y + int(h * 0.8)))
+
+    off = front_of("Documents", "off.png")
+
+    app.action("app.preferences")
+    wait_for(lambda: app.state()["active_window"]["dialog"], "Preferences")
+    app.a11y_click("Appearance", within="Preferences")
+    reveal(app, "Show sizes on folders")
+    app.a11y_click("Show sizes on folders", within="Preferences")
+    wait_for(lambda: steward(app, "get", "folder-sizes") == "true", "turned on")
+    app.press("escape")
+    wait_for(lambda: app.state()["active_window"]["dialog"] is None, "Preferences closed")
+    app.wait_idle()
+
+    def drawn():
+        on = front_of("Documents", "on.png")
+        return off.size == on.size and ImageStat.Stat(ImageChops.difference(off, on)).mean[0] > 1.0
+    wait_for(drawn, "the size drawn on the folder")

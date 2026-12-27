@@ -125,7 +125,7 @@ Sheet {
         case "kinds": return {
             icon: "grid", eyebrow: p.t("Group by Kind"),
             title: p.t("See a folder by kind"),
-            body: p.t("Group a folder by kind to see its pictures, documents, archives and other files as folders of their own, with how many there are and how much space they take."),
+            body: p.t("Group a folder by kind to see its pictures, documents, archives and other files as folders of their own, with how many there are."),
             steps: [p.t("Choose Kind next to Group in the toolbar."),
                     p.t("Click a kind folder to see only that kind."),
                     p.t("To see the files right below the kind folder instead, turn on Open kind folders in place in Preferences › Appearance.")],

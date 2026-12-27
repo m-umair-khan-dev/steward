@@ -46,7 +46,9 @@ Item {
     // A selectable item in the folder's list (WCAG 4.1.2; UX_GUIDELINES F4).
     Accessible.role: Accessible.ListItem
     Accessible.name: label
-    Accessible.description: (stateNote ? stateNote + ", " : "") + (root.sayEmpty ? p.t("Empty") : size)
+    // What is read is what is shown: the size only with Show sizes on folders.
+    Accessible.description: (stateNote ? stateNote + ", " : "")
+                            + (root.sayEmpty ? p.t("Empty") : (Theme.folderSizes ? size : ""))
     Accessible.selectable: true
     Accessible.selected: selected
     Accessible.onPressAction: root.pressTaps ? root.tapped(0) : root.doubleTapped()
@@ -180,7 +182,7 @@ Item {
             // choice.
             Rectangle {
                 id: sizeBand
-                visible: !root.sayEmpty && root.size !== ""
+                visible: !root.sayEmpty && root.size !== "" && Theme.folderSizes
                 readonly property real want: Theme.strictContrast ? 7 : 4.5
                 readonly property bool whiteFits: Theme.contrast(Theme.fillInk(1), root.deep) >= want
                 readonly property color darkInk: Theme.ensureContrast(root.ink, root.deep, want + 0.1)

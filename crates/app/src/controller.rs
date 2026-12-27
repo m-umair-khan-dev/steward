@@ -2842,6 +2842,7 @@ impl Controller {
             ("uiGroupLabel", "ui-group-label"),
             ("uiExpandKinds", "ui-expand-kinds"),
             ("uiStrictContrast", "ui-strict-contrast"),
+            ("folderSizes", "folder-sizes"),
         ] {
             prefs[field] = json!(s.boolean(key));
         }
