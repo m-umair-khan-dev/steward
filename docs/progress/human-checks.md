@@ -78,3 +78,6 @@
   virtual disk had grown to 85 GB and never gave space back, and its 3.8 GB
   VM crashed under load. The Engine keeps data in /var/lib/docker; the user
   is in the `docker` group (effective after logging in again).
+- **P14-T63, T64 and T69, after the release that carries them:**
+  - Open the right-click menus, the ••• menu, Preferences, the Shelf and a few dialogs. Check that they open as quickly as before and look the same: shadows, blur, animations.
+  - Turn on Orca (Super+Alt+S) and the screen magnifier. Press Tab through the toolbar, F6 between regions, and through a dialog. Check that each control is read and that the magnifier follows the focus.

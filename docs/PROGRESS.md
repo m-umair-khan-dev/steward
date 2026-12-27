@@ -20,10 +20,36 @@ and why, are in [docs/progress/](progress/); what waits for a person is in
 ## Current phase
 
 **Phase 15: OneDrive that never loses an edit** (product owner,
-2026-12-21), with the owner's requests as they come. Steward 1.14.0 is the
-latest release. Earlier phases are complete on 26.10 for what can be built
-without a human; their desktop checks are in
+2026-12-21), with the owner's requests as they come. Steward 1.15.0 is the
+latest release (2026-12-22). Earlier phases are complete on 26.10 for what
+can be built without a human; their desktop checks are in
 [progress/human-checks.md](progress/human-checks.md).
+
+Since 1.15.0, the owner's requests have been a UX pass and a reliability
+and performance pass (rows P14-T63 to P14-T70, in the Phase 15 file):
+
+- **UX (P14-T63, merged in #144):**
+  - an audit against Apple's HIG, the GNOME HIG and WCAG 2.2;
+  - keyboard focus everywhere, F6 between regions, text that follows the system's size;
+  - name checks while you type, a way out of empty pages, small dialogs as popovers;
+  - a switch in Preferences for each major layout change, and a stricter-contrast option.
+
+  The guide for future UI work is [ux-guidelines.md](ux-guidelines.md).
+- **Start-up (P14-T64 in #145, P14-T69 in #146):**
+  - dialogs are made the first time they open;
+  - the window is worked out once;
+  - hidden menus no longer rebuild on every selection change.
+
+  Warm launch went from 1,107 ms to 531 ms, and idle memory from 462 MB to 401 MB.
+- **Reliability (P14-T65 to T67 in #146):**
+  - app scan off the window's thread;
+  - folder changes applied in batches: 3,000 new files no longer freeze the window for 5 s;
+  - one disk sync per copy job: a folder of 1,500 files copies in about 0.3 s instead of up to 8.9 s.
+- **Observability (P14-T68 in #146), development only:**
+  - OTLP spans (`STEWARD_OTLP`) and a local Collector, Jaeger, Prometheus and Grafana stack (`make observe`);
+  - Qt's QML profiler (`make qml-profile`);
+  - built only with the cargo feature `observe`; release packages never turn it on, and `make lint` checks that. See [perf.md](perf.md).
+- **This overview (P14-T70, #147):** each phase's rows are now in [progress/](progress/).
 
 ## Release targets
 
@@ -50,8 +76,8 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | Phase 11: Feedback from GitHub issues (product owner's request, 2026-11-26) | 47 of 49 | [phase-11-feedback-from-github-issues.md](progress/phase-11-feedback-from-github-issues.md) |
 | Phase 12: OneDrive (product owner's request, 2026-12-02) | 15 of 16 | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | Phase 13: Opt-in assistants, search and versions (product owner, 2026-12-14) | 29 of 29 | [phase-13-opt-in-assistants-search-and.md](progress/phase-13-opt-in-assistants-search-and.md) |
-| Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 58 of 64 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 34 of 41 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 62 of 64 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
+| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 33 of 41 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Tasks not done yet
 
@@ -68,39 +94,37 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | P12-T02 | Sign-in end to end and the keyring | waiting (HUMAN) | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | P14-T09 | Flatpak test lanes: the released bundle, and the whole suite inside a… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | P14-T11 | Ubuntu 26.04: the whole suite, and switches flipped the way a screen… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T47 | Release 1.14.0 | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T56 | An Arch package, with its own updates | in review | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P6-T34 | News on the website, with a bell | in review | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T58 | Release 1.15.0 | in review | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T63 | UX pass: keyboard focus, readable text sizes, inline name checks, a w… | in progress (branch `ux-improvement-poc`, not com… | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T64 | Faster start-up: dialogs are made the first time they open | in review (PR #145) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T64b | Hovering in tests reaches the window on the first try | in review (PR #145) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T65 | Installed apps are found off the window's thread | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T66 | A burst of changes in an open folder reaches the window in batches | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T67 | Copies are flushed to disk once per job, not once per file | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T68 | Optional tracing and a local metrics stack for development | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T69 | The window is worked out once at start-up, and hidden menus stop rebu… | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
-| P14-T70 | PROGRESS.md is a short overview; each phase has its own file | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T70 | PROGRESS.md is a short overview; each phase has its own file | in review (PR #147) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Waiting for a human
 
-19 checks need real hardware, a real desktop session, a decision or a secret (AGENTS.md rule 9): [progress/human-checks.md](progress/human-checks.md).
+20 checks need real hardware, a real desktop session, a decision or a secret (AGENTS.md rule 9): [progress/human-checks.md](progress/human-checks.md).
 
 <!-- progress-summary: end -->
 
 ## Next
 
-- Merge order for the open pull requests: #99, then #100 (stacked on it);
-  #101 and #102 each add a row after P14-T37 here, so the second to merge
-  needs that one-line conflict resolved.
-- Their commit messages still end with a "Co-Authored-By: Claude" line,
-  which the owner does not want: remove it from the squash message when
-  merging (the history rewrite was not allowed).
-- HUMAN (P13-T05): try search by meaning on the owner's computer once
-  #99 and #100 are released, choosing each model in Preferences.
-- Test builds: `make deb` (and UBUNTU_VERSION=24.04) when one is wanted;
-  the released .debs are on GitHub Releases.
-- Small follow-up from Phase 7: Preferences has no control yet for the
-  `content-folders` setting (folders outside Home to read for search).
-- Known gaps from Phase 6:
+- **Merge in order:** #145 (P14-T64, with the E6-04 and E14-40 fixes), then #146 (P14-T65 to T69, stacked on it), then #147 (P14-T70). Each shows only its own commits once the one below it is merged.
+- **Then release 1.16.0.** Its What's New covers the faster start-up, no freezes when many files arrive, and faster copies (docs/releasing.md).
+- **HUMAN after that release:** see [progress/human-checks.md](progress/human-checks.md).
+  - Open a few menus and dialogs and check that they open as quickly and look the same as before (P14-T64, T69).
+  - Run Orca and the screen magnifier through the toolbar, sidebar and dialogs (P14-T63).
+- **Performance work found but not done:**
+  - **Next start-up costs:** the folder grid's first cards and the Markdown page. Run `make qml-profile` before changing anything.
+  - **Big folders:** a 10,000-item folder takes about 930 ms to list before its first cards show. Showing items as they arrive changes what you see, so it is the owner's call.
+  - **Undo journal:** it commits once per item, so copying many separately selected files is not faster. Batching several steps per transaction would help, keeping `synchronous=FULL`.
+  - **Preferences:** they are published as one JSON. Splitting them would spare the window re-reading all of them on each change.
+  - **Span names include paths**, which gives Prometheus one series per folder. Give them fixed names, with the path as an attribute.
+- **HUMAN (P13-T05):** try search by meaning on the owner's computer, choosing each model in Preferences.
+- **Test builds:** `make deb` (and `UBUNTU_VERSION=24.04`) when one is wanted. The released .debs are on GitHub Releases.
+- **Small follow-up from Phase 7:** Preferences has no control yet for the `content-folders` setting (folders outside Home to read for search).
+- **Known gaps from Phase 6:**
   - The collapsed sidebar rail does not list the tool pages.
-  - Smart Clean walks the home folder instead of using the index (fine on
-    the fixture; to measure in the performance pass, P6-T14).
+  - Smart Clean walks the home folder instead of using the index. That is fine on the fixture; it is to be measured in a performance pass (P6-T14).
