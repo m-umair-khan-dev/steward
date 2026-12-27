@@ -171,7 +171,7 @@ Window {
     Binding { target: Theme; property: "quietFolders"; value: win.prefs.uiQuietFolders !== false }
     Binding { target: Theme; property: "homeInPath"; value: win.prefs.uiHomeInPath !== false }
     Binding { target: Theme; property: "shortStatus"; value: win.prefs.uiShortStatus !== false }
-    Binding { target: Theme; property: "groupLabel"; value: win.prefs.uiGroupLabel !== false }
+    Binding { target: Theme; property: "groupLabel"; value: win.prefs.uiGroupLabel === true }
     Binding { target: Theme; property: "assistive"; value: win.prefs.assistive === true }
     Binding { target: Theme; property: "strictContrast"; value: win.prefs.uiStrictContrast === true || win.prefs.systemContrast === true }
     // Right-to-left languages mirror the whole layout (T31). Text keeps its

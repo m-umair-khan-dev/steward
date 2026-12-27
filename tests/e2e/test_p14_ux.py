@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""E14-33 to E14-52: the UX pass (UX_GUIDELINES.md section 11): keyboard
+"""E14-33 to E14-53: the UX pass (UX_GUIDELINES.md section 11): keyboard
 regions, items Orca reads as selected, names checked while typed, a way out
 of empty pages, larger text, and a right-to-left layout."""
 
@@ -260,9 +260,10 @@ def test_E14_45_a_small_dialog_opens_as_a_popover_beside_its_button(app, home):
 
 
 def test_E14_46_each_layout_change_has_a_switch_back(app, home):
-    """UX_GUIDELINES T48: the layout changes are on by default, each has a
-    switch in Preferences › Appearance › Layout, and off brings back the
-    earlier look."""
+    """UX_GUIDELINES T48: the layout changes are on by default (the Group
+    label is off), each has a switch in Preferences › Appearance › Layout,
+    and off brings back the earlier look. The Layout section starts folded
+    and its header opens it, from the keyboard too."""
     from harness.settings import steward
 
     def status_bar():
@@ -278,9 +279,14 @@ def test_E14_46_each_layout_change_has_a_switch_back(app, home):
     app.action("app.preferences")
     wait_for(lambda: app.state()["active_window"]["dialog"], "Preferences")
     app.a11y_click("Appearance", within="Preferences")
+    # Folded: the switches are not there until the header is pressed.
+    reveal(app, "Layout")
+    assert app.locate("Short status bar", within="Preferences") is None
+    app.a11y_click("Layout", role="button", within="Preferences")
     for name in ("Small windows open beside their button", "Long names use two lines", "Quieter folder cards",
                  "“Home” in the path", "Short status bar", "Label the grouping buttons"):
         reveal(app, name)
+    assert steward(app, "get", "ui-group-label") == "false"
     app.a11y_click("Short status bar", within="Preferences")
     wait_for(lambda: steward(app, "get", "ui-short-status") == "false", "the switch writes the setting")
     app.press("escape")
@@ -461,3 +467,52 @@ def test_E14_52_the_folder_info_button_stays_shown_with_an_assistive_tool(app_fa
                     "the ⓘ shown and readable while an assistive tool is on")
     shown = second.screenshot(tmp_path / "assistive.png")
     assert spot(shown, node["extents"]) > spot(quiet, node["extents"]) + 8, "and drawn"
+
+
+def test_E14_53_kind_folders_can_open_in_place(app, home):
+    """Preferences › Appearance › Open kind folders in place, off by
+    default. Off, a click on a kind folder under Group by Kind filters the
+    view to that kind, as before. On, it opens that kind's files below its
+    row, the rest of the folder stays, the folder reads as selected, and a
+    second press (here a screen reader's) closes it. Another grouping
+    closes it too."""
+    from harness.settings import steward
+
+    def headers():
+        return app.folder()["grid_headers"]
+
+    app.open_folder(home / "Downloads")
+    app.action("win.group-by", GLib.Variant("s", "kind"))
+    wait_for(lambda: app.folder()["group_by"] == "kind" and headers(), "Group by Kind")
+    whole = headers()
+    assert steward(app, "get", "ui-expand-kinds") == "false"
+
+    # Off: the click filters.
+    app.mouse_click("PDFs", role="list item")
+    wait_for(lambda: app.folder()["filter_kind"] == "pdfs", "the PDFs view")
+    assert app.folder()["expanded_kind"] is None
+    app.action("win.filter-kind", GLib.Variant("s", "all"))
+    wait_for(lambda: headers() == whole, "every kind again")
+
+    # On: the click opens PDFs below the row, and nothing else goes away.
+    steward(app, "set", "ui-expand-kinds", "true")
+    wait_for(lambda: app.find_node("PDFs", role="list item"), "the PDFs folder")
+    app.mouse_click("PDFs", role="list item")
+    wait_for(lambda: app.folder()["expanded_kind"] == "pdfs", "PDFs open in place")
+    opened = headers()
+    assert app.folder()["filter_kind"] == "all"
+    assert all(h in opened for h in whole), (whole, opened)
+    assert any(h.startswith("PDFs ") for h in opened), opened
+    assert opened.index(next(h for h in opened if h.startswith("PDFs "))) > opened.index(whole[-1])
+    wait_for(lambda: (app.find_node("PDFs", role="list item") or {}).get("selected"),
+             "the open kind read as selected")
+
+    # A second press closes it.
+    app.a11y_click("PDFs", role="list item")
+    wait_for(lambda: app.folder()["expanded_kind"] is None and headers() == whole, "PDFs closed")
+
+    # Another grouping, or turning the switch off, closes it.
+    app.action("win.open-kind", GLib.Variant("s", "pdfs"))
+    wait_for(lambda: app.folder()["expanded_kind"] == "pdfs", "PDFs open again")
+    app.action("win.group-by", GLib.Variant("s", "none"))
+    wait_for(lambda: app.folder()["expanded_kind"] is None, "closed by another grouping")

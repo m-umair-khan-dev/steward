@@ -18,7 +18,7 @@ Item {
                                      "peek": 0.56, "undo": 0.44, "starred": 0.78, "clean": 0.8,
                                      "palette": 0.42, "columns": 0.7, "select": 0.56, "archives": 0.66,
                                      "tags": 0.8, "shelf": 0.7, "versions": 0.7,
-                                     "plain-search": 0.76, "assistants": 0.8 })
+                                     "plain-search": 0.76, "assistants": 0.8, "kinds": 0.6 })
 
     // --- timing helpers ------------------------------------------------------
     function seg(a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))) }
@@ -385,6 +385,49 @@ Item {
                                 opacity: go > 0.97 ? 0 : 1
                                 tint: tidy.tints[modelData[3]]
                             }
+                        }
+                    }
+                }
+
+                // ---- Group by Kind ---------------------------------------------
+                // A click on a kind folder opens its files right below the row,
+                // and the other kinds stay in view.
+                Loader {
+                    anchors.fill: parent
+                    active: root.tip === "kinds"
+                    sourceComponent: Item {
+                        id: kindScene
+                        anchors.fill: parent
+                        readonly property var tints: [Theme.kindBase.images, Theme.kindBase.documents, Theme.kindBase.archives,
+                                                      Theme.kindBase.pdfs]
+                        readonly property real open: root.e(0.24, 0.3) * (1 - root.e(0.86, 0.92))
+                        Repeater {
+                            model: 4
+                            delegate: Tile {
+                                required property int index
+                                x: root.gx(index); y: root.gy(0)
+                                folder: true; tint: kindScene.tints[index]
+                                selected: index === 0 && kindScene.open > 0.5
+                            }
+                        }
+                        // The opened kind's heading and its files.
+                        Rectangle {
+                            x: root.gx(0); y: root.gy(1) - 8; width: 70; height: 4; radius: 2
+                            color: Theme.alpha(Theme.ink, 0.38); opacity: kindScene.open
+                        }
+                        Repeater {
+                            model: 4
+                            delegate: Tile {
+                                required property int index
+                                x: root.gx(index); y: root.gy(1) + 6
+                                tint: Theme.kindBase.images
+                                scale: root.pop(0.26 + index * 0.04, 0.36 + index * 0.04) * (1 - root.e(0.86, 0.92))
+                            }
+                        }
+                        Pointer {
+                            x: root.mix(250, root.gx(0) + 26, root.e(0.04, 0.18)); y: root.mix(160, root.gy(0) + 28, root.e(0.04, 0.18))
+                            press: root.pulse(0.19, 0.21, 0.22, 0.25)
+                            opacity: 1 - root.e(0.32, 0.36)
                         }
                     }
                 }

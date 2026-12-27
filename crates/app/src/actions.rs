@@ -1221,6 +1221,12 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     choice(&win, "filter-kind", "all", |id| {
         controller::with(|c| c.set_kind_filter(Kind::from_id(id)))
     });
+    // A kind folder under "By kind": opens in place or filters (ui-expand-kinds).
+    with_string(&win, "open-kind", |id| {
+        if let Some(kind) = Kind::from_id(id) {
+            controller::with(|c| c.open_kind(kind))
+        }
+    });
     toggle(&win, "sort-descending", false, |descending| {
         controller::with(|c| {
             let key = c.sort;

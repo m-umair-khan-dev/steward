@@ -62,6 +62,9 @@ Sheet {
     // Reopens where the person left it, unless a caller asks for a page
     // (UX_GUIDELINES T33; GNOME HIG, Preferences). Kept for this run only.
     property string lastPage: "general"
+    // Appearance › Layout starts folded: its switches are for going back
+    // to the earlier look, which few people need (progressive disclosure).
+    property bool layoutOpen: false
     onVisibleChanged: { if (visible) page = root.info.page || lastPage; else recording = "" }
 
     // A terminal or editor chooser: the apps found, the system's default
@@ -952,32 +955,88 @@ Sheet {
                            : p.t("Draws secondary text and the edges of controls darker (lighter in Dark), to the strictest level for readability.")
                      locked: root.prefs.systemContrast === true
                      on: root.prefs.uiStrictContrast === true }
+        PrefSwitch { label: p.t("Open kind folders in place"); key: "ui-expand-kinds"
+                     note: p.t("With Group by Kind, a kind folder shows its files right below it, and the rest of the folder stays in view. Off: it shows only that kind.")
+                     on: root.prefs.uiExpandKinds === true }
 
         // Layout (UX_GUIDELINES T48): each change from the UX pass can be
-        // turned off to get the earlier look back. All on by default.
-        Text {
-            text: p.t("Layout"); color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold
-            topPadding: 18; bottomPadding: 4
-            Accessible.role: Accessible.Heading; Accessible.name: text
+        // turned off to get the earlier look back. The section is folded
+        // until its header is pressed: a disclosure chevron that points to
+        // the end when closed and down when open, as the sidebar's
+        // Locations and the Tips groups do.
+        Item {
+            id: layoutHead
+            width: parent.width; height: 48
+            activeFocusOnTab: true
+            Accessible.role: Accessible.Button
+            Accessible.name: p.t("Layout")
+            Accessible.description: root.layoutOpen ? p.t("Expanded") : p.t("Collapsed")
+            Accessible.focusable: true
+            Accessible.onPressAction: root.layoutOpen = !root.layoutOpen
+            Keys.onReturnPressed: root.layoutOpen = !root.layoutOpen
+            Keys.onEnterPressed: root.layoutOpen = !root.layoutOpen
+            Keys.onSpacePressed: root.layoutOpen = !root.layoutOpen
+            Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+                || event.key === Qt.Key_Return || event.key === Qt.Key_Enter
+            Rectangle {
+                anchors.fill: parent; anchors.topMargin: Theme.space2
+                radius: Theme.radiusMedium
+                color: layoutHover.hovered ? Theme.hover : "transparent"
+                Behavior on color { ColorAnimation { duration: 120 } }
+            }
+            FocusRing { gap: 0 }
+            Icon {
+                id: layoutChevron
+                // Anchored, not placed by x, so it moves to the right in a
+                // right-to-left language; Icon turns the chevron round there.
+                anchors.left: parent.left; anchors.leftMargin: Theme.space2
+                y: Theme.space2 + (parent.height - Theme.space2 - height) / 2
+                name: "chevron"; size: 14; color: Theme.muted
+                rotation: root.layoutOpen ? 90 : 0
+                Behavior on rotation { enabled: Theme.motion; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+            }
+            Column {
+                anchors.left: layoutChevron.right; anchors.leftMargin: Theme.space2
+                anchors.right: parent.right; anchors.rightMargin: Theme.space2
+                y: Theme.space2 + (parent.height - Theme.space2 - height) / 2
+                Text { text: p.t("Layout"); color: Theme.ink; font.pixelSize: Theme.px(15); font.weight: Font.DemiBold }
+                Text { width: parent.width; elide: Text.ElideRight; visible: !root.layoutOpen
+                       color: Theme.muted; font.pixelSize: Theme.px(12)
+                       text: p.t("Switch parts of the newer design back to the earlier look") }
+            }
+            HoverHandler { id: layoutHover; cursorShape: Qt.PointingHandCursor }
+            TapHandler { onTapped: root.layoutOpen = !root.layoutOpen }
         }
-        PrefSwitch { label: p.t("Small windows open beside their button"); key: "ui-popovers"
-                     note: p.t("Add Bookmark, New Collection and Folder Style open as a bubble next to the button. Off: in the middle of the window.")
-                     on: root.prefs.uiPopovers !== false }
-        PrefSwitch { label: p.t("Long names use two lines"); key: "ui-wrap-names"
-                     note: p.t("Off: one line, shortened in the middle.")
-                     on: root.prefs.uiWrapNames !== false }
-        PrefSwitch { label: p.t("Quieter folder cards"); key: "ui-quiet-folders"
-                     note: p.t("Empty folders say “Empty”, and the info button shows when you point at a folder.")
-                     on: root.prefs.uiQuietFolders !== false }
-        PrefSwitch { label: p.t("“Home” in the path"); key: "ui-home-in-path"
-                     note: p.t("Inside your home folder the path starts at Home. Off: it starts at Computer.")
-                     on: root.prefs.uiHomeInPath !== false }
-        PrefSwitch { label: p.t("Short status bar"); key: "ui-short-status"
-                     note: p.t("Shows what is selected and the free space; the item count is already above. Off: the count too.")
-                     on: root.prefs.uiShortStatus !== false }
-        PrefSwitch { label: p.t("Label the grouping buttons"); key: "ui-group-label"
-                     note: p.t("Puts “Group” before None, Kind and Date in the toolbar.")
-                     on: root.prefs.uiGroupLabel !== false }
+        Item {
+            width: parent.width
+            height: root.layoutOpen ? layoutBody.implicitHeight : 0
+            clip: true
+            // Folded switches leave the Tab order and the accessibility tree.
+            visible: height > 0
+            Behavior on height { enabled: Theme.motion; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Column {
+                id: layoutBody
+                width: parent.width
+                PrefSwitch { label: p.t("Small windows open beside their button"); key: "ui-popovers"
+                             note: p.t("Add Bookmark, New Collection and Folder Style open as a bubble next to the button. Off: in the middle of the window.")
+                             on: root.prefs.uiPopovers !== false }
+                PrefSwitch { label: p.t("Long names use two lines"); key: "ui-wrap-names"
+                             note: p.t("Off: one line, shortened in the middle.")
+                             on: root.prefs.uiWrapNames !== false }
+                PrefSwitch { label: p.t("Quieter folder cards"); key: "ui-quiet-folders"
+                             note: p.t("Empty folders say “Empty”, and the info button shows when you point at a folder.")
+                             on: root.prefs.uiQuietFolders !== false }
+                PrefSwitch { label: p.t("“Home” in the path"); key: "ui-home-in-path"
+                             note: p.t("Inside your home folder the path starts at Home. Off: it starts at Computer.")
+                             on: root.prefs.uiHomeInPath !== false }
+                PrefSwitch { label: p.t("Short status bar"); key: "ui-short-status"
+                             note: p.t("Shows what is selected and the free space; the item count is already above. Off: the count too.")
+                             on: root.prefs.uiShortStatus !== false }
+                PrefSwitch { label: p.t("Label the grouping buttons"); key: "ui-group-label"
+                             note: p.t("Puts “Group” before None, Kind and Date in the toolbar.")
+                             on: root.prefs.uiGroupLabel === true }
+            }
+        }
         Text {
             width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13); topPadding: 10
             text: p.t("Animations follow the system: Settings › Accessibility › Seeing › Reduce Animation.")

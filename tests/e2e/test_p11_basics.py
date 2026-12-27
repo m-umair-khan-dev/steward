@@ -299,7 +299,7 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     # safety and space.
     assert ids == ["tabs", "dual-pane", "columns", "palette",
                    "find", "peek", "select", "plain-search",
-                   "shelf", "tidy", "tags", "starred", "archives",
+                   "shelf", "tidy", "kinds", "tags", "starred", "archives",
                    "undo", "versions", "clean", "assistants"]
     goes_nowhere(app, "Previous tip", "tabs")  # nothing before the first
     # Opened from the menu: no "Don't show at start-up" box.

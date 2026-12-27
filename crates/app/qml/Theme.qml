@@ -174,7 +174,7 @@ QtObject {
     property bool quietFolders: true
     property bool homeInPath: true
     property bool shortStatus: true
-    property bool groupLabel: true
+    property bool groupLabel: false
     function px(n) { return Math.round(n * textScale) }
     // The type roles, for new and shared components.
     readonly property int textCaption: px(11)

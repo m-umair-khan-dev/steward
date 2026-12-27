@@ -266,6 +266,8 @@ pub struct Controller {
     pub descending: bool,
     pub group: GroupBy,
     pub kind_filter: Option<Kind>,
+    /// The kind folder opened in place under "By kind" (ui-expand-kinds).
+    pub expanded_kind: Option<Kind>,
     pub name_filter: String,
     pub show_hidden: bool,
     visible: Vec<FileEntry>,
@@ -406,6 +408,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         descending: false,
         group: GroupBy::None,
         kind_filter: None,
+        expanded_kind: None,
         name_filter: String::new(),
         show_hidden: settings.boolean("show-hidden"),
         visible: Vec::new(),
@@ -701,6 +704,7 @@ impl Controller {
         self.apply_stored_view(folder);
         self.name_filter.clear();
         self.kind_filter = None;
+        self.expanded_kind = None;
         self.selection.clear();
         self.anchor = None;
         self.preview_children = None;
@@ -1014,17 +1018,31 @@ impl Controller {
 
     pub fn set_group(&mut self, group: GroupBy) {
         self.group = group;
+        self.expanded_kind = None;
         self.store_view();
         self.recompute();
     }
 
     pub fn set_kind_filter(&mut self, kind: Option<Kind>) {
         self.kind_filter = kind;
+        self.expanded_kind = None;
         actions::set_state(
             "filter-kind",
             &kind.map(|k| k.id()).unwrap_or("all").to_variant(),
         );
         self.recompute();
+    }
+
+    /// A click on a kind folder under "By kind". With ui-expand-kinds on it
+    /// opens that kind's files in place below the row of kind folders, and a
+    /// second click closes them; off, it filters the view to that kind.
+    pub fn open_kind(&mut self, kind: Kind) {
+        if self.group == GroupBy::Kind && settings::get().boolean("ui-expand-kinds") {
+            self.expanded_kind = (self.expanded_kind != Some(kind)).then_some(kind);
+            self.recompute();
+        } else {
+            self.set_kind_filter(Some(kind));
+        }
     }
 
     pub fn set_name_filter(&mut self, text: &str) {
@@ -1073,6 +1091,10 @@ impl Controller {
                         "This desktop has no custom shortcuts; open the Shelf with “steward shelf”",
                     ));
                 }
+            }
+            "ui-expand-kinds" => {
+                self.expanded_kind = None;
+                self.recompute();
             }
             "shortcuts" => {} // PREFS, below, republishes the shortcuts too
             "downloads-folder" => {
@@ -2242,6 +2264,7 @@ impl Controller {
             "sort": self.sort.id(),
             "descending": self.descending,
             "filterKind": self.kind_filter.map(|k| k.id()).unwrap_or("all"),
+            "expandedKind": self.expanded_kind.map(|k| k.id()),
             "nameFilter": self.name_filter,
             // The item the keyboard is on; the views keep it on screen.
             "anchor": self.anchor.map(|a| a as i64).unwrap_or(-1),
@@ -2401,13 +2424,32 @@ impl Controller {
                     rows.push(
                         json!({ "t": "h", "title": gettext("By kind"), "count": kinds.len() }),
                     );
+                    let open = self.expanded_kind;
+                    let expandable = settings::get().boolean("ui-expand-kinds");
                     for chunk in kinds.chunks(folder_columns) {
                         rows.push(
                             json!({ "t": "k", "kinds": chunk.iter().map(|(k, n, b)| json!({
                             "kind": k.id(), "label": format::kind(*k), "count": n,
                             "countText": format::files(*n), "sizeText": format::size(*b),
+                            "expanded": open == Some(*k), "expandable": expandable,
                         })).collect::<Vec<_>>() }),
                         );
+                        // The opened kind's files follow the row it sits in.
+                        if let Some(kind) = open.filter(|k| chunk.iter().any(|(c, _, _)| c == k)) {
+                            let positions = (0..self.visible.len())
+                                .filter(|&p| {
+                                    !self.visible[p].is_dir() && self.visible[p].kind() == kind
+                                })
+                                .collect();
+                            section(
+                                &mut rows,
+                                &mut layout,
+                                format::kind(kind),
+                                positions,
+                                file_columns,
+                                self,
+                            );
+                        }
                     }
                 }
             }
@@ -2798,6 +2840,7 @@ impl Controller {
             ("uiHomeInPath", "ui-home-in-path"),
             ("uiShortStatus", "ui-short-status"),
             ("uiGroupLabel", "ui-group-label"),
+            ("uiExpandKinds", "ui-expand-kinds"),
             ("uiStrictContrast", "ui-strict-contrast"),
         ] {
             prefs[field] = json!(s.boolean(key));
@@ -2870,6 +2913,7 @@ impl Controller {
                 "view_mode": folder["viewMode"], "row_size": folder["rowSize"], "sort": folder["sort"],
                 "descending": folder["descending"], "group_by": folder["groupBy"],
                 "show_hidden": self.show_hidden, "filter_kind": folder["filterKind"],
+                "expanded_kind": folder["expandedKind"],
                 "name_filter": folder["nameFilter"],
                 "items": names(self.visible.iter().collect()),
                 "fresh": self.visible.iter().filter(|e| self.fresh.contains(&e.data().uri()))

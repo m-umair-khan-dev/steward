@@ -34,6 +34,7 @@ pub const TIPS: &[(&str, &str, &str, &str)] = &[
     // Organising.
     ("shelf", "organise", "app.shelf", ""),
     ("tidy", "organise", "win.tidy", ""),
+    ("kinds", "organise", "win.group-by", "kind"),
     ("tags", "organise", "", ""),
     ("starred", "organise", "win.tool-open", "starred"),
     ("archives", "organise", "", ""),
