@@ -10,8 +10,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { u } from "../lib/url";
-interface Props { light: string; dark?: string; alt: string; class?: string; width?: number; height?: number; sizes?: string }
-const { light, dark, alt, class: extra = "shot", width = 1280, height = 800,
+// `both`: draw the light and the dark capture together (ThemeCompare),
+// instead of the one that matches the visitor's theme.
+interface Props { light: string; dark?: string; alt: string; class?: string; width?: number; height?: number; sizes?: string; both?: boolean }
+const { light, dark, alt, class: extra = "shot", width = 1280, height = 800, both = false,
   sizes = "(min-width: 2400px) 1680px, (min-width: 1800px) 1440px, (min-width: 1240px) 1180px, 100vw" } = Astro.props;
 type Size = { width: number; height: number; widths: number[] };
 let known: Record<string, Size> = {};
@@ -28,7 +30,12 @@ function picture(file: string) {
   return { src: u(`screens/${base}-${size.widths[0]}.webp`), srcset, sizes };
 }
 ---
-{dark ? (
+{dark && both ? (
+  <>
+    <img class={`${extra} tc-light`} {...picture(light)} alt={`${alt}, light`} width={width} height={height} loading="lazy" decoding="async" />
+    <img class={`${extra} tc-dark`} {...picture(dark)} alt={`${alt}, dark`} width={width} height={height} loading="lazy" decoding="async" />
+  </>
+) : dark ? (
   <>
     <img class={`only-light ${extra}`} {...picture(light)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
     <img class={`only-dark ${extra}`} {...picture(dark)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
