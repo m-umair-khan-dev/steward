@@ -99,13 +99,19 @@ const slides = {
     + shot("tidy-light", 320, 330, 1280)
     + `<div class="label" style="left:1470px; top:1060px">Undo <kbd>Ctrl</kbd><kbd>Z</kbd></div>` },
 
-  // 3. The power features of 1.5, three windows fanned out.
-  power: { html: head("New in 1.5", "Tabs, columns and <em>every command</em>.", "Pin your folders, walk the tree in columns, and run anything by name with Ctrl+P.")
+  // 3. The power features, three windows fanned out.
+  power: { html: head("Power tools", "Tabs, columns and <em>every command</em>.", "Pin your folders, walk the tree in columns, and run anything by name with Ctrl+P.")
     + shot("columns-light", 60, 300, 960, "transform: rotate(-2.5deg)")
     + shot("tabs-light", 900, 300, 960, "transform: rotate(2.5deg)")
     + shot("palette-light", 520, 560, 880)
     + `<div class="label" style="left:130px; top:1010px">Column view <kbd>Ctrl</kbd><kbd>3</kbd></div>`
     + `<div class="label" style="left:1520px; top:1010px">Commands <kbd>Ctrl</kbd><kbd>P</kbd></div>` },
+
+  // 3b. What 1.16 adds: kinds that open in place and Appearance's new choices.
+  "new-in-1-16": { html: head("New in 1.16", "Faster, and <em>yours</em>.", "Open a kind right where it is, choose your toolbar, and switch each new look back if you prefer the old one.",
+      ["Opens up to twice as fast", "Keyboard and screen readers", "Stronger contrast"])
+    + shot("kinds-light", 110, 420, 1120, "transform: rotate(-1.5deg)")
+    + shot("appearance-light", 760, 500, 1040, "transform: rotate(1.2deg)") },
 
   // 4. Colour tags and Look Inside.
   organise: { html: head("Organise", "Colour tags and <em>archives</em> that open.", "Tag anything in seven colours. Browse a zip like a folder, then extract what you need.")

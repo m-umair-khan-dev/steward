@@ -19,13 +19,17 @@ import { u } from "../lib/url";
     <div class="ld-spots" tabindex="-1" role="group" aria-label="Steward's window: every control can be clicked"></div>
     <p class="ld-toast" role="status"></p>
   </div>
+  <!-- Drawn narrower than 700 px (a phone, a guide page's column) the window's
+       own controls are too small to tap: the places to go come as buttons
+       here instead, and the picture is a picture (E6-14). -->
+  <div class="ld-chips" role="group" aria-label="Where to go from here"></div>
   <noscript><p>The demo needs JavaScript. The screenshots below show the same window.</p></noscript>
 </div>
 
 <script>
   type Spot = { name: string; role: string; box: [number, number, number, number]; enabled: boolean; to?: string };
   type State = { title: string; hint: string; back: string | null; spots: Spot[] };
-  type Doc = { start: string; width: number; height: number; states: Record<string, State> };
+  type Doc = { start: string; width: number; height: number; scale?: number; states: Record<string, State> };
 
   for (const root of document.querySelectorAll<HTMLElement>(".live-demo")) {
     const base = root.dataset.demo!;
@@ -36,9 +40,23 @@ import { u } from "../lib/url";
     const backButton = root.querySelector<HTMLButtonElement>(".ld-back")!;
     const restart = root.querySelector<HTMLButtonElement>(".ld-restart")!;
     let doc: Doc, current = "", trail: string[] = [], toastTimer = 0;
+    const chips = root.querySelector<HTMLElement>(".ld-chips")!;
+    // Compact when the window is drawn too small for its controls to be
+    // tapped: under 700 px, or under 1000 px on a touch screen (a tablet:
+    // a finger needs bigger targets than a mouse pointer).
+    const touch = matchMedia("(pointer: coarse)");
+    const fit = () => root.classList.toggle("ld-compact", root.clientWidth < (touch.matches ? 1000 : 700));
+    fit();
+    new ResizeObserver(fit).observe(root);
+    addEventListener("resize", fit);
+    touch.addEventListener("change", fit);
 
     const theme = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-    const src = (id: string) => `${base}${id}-${theme()}.webp`;
+    // The @2x pictures when the demo is drawn with more pixels than the
+    // window had (Retina, 1440p, 4K, phones), else the window-sized ones.
+    const sharp = () => !!doc && (doc.scale ?? 1) > 1
+      && (img.getBoundingClientRect().width || root.clientWidth) * devicePixelRatio > doc.width * 1.05;
+    const src = (id: string) => `${base}${id}-${theme()}${sharp() ? "@2x" : ""}.webp`;
 
     function say(text: string) {
       toast.textContent = text;
@@ -71,6 +89,15 @@ import { u } from "../lib/url";
 
     function draw(state: State) {
       layer.textContent = "";
+      chips.textContent = "";
+      for (const spot of state.spots.filter((s) => s.to)) {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "ld-chip";
+        chip.textContent = spot.name;
+        chip.addEventListener("click", () => show(spot.to!));
+        chips.append(chip);
+      }
       const { width, height } = doc;
       for (const spot of state.spots) {
         const [x, y, w, h] = spot.box;

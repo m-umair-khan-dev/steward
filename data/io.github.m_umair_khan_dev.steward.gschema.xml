@@ -159,6 +159,11 @@
       <summary>Stronger contrast</summary>
       <description>Secondary text at 7:1 (WCAG AAA) and control edges at 4.5:1. Off: 4.5:1 and 3:1.</description>
     </key>
+    <key name="folder-sizes" type="b">
+      <default>false</default>
+      <summary>Show sizes on folders</summary>
+      <description>Each folder card, and each kind folder under Group by Kind, shows how much its contents take up. Off: only how many items it holds. The size stays in Properties and the preview.</description>
+    </key>
     <key name="toolbar-items" type="as">
       <default>['group', 'view', 'sort', 'preview', 'filter']</default>
       <summary>Buttons shown in the toolbar</summary>

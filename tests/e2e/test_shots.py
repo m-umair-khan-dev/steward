@@ -17,7 +17,13 @@ import pytest
 from gi.repository import GLib
 from harness import Home
 
-pytestmark = pytest.mark.shots
+# Captured at twice the window's size (SHOTS_SCALE, default 2): the same
+# 1280 x 800 layout, drawn as a HiDPI screen draws it, so the pictures stay
+# sharp on 1440p and 4K screens. The site serves a half-size copy to screens
+# that do not need more (site/scripts/copy-shots.mjs).
+SCALE = int(os.environ.get("SHOTS_SCALE", "2"))
+pytestmark = [pytest.mark.shots, pytest.mark.screen(f"{1280 * SCALE}x{800 * SCALE}")]
+HIDPI = {"QT_SCALE_FACTOR": str(SCALE)}
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = Path(os.environ.get("SHOTS_DIR", REPO / "artifacts" / "shots"))
@@ -128,6 +134,42 @@ def screens(app, home):
         app.action("win.archive-open", s(str(trip)))
         app.wait_for(lambda: app.state()["tools"]["page"] == "archive", "the archive page")
 
+    # The 1.16 features (P14-T63 to T73).
+    def kinds():
+        # Group by Kind with a kind opened in place (Preferences › Appearance
+        # › Open kind folders in place, turned on here for the picture).
+        from harness.settings import steward
+        steward(app, "set", "ui-expand-kinds", "true")
+        app.open_folder(home / "Downloads")
+        # The column view stays on from the screen before: back to the grid.
+        app.action("win.view-mode", s("grid"))
+        app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
+        app.action("win.group-by", s("kind"))
+        app.wait_for(lambda: app.folder()["group_by"] == "kind" and app.state()["flying"] == 0, "by kind", 10)
+        kind = next(k for k in ("images", "documents", "archives", "pdfs")
+                    if app.find_node({"images": "Images", "documents": "Documents", "archives": "Archives",
+                                      "pdfs": "PDFs"}[k], role="list item"))
+        app.action("win.open-kind", s(kind))
+        app.wait_for(lambda: app.folder()["expanded_kind"] == kind, "a kind open in place")
+
+    def appearance():
+        # Downloads back to no grouping, as the later screens expect it.
+        from harness.settings import steward
+        app.open_folder(home / "Downloads")
+        app.action("win.group-by", s("none"))
+        app.wait_for(lambda: app.folder()["group_by"] == "none", "no grouping")
+        steward(app, "set", "ui-expand-kinds", "false")
+        app.open_folder(home.path)
+        app.action("win.view-mode", s("grid"))
+        app.wait_for(lambda: app.folder()["view_mode"] == "grid", "the grid")
+        app.action("win.preferences-page", s("appearance"))
+        app.wait_for(lambda: app.find_node("Show sizes on folders", within="Preferences"), "Appearance")
+
+    def toolbar():
+        app.open_folder(home.path)
+        app.action("win.customize-toolbar")
+        app.wait_for(lambda: (app.state()["active_window"]["dialog"] or {}).get("type") == "toolbar", "Customise Toolbar")
+
     def tags():
         # Last: its toast stays on screen a while. In Downloads, whose files
         # have coloured tiles, in the tab the tabs screen left open.
@@ -161,7 +203,9 @@ def screens(app, home):
 
     return [("folder", folder), ("tidy", tidy), ("free-up-space", clean), ("workspace", workspace),
             ("dual-pane", dual), ("search", search), ("installed", installed), ("about", about),
-            ("palette", palette), ("columns", columns), ("archive", archive), ("tabs", tabs), ("tags", tags)]
+            ("palette", palette), ("columns", columns), ("archive", archive),
+            ("kinds", kinds), ("appearance", appearance), ("toolbar", toolbar),
+            ("tabs", tabs), ("tags", tags)]
 
 
 def settled(app):
@@ -190,7 +234,7 @@ def walk_tabs(node):
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_shots(app_factory, home, theme):
     OUT.mkdir(parents=True, exist_ok=True)
-    app = app_factory(extra_env={"STEWARD_MOTION": "1", "STEWARD_FAKE_NOW": home.manifest["now"], **NO_CLOUD,
+    app = app_factory(extra_env={"STEWARD_MOTION": "1", "STEWARD_FAKE_NOW": home.manifest["now"], **NO_CLOUD, **HIDPI,
                                  "STEWARD_SYSINFO_FIXTURE": str(FIXTURE)})
     app.action("app.color-scheme", s(theme))
     app.wait_for(lambda: app.state()["dark"] == (theme == "dark"), f"the {theme} style")
@@ -210,6 +254,24 @@ def test_shots(app_factory, home, theme):
             app.press("f3")
         if app.state()["active_window"]["dialog"]:
             app.action("win.tidy-cancel")
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_tip_shots(app_factory, home, theme):
+    """Tips, on Group by Kind. Animations off, so the scene rests on the
+    frame chosen to tell the tip (TipScene's stills) rather than wherever a
+    running loop happened to be; a running scene also keeps the
+    accessibility tree too busy to read."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    app = app_factory(extra_env={"STEWARD_FAKE_NOW": home.manifest["now"], **NO_CLOUD, **HIDPI})
+    app.action("app.color-scheme", s(theme))
+    app.wait_for(lambda: app.state()["dark"] == (theme == "dark"), f"the {theme} style")
+    app.open_folder(home.path)
+    app.action("win.tips", s("kinds"))
+    app.wait_for(lambda: (app.state()["active_window"]["dialog"] or {}).get("type") == "tips"
+                 and app.state()["dialog_data"].get("current") == "kinds", "Tips on Group by Kind")
+    app.wait_idle()
+    app.screenshot(OUT / f"tips-{theme}.png")
 
 
 def _aqua(app, palette):
@@ -236,7 +298,7 @@ def test_aqua_shots(app_factory, home, theme, palettes):
     """Aqua Splash (P11-T10) for the store and the site: the palette list,
     and the window in palettes (folders, file types, chips)."""
     OUT.mkdir(parents=True, exist_ok=True)
-    app = app_factory(extra_env={"STEWARD_MOTION": "1", "STEWARD_FAKE_NOW": home.manifest["now"], **NO_CLOUD,
+    app = app_factory(extra_env={"STEWARD_MOTION": "1", "STEWARD_FAKE_NOW": home.manifest["now"], **NO_CLOUD, **HIDPI,
                                  "STEWARD_SYSINFO_FIXTURE": str(FIXTURE)})
     app.action("app.color-scheme", s(theme))
     app.wait_for(lambda: app.state()["dark"] == (theme == "dark"), f"the {theme} style")

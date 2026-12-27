@@ -158,12 +158,13 @@ Outside the Layout section, in Appearance:
 | Key | Change |
 |---|---|
 | `ui-expand-kinds` | With Group by Kind, a kind folder opens its files below its row instead of filtering the view; a second click closes it. Off by default. The open folder reads as selected and says "Expanded" |
+| `folder-sizes` | Show sizes on folders: each folder card, kind folders included, shows how much its contents take up under the item count. Off by default; the size stays in Properties and the preview. A screen reader reads the size only when it is shown |
 
 The rule for new work:
 
 - A **major visual change** that some people may not want gets a switch
   like these, on by default unless the product owner decides otherwise
-  (`ui-group-label` and `ui-expand-kinds` are off). A change in how
+  (`ui-group-label`, `ui-expand-kinds` and `folder-sizes` are off). A change in how
   something works, not only how it looks, goes in Appearance, outside the
   folded Layout section, so people can find it.
 - **Hide what few people need behind a disclosure** (progressive
@@ -189,12 +190,22 @@ The rule for new work:
 1. `make lint` (includes the font-size check) and `make test` (includes
    the contrast tests).
 2. The UX scenarios in [tests/e2e/test_p14_ux.py](../tests/e2e/test_p14_ux.py)
-   (E14-33 to E14-54): `make e2e k=test_p14_ux`. Add a scenario for a new
+   (E14-33 to E14-56): `make e2e k=test_p14_ux`. Add a scenario for a new
    behaviour.
 3. Look at screenshots at the default size, at 480 × 294, at 1.5× text,
    in dark mode and in right-to-left.
 4. For a new kind of control: Tab to it, use it with Space or Enter, and
    listen to it with Orca.
+5. For the website: `make site-test` runs E6-14 (`site/tests/display.spec.ts`),
+   every page on 29 screens from a 344 px folded phone to 4K, upright and
+   on their side, iPhones and iPads in WebKit. It fails when a page runs
+   off the side, body text is under 16 px, a line runs past reading length,
+   a picture has too few pixels for the screen's density, or a control on a
+   touch screen is under 24 px with no room around it (WCAG 2.5.8).
+   `DISPLAY_SHOTS=1` saves each page on each screen to look through.
+   Screenshots go through `Shot.astro` (WebP at two widths, `srcset`, and a
+   `sizes` that says how wide the picture is drawn); a new raster picture
+   needs twice the pixels it is drawn at.
 
 ## 11. Still open
 

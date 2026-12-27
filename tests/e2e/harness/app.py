@@ -36,6 +36,10 @@ class App:
         self.args = list(args or [])
         self.binary = binary or os.environ.get("STEWARD_BIN", DEFAULT_BIN)
         self.extra_env = extra_env or {}
+        # With QT_SCALE_FACTOR (HiDPI screenshots, test_shots.py) the window
+        # and the accessibility tree count logical pixels and the compositor
+        # physical ones: pointer positions are scaled to match.
+        self.scale = float(self.extra_env.get("QT_SCALE_FACTOR", "1"))
         self.log_path = session.logs / "app.log"
         self.process: subprocess.Popen | None = None
         self._bus: Gio.DBusConnection | None = None
@@ -246,7 +250,7 @@ class App:
         so the compositor has given it pointer focus before the button goes
         down; otherwise the first click of a session is lost."""
         device = self._pointer()
-        device.move_to(x, y)
+        device.move_to(x * self.scale, y * self.scale)
         self.wait_idle()
         device.button(button, True)
         device.button(button, False)
@@ -268,12 +272,12 @@ class App:
         drag threshold, each one let idle so the app sees every motion), and
         the button comes up there."""
         device = self._pointer()
-        device.move_to(x0, y0)
+        device.move_to(x0 * self.scale, y0 * self.scale)
         self.wait_idle()
         device.button("left", True)
         self.wait_idle()
         for _ in range(steps):
-            device.move_by((x1 - x0) / steps, (y1 - y0) / steps)
+            device.move_by((x1 - x0) * self.scale / steps, (y1 - y0) * self.scale / steps)
             self.wait_idle()
         device.button("left", False)
         self.wait_idle()
@@ -288,7 +292,7 @@ class App:
     def pointer_down(self, x: float, y: float) -> None:
         """Presses the left button at (x, y) and keeps it down."""
         device = self._pointer()
-        device.move_to(x, y)
+        device.move_to(x * self.scale, y * self.scale)
         self.wait_idle()
         device.button("left", True)
         self.wait_idle()
@@ -303,13 +307,13 @@ class App:
         _pointer(), like a click: when this is the session's first pointer
         motion, Mutter drops it and the pointer would stay where it was
         (E14-40 then saw the Undo toast hide while it was pointed at)."""
-        self._pointer().move_to(x, y)
+        self._pointer().move_to(x * self.scale, y * self.scale)
         self.wait_idle()
 
     def scroll_at(self, x: float, y: float, steps: int) -> None:
         """Turns the mouse wheel over a point; positive steps scroll down."""
         device = self._pointer()
-        device.move_to(x, y)
+        device.move_to(x * self.scale, y * self.scale)
         self.wait_idle()
         device.scroll(steps)
         self.wait_idle()

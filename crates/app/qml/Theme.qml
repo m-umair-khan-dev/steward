@@ -226,6 +226,9 @@ QtObject {
     // "Stronger contrast" (UX_GUIDELINES T39, off by default): secondary text
     // to 7:1 (WCAG 1.4.6, AAA) and control edges and the focus ring to 4.5:1.
     property bool strictContrast: false
+    // Preferences › Appearance › Show sizes on folders (folder-sizes), off
+    // by default: folder cards show how many items, not how much space.
+    property bool folderSizes: false
     // An assistive tool is on (screen reader, magnifier, on-screen keyboard):
     // controls otherwise shown only on hover stay shown (UX_GUIDELINES E3).
     property bool assistive: false

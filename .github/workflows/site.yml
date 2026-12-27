@@ -22,7 +22,7 @@ jobs:
   site:
     name: site
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 50
     defaults:
       run:
         working-directory: site
@@ -40,9 +40,11 @@ jobs:
       - name: Build, index for search, check every link
         run: npm run check
       - name: Browser for the tests
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium webkit
       - name: E6-08
-        run: npx playwright test
+        run: npx playwright test --project=chromium
+      - name: E6-14, every page on every screen
+        run: npx playwright test --project=display --project=display-webkit
       - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""E14-33 to E14-54: the UX pass (UX_GUIDELINES.md section 11): keyboard
+"""E14-33 to E14-56: the UX pass (UX_GUIDELINES.md section 11): keyboard
 regions, items Orca reads as selected, names checked while typed, a way out
 of empty pages, larger text, and a right-to-left layout."""
 
@@ -582,3 +582,109 @@ def test_E14_54_tips_for_the_keyboard_reading_and_the_default_app(app_factory, h
     rtl.open_folder(home / "Documents")
     for tip in ("tabs", "find", "keyboard", "readable", "default-app"):
         assert drawn(scene(rtl, tip, "rtl")), tip
+
+
+def test_E14_55_a_kind_opens_in_place_without_moving_the_view(app_factory, home):
+    """A kind folder that opens in place opens where it is: below many
+    folders, after scrolling down to it, the view does not jump back to the
+    top, the kind folders stay where they were, and the other kinds and the
+    folders stay in the list. Reported by the product owner, 2026-12-27:
+    the whole list was rebuilt and scrolled to the top. Closing it keeps
+    the view too. With animations on, so the rows that come and go fade."""
+    from harness.settings import steward
+
+    mixed = home / "Mixed"
+    mixed.mkdir()
+    for i in range(36):
+        (mixed / f"Folder {i:02}").mkdir()
+    for i in range(6):
+        (mixed / f"report-{i}.pdf").write_bytes(b"%PDF-1.4\n%%EOF\n")
+        (mixed / f"notes-{i}.txt").write_text("notes\n")
+
+    app = app_factory(extra_env={"STEWARD_MOTION": "1"})
+    steward(app, "set", "ui-expand-kinds", "true")
+    app.open_folder(mixed)
+    app.action("win.group-by", GLib.Variant("s", "kind"))
+    wait_for(lambda: app.folder()["group_by"] == "kind" and app.state()["flying"] == 0, "Mixed by kind", 10)
+
+    def pdfs():
+        return app.find_node("PDFs", role="list item")
+
+    # Scroll down until the kind folders are on screen, below the folders.
+    grid = wait_for(lambda: app.find_node("Folder contents"), "the grid")
+    x, y, w, h = grid["extents"]
+    def on_screen():
+        node = pdfs()
+        return node if node and y < node["extents"][1] < y + h - node["extents"][3] else None
+
+    for _ in range(40):
+        if on_screen():
+            break
+        app.scroll_at(x + w / 2, y + h / 2, 5)
+    # The list glides after a wheel turn: wait until it has stopped.
+    last = {}
+
+    def settled():
+        node = on_screen()
+        if not node:
+            return None
+        still = last.get("at") == node["extents"]
+        last["at"] = node["extents"]
+        return node if still else None
+
+    before = wait_for(settled, "the PDFs kind folder on screen, the list still", 10)["extents"]
+    assert before[1] > y + 60, "the kind folders are below the top, so a jump would show"
+    top_folder = app.find_node("Folder 00", role="list item")
+
+    app.mouse_click("PDFs", role="list item")
+    wait_for(lambda: app.folder()["expanded_kind"] == "pdfs" and app.state()["flying"] == 0, "PDFs open in place")
+    wait_for(lambda: (pdfs() or {}).get("selected"), "PDFs read as selected")
+    after = pdfs()["extents"]
+    assert abs(after[1] - before[1]) <= 2 and abs(after[0] - before[0]) <= 2, (before, after)
+    assert app.find_node("Documents", role="list item"), "the other kinds stay"
+    if top_folder is None:
+        assert app.find_node("Folder 00", role="list item") is None, "still scrolled down"
+
+    # Closing it keeps the view as well.
+    app.mouse_click("PDFs", role="list item")
+    wait_for(lambda: app.folder()["expanded_kind"] is None, "PDFs closed")
+    closed = pdfs()["extents"]
+    assert abs(closed[1] - before[1]) <= 2, (before, closed)
+
+
+def test_E14_56_folder_sizes_are_a_choice_and_start_off(app, home, tmp_path):
+    """Preferences › Appearance › Show sizes on folders, off by default:
+    folder cards show how many items they hold and no size. Turned on, the
+    size appears under the count on every folder card. Requested by the
+    product owner, 2026-12-27."""
+    from PIL import Image, ImageChops, ImageStat
+
+    from harness.settings import steward
+
+    assert steward(app, "get", "folder-sizes") == "false"
+    app.open_folder(home)
+    app.wait_index_idle()
+    app.wait_idle()
+
+    def front_of(name, shot):
+        x, y, w, h = wait_for(lambda: app.find_node(name, role="list item"), name)["extents"]
+        with Image.open(app.screenshot(tmp_path / shot)) as image:
+            # The lower part of the folder's front, where the size goes.
+            return image.convert("L").crop((x, y + int(h * 0.45), x + w, y + int(h * 0.8)))
+
+    off = front_of("Documents", "off.png")
+
+    app.action("app.preferences")
+    wait_for(lambda: app.state()["active_window"]["dialog"], "Preferences")
+    app.a11y_click("Appearance", within="Preferences")
+    reveal(app, "Show sizes on folders")
+    app.a11y_click("Show sizes on folders", within="Preferences")
+    wait_for(lambda: steward(app, "get", "folder-sizes") == "true", "turned on")
+    app.press("escape")
+    wait_for(lambda: app.state()["active_window"]["dialog"] is None, "Preferences closed")
+    app.wait_idle()
+
+    def drawn():
+        on = front_of("Documents", "on.png")
+        return off.size == on.size and ImageStat.Stat(ImageChops.difference(off, on)).mean[0] > 1.0
+    wait_for(drawn, "the size drawn on the folder")

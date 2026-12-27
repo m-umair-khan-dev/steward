@@ -947,6 +947,9 @@ Sheet {
         }
         Choice { label: p.t("Card size"); key: "row-size"
                  options: [{ id: "small", label: p.t("Small") }, { id: "medium", label: p.t("Medium") }, { id: "large", label: p.t("Large") }] }
+        PrefSwitch { label: p.t("Show sizes on folders"); key: "folder-sizes"
+                     note: p.t("How much each folder holds, under its item count.")
+                     on: root.prefs.folderSizes === true }
         PrefSwitch { label: p.t("Stronger contrast"); key: "ui-strict-contrast"
                      // Follows High Contrast in Settings, as Apple's apps follow
                      // Increase Contrast (UX_GUIDELINES T39).

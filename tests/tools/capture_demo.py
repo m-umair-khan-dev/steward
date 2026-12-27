@@ -102,6 +102,7 @@ def open_main_menu(app, home) -> None:
     """Click the menu button where the window shows it. Reading the whole
     accessibility tree to find it again can take a minute on a busy machine;
     the button does not move, so its place from the home screen will do."""
+    MENU_BUTTON["open"] = True
     box = MENU_BUTTON.get("box")
     if box:
         app.click_at(box[0] + box[2] / 2, box[1] + box[3] / 2)
@@ -160,6 +161,14 @@ STATES = {
 
 
 def reset(app) -> None:
+    # The main menu is a popup, not a dialog: the next state would be
+    # captured with it still open over the window (it was, until 1.16).
+    if MENU_BUTTON.pop("open", False):
+        app.press("escape")
+        # The pointer rests on the menu button after the click: its tooltip
+        # would show in the next picture. Park it on the status bar.
+        app.point_at(1270, 795)
+        app.wait_idle()
     for _ in range(4):
         if dialog(app) is None:
             break
@@ -239,12 +248,20 @@ def hotspots(tree: dict, width: int, height: int) -> list[dict]:
     return found
 
 
+# Captured at twice the window's size, as a HiDPI screen draws it
+# (DEMO_SCALE, default 2): <state>-<theme>@2x.webp for Retina, 1440p and 4K
+# screens, and <state>-<theme>.webp at the window's own size for the rest.
+# The page picks one by how many pixels it draws the demo at (LiveDemo.astro).
+SCALE = int(os.environ.get("DEMO_SCALE", "2"))
+
+
 def webp(png: Path, dest: Path) -> None:
-    try:
-        from PIL import Image  # noqa: PLC0415
-        Image.open(png).save(dest, "WEBP", quality=88, method=6)
-    except ImportError:
-        subprocess.run(["cwebp", "-quiet", "-q", "88", str(png), "-o", str(dest)], check=True)
+    from PIL import Image  # noqa: PLC0415
+    picture = Image.open(png)
+    if SCALE > 1:
+        picture.save(dest.with_name(dest.stem + "@2x.webp"), "WEBP", quality=88, method=6)
+        picture = picture.resize((picture.width // SCALE, picture.height // SCALE), Image.LANCZOS)
+    picture.save(dest, "WEBP", quality=88, method=6)
 
 
 def main() -> None:
@@ -261,11 +278,12 @@ def main() -> None:
                         "--force"], check=True, capture_output=True)
         paint_photos(source)
         home = Home(source)
-        session = Session(root / "session", home.path)
+        session = Session(root / "session", home.path, f"{1280 * SCALE}x{800 * SCALE}")
         session.start()
         app = App(session, home, extra_env={"STEWARD_FAKE_NOW": home.manifest["now"],
-                                            "STEWARD_NO_WELCOME": "1", "STEWARD_TEST_NO_CLOUD": "1"})
-        doc = {"start": "home", "width": 0, "height": 0, "states": {}}
+                                            "STEWARD_NO_WELCOME": "1", "STEWARD_TEST_NO_CLOUD": "1",
+                                            "QT_SCALE_FACTOR": str(SCALE)})
+        doc = {"start": "home", "width": 0, "height": 0, "scale": SCALE, "states": {}}
         manifest = OUT / "demo.json"
         if only and manifest.exists():
             doc = json.loads(manifest.read_text())
@@ -298,7 +316,8 @@ def main() -> None:
                 app.action("app.color-scheme", s("light"))
                 settle(app, 0.3)
                 from PIL import Image  # noqa: PLC0415
-                width, height = Image.open(SHOTS / f"{sid}-light.png").size
+                # The controls' boxes are in the window's own pixels.
+                width, height = (n // SCALE for n in Image.open(SHOTS / f"{sid}-light.png").size)
                 doc["width"], doc["height"] = width, height
                 try:
                     tree = app.a11y_tree()

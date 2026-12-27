@@ -126,6 +126,10 @@ footer a { color: var(--muted); }
 
 /* --- page frames ----------------------------------------------------------- */
 main { position: relative; z-index: 1; }
+/* Nothing in the page may widen it: a card sliding in from the side (the
+   tour) made phones pan sideways (WebKit, E6-14). clip, unlike hidden, makes
+   no scroll box, so the sticky guide and changelog rails still stick. */
+main { overflow-x: clip; }
 main.narrow { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
 main.wide { max-width: 1180px; margin: 0 auto; padding: 0 1.5rem 4rem; }
 @media (min-width: 1800px) { html { font-size: 18px; } main.wide { max-width: 1440px; } .hero-demo { max-width: 1240px; } }
@@ -196,10 +200,70 @@ th, td { text-align: left; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(
 @media (max-width: 860px) { .feature, .feature.flip { grid-template-columns: 1fr; gap: 1.5rem; } .feature.flip .text { order: 0; } }
 
 /* Screenshots you can swipe through. */
+/* Side padding of half the spare width, so the first and the last picture
+   can sit in the middle too. */
 .gallery { display: grid; grid-auto-flow: column; grid-auto-columns: min(78%, 760px); gap: 1.2rem; overflow-x: auto;
-  scroll-snap-type: x mandatory; padding: 0.5rem 0.2rem 1.4rem; scrollbar-width: thin; }
+  scroll-snap-type: x mandatory; padding: 0.5rem calc((100% - min(78%, 760px)) / 2) 1.4rem; scrollbar-width: thin; }
 .gallery figure { margin: 0; scroll-snap-align: center; }
-.gallery figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.6rem; text-align: center; }
+.gallery figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.8rem; text-align: center;
+  display: flex; align-items: center; justify-content: center; gap: 0.55rem; flex-wrap: wrap; }
+/* Each capture sits on a soft wash of Steward's own colours, so a window
+   with a light background still has an edge on a light page. The picture
+   itself is never changed. */
+.shot-stage { position: relative; padding: clamp(0.8rem, 2.4vw, 1.6rem); border-radius: 22px;
+  background: radial-gradient(120% 90% at 15% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 60%),
+              radial-gradient(110% 90% at 100% 100%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 55%),
+              var(--card); border: 1px solid var(--line); }
+.shot-stage .shot { width: 100%; height: auto; }
+.shot-new { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.02em; padding: 0.15rem 0.55rem; border-radius: 999px;
+  color: var(--accent-text); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.gallery-nav { display: flex; align-items: center; justify-content: center; gap: 0.9rem; margin-top: 0.2rem; }
+.gallery-nav[hidden] { display: none; }
+.gallery-nav button { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.gallery-nav button:hover { border-color: var(--accent); }
+.gallery-nav button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.gallery-nav button:disabled { opacity: 0.4; cursor: default; }
+.gallery-count { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 4.5ch; text-align: center; }
+
+/* Screenshot motion (P14-T77). Decoration only: every picture is fully shown
+   without it, with reduced motion, with Steward's own motion switch off, and
+   in browsers without scroll-driven animations. The pictures themselves are
+   never altered, only how they arrive.
+   1. A panel's capture rises into place as it scrolls into view, tilting
+      back to flat, like a window set down on the desk.
+   2. In the gallery, the picture in the middle is full size and the ones
+      either side step back a little, following the sideways scroll.
+   3. Switching "Up close" tabs fades the new words (or the gallery) in.
+   4. A gallery picture lifts slightly under the pointer. */
+@keyframes shot-arrive {
+  from { opacity: 0.35; transform: perspective(1600px) translateY(36px) rotateX(9deg) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shot-focus {
+  0% { transform: scale(0.92); opacity: 0.62; }
+  50% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.92); opacity: 0.62; }
+}
+@keyframes shot-swap { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .js[data-motion="on"] .spot .feature .shot {
+      transform-origin: 50% 100%;
+      animation: shot-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 32%;
+    }
+    .js[data-motion="on"] .gallery figure {
+      animation: shot-focus linear both;
+      animation-timeline: view(inline);
+    }
+  }
+  .js[data-motion="on"] .spot.tabs-on [role="tabpanel"]:not([hidden]) .gallery-wrap,
+  .js[data-motion="on"] .spot.tabs-on .feature:not([hidden]) > .text { animation: shot-swap 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .js[data-motion="on"] .shot-stage { transition: translate 0.3s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.3s ease; }
+  .js[data-motion="on"] .shot-stage:hover { translate: 0 -4px; box-shadow: var(--shadow); }
+}
 
 /* Promises. */
 .pillars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
@@ -609,7 +673,7 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--orange) 26%, transparent));
   filter: blur(40px); opacity: 0.3; }
 .hud h3 { margin: 0 0 0.4rem; font-size: 1.25rem; }
-.hud p { color: var(--muted); margin: 0.4rem 0; }
+.hud p { color: var(--muted); margin: 0.4rem 0; max-width: 72ch; }
 .hud-label { font-weight: 700; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); margin: 0 0 0.5rem; }
 .sf-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; margin-top: 1.8rem; }
 .sf-grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.2rem; }
@@ -750,6 +814,13 @@ pre.cmd .copy.done { background: #2f8f4e; color: #fff; border-color: transparent
 .ld-toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .ld-toast { transition: none; } }
 .ld-spots:focus { outline: none; }
+.ld-chips { display: none; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.8rem; }
+.ld-chip { font: inherit; min-height: 44px; padding: 0.5rem 1rem; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); cursor: pointer; }
+.ld-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ld-compact .ld-chips { display: flex; }
+.ld-compact .ld-spots { visibility: hidden; }
+.ld-compact .ld-tools button { min-height: 44px; }
 .ld-title span::before { content: "· "; }
 
 /* --- Reviews and the coffee (P6-T17) ---------------------------------------- */
@@ -1168,7 +1239,7 @@ main .section-head { margin-top: 4.5rem; }
 /* A guide page: the list, the page, and "On this page". */
 .docs { display: grid; grid-template-columns: 230px minmax(0, 1fr) 210px; gap: 2.2rem; max-width: 1280px; margin: 0 auto; padding: 2.2rem 0 4rem; align-items: start; }
 .g-nav, .g-toc { position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow-y: auto; scrollbar-width: thin; }
-.g-nav-home { display: block; font-size: 0.88rem; color: var(--muted); text-decoration: none; margin-bottom: 0.6rem; }
+.g-nav-home { display: block; font-size: 0.88rem; color: var(--muted); text-decoration: none; margin-bottom: 0.6rem; padding: 0.3rem 0; min-height: 24px; }
 .g-nav-home:hover { color: var(--accent-text); }
 .g-nav h4 { display: flex; align-items: center; gap: 0.45rem; color: var(--faint); text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.08em; margin: 1.1rem 0 0.35rem; }
 .g-nav a:not(.g-nav-home) { display: flex; align-items: center; gap: 0.55rem; color: var(--muted); text-decoration: none; padding: 0.32rem 0.6rem; border-radius: 9px; font-size: 0.93rem; }
@@ -1441,7 +1512,7 @@ main .section-head { margin-top: 4.5rem; }
 @media (min-width: 561px) {
   .c-wide .c-way { flex-direction: row; align-items: center; gap: 1rem; }
   .c-wide .g-card-text { flex-direction: row; flex-wrap: wrap; align-items: baseline; column-gap: 0.9rem; flex: 1; }
-  .c-wide .g-card-text > span { flex: 1 1 22rem; }
+  .c-wide .g-card-text > span { flex: 1 1 22rem; max-width: 68ch; }
   .c-wide .c-cta { margin: 0 0 0 auto; padding: 0; white-space: nowrap; }
 }
 .js[data-motion="on"] .c-wide .c-way:hover .g-badge svg { animation: heartbeat 0.9s ease; }
@@ -1950,7 +2021,7 @@ html.steward-chase, html.steward-chase body { cursor: url("data:image/svg+xml,%3
 .ix-chapter > h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0.35rem 0 0.7rem; }
 .ix-intro { color: var(--muted); font-size: 1.06rem; max-width: 66ch; margin: 0 0 1.6rem; }
 .ix-label { margin: 0 0 0.5rem; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); }
-.ix-small { font-size: 0.88rem; color: var(--muted); margin: 0.3rem 0 0; }
+.ix-small { font-size: 0.88rem; color: var(--muted); margin: 0.3rem 0 0; max-width: 80ch; }
 .ix-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; margin-bottom: 1.1rem; }
 .ix-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
 .ix-cards > .card, .ix-obs-cards > .card { padding: 1.15rem 1.25rem; }
@@ -1994,7 +2065,7 @@ html.steward-chase, html.steward-chase body { cursor: url("data:image/svg+xml,%3
 .ix-switch[aria-checked="true"] .ix-switch-track::after { transform: translateX(1.1rem); }
 
 .ix-honest { margin-top: 1.1rem; padding: 0.9rem 1.1rem; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
-.ix-honest p { margin: 0; font-size: 0.94rem; color: var(--muted); }
+.ix-honest p { margin: 0; font-size: 0.94rem; color: var(--muted); max-width: 80ch; }
 .ix-honest b { color: var(--ink); }
 
 /* Performance: the numbers, the before-and-after bars, the targets. */
@@ -2004,6 +2075,7 @@ html.steward-chase, html.steward-chase body { cursor: url("data:image/svg+xml,%3
 .ix-unit { font-size: 1rem; font-weight: 650; margin-left: 0.2rem; color: var(--muted); letter-spacing: 0; }
 .ix-metric-label { margin: 0.45rem 0 0; font-weight: 650; line-height: 1.3; }
 .ix-bars, .ix-how, .ix-targets, .ix-stack, .ix-trace, .ix-more, .ix-compat { margin: 0; padding: 1.2rem 1.3rem; }
+.ix-compat p { max-width: 72ch; }
 .ix-bars ul { list-style: none; margin: 0.4rem 0 0.6rem; padding: 0; display: grid; gap: 0.85rem; }
 .ix-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label text" "track track"; gap: 0.25rem 0.8rem; }
 .ix-bar-label { grid-area: label; font-weight: 600; font-size: 0.92rem; }
@@ -2029,7 +2101,7 @@ html.steward-chase, html.steward-chase body { cursor: url("data:image/svg+xml,%3
 [data-theme="dark"] .ix-status.close { color: #f6c46b; }
 [data-theme="dark"] .ix-status.missed { color: #ff9a73; }
 .ix-built { display: flex; align-items: center; gap: 1rem; padding: 0.4rem 0.2rem; }
-.ix-built p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.ix-built p { margin: 0; color: var(--muted); font-size: 0.94rem; max-width: 80ch; }
 .ix-built b { color: var(--ink); }
 
 /* Logos sit on a light tile in both themes, so each keeps its own colours. */
@@ -2087,7 +2159,7 @@ html.steward-chase, html.steward-chase body { cursor: url("data:image/svg+xml,%3
 .ix-commands dt { font-weight: 600; font-size: 0.94rem; margin-bottom: 0.3rem; }
 .ix-commands dd { margin: 0; }
 .ix-commands pre { margin: 0; }
-.ix-credits { margin: 1rem 0 0; font-size: 0.8rem; color: var(--faint); }
+.ix-credits { margin: 1rem 0 0; font-size: 0.8rem; color: var(--faint); max-width: 90ch; }
 
 /* The inspector's tools: one shown at a time, by data-tool. */
 .pose-inspect .m-tool { opacity: 0; transform: scale(0.55); transform-origin: 132px 80px; }
