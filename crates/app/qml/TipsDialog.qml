@@ -37,6 +37,7 @@ Sheet {
         case "find": return p.t("Finding Files")
         case "organise": return p.t("Organising")
         case "safety": return p.t("Safety and Space")
+        case "yours": return p.t("Make It Yours")
         }
         return key
     }
@@ -227,6 +228,31 @@ Sheet {
                     p.t("Point the assistant at the command steward mcp."),
                     p.t("Read each plan it proposes, then Approve or Decline.")],
             keys: [], tryLabel: p.t("Open Optional Features") }
+        case "keyboard": return {
+            icon: "terminal", eyebrow: p.t("Keyboard"),
+            title: p.t("Use Steward without a mouse"),
+            body: p.t("Every command has a key, every control can be reached with Tab, and a screen reader reads each one by name."),
+            steps: [p.t("Press F6 to move between the sidebar, the toolbar and the files."),
+                    p.t("Use the arrow keys to move between files and Enter to open one."),
+                    p.t("Press the Menu key or Shift+F10 for a file's menu."),
+                    p.t("See and change every shortcut in Preferences › Shortcuts.")],
+            keys: ["F6", "Tab", "Enter"], tryLabel: p.t("Open Shortcuts") }
+        case "readable": return {
+            icon: "eye", eyebrow: p.t("Easier to Read"),
+            title: p.t("Make everything easier to see"),
+            body: p.t("Stronger contrast darkens faint text and outlines, and bigger cards give names more room. Steward also follows Large Text, High Contrast and Reduce Animation in Settings › Accessibility."),
+            steps: [p.t("Open Preferences › Appearance."),
+                    p.t("Turn on Stronger contrast."),
+                    p.t("Set Card size to Large.")],
+            keys: [], tryLabel: p.t("Open Appearance") }
+        case "default-app": return {
+            icon: "folder", eyebrow: p.t("Default File Manager"),
+            title: p.t("Open every folder in Steward"),
+            body: p.t("Make Steward the app that opens folders, so Show in Folder in your browser and other apps opens here."),
+            steps: [p.t("Open Preferences › General."),
+                    p.t("Turn on Use as default file manager."),
+                    p.t("To go back, turn it off; folders open in the system’s file manager again.")],
+            keys: [], tryLabel: p.t("Open General") }
         }
         return { icon: "tips", eyebrow: "", title: "", body: "", steps: [], keys: [], tryLabel: "" }
     }

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""E14-33 to E14-53: the UX pass (UX_GUIDELINES.md section 11): keyboard
+"""E14-33 to E14-54: the UX pass (UX_GUIDELINES.md section 11): keyboard
 regions, items Orca reads as selected, names checked while typed, a way out
 of empty pages, larger text, and a right-to-left layout."""
 
@@ -516,3 +516,69 @@ def test_E14_53_kind_folders_can_open_in_place(app, home):
     wait_for(lambda: app.folder()["expanded_kind"] == "pdfs", "PDFs open again")
     app.action("win.group-by", GLib.Variant("s", "none"))
     wait_for(lambda: app.folder()["expanded_kind"] is None, "closed by another grouping")
+
+
+def test_E14_54_tips_for_the_keyboard_reading_and_the_default_app(app_factory, home):
+    """P14-T73: the tips draw Steward's own window (a named sidebar, the
+    header, folders and file cards), and three new tips under "Make It
+    Yours" each open the Preferences page that does what they say. Every
+    scene is drawn, light, dark and right to left; the pictures are kept
+    under artifacts/e2e/tip-scenes/ for a person to look at."""
+    from PIL import Image, ImageStat
+
+    from conftest import ARTIFACTS
+
+    shots = ARTIFACTS / "tip-scenes"
+    shots.mkdir(parents=True, exist_ok=True)
+    pages = {"keyboard": ("Open Shortcuts", "shortcuts"),
+             "readable": ("Open Appearance", "appearance"),
+             "default-app": ("Open General", "general")}
+
+    def dialog(app):
+        return (app.state()["active_window"]["dialog"] or {}).get("type")
+
+    def animation(app):
+        def walk(node):
+            if node["showing"] and node["name"].startswith("Animation: ") and node.get("extents"):
+                return node
+            return next((f for f in map(walk, node["children"]) if f), None)
+        return walk(app.a11y_tree())
+
+    def scene(app, tip, name):
+        app.action("win.tips", GLib.Variant("s", tip))
+        wait_for(lambda: dialog(app) == "tips" and app.state()["dialog_data"].get("current") == tip,
+                 f"the {tip} tip")
+        x, y, w, h = wait_for(lambda: animation(app), "its scene")["extents"]
+        path = app.screenshot(shots / f"{name}-{tip}.png")
+        with Image.open(path) as shot:
+            area = shot.convert("RGB").crop((x, y, x + w, y + h))
+        area.save(path)
+        return area
+
+    def drawn(area):
+        # A scene, not an empty box: its colours spread well.
+        return max(ImageStat.Stat(area).stddev) > 12
+
+    app = app_factory()
+    app.open_folder(home / "Documents")
+    for tip, (button, page) in pages.items():
+        assert drawn(scene(app, tip, "light")), tip
+        app.mouse_click(button, role="button", within="Tips")
+        wait_for(lambda: dialog(app) == "preferences", f"{button} opens Preferences")
+        assert app.state()["dialog_data"].get("page") == page, app.state()["dialog_data"]
+        app.press("escape")
+        wait_for(lambda: dialog(app) is None, "Preferences closed")
+    app.action("win.tips", GLib.Variant("s", "tabs"))
+    wait_for(lambda: dialog(app) == "tips", "Tips")
+    every = [t["id"] for t in app.state()["dialog_data"]["tips"]]
+    for tip in every:
+        assert drawn(scene(app, tip, "light")), tip
+    app.action("app.color-scheme", GLib.Variant("s", "dark"))
+    for tip in every:
+        assert drawn(scene(app, tip, "dark")), tip
+    app.stop()
+
+    rtl = app_factory(extra_env={"STEWARD_RTL": "1"})
+    rtl.open_folder(home / "Documents")
+    for tip in ("tabs", "find", "keyboard", "readable", "default-app"):
+        assert drawn(scene(rtl, tip, "rtl")), tip

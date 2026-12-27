@@ -189,7 +189,7 @@ The rule for new work:
 1. `make lint` (includes the font-size check) and `make test` (includes
    the contrast tests).
 2. The UX scenarios in [tests/e2e/test_p14_ux.py](../tests/e2e/test_p14_ux.py)
-   (E14-33 to E14-53): `make e2e k=test_p14_ux`. Add a scenario for a new
+   (E14-33 to E14-54): `make e2e k=test_p14_ux`. Add a scenario for a new
    behaviour.
 3. Look at screenshots at the default size, at 480 × 294, at 1.5× text,
    in dark mode and in right-to-left.

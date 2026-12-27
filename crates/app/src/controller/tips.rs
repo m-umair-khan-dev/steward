@@ -43,6 +43,10 @@ pub const TIPS: &[(&str, &str, &str, &str)] = &[
     ("versions", "safety", "win.optional-preferences", ""),
     ("clean", "safety", "win.tool-open", "clean"),
     ("assistants", "safety", "win.optional-preferences", ""),
+    // Making Steward fit you: the keyboard, easier reading, the default app.
+    ("keyboard", "yours", "win.preferences-page", "shortcuts"),
+    ("readable", "yours", "win.preferences-page", "appearance"),
+    ("default-app", "yours", "win.preferences-page", "general"),
 ];
 
 impl Controller {
