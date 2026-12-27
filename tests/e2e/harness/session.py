@@ -36,7 +36,8 @@ class Session:
             "LC_ALL": "C.UTF-8",
             "NO_AT_BRIDGE": "0",
         }
-        for key in ("STEWARD_COMPOSITOR",):
+        # STEWARD_OTLP: development traces (make observe); off when unset.
+        for key in ("STEWARD_COMPOSITOR", "STEWARD_OTLP"):
             if os.environ.get(key):
                 env[key] = os.environ[key]
         if self.bus_address:

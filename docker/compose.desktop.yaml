@@ -10,6 +10,8 @@ x-dev: &dev
     RUST_BACKTRACE: "1"
     CARGO_BUILD_JOBS: ${CARGO_BUILD_JOBS:-2}
     LANG: C.UTF-8
+    # Development traces (make observe): empty means off.
+    STEWARD_OTLP: ${STEWARD_OTLP:-}
   volumes: &dev-volumes
     - .:/workspace
     - cargo-registry:/usr/local/cargo/registry
@@ -18,6 +20,8 @@ x-dev: &dev
   # (ADR 0005). Docker Engine's default AppArmor profile refuses bwrap's
   # mounts (Docker Desktop's VM has no AppArmor). Dev and test only.
   security_opt: ["seccomp=unconfined", "apparmor=unconfined"]
+  # Reaches the collector of `make observe` on the host.
+  extra_hosts: ["host.docker.internal:host-gateway"]
 
 x-app: &app
   <<: *dev

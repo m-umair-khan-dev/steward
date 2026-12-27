@@ -58,7 +58,8 @@ Window {
             }
             const shelfShot = path.startsWith("shelf:")
             const file = shelfShot ? path.slice(6) : path
-            const item = shelfShot ? shelfWindow.contentItem : win.contentItem
+            const item = shelfShot ? (shelfWindow.item ? shelfWindow.item.contentItem : null) : win.contentItem
+            if (!item) { p.shot(path, false); return }
             item.grabToImage(result => p.shot(path, result.saveToFile(file)))
         }
         onToast: (text, undo) => toast.show(text, undo)
@@ -139,7 +140,9 @@ Window {
     // Feature check (Ubuntu 24.04 has Qt 6.4): can QtQuick.Effects be used?
     // Probed once at start-up; STEWARD_LEGACY_FX=1 (prefs.legacyFx) forces the
     // fallback so it can be tested on newer Qt.
-    property bool effectsAvailable: false
+    // Worked out as the window is made, before its shadows and blurs: set
+    // after it was made, every one of them was made again (P14-T69).
+    readonly property bool effectsAvailable: probeEffects()
     function probeEffects() {
         try {
             Qt.createQmlObject("import QtQuick; import QtQuick.Effects; MultiEffect {}", win, "effects-probe").destroy()
@@ -211,7 +214,7 @@ Window {
     readonly property real pixelRatio: Screen.devicePixelRatio
     onPixelRatioChanged: p.activate("win.pixel-ratio", String(pixelRatio))
     Component.onCompleted: {
-        effectsAvailable = probeEffects(); report(); p.darkmode(Theme.dark)
+        report(); p.darkmode(Theme.dark)
         p.activate("win.pixel-ratio", String(pixelRatio))
     }
 
@@ -226,7 +229,7 @@ Window {
             // Tab and F6 are the dual pane's keys only while it is open;
             // otherwise Tab moves keyboard focus and F6 moves between the
             // window's regions, as everywhere else (UX_GUIDELINES F2).
-            enabled: !(modelData.typing && win.typing) && prefsDialog.recording === ""
+            enabled: !(modelData.typing && win.typing) && !(prefsDialog.item && prefsDialog.item.recording)
                      && (win.pane.open || win.paneKeys.indexOf(modelData.action) < 0)
             onActivated: {
                 // Ctrl+F focuses the filter at once, in this key press, so
@@ -931,43 +934,86 @@ Window {
     PeekOverlay { id: peekOverlay; model: win.peek }
 
     // --- dialogs ---------------------------------------------------------------
-    AboutDialog { visible: p.dialog === "about"; version: p.version }
-    WelcomeDialog { visible: p.dialog === "welcome"; info: win.dialogData; prefs: win.prefs; cardWidth: 640 }
-    WhatsNewDialog { visible: p.dialog === "whats-new"; info: win.dialogData }
-    StopServerDialog { visible: p.dialog === "stop-server"; info: win.dialogData }
+    LazyDialog { name: "about"
+        AboutDialog { version: p.version } }
+    LazyDialog { name: "welcome"
+        WelcomeDialog { info: win.dialogData; prefs: win.prefs; cardWidth: 640 } }
+    LazyDialog { name: "whats-new"
+        WhatsNewDialog { info: win.dialogData } }
+    LazyDialog { name: "stop-server"
+        StopServerDialog { info: win.dialogData } }
     // The Shelf: a window of its own (P8-T01).
-    ShelfWindow { id: shelfWindow; model: (win.tools || {}).shelf || ({ open: false }) }
-    AddLinkDialog { visible: p.dialog === "bookmark-add"; info: win.dialogData }
-    BookmarkDialog { visible: p.dialog === "bookmark-edit"; info: win.dialogData }
-    ToolbarDialog { visible: p.dialog === "toolbar"; prefs: win.prefs }
-    CollectionDialog { visible: p.dialog === "collection-new"; info: win.dialogData }
-    PreferencesDialog { id: prefsDialog; visible: p.dialog === "preferences"; prefs: win.prefs; accels: win.accels; cloud: win.cloud; info: win.dialogData }
+    // Made the first time the Shelf opens (P14-T64), like the dialogs below.
+    Loader {
+        id: shelfWindow
+        readonly property var model: (win.tools || {}).shelf || ({ open: false })
+        active: false
+        onModelChanged: if (model.open) active = true
+        Component.onCompleted: if (model.open) active = true
+        sourceComponent: ShelfWindow { model: shelfWindow.model }
+    }
+    LazyDialog { name: "bookmark-add"
+        AddLinkDialog { info: win.dialogData } }
+    LazyDialog { name: "bookmark-edit"
+        BookmarkDialog { info: win.dialogData } }
+    LazyDialog { name: "toolbar"
+        ToolbarDialog { prefs: win.prefs } }
+    LazyDialog { name: "collection-new"
+        CollectionDialog { info: win.dialogData } }
+    LazyDialog { id: prefsDialog; name: "preferences"
+        PreferencesDialog { prefs: win.prefs; accels: win.accels; cloud: win.cloud; info: win.dialogData } }
     // OneDrive (ADR 0017)
-    CloudAccountDialog { visible: p.dialog === "cloud-account"; info: win.dialogData; cloud: win.cloud }
-    CloudFoldersDialog { visible: p.dialog === "cloud-folders"; info: win.dialogData; cloud: win.cloud }
-    CloudShareDialog { visible: p.dialog === "cloud-share"; info: win.dialogData; cloud: win.cloud }
-    CloudAccessDialog { visible: p.dialog === "cloud-access"; info: win.dialogData; cloud: win.cloud }
-    CloudVersionsDialog { visible: p.dialog === "cloud-versions"; info: win.dialogData; cloud: win.cloud }
-    CloudDeletionsDialog { visible: p.dialog === "cloud-deletions"; info: win.dialogData }
-    CloudSignOutDialog { visible: p.dialog === "cloud-signout"; info: win.dialogData }
-    CloudLibrariesDialog { visible: p.dialog === "cloud-libraries"; info: win.dialogData; cloud: win.cloud }
-    ShortcutsDialog { visible: p.dialog === "shortcuts"; accels: win.accels }
-    OpenWithDialog { visible: p.dialog === "open-with"; info: win.dialogData }
-    ClashDialog { visible: p.dialog === "clash"; info: win.dialogData }
-    EmptyTrashDialog { visible: p.dialog === "empty-trash"; info: win.dialogData }
+    LazyDialog { name: "cloud-account"
+        CloudAccountDialog { info: win.dialogData; cloud: win.cloud } }
+    LazyDialog { name: "cloud-folders"
+        CloudFoldersDialog { info: win.dialogData; cloud: win.cloud } }
+    LazyDialog { name: "cloud-share"
+        CloudShareDialog { info: win.dialogData; cloud: win.cloud } }
+    LazyDialog { name: "cloud-access"
+        CloudAccessDialog { info: win.dialogData; cloud: win.cloud } }
+    LazyDialog { name: "cloud-versions"
+        CloudVersionsDialog { info: win.dialogData; cloud: win.cloud } }
+    LazyDialog { name: "cloud-deletions"
+        CloudDeletionsDialog { info: win.dialogData } }
+    LazyDialog { name: "cloud-signout"
+        CloudSignOutDialog { info: win.dialogData } }
+    LazyDialog { name: "cloud-libraries"
+        CloudLibrariesDialog { info: win.dialogData; cloud: win.cloud } }
+    LazyDialog { name: "shortcuts"
+        ShortcutsDialog { accels: win.accels } }
+    LazyDialog { name: "open-with"
+        OpenWithDialog { info: win.dialogData } }
+    LazyDialog { name: "clash"
+        ClashDialog { info: win.dialogData } }
+    LazyDialog { name: "empty-trash"
+        EmptyTrashDialog { info: win.dialogData } }
     // Everyday basics (P11-T36, T37, T39).
-    CompressDialog { visible: p.dialog === "compress"; info: win.dialogData }
-    PropertiesDialog { visible: p.dialog === "properties"; info: win.dialogData }
-    AssistantPlanDialog { visible: p.dialog === "assistant-plan"; info: win.dialogData }
-    AssistantActivityDialog { visible: p.dialog === "assistant-activity"; info: win.dialogData }
-    DeleteDialog { visible: p.dialog === "delete"; info: win.dialogData }
-    ReportDialog { visible: p.dialog === "report-bug"; info: win.dialogData }
-    UpdateDialog { visible: p.dialog === "update"; prefs: win.prefs }
-    TidyDialog { visible: p.dialog === "tidy"; info: win.dialogData }
-    TipsDialog { visible: p.dialog === "tips"; info: win.dialogData }
-    SelectMatchingDialog { visible: p.dialog === "select-matching"; info: win.dialogData }
-    CommandPalette { visible: p.dialog === "palette"; info: win.dialogData }
-    WorkspaceDialog { visible: p.dialog === "workspace-new"; info: win.dialogData; editing: false }
-    FolderStyleDialog { visible: p.dialog === "folder-style"; info: win.dialogData }
-    WorkspaceDialog { visible: p.dialog === "workspace-edit"; info: win.dialogData; editing: true }
+    LazyDialog { name: "compress"
+        CompressDialog { info: win.dialogData } }
+    LazyDialog { name: "properties"
+        PropertiesDialog { info: win.dialogData } }
+    LazyDialog { name: "assistant-plan"
+        AssistantPlanDialog { info: win.dialogData } }
+    LazyDialog { name: "assistant-activity"
+        AssistantActivityDialog { info: win.dialogData } }
+    LazyDialog { name: "delete"
+        DeleteDialog { info: win.dialogData } }
+    LazyDialog { name: "report-bug"
+        ReportDialog { info: win.dialogData } }
+    LazyDialog { name: "update"
+        UpdateDialog { prefs: win.prefs } }
+    LazyDialog { name: "tidy"
+        TidyDialog { info: win.dialogData } }
+    LazyDialog { name: "tips"
+        TipsDialog { info: win.dialogData } }
+    LazyDialog { name: "select-matching"
+        SelectMatchingDialog { info: win.dialogData } }
+    LazyDialog { name: "palette"
+        CommandPalette { info: win.dialogData } }
+    LazyDialog { name: "workspace-new"
+        WorkspaceDialog { info: win.dialogData; editing: false } }
+    LazyDialog { name: "folder-style"
+        FolderStyleDialog { info: win.dialogData } }
+    LazyDialog { name: "workspace-edit"
+        WorkspaceDialog { info: win.dialogData; editing: true } }
 }

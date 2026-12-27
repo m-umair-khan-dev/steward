@@ -17,6 +17,10 @@ path = "src/main.rs"
 # Compiles in the io.github.m_umair_khan_dev.steward.Test1 D-Bus interface used by end-to-end
 # tests (DESIGN.md §10.2). Never enabled in release packages.
 e2e = []
+# Development measuring (P14-T68, P14-T69): OTLP spans (STEWARD_OTLP) and the
+# QML profiler switch (STEWARD_QML_PROFILE). Never enabled in release packages
+# (tests/tools/check_release_features.py); without it none of that code is built.
+observe = ["steward-core/observe"]
 
 [dependencies]
 steward-core.workspace = true

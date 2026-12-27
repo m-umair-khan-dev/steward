@@ -54,8 +54,8 @@ Menu {
     }
     readonly property var entries: tidy((model || []).filter(e => shown(e)))
     readonly property var buttons: (quick || []).filter(e => e && e.visible !== false)
-    readonly property bool hasLead: entries.some(e => !e.separator && !e.tags && (!!e.icon || e.checked !== undefined))
-    readonly property bool hasSub: entries.some(e => !!e.submenu)
+    readonly property bool hasLead: built.some(e => !e.separator && !e.tags && (!!e.icon || e.checked !== undefined))
+    readonly property bool hasSub: built.some(e => !!e.submenu)
 
     // Shortcuts by action and parameter, from the same table as the keys.
     readonly property var shortcuts: {
@@ -80,8 +80,8 @@ Menu {
 
     FontMetrics { id: labelMetrics; font.pixelSize: Theme.px(13) }
     FontMetrics { id: keyMetrics; font.pixelSize: Theme.px(12) }
-    readonly property real labelWidth: entries.reduce((w, e) => Math.max(w, labelMetrics.advanceWidth(e.text || "")), 0)
-    readonly property real keyWidth: entries.reduce((w, e) => Math.max(w, keyMetrics.advanceWidth(keysFor(e))), 0)
+    readonly property real labelWidth: built.reduce((w, e) => Math.max(w, labelMetrics.advanceWidth(e.text || "")), 0)
+    readonly property real keyWidth: built.reduce((w, e) => Math.max(w, keyMetrics.advanceWidth(keysFor(e))), 0)
     readonly property real wanted: 10 + (hasLead ? 28 : 0) + labelWidth + (keyWidth > 0 ? 32 + keyWidth : 0)
                                    + (hasSub ? 22 : 0) + 10 + leftPadding + rightPadding
     readonly property real room: (parent && parent.Window.window ? parent.Window.window.width : 1000) - 2 * margins
@@ -430,7 +430,39 @@ Menu {
             bar.destroy()          // gone at once (see onObjectRemoved)
         }
     }
-    Component.onCompleted: buttonsChanged()
+
+    // The rows are built from `built`, which catches up with `entries`:
+    // at once while the menu is open or about to open, otherwise when the
+    // app has been idle for a moment. A closed menu's entries follow the
+    // selection, so building on every change made both of the window's menus
+    // again on each click and arrow key, and at start-up before the first
+    // frame (P14-T69). Opening is no slower: rows that are out of date are
+    // built just before the menu shows, as every change used to be.
+    property var built: []
+    property bool stale: true
+    // Set once the window has drawn its first frame; a submenu (no window of
+    // its own here) is made later anyway.
+    property bool drawn: !(root.parent && root.parent.Window.window)
+    function sync() {
+        catchUp.stop()
+        stale = false
+        if (built !== entries) built = entries
+    }
+    onEntriesChanged: {
+        if (root.visible) sync()
+        else { stale = true; if (drawn) catchUp.restart() }
+    }
+    onAboutToShow: if (stale) sync()
+    onDrawnChanged: if (drawn && stale) catchUp.restart()
+    Timer { id: catchUp; interval: 150; onTriggered: root.sync() }
+    Connections {
+        target: root.drawn ? null : root.parent.Window.window
+        function onFrameSwapped() { root.drawn = true }
+    }
+    Component.onCompleted: {
+        buttonsChanged()
+        if (drawn) catchUp.restart()
+    }
 
     // Each row is made with a parent: rows inside the menu's own list (an
     // Item, so Qt has a scene to put them in), submenus under the menu. A
@@ -438,7 +470,7 @@ Menu {
     // 24.04) can collect its QML properties while it is on screen ("Cannot
     // find member data"): its icons then lose their name and colour.
     Instantiator {
-        model: root.entries
+        model: root.built
         delegate: QtObject {
             required property var modelData
             property var made: null

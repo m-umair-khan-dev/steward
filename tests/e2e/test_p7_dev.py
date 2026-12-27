@@ -61,7 +61,9 @@ def test_E7_03_open_in_terminal_and_editor(session, home, app_factory, tmp_path)
     install_fake_app(home, fakes, "org.gnome.Terminal.desktop", "gnome-terminal", "Terminal")
     install_fake_app(home, fakes, "code.desktop", "code", "Visual Studio Code")
     app = app_factory()
-    info = app.state()["openin"]
+    # The installed apps are looked for in the background (P14-T65).
+    info = app.wait_for(lambda: (lambda o: o if not o["scanning"] else None)(app.state()["openin"]),
+                        "the installed apps to be found")
     assert {t["id"] for t in info["terminals"]} == {"gnome-terminal"}
     assert {e["id"] for e in info["editors"]} == {"vscode"}
     project = home / WEB_APP

@@ -63,6 +63,8 @@ Sheet {
     }
     onIndexChanged: openCurrent()
     onTipsChanged: openCurrent()
+    // Made on first opening (LazyDialog), with its tips already set.
+    Component.onCompleted: openCurrent()
 
     function go(i) {
         if (i >= 0 && i < tips.length) p.activate("win.tips", tips[i].id)

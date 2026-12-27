@@ -44,6 +44,8 @@ pub mod suggest;
 pub mod sysinfo;
 pub mod tags;
 pub mod tools;
+#[cfg(feature = "observe")]
+pub mod trace;
 pub mod update;
 pub mod versions;
 pub mod workspace;

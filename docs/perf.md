@@ -58,3 +58,21 @@ when it has one.
 ```bash
 make perf          # builds, runs E3-10 in release, then tests/tools/perf.py
 ```
+
+## Finding where the time goes (development only)
+
+Two tools help find the cause before changing anything. Both are built only
+with the cargo feature `observe`. `make app`, `make perf` and
+`make qml-profile` turn it on. Release packages never do: the .deb, the Snap,
+the Flatpak, the Arch package and the release workflow build without it, and
+`make lint` fails if one of them names it (`tests/tools/check_release_features.py`).
+Without the feature, none of this code is in the binary.
+
+- **Traces.**
+  1. `make observe` starts an OpenTelemetry Collector, Jaeger, Prometheus and Grafana, all on localhost.
+  2. Run the app with `STEWARD_OTLP=http://localhost:4318`, or `http://host.docker.internal:4318` inside the dev container.
+  3. Every `log::busy` task becomes a span. Look at them in Jaeger (http://127.0.0.1:16686) and on the "Steward: tasks and responsiveness" dashboard in Grafana (http://127.0.0.1:3000).
+  4. `make observe-down` stops the stack.
+- **QML profile.** `make qml-profile` records one start-up with Qt's QML profiler and ranks the QML components by the time spent creating and compiling them and running their bindings. The results are in `artifacts/qml-profile/`.
+
+Measure CPU use with tracing off: exporting spans costs time too.

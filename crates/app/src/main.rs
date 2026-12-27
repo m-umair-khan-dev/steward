@@ -15,6 +15,8 @@ mod format;
 mod icons;
 mod launch;
 mod paths;
+#[cfg(feature = "observe")]
+mod profiling;
 mod report;
 mod search_provider;
 mod settings;

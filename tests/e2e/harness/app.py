@@ -299,13 +299,16 @@ class App:
         self.wait_idle()
 
     def point_at(self, x: float, y: float) -> None:
-        """Moves the real pointer there (hover) without clicking."""
-        self._input().move_to(x, y)
+        """Moves the real pointer there (hover) without clicking. Through
+        _pointer(), like a click: when this is the session's first pointer
+        motion, Mutter drops it and the pointer would stay where it was
+        (E14-40 then saw the Undo toast hide while it was pointed at)."""
+        self._pointer().move_to(x, y)
         self.wait_idle()
 
     def scroll_at(self, x: float, y: float, steps: int) -> None:
         """Turns the mouse wheel over a point; positive steps scroll down."""
-        device = self._input()
+        device = self._pointer()
         device.move_to(x, y)
         self.wait_idle()
         device.scroll(steps)

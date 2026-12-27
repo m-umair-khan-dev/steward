@@ -191,6 +191,16 @@ impl cxx_qt::Initialize for qobject::Presenter {
         controller::init(move || {
             let _ = qt.queue(|presenter| presenter.refresh());
         });
+        // The first state goes out now, while the window is being made, so
+        // its bindings start from the real theme, preferences and sidebar
+        // and are worked out once; published on the next turn of the loop,
+        // the whole window was worked out again before its first frame
+        // (P14-T69). Events wait for the refresh already queued.
+        let first = controller::with(|c| {
+            let flags = c.take_dirty();
+            build_parts(c, flags)
+        });
+        self.as_mut().publish_parts(first);
         // What the command line or a desktop action asked for.
         glib::idle_add_local_once(crate::launch::run_startup);
         // Another Steward took the name first (it started a moment earlier,
@@ -205,47 +215,48 @@ impl cxx_qt::Initialize for qobject::Presenter {
     }
 }
 
-impl qobject::Presenter {
-    /// Publishes what changed since the last refresh.
-    pub fn refresh(mut self: Pin<&mut Self>) {
-        // Named for the watchdog: a refresh that holds the window says so,
-        // and which parts it was building (P14-T62).
-        let _busy = steward_core::log::busy("refreshing the window");
-        let (updates, events, dialog_data) = controller::with(|c| {
-            let (flags, events) = c.take_changes();
-            let _parts = steward_core::log::busy(format!("building {}", dirty::names(flags)));
-            let mut updates: Vec<(u32, String)> = Vec::new();
-            // Only the parts that changed are built (P11-T21): building every
-            // part on every refresh made opening a folder rebuild the
-            // preferences and the sidebar several times, about 2 s in all.
-            macro_rules! push {
-                ($flag:expr, $json:expr) => {
-                    if flags & $flag != 0 {
-                        updates.push(($flag, $json.to_string()));
-                    }
-                };
+/// The JSON of each part named in `flags`, in publishing order.
+fn build_parts(c: &mut controller::Controller, flags: u32) -> Vec<(u32, String)> {
+    let mut updates: Vec<(u32, String)> = Vec::new();
+    macro_rules! push {
+        ($flag:expr, $json:expr) => {
+            if flags & $flag != 0 {
+                // Each part timed on its own: a slow one is logged
+                // by name, and is a span of its own when tracing.
+                let _part = steward_core::log::busy(format!("building {}", dirty::names($flag)));
+                updates.push(($flag, $json.to_string()));
             }
-            push!(dirty::FOLDER, c.folder_json());
-            push!(dirty::ROWS, c.rows_json());
-            push!(dirty::ITEMS, c.items_json());
-            push!(dirty::SELECTION, c.selection_json());
-            push!(dirty::THUMBS, c.thumbs_json());
-            push!(dirty::COUNTS, c.counts_json());
-            push!(dirty::SIDEBAR, c.sidebar_json());
-            push!(dirty::PREVIEW, c.preview_json());
-            push!(dirty::PATH, c.path_json());
-            push!(dirty::NAV, c.nav_json());
-            push!(dirty::PREFS, c.prefs_json());
-            push!(dirty::OPS, c.ops_json());
-            push!(dirty::SEARCH, c.search_json());
-            push!(dirty::PEEK, c.peek_json());
-            push!(dirty::PANE, c.pane_json());
-            push!(dirty::WORKSPACE, c.workspace_json());
-            push!(dirty::TOOLS, c.tools_json());
-            push!(dirty::CLOUD, c.cloud_json());
-            (updates, events, c.dialog_data().to_string())
-        });
+        };
+    }
+    push!(dirty::FOLDER, c.folder_json());
+    push!(dirty::ROWS, c.rows_json());
+    push!(dirty::ITEMS, c.items_json());
+    push!(dirty::SELECTION, c.selection_json());
+    push!(dirty::THUMBS, c.thumbs_json());
+    push!(dirty::COUNTS, c.counts_json());
+    push!(dirty::SIDEBAR, c.sidebar_json());
+    push!(dirty::PREVIEW, c.preview_json());
+    push!(dirty::PATH, c.path_json());
+    push!(dirty::NAV, c.nav_json());
+    push!(dirty::PREFS, c.prefs_json());
+    push!(dirty::OPS, c.ops_json());
+    push!(dirty::SEARCH, c.search_json());
+    push!(dirty::PEEK, c.peek_json());
+    push!(dirty::PANE, c.pane_json());
+    push!(dirty::WORKSPACE, c.workspace_json());
+    push!(dirty::TOOLS, c.tools_json());
+    push!(dirty::CLOUD, c.cloud_json());
+    updates
+}
+
+impl qobject::Presenter {
+    /// Sets each part's property, which runs the QML that reads it.
+    fn publish_parts(mut self: Pin<&mut Self>, updates: Vec<(u32, String)>) {
         for (flag, value) in updates {
+            // Setting a property runs the QML that reads it (JSON.parse,
+            // bindings, delegates) before it returns: timed per part, so
+            // that side of a refresh shows up too.
+            let _publish = steward_core::log::busy(format!("publishing {}", dirty::names(flag)));
             let value = q(&value);
             let this = self.as_mut();
             match flag {
@@ -274,6 +285,23 @@ impl qobject::Presenter {
                 }
             }
         }
+    }
+
+    /// Publishes what changed since the last refresh.
+    pub fn refresh(mut self: Pin<&mut Self>) {
+        // Named for the watchdog: a refresh that holds the window says so,
+        // and which parts it was building (P14-T62).
+        let _busy = steward_core::log::busy("refreshing the window");
+        let (updates, events, dialog_data) = controller::with(|c| {
+            let (flags, events) = c.take_changes();
+            let _parts = steward_core::log::busy(format!("building {}", dirty::names(flags)));
+            // Only the parts that changed are built (P11-T21): building every
+            // part on every refresh made opening a folder rebuild the
+            // preferences and the sidebar several times, about 2 s in all.
+            let updates = build_parts(c, flags);
+            (updates, events, c.dialog_data().to_string())
+        });
+        self.as_mut().publish_parts(updates);
         for event in events {
             match event {
                 Event::Toast(text, undo) => self.as_mut().toast(q(&text), undo),

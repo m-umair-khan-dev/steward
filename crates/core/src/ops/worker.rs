@@ -5,7 +5,7 @@
 //! performs them, and undoes or redoes earlier batches. Synchronous; the
 //! engine runs it on its own thread, and tests call it directly.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -52,6 +52,9 @@ struct Run<'a> {
     total_items: u64,
     report: Report,
     remembered: Option<Choice>,
+    /// Each source's size, measured once for the total and reused when a
+    /// move is a rename (walking the moved tree again cost as much again).
+    sizes: HashMap<PathBuf, u64>,
 }
 
 impl Run<'_> {
@@ -315,10 +318,22 @@ impl Run<'_> {
     }
 
     fn transfer(&mut self, sources: &[PathBuf], dest: &Path, moving: bool) {
+        let copied = self.transfer_each(sources, dest, moving);
+        // Copies are written unsynced and put on disk together here, also
+        // when the job was cancelled part way (moves sync per item, before
+        // their source goes).
+        if copied && let Err(error) = fsx::sync_filesystem(dest) {
+            self.fail(None, dest, &error);
+        }
+    }
+
+    /// Copies or moves each source; true if anything was copied.
+    fn transfer_each(&mut self, sources: &[PathBuf], dest: &Path, moving: bool) -> bool {
+        let mut copied = false;
         for src in sources {
             if self.cancelled() {
                 self.report.cancelled = true;
-                return;
+                return copied;
             }
             if let Some(delay) = self.worker.step_delay {
                 std::thread::sleep(delay);
@@ -368,17 +383,18 @@ impl Run<'_> {
             let cancel = self.ctx.cancellable().clone();
             let label = name.clone();
             let result = if moving {
-                fsx::move_path(src, &target, &cancel, &mut |d| self.tick(d, &label))
+                let size = self.sizes.get(src).copied();
+                fsx::move_path_sized(src, &target, size, &cancel, &mut |d| self.tick(d, &label))
             } else {
-                fsx::copy_tree(src, &target, &cancel, &mut |d| self.tick(d, &label)).map_err(
-                    |failure| {
+                copied = true;
+                fsx::copy_tree_unsynced(src, &target, &cancel, &mut |d| self.tick(d, &label))
+                    .map_err(|failure| {
                         // Never leave part of a copy behind.
                         if failure.created {
                             let _ = fsx::remove_tree(&target);
                         }
                         failure.error
-                    },
-                )
+                    })
             };
             self.items += 1;
             match result {
@@ -389,6 +405,7 @@ impl Run<'_> {
                 Err(error) => self.fail(Some(step), src, &error),
             }
         }
+        copied
     }
 }
 
@@ -435,10 +452,15 @@ impl Worker {
         } else {
             None
         };
+        let mut sizes = HashMap::new();
         let (total_bytes, total_items) = request
             .sources()
-            .iter()
-            .map(|s| fsx::measure(s))
+            .into_iter()
+            .map(|s| {
+                let measured = fsx::measure(&s);
+                sizes.insert(s, measured.0);
+                measured
+            })
             .fold((0, 0), |a, b| (a.0 + b.0, a.1 + b.1));
         let mut run = Run {
             worker: self,
@@ -451,6 +473,7 @@ impl Worker {
             total_items,
             report: Report::new(kind, batch),
             remembered: None,
+            sizes,
         };
         match request {
             Request::Copy { sources, dest } => run.transfer(sources, dest, false),
