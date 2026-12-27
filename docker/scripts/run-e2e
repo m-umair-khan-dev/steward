@@ -10,7 +10,11 @@ cd /workspace
 # Separate target folder: the e2e build (with the Test1 interface) must never
 # overwrite the binary `make app` is running, or the other way round.
 export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/e2e"
-cargo build --locked -p steward -p steward-indexer -p steward-cli -p steward-cloud --features e2e
+# With a trace address (make observe; STEWARD_OTLP=…), the app is built with
+# its development tracing so the scenarios' work shows up in Jaeger.
+features=e2e
+[ -n "${STEWARD_OTLP:-}" ] && features="e2e,steward/observe"
+cargo build --locked -p steward -p steward-indexer -p steward-cli -p steward-cloud --features "$features"
 export STEWARD_BIN="$CARGO_TARGET_DIR/debug/steward"
 
 # `run-e2e python3 SCRIPT` runs a helper script (e.g. tests/spikes/*) against

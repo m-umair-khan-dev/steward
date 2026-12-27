@@ -36,6 +36,16 @@ Item {
     readonly property int margin: 22
     readonly property int gap: metrics.gap || 18
     property var shown: []
+    // Rows fade in and out, and the rows below glide, only for a change
+    // inside the folder on screen (a kind opening in place, files arriving),
+    // never for a new folder or grouping, and not with animations off.
+    property bool rowMotion: false
+    // The kind open in place, and whether it has just opened: its files
+    // then come in one after another (a short cascade), with animations on.
+    property string openKind: ""
+    property bool opening: false
+    property int cascaded: 0
+    Timer { id: openingOff; interval: 700; onTriggered: root.opening = false }
     property string shownGroup: "none"
     property string shownLocation: ""
     property bool springKinds: false
@@ -64,9 +74,25 @@ Item {
         if (switched)
             ghosts = captureGhosts()
         springKinds = switched
+        // A new folder or grouping starts afresh at the top; anything else
+        // (a kind opening in place, files arriving) changes only the rows
+        // that differ, so the view stays where it is.
+        const fresh = location !== shownLocation || groupBy !== shownGroup || switched
+        rowMotion = !fresh && Theme.motion
+        const kindRow = rows.find(r => r.t === "k" && r.kinds.some(k => k.expanded === true))
+        const nowOpen = kindRow ? kindRow.kinds.find(k => k.expanded === true).kind : ""
+        opening = rowMotion && nowOpen !== "" && nowOpen !== openKind
+        openKind = nowOpen
+        if (opening) {
+            cascaded = 0
+            openingOff.restart()
+        }
         shownGroup = groupBy
         shownLocation = location
+        syncRows(rows, fresh)
         shown = rows
+        if (fresh)
+            list.positionViewAtBeginning()
         Qt.callLater(reveal, anchor)
         if (ghosts.length)
             Qt.callLater(launchGhosts, ghosts)
@@ -75,6 +101,34 @@ Item {
     }
     onWidthChanged: p.resize(width - 2 * margin)
     Timer { id: springOff; interval: 1400; onTriggered: root.springKinds = false }
+
+    function syncRows(next, fresh) {
+        // The list holds each row as its JSON text, so a change touches only
+        // the rows that differ; the old texts are read back from the list
+        // rather than kept twice.
+        const keys = next.map(r => JSON.stringify(r))
+        const count = fresh ? 0 : rowModel.count
+        const old = i => rowModel.get(i).json
+        if (fresh) {
+            rowModel.clear()
+            for (let i = 0; i < keys.length; i++) rowModel.append({ json: keys[i] })
+        } else {
+            // Keep the rows that are the same at the start and the end;
+            // change, take out or put in only what lies between.
+            let a = 0
+            while (a < count && a < keys.length && old(a) === keys[a]) a++
+            let b = 0
+            while (b < count - a && b < keys.length - a
+                   && old(count - 1 - b) === keys[keys.length - 1 - b]) b++
+            const was = count - a - b, now = keys.length - a - b
+            const both = Math.min(was, now)
+            for (let i = 0; i < both; i++) rowModel.set(a + i, { json: keys[a + i] })
+            if (was > both) rowModel.remove(a + both, was - both)
+            for (let i = both; i < now; i++) rowModel.insert(a + i, { json: keys[a + i] })
+        }
+    }
+
+    ListModel { id: rowModel }
 
     function captureGhosts() {
         const out = []
@@ -141,17 +195,33 @@ Item {
         id: list
         anchors.fill: parent
         clip: true
-        model: root.shown
+        model: rowModel
         cacheBuffer: 400
         boundsBehavior: Flickable.StopAtBounds
         topMargin: 4
         bottomMargin: 24
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
+        add: Transition {
+            enabled: root.rowMotion
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 180; easing.type: Easing.OutCubic }
+        }
+        remove: Transition {
+            enabled: root.rowMotion
+            NumberAnimation { property: "opacity"; to: 0; duration: 120; easing.type: Easing.InCubic }
+        }
+        displaced: Transition {
+            enabled: root.rowMotion
+            NumberAnimation { property: "y"; duration: 200; easing.type: Easing.OutCubic }
+            // A row caught mid-fade by the next change still ends fully shown.
+            NumberAnimation { property: "opacity"; to: 1; duration: 120 }
+        }
+
         delegate: Item {
             id: row
-            required property var modelData
+            required property string json
             required property int index
+            readonly property var modelData: JSON.parse(json)
             width: list.width
             height: modelData.t === "h" ? 46 : (loader.item ? loader.item.height + root.gap : 0)
             Component.onCompleted: p.rowbound(1)
@@ -214,8 +284,22 @@ Item {
                     // A new item in an open folder fades in (T25); a folder's
                     // first listing and scrolling don't.
                     NumberAnimation { id: fadeIn; target: slot; property: "opacity"; from: 0; to: 1; duration: 150 }
+                    // The files of a kind that has just opened in place come
+                    // in one after another, rising a little.
+                    property int turn: 0
+                    SequentialAnimation {
+                        id: cascade
+                        PauseAnimation { duration: Math.min(slot.turn, 12) * 28 }
+                        ParallelAnimation {
+                            NumberAnimation { target: slot; property: "opacity"; to: 1; duration: 200; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: slot; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack }
+                        }
+                    }
                     Component.onCompleted: {
-                        if (modelData.fresh && Theme.motion) fadeIn.start()
+                        if (root.opening && slot.modelData.kind === root.openKind) {
+                            turn = root.cascaded++
+                            opacity = 0; scale = 0.92; cascade.start()
+                        } else if (modelData.fresh && Theme.motion) fadeIn.start()
                         root.liveCards[modelData.pos] = slot
                         p.card(name, thumb !== "", count, 1)
                         p.seen(modelData.uri, true)
@@ -292,12 +376,14 @@ Item {
             id: kindRow
             readonly property var rowData: parent.rowData
             spacing: root.gap
+            // By count, not by the list itself: when a kind opens or closes,
+            // the same folders stay and only what they show changes.
             Repeater {
-                model: kindRow.rowData.kinds
+                model: kindRow.rowData.kinds.length
                 delegate: GlassFolder {
                     id: kindFolder
-                    required property var modelData
                     required property int index
+                    readonly property var modelData: kindRow.rowData.kinds[index] || ({})
                     width: root.metrics.folder || 168
                     kind: modelData.kind
                     label: modelData.label
@@ -310,12 +396,23 @@ Item {
                     stateNote: modelData.expandable === true
                                ? (modelData.expanded === true ? p.t("Expanded") : p.t("Collapsed")) : ""
                     pressTaps: true
-                    onTapped: p.activate("win.open-kind", modelData.kind)
+                    onTapped: {
+                        if (Theme.motion && modelData.expandable === true) press.restart()
+                        p.activate("win.open-kind", modelData.kind)
+                    }
                     transformOrigin: Item.Center
+                    // A small give under the click when the kind opens or
+                    // closes in place.
+                    SequentialAnimation {
+                        id: press
+                        NumberAnimation { target: kindFolder; property: "scale"; to: 0.94; duration: 90; easing.type: Easing.OutQuad }
+                        NumberAnimation { target: kindFolder; property: "scale"; to: 1; duration: 260; easing.type: Easing.OutBack }
+                    }
                     Component.onCompleted: {
                         root.liveKinds[modelData.kind] = kindFolder
                         if (root.springKinds) { scale = 0.55; opacity = 0; spring.start() }
                     }
+                    onModelDataChanged: if (modelData.kind) root.liveKinds[modelData.kind] = kindFolder
                     Component.onDestruction: if (root.liveKinds[modelData.kind] === kindFolder) delete root.liveKinds[modelData.kind]
                     SequentialAnimation {
                         id: spring

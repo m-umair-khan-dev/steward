@@ -71,6 +71,7 @@ Without the feature, none of this code is in the binary.
 - **Traces.**
   1. `make observe` starts an OpenTelemetry Collector, Jaeger, Prometheus and Grafana, all on localhost.
   2. Run the app with `STEWARD_OTLP=http://localhost:4318`, or `http://host.docker.internal:4318` inside the dev container.
+     Scenarios too: `STEWARD_OTLP=http://host.docker.internal:4318 make e2e k=…` builds the app with tracing for that run, so a scenario's clicks and refreshes show up as spans.
   3. Every `log::busy` task becomes a span. Look at them in Jaeger (http://127.0.0.1:16686) and on the "Steward: tasks and responsiveness" dashboard in Grafana (http://127.0.0.1:3000).
   4. `make observe-down` stops the stack.
 - **QML profile.** `make qml-profile` records one start-up with Qt's QML profiler and ranks the QML components by the time spent creating and compiling them and running their bindings. The results are in `artifacts/qml-profile/`.
