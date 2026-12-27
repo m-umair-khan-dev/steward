@@ -78,6 +78,8 @@ pub fn run() -> ExitCode {
     }
     let code = app.as_mut().map(|app| app.exec()).unwrap_or(1);
     steward_core::log_info!("steward exits (code {code})");
+    // Development traces still queued (STEWARD_OTLP) go before the process.
+    steward_core::trace::flush();
     // Make sure every setting reached dconf before the process ends.
     gio::Settings::sync();
     ExitCode::from(u8::try_from(code).unwrap_or(1))

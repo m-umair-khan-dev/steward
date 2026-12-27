@@ -221,6 +221,10 @@ impl qobject::Presenter {
             macro_rules! push {
                 ($flag:expr, $json:expr) => {
                     if flags & $flag != 0 {
+                        // Each part timed on its own: a slow one is logged
+                        // by name, and is a span of its own when tracing.
+                        let _part =
+                            steward_core::log::busy(format!("building {}", dirty::names($flag)));
                         updates.push(($flag, $json.to_string()));
                     }
                 };
@@ -246,6 +250,10 @@ impl qobject::Presenter {
             (updates, events, c.dialog_data().to_string())
         });
         for (flag, value) in updates {
+            // Setting a property runs the QML that reads it (JSON.parse,
+            // bindings, delegates) before it returns: timed per part, so
+            // that side of a refresh shows up too.
+            let _publish = steward_core::log::busy(format!("publishing {}", dirty::names(flag)));
             let value = q(&value);
             let this = self.as_mut();
             match flag {

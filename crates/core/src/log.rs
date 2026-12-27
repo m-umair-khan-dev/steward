@@ -136,6 +136,7 @@ pub fn init(process: &str) {
             s.path = s.file.is_some().then_some(path);
         }
     }
+    crate::trace::init(process);
     install_panic_hook();
     install_glib_writer();
     write(
@@ -291,6 +292,16 @@ struct Task {
     label: String,
     started: Instant,
     reported: u32,
+    /// Its span while tracing is on ([`crate::trace`]).
+    span: Option<SpanStart>,
+}
+
+struct SpanStart {
+    trace: String,
+    id: String,
+    parent: Option<String>,
+    start_ns: u128,
+    thread: String,
 }
 
 fn tasks() -> &'static Mutex<Vec<Task>> {
@@ -318,11 +329,26 @@ pub fn busy(label: impl Into<String>) -> Busy {
     static NEXT: AtomicU64 = AtomicU64::new(1);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     if let Ok(mut t) = tasks().lock() {
+        // The task it runs inside, if any, is its parent span.
+        let span = crate::trace::enabled().then(|| {
+            let outer = t.last().and_then(|task| task.span.as_ref());
+            SpanStart {
+                trace: outer.map_or_else(|| crate::trace::trace_id(id), |o| o.trace.clone()),
+                id: crate::trace::span_id(id),
+                parent: outer.map(|o| o.id.clone()),
+                start_ns: crate::trace::now_ns(),
+                thread: std::thread::current()
+                    .name()
+                    .unwrap_or("unnamed")
+                    .to_string(),
+            }
+        });
         t.push(Task {
             id,
             label: label.into(),
             started: Instant::now(),
             reported: 0,
+            span,
         });
     }
     Busy { id }
@@ -343,6 +369,17 @@ impl Drop for Busy {
         let task = t.remove(at);
         drop(t);
         let took = task.started.elapsed();
+        if let Some(span) = task.span {
+            crate::trace::record(crate::trace::Span {
+                trace: span.trace,
+                id: span.id,
+                parent: span.parent,
+                name: task.label.clone(),
+                start_ns: span.start_ns,
+                end_ns: span.start_ns + took.as_nanos(),
+                thread: span.thread,
+            });
+        }
         if task.reported > 0 {
             write(
                 Level::Warn,

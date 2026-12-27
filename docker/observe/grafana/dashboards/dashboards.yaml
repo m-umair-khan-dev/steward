@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: steward
+    folder: Steward
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

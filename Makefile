@@ -57,6 +57,8 @@ CI_CACHE_FROM = $(if $(CI_CACHE),--cache-from type=gha$(comma)scope=$(1)-$(UBUNT
 CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)scope=$(1)-$(UBUNTU_VERSION))
 RUN := $(COMPOSE) run --rm
 
+
+.PHONY: observe observe-down
 .PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test flatpak-test arch-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
 
 help: ## Show this help
@@ -236,6 +238,7 @@ lint-host:
 	$(DC) -f docker/compose.yaml -f docker/compose.test.yaml config -q
 	$(COMPOSE) config -q
 	$(COMPOSE) --profile build config -q
+	$(DC) -f docker/compose.observe.yaml config -q
 
 check: lint test e2e ## The gate on UBUNTU_VERSION
 	@echo "check: all green on Ubuntu $(UBUNTU_VERSION)"
@@ -243,6 +246,14 @@ check: lint test e2e ## The gate on UBUNTU_VERSION
 check-all: ## The gate on every supported Ubuntu release
 	@set -e; for v in $(SUPPORTED_RELEASES); do $(MAKE) --no-print-directory check UBUNTU_VERSION=$$v; done
 	@echo "check-all: all green on $(SUPPORTED_RELEASES)"
+
+observe: ## Development traces and metrics: Jaeger :16686, Grafana :3000, Prometheus :9090 (then STEWARD_OTLP=http://localhost:4318)
+	$(DC) -f docker/compose.observe.yaml up -d
+	@echo "Collector: http://localhost:4318 (in the dev containers: http://host.docker.internal:4318)"
+	@echo "Jaeger:    http://127.0.0.1:16686   Grafana: http://127.0.0.1:3000   Prometheus: http://127.0.0.1:9090"
+
+observe-down: ## Stop the observability stack (its data volumes are kept)
+	$(DC) -f docker/compose.observe.yaml down
 
 down: ## Stop containers
 	$(COMPOSE) down --remove-orphans
