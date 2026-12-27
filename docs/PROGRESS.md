@@ -77,7 +77,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | Phase 12: OneDrive (product owner's request, 2026-12-02) | 15 of 16 | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | Phase 13: Opt-in assistants, search and versions (product owner, 2026-12-14) | 29 of 29 | [phase-13-opt-in-assistants-search-and.md](progress/phase-13-opt-in-assistants-search-and.md) |
 | Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 62 of 64 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 33 of 41 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 41 of 41 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Tasks not done yet
 
@@ -94,14 +94,6 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | P12-T02 | Sign-in end to end and the keyring | waiting (HUMAN) | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | P14-T09 | Flatpak test lanes: the released bundle, and the whole suite inside a… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | P14-T11 | Ubuntu 26.04: the whole suite, and switches flipped the way a screen… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T64 | Faster start-up: dialogs are made the first time they open | in review (PR #145) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
-| P14-T64b | Hovering in tests reaches the window on the first try | in review (PR #145) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
-| P14-T65 | Installed apps are found off the window's thread | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
-| P14-T66 | A burst of changes in an open folder reaches the window in batches | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
-| P14-T67 | Copies are flushed to disk once per job, not once per file | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
-| P14-T68 | Optional tracing and a local metrics stack for development | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
-| P14-T69 | The window is worked out once at start-up, and hidden menus stop rebu… | in review (PR #146) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
-| P14-T70 | PROGRESS.md is a short overview; each phase has its own file | in review (PR #147) | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Waiting for a human
 
@@ -111,8 +103,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 
 ## Next
 
-- **Merge in order:** #145 (P14-T64, with the E6-04 and E14-40 fixes), then #146 (P14-T65 to T69, stacked on it), then #147 (P14-T70). Each shows only its own commits once the one below it is merged.
-- **Then release 1.16.0.** Its What's New covers the faster start-up, no freezes when many files arrive, and faster copies (docs/releasing.md).
+- **Release 1.16.0.** #145, #146 and #147 are merged (2026-12-27). Its What's New covers the faster start-up, no freezes when many files arrive, and faster copies (docs/releasing.md).
 - **HUMAN after that release:** see [progress/human-checks.md](progress/human-checks.md).
   - Open a few menus and dialogs and check that they open as quickly and look the same as before (P14-T64, T69).
   - Run Orca and the screen magnifier through the toolbar, sidebar and dialogs (P14-T63).
