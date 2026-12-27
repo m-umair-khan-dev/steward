@@ -1412,3 +1412,61 @@ fn another_action_between_plans_starts_a_new_batch() {
     );
     assert_ne!(two.batch, three.batch);
 }
+
+/// Many small files (P14-T67): every byte arrives, and the copy no longer
+/// syncs each file on its own. Syncing each file made copying 3,000 small
+/// files 10 to 50 times slower; the filesystem is now synced once per job.
+/// The time is printed for the before-and-after comparison
+/// (ENGINEERING_AUDIT_REPORT.md); the test checks only correctness.
+#[test]
+fn copying_many_small_files_keeps_every_byte() {
+    let place = Place::new("many-small");
+    let worker = place.worker();
+    let mut loose = Vec::new();
+    for i in 0..1500 {
+        place.write(&format!("tree/f{i}.txt"), &format!("folder file {i}"));
+        loose.push(place.write(&format!("loose/g{i}.txt"), &format!("loose file {i}")));
+    }
+    std::fs::create_dir(place.path("out")).unwrap();
+
+    let started = std::time::Instant::now();
+    let folder = run(
+        &worker,
+        Request::Copy {
+            sources: vec![place.path("tree")],
+            dest: place.path("out"),
+        },
+    );
+    let folder_took = started.elapsed();
+    let started = std::time::Instant::now();
+    let files = run(
+        &worker,
+        Request::Copy {
+            sources: loose.clone(),
+            dest: place.path("out"),
+        },
+    );
+    let files_took = started.elapsed();
+    eprintln!(
+        "copy timing: a folder of 1,500 files {folder_took:?}; 1,500 selected files {files_took:?}"
+    );
+
+    assert_eq!(folder.done, 1);
+    assert_eq!(files.done, 1500);
+    assert!(folder.failed.is_empty() && files.failed.is_empty());
+    for i in 0..1500 {
+        assert_eq!(
+            std::fs::read_to_string(place.path(&format!("out/tree/f{i}.txt"))).unwrap(),
+            format!("folder file {i}")
+        );
+        assert_eq!(
+            std::fs::read_to_string(place.path(&format!("out/g{i}.txt"))).unwrap(),
+            format!("loose file {i}")
+        );
+    }
+    // The sources stay, and Undo takes both copies back.
+    assert!(loose.iter().all(|p| p.exists()));
+    run(&worker, Request::Undo);
+    run(&worker, Request::Undo);
+    assert!(!place.path("out/tree").exists() && !place.path("out/g0.txt").exists());
+}

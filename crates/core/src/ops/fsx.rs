@@ -77,7 +77,27 @@ pub struct CopyError {
 
 /// Copies `src` to `dst` (which must not exist): files with their metadata,
 /// folders recursively, symbolic links as links. `progress` gets byte deltas.
+///
+/// The copy is on disk when this returns: the destination's filesystem is
+/// synced once at the end (see [`copy_tree_unsynced`]).
 pub fn copy_tree(
+    src: &Path,
+    dst: &Path,
+    cancel: &gio::Cancellable,
+    progress: &mut dyn FnMut(u64),
+) -> Result<(), CopyError> {
+    copy_tree_unsynced(src, dst, cancel, progress)?;
+    sync_filesystem(dst).map_err(|error| CopyError {
+        error,
+        created: true,
+    })
+}
+
+/// [`copy_tree`] without the final sync, for a job that copies many items
+/// and syncs once when they are all written ([`sync_filesystem`]). Syncing
+/// each file instead made copying 3,000 small files 10 to 50 times slower
+/// (ENGINEERING_AUDIT_REPORT).
+pub fn copy_tree_unsynced(
     src: &Path,
     dst: &Path,
     cancel: &gio::Cancellable,
@@ -116,7 +136,7 @@ pub fn copy_tree(
                     return Err(cancelled());
                 }
                 let entry = entry?;
-                copy_tree(
+                copy_tree_unsynced(
                     &entry.path(),
                     &dst.join(entry.file_name()),
                     cancel,
@@ -138,7 +158,7 @@ pub fn copy_tree(
 /// Copies one regular file: in 1 MiB blocks with progress after each and a
 /// cancel check before each; all-zero blocks become holes (like
 /// `cp --sparse=auto`), so a sparse disk image stays small. Permissions and
-/// times are kept.
+/// times are kept. Not synced here: the caller syncs the filesystem once.
 fn copy_file(
     src: &Path,
     dst: &Path,
@@ -196,7 +216,6 @@ fn copy_file(
         times = times.set_accessed(accessed);
     }
     output.set_times(times).map_err(fail)?;
-    output.sync_all().map_err(fail)?;
     drop(output);
     // Extended attributes (tags, origin URLs), where the filesystem allows.
     // Best effort: owner and the like need privileges we never have.
@@ -211,6 +230,19 @@ fn copy_file(
         )));
     }
     Ok(())
+}
+
+/// Writes everything waiting for the filesystem that holds `path` to disk
+/// (`syncfs`), so a copy is safe before its job reports it done and before
+/// a move removes its source.
+pub fn sync_filesystem(path: &Path) -> io::Result<()> {
+    let dir = if path.is_dir() {
+        path
+    } else {
+        path.parent().unwrap_or(path)
+    };
+    let fd = std::fs::File::open(dir)?;
+    rustix::fs::syncfs(&fd).map_err(io::Error::from)
 }
 
 /// Removes a file, link or whole folder (links are removed, never followed).
@@ -267,9 +299,21 @@ pub fn move_path(
     cancel: &gio::Cancellable,
     progress: &mut dyn FnMut(u64),
 ) -> io::Result<()> {
+    move_path_sized(src, dst, None, cancel, progress)
+}
+
+/// [`move_path`] for a source whose size is already known (the job measured
+/// it for its total), so a rename reports it without walking the tree again.
+pub fn move_path_sized(
+    src: &Path,
+    dst: &Path,
+    size: Option<u64>,
+    cancel: &gio::Cancellable,
+    progress: &mut dyn FnMut(u64),
+) -> io::Result<()> {
     match rename_noreplace(src, dst) {
         Ok(()) => {
-            progress(measure(dst).0);
+            progress(size.unwrap_or_else(|| measure(dst).0));
             Ok(())
         }
         Err(error) if error.raw_os_error() == Some(Errno::XDEV.raw_os_error()) => {
