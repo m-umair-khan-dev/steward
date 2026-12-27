@@ -78,12 +78,12 @@ Item {
             Rectangle { x: 9; y: 11; width: 24; height: 14; radius: 2; color: Theme.tipPage; rotation: 3; opacity: 0.92 }
             Rectangle {
                 x: 3; y: 15; width: 34; height: 20; radius: 5
-                border.color: Theme.alpha("#ffffff", 0.35); border.width: 0.6
+                border.color: Theme.fillInk(0.35); border.width: 0.6
                 gradient: Gradient {
                     GradientStop { position: 0; color: Theme.alpha(Qt.lighter(tile.tint, 1.25), 0.92) }
                     GradientStop { position: 1; color: tile.tint }
                 }
-                Icon { anchors.centerIn: parent; name: root.folderIcon(tile.label); size: 10; color: "#ffffff"; opacity: 0.9 }
+                Icon { anchors.centerIn: parent; name: root.folderIcon(tile.label); size: 10; color: Theme.fillInk(1); opacity: 0.9 }
             }
         }
         Rectangle {
@@ -97,7 +97,7 @@ Item {
                     GradientStop { position: 0; color: Qt.lighter(tile.tint, 1.35) }
                     GradientStop { position: 1; color: tile.tint }
                 }
-                Icon { anchors.centerIn: parent; name: root.kindIcon(tile.kind); size: 10; color: "#ffffff" }
+                Icon { anchors.centerIn: parent; name: root.kindIcon(tile.kind); size: 10; color: Theme.fillInk(1) }
             }
             Rectangle { x: 3; y: 25; width: 8; height: 7; radius: 2; color: tile.tint }
             Rectangle { x: 13; y: 25.5; width: 15; height: 2; radius: 1; color: Theme.alpha(Theme.ink, 0.38) }
@@ -602,7 +602,7 @@ Item {
                                         width: 22; height: 12; radius: 6
                                         color: readScene.strong > 0.5 ? Theme.accent : Theme.sunken
                                         border.color: Theme.alpha(Theme.ink, 0.2)
-                                        Rectangle { x: 1.5 + 10 * readScene.strong; y: 1.5; width: 9; height: 9; radius: 4.5; color: "#ffffff" }
+                                        Rectangle { x: 1.5 + 10 * readScene.strong; y: 1.5; width: 9; height: 9; radius: 4.5; color: Theme.fillInk(1) }
                                     }
                                     Text {
                                         visible: parent.index === 1
@@ -653,7 +653,7 @@ Item {
                                 x: parent.width - 34; y: 29; width: 22; height: 12; radius: 6
                                 color: defScene.on > 0.5 ? Theme.accent : Theme.sunken
                                 border.color: Theme.alpha(Theme.ink, 0.2)
-                                Rectangle { x: 1.5 + 10 * defScene.on; y: 1.5; width: 9; height: 9; radius: 4.5; color: "#ffffff" }
+                                Rectangle { x: 1.5 + 10 * defScene.on; y: 1.5; width: 9; height: 9; radius: 4.5; color: Theme.fillInk(1) }
                             }
                         }
                         // Another app's notice: the download is done, show it in its folder.
