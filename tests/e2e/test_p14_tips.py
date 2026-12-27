@@ -31,11 +31,13 @@ def test_E14_28_tips_fold_into_groups(app):
     app.action("win.tips", s(""))
     wait_for(lambda: tip(app) == "tabs", "Tips on the first tip")
 
-    # Every tip has a group, and the four headers are on screen.
+    # Every tip has a group, and the five headers are on screen (Group by
+    # Kind joined in P14-T71, the "Make It Yours" group in P14-T73).
     tips = app.state()["dialog_data"]["tips"]
-    assert len(tips) == 17
+    assert len(tips) == 21
     assert [t["group"] for t in tips].count("around") == 4
-    for header in ("Getting Around", "Finding Files", "Organising", "Safety and Space"):
+    assert [t["group"] for t in tips].count("yours") == 3
+    for header in ("Getting Around", "Finding Files", "Organising", "Safety and Space", "Make It Yours"):
         assert app.find_node(header, role="button", within="Tips"), header
 
     # Only the first group is open.

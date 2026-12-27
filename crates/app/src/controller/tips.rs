@@ -123,7 +123,7 @@ mod tests {
         let mut seen: Vec<&str> = Vec::new();
         for (_, group, _, _) in TIPS {
             assert!(
-                ["around", "find", "organise", "safety"].contains(group),
+                ["around", "find", "organise", "safety", "yours"].contains(group),
                 "{group}"
             );
             if seen.last() != Some(group) {
