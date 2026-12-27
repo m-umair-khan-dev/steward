@@ -14,12 +14,18 @@ use serde_json::{Value, json};
 
 use steward_core::openin::{self, Found, PathCommand, Role};
 
-use super::{Controller, Event, dirty};
+use super::{Controller, Event, dirty, later};
 use crate::settings;
 
 #[derive(Default, Debug)]
 pub struct OpenInState {
     found: Option<Vec<Found>>,
+    /// Whether the system has a terminal launcher, found with the apps.
+    system_terminal: bool,
+    /// A background look for the installed apps is under way.
+    scanning: bool,
+    /// Bumped by a rescan, so a look that began before it is not used.
+    generation: u32,
     /// The last command started (tests read it): program and arguments, folder.
     last: Option<(Vec<String>, String)>,
 }
@@ -28,27 +34,67 @@ fn on_path(program: &str) -> bool {
     steward_core::tools::on_path(program)
 }
 
+/// The installed terminals and editors, and whether a system terminal
+/// launcher exists. Reads every installed app's desktop file: 25-30 ms
+/// warm, about 0.3 s just after boot, so it is not done on the main thread
+/// unless a command needs the answer at once.
+fn scan() -> (Vec<Found>, bool) {
+    let desktop: Vec<(String, String, String)> = gio::AppInfo::all()
+        .into_iter()
+        .filter_map(|app| {
+            Some((
+                app.id()?.to_string(),
+                app.commandline()?.to_string_lossy().into_owned(),
+                app.display_name().to_string(),
+            ))
+        })
+        .collect();
+    let terminal = on_path("xdg-terminal-exec") || on_path("x-terminal-emulator");
+    (openin::detect(&desktop), terminal)
+}
+
 impl Controller {
+    /// The apps found, looked for now if no look has finished yet (a
+    /// command such as F4 needs the answer straight away).
     fn openin_found(&mut self) -> &[Found] {
         if self.openin.found.is_none() {
-            let desktop: Vec<(String, String, String)> = gio::AppInfo::all()
-                .into_iter()
-                .filter_map(|app| {
-                    Some((
-                        app.id()?.to_string(),
-                        app.commandline()?.to_string_lossy().into_owned(),
-                        app.display_name().to_string(),
-                    ))
-                })
-                .collect();
-            self.openin.found = Some(openin::detect(&desktop));
+            let (found, terminal) = scan();
+            self.openin.found = Some(found);
+            self.openin.system_terminal = terminal;
         }
         self.openin.found.as_deref().unwrap_or_default()
+    }
+
+    /// Starts a background look for the installed apps; Preferences is
+    /// rebuilt with them when it ends (P14-T65: it was done on the main
+    /// thread while the window first opened).
+    fn openin_scan_later(&mut self) {
+        if self.openin.scanning || self.openin.found.is_some() {
+            return;
+        }
+        self.openin.scanning = true;
+        let generation = self.openin.generation;
+        std::thread::spawn(move || {
+            let (found, terminal) = scan();
+            glib::MainContext::default().invoke(move || {
+                later(move |c| {
+                    c.openin.scanning = false;
+                    // A command may have looked in the meantime (either
+                    // answer is current); a rescan since makes this stale.
+                    if c.openin.found.is_none() && c.openin.generation == generation {
+                        c.openin.found = Some(found);
+                        c.openin.system_terminal = terminal;
+                    }
+                    c.mark(dirty::PREFS);
+                })
+            });
+        });
     }
 
     /// Looks for installed apps again (Preferences opens, an app was added).
     pub fn openin_rescan(&mut self) {
         self.openin.found = None;
+        self.openin.generation = self.openin.generation.wrapping_add(1);
         self.mark(dirty::PREFS);
     }
 
@@ -164,7 +210,10 @@ impl Controller {
     }
 
     pub fn openin_json(&mut self) -> Value {
-        let found: Vec<Found> = self.openin_found().to_vec();
+        // Until the background look ends the lists are empty, and
+        // "scanning" says why; the preferences are rebuilt when it ends.
+        self.openin_scan_later();
+        let found: Vec<Found> = self.openin.found.clone().unwrap_or_default();
         let list = |role: Role| -> Vec<Value> {
             found
                 .iter()
@@ -180,7 +229,8 @@ impl Controller {
             "editor": s.string("open-in-editor").as_str(),
             "terminalCommand": s.string("open-in-terminal-command").as_str(),
             "editorCommand": s.string("open-in-editor-command").as_str(),
-            "systemTerminal": on_path("xdg-terminal-exec") || on_path("x-terminal-emulator"),
+            "systemTerminal": self.openin.system_terminal,
+            "scanning": self.openin.found.is_none(),
         })
     }
 
