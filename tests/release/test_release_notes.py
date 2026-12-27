@@ -72,5 +72,20 @@ def test_a_release_starts_with_whats_new(tmp_path):
                           capture_output=True, text=True, check=True).stdout
     assert body.startswith(f"## What's new in Steward {newest.stem}\n")
     bullets = [line for line in body.splitlines() if line.startswith(("- ", "* "))]
-    assert bullets == parts(newest)[1], "the only bulleted lines are the release notes"
+    short = [line.partition(". ")[0] + "." if ". " in line else line for line in parts(newest)[1]]
+    assert bullets == short, "the only bulleted lines are the notes' labels and first sentences"
+    assert parts(newest)[0]["summary"].strip() in body.split("## Install", 1)[0]
     assert "1. P1-T01: A task" in body.split("## For contributors", 1)[1]
+
+
+@pytest.mark.parametrize("path", [p for p in NOTES if version_of(p) >= (1, 16, 0)], ids=lambda p: p.stem)
+def test_each_first_sentence_stands_alone(path):
+    """Since 1.16.0 the update dialog shows each line's label and first
+    sentence only (packaging/release-body), so that sentence has to say
+    what the person gets on its own, and briefly."""
+    meta, lines = parts(path)
+    assert len(meta["summary"]) <= 140, "the summary is one short sentence"
+    for line in lines:
+        first = line.partition(". ")[0]
+        assert len(first) <= 200, f"a short first sentence: {first}"
+        assert not re.search(r"\b(e\.g|i\.e|etc|vs)$", first), f"an abbreviation ends the first sentence early: {first}"

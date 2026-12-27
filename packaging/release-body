@@ -5,10 +5,13 @@
 
     release-body VERSION GENERATED.md > notes.md
 
-1. "What's new in Steward VERSION": the release notes written for the
-   person using Steward (site/src/content/changelog/VERSION.md), the same
-   lines as the What's New dialog. Steward's update dialog shows this
-   section and nothing else.
+1. "What's new in Steward VERSION": what the person deciding whether to
+   update reads. Steward's update dialog shows this section's bulleted
+   lines and nothing else. It is made from the release notes
+   (site/src/content/changelog/VERSION.md): the summary, then each line's
+   label and its first sentence only, so the dialog stays short; the full
+   lines are the What's New dialog after the update and the website's
+   What's New page (docs/releasing.md).
 2. How to install (packaging/release-notes.md).
 3. "For contributors": the merged pull requests, as GitHub lists them
    (GENERATED.md, from the generate-notes API). Numbered, not bulleted:
@@ -24,12 +27,23 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 
 
+CHANGELOG = "https://m-umair-khan-dev.github.io/steward/changelog/"
+
+
+def first_sentence(item: str) -> str:
+    """A line of the notes as the update dialog shows it: the label and the
+    first sentence ("- **Faster**: Steward opens up to twice as fast.")."""
+    head, sep, _ = item.partition(". ")
+    return head + "." if sep else item
+
+
 def whats_new(version: str) -> str:
     text = (REPO / f"site/src/content/changelog/{version}.md").read_text()
     front, body = text.split("---", 2)[1:]
     meta = dict(line.split(": ", 1) for line in front.strip().splitlines() if ": " in line)
-    items = [line for line in body.splitlines() if line.startswith("- ")]
-    return f"## What's new in Steward {version}\n\n{meta['summary'].strip()}\n\n" + "\n".join(items) + "\n"
+    items = [first_sentence(line) for line in body.splitlines() if line.startswith("- ")]
+    return (f"## What's new in Steward {version}\n\n{meta['summary'].strip()}\n\n" + "\n".join(items)
+            + f"\n\nThe full notes: What's New in Steward after the update, or {CHANGELOG}\n")
 
 
 def for_contributors(generated: str) -> str:

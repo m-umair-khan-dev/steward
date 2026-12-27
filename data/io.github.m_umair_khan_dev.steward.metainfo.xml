@@ -69,6 +69,19 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.16.0" date="2026-12-27">
+      <description>
+        <p>Steward opens faster, works from the keyboard and with a screen reader, and lets you shape how it looks.</p>
+        <ul>
+          <li>Opens up to twice as fast, copies many small files in a fraction of the time, and keeps up when thousands of files arrive</li>
+          <li>Every toolbar and sidebar button is reached with Tab, F6 moves between regions, and Orca reads files as a list</li>
+          <li>Stronger contrast in Appearance, two-line names, and Empty on empty folders</li>
+          <li>Customise Toolbar, a Layout section to switch each change back, and kind folders that open in place</li>
+          <li>Tips show Steward's own window, with new tips for Group by Kind, the keyboard, easier reading and the default file manager</li>
+          <li>Fixed: Steward could take seconds to open after logging in, videos had no thumbnails on Ubuntu 26.10, and the free space shown could be out of date</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.15.0" date="2026-12-22">
       <description>
         <p>Tidy says what it leaves alone and why, OneDrive keeps every edit, and Steward comes as an Arch Linux package.</p>
