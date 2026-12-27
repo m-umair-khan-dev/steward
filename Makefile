@@ -58,7 +58,7 @@ CI_CACHE_TO = $(if $(CI_CACHE_WRITE),--cache-to type=gha$(comma)mode=max$(comma)
 RUN := $(COMPOSE) run --rm
 
 
-.PHONY: observe observe-down
+.PHONY: observe observe-down qml-profile
 .PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test flatpak-test arch-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
 
 help: ## Show this help
@@ -223,6 +223,11 @@ perf: images ## Performance pass (DESIGN.md §8.4): optimised build, timings in 
 	  cargo build --release --locked -p steward -p steward-indexer --features steward/e2e,steward-indexer/e2e && \
 	  cargo test --release --locked -p steward-core --test index e3_10 -- --nocapture | grep E3-10 && \
 	  STEWARD_BIN=$$CARGO_TARGET_DIR/release/steward python3 tests/tools/perf.py'
+
+qml-profile: images ## Start-up cost per QML component (Qt's QML profiler), in artifacts/qml-profile/
+	$(RUN) e2e bash -c 'export CARGO_TARGET_DIR=$$CARGO_TARGET_DIR/perf && \
+	  cargo build --release --locked -p steward -p steward-indexer --features steward/e2e,steward-indexer/e2e && \
+	  STEWARD_BIN=$$CARGO_TARGET_DIR/release/steward python3 tests/tools/qml_profile.py'
 
 i18n: images ## Extract messages to po/steward.pot, merge into po/*.po, remake the pseudo-locale
 	$(RUN) shell bash -c 'docker/scripts/i18n extract && docker/scripts/i18n update && docker/scripts/i18n pseudo && docker/scripts/i18n check'

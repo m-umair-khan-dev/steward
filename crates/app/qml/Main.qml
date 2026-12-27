@@ -140,7 +140,9 @@ Window {
     // Feature check (Ubuntu 24.04 has Qt 6.4): can QtQuick.Effects be used?
     // Probed once at start-up; STEWARD_LEGACY_FX=1 (prefs.legacyFx) forces the
     // fallback so it can be tested on newer Qt.
-    property bool effectsAvailable: false
+    // Worked out as the window is made, before its shadows and blurs: set
+    // after it was made, every one of them was made again (P14-T69).
+    readonly property bool effectsAvailable: probeEffects()
     function probeEffects() {
         try {
             Qt.createQmlObject("import QtQuick; import QtQuick.Effects; MultiEffect {}", win, "effects-probe").destroy()
@@ -212,7 +214,7 @@ Window {
     readonly property real pixelRatio: Screen.devicePixelRatio
     onPixelRatioChanged: p.activate("win.pixel-ratio", String(pixelRatio))
     Component.onCompleted: {
-        effectsAvailable = probeEffects(); report(); p.darkmode(Theme.dark)
+        report(); p.darkmode(Theme.dark)
         p.activate("win.pixel-ratio", String(pixelRatio))
     }
 

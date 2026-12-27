@@ -127,12 +127,13 @@ fn main() {
             .files(["src/bridge.rs"]);
     // SAFETY: `cc_builder` is unsafe because changing compiler flags could
     // make the generated code unsound. We only add an include folder and our
-    // own source file (the clipboard helper); no flags change.
+    // own source files (the clipboard and QML profiling helpers); no flags change.
     #[allow(unsafe_code)]
     let builder = unsafe {
         builder.cc_builder(|cc| {
             cc.include("cpp");
             cc.file("cpp/clipboard.cpp");
+            cc.file("cpp/profiling.cpp");
         })
     };
     builder.build();

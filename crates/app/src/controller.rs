@@ -639,6 +639,13 @@ impl Controller {
     }
 
     /// Called by the presenter: what changed since the last refresh.
+    /// The parts that changed, leaving the events (toasts, dialogs, focus)
+    /// for the next full refresh: for publishing the first state while the
+    /// window is still being made and nothing listens for events yet.
+    pub fn take_dirty(&mut self) -> u32 {
+        std::mem::take(&mut self.dirty)
+    }
+
     pub fn take_changes(&mut self) -> (u32, Vec<Event>) {
         self.scheduled = false;
         (

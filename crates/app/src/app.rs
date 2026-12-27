@@ -52,7 +52,21 @@ pub fn run() -> ExitCode {
     let context = glib::MainContext::default();
     let _guard = context.acquire().expect("own the GLib main context");
 
+    // STEWARD_QML_PROFILE=<port> lets Qt's QML profiler attach on
+    // 127.0.0.1:<port>, for measuring what the window costs to make
+    // (`make qml-profile`). Development only; off when unset.
+    let qml_profile_port = std::env::var("STEWARD_QML_PROFILE")
+        .ok()
+        .and_then(|v| v.parse::<u16>().ok());
+    if qml_profile_port.is_some() {
+        crate::bridge::qobject::qml_debugging_allow();
+    }
     let mut app = QGuiApplication::new();
+    if let Some(port) = qml_profile_port
+        && !crate::bridge::qobject::qml_debugging_listen(port)
+    {
+        steward_core::log_warn!("the QML profiler cannot listen on port {port}");
+    }
     if let Some(mut app) = app.as_mut() {
         app.as_mut().set_application_name(&QString::from("steward"));
         app.as_mut()
