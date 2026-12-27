@@ -12,6 +12,9 @@ import { u } from "../lib/url";
 
 const latest = (await getCollection("changelog")).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())[0];
 const minor = latest.data.version.split(".").slice(0, 2).join(".");
+// How wide a screenshot beside its text is drawn (.feature: 1.35fr of the
+// content column), for Shot's srcset.
+const FEATURE = "(min-width: 2400px) 940px, (min-width: 1800px) 800px, (min-width: 861px) 57vw, 100vw";
 
 // The bento: each card shows its feature moving.
 const features = [
@@ -56,14 +59,22 @@ const features = [
     label: "Animation: three switches turn off in Preferences and those entries leave the sidebar" },
 ];
 
+// The gallery tells one short story, in order: see your files, find and
+// open them, work across folders, then make Steward yours. Every picture is
+// a capture from the app (`make shots`), light and dark; `fresh` marks what
+// is new in this release.
 const gallery = [
-  { file: "overview.png", alt: "Steward's window with a folder of cards, the sidebar and the toolbar", caption: "A folder as cards, with sizes and item counts", width: 1920, height: 1200 },
-  { file: "power.png", alt: "Pinned tabs, the column view and the command palette", caption: "New in 1.5: tabs, columns and every command", width: 1920, height: 1200 },
-  { file: "tags-light.png", alt: "Files with colour dots, and the tags in the sidebar", caption: "Colour tags, gathered in the sidebar" },
-  { file: "archive-light.png", alt: "A zip archive opened like a folder, with Extract All", caption: "Look Inside a zip or tar archive" },
-  { file: "search-light.png", alt: "The search box over a folder, with results ranked as you type", caption: "Find anything with Ctrl+K" },
-  { file: "dual-pane-light.png", alt: "Two folders side by side", caption: "Two panes: copy and move across" },
-  { file: "installed-light.png", alt: "The Installed page listing packages from apt, Snap and Flatpak", caption: "Installed: apt, Snap, Flatpak and more, in one list" },
+  { file: "overview.png", alt: "Steward's window with a folder of cards, the sidebar and the toolbar", caption: "Your folders as cards, with how many items each holds", width: 1920, height: 1200 },
+  { file: "new-in-1-16.png", alt: "Downloads grouped by kind with a kind opened in place, beside Preferences, Appearance", caption: "Open a kind right where it is, and make the look yours", width: 1920, height: 1200, fresh: true },
+  { light: "search-light.png", dark: "search-dark.png", alt: "The search box over a folder, with results ranked as you type", caption: "Find anything with Ctrl+K" },
+  { light: "archive-light.png", dark: "archive-dark.png", alt: "A zip archive opened like a folder, with Extract All", caption: "Look inside a zip or tar archive" },
+  { light: "dual-pane-light.png", dark: "dual-pane-dark.png", alt: "Two folders side by side", caption: "Two panes: copy and move across" },
+  { file: "power.png", alt: "Pinned tabs, the column view and the command palette", caption: "Tabs, columns and every command a key away", width: 1920, height: 1200 },
+  { light: "tags-light.png", dark: "tags-dark.png", alt: "Files with colour dots, and the tags in the sidebar", caption: "Colour tags, gathered in the sidebar" },
+  { light: "appearance-light.png", dark: "appearance-dark.png", alt: "Preferences, Appearance: card size, Show sizes on folders, Stronger contrast and the folded Layout section", caption: "Stronger contrast, folder sizes, and a switch back for each new look", fresh: true },
+  { light: "toolbar-light.png", dark: "toolbar-dark.png", alt: "Customise Toolbar: the buttons the toolbar shows, with switches", caption: "Choose your toolbar's buttons", fresh: true },
+  { light: "tips-light.png", dark: "tips-dark.png", alt: "Tips, on Group by Kind, with an animation drawn in Steward's own window", caption: "Tips that show Steward itself", fresh: true },
+  { light: "installed-light.png", dark: "installed-dark.png", alt: "The Installed page listing packages from apt, Snap and Flatpak", caption: "Installed: apt, Snap, Flatpak and more, in one list" },
   { file: "aqua-splash.png", alt: "Steward in Aqua Splash colours", caption: "Aqua Splash and five more palettes", width: 1920, height: 1200 },
 ];
 
@@ -130,6 +141,7 @@ const faq = [
         <button type="button" role="tab" id="sp-tidy-tab" aria-controls="sp-tidy" aria-selected="true">Tidy</button>
         <button type="button" role="tab" id="sp-space-tab" aria-controls="sp-space" aria-selected="false">Free Up Space</button>
         <button type="button" role="tab" id="sp-colours-tab" aria-controls="sp-colours" aria-selected="false">Your colours</button>
+        <button type="button" role="tab" id="sp-new-tab" aria-controls="sp-new" aria-selected="false">New in {minor}</button>
         <button type="button" role="tab" id="sp-shots-tab" aria-controls="sp-shots" aria-selected="false">Screenshots</button>
       </div>
     </div>
@@ -144,7 +156,7 @@ const faq = [
           <li><kbd>Ctrl+Shift+O</kbd> from any folder</li>
         </ul>
       </div>
-      <Shot light="tidy-light.png" alt="The Tidy plan: files grouped under the folders they will move into" />
+      <Shot light="tidy-light.png" dark="tidy-dark.png" alt="The Tidy plan: files grouped under the folders they will move into" sizes={FEATURE} />
     </div>
     <div class="feature" role="tabpanel" id="sp-space" aria-labelledby="sp-space-tab">
       <div class="text">
@@ -156,7 +168,7 @@ const faq = [
           <li>Commands that need an administrator are shown to copy, never run</li>
         </ul>
       </div>
-      <Shot light="free-up-space-light.png" alt="Free Up Space: a disk ring and suggestions in two groups, Safe to clear and Your call" />
+      <Shot light="free-up-space-light.png" dark="free-up-space-dark.png" alt="Free Up Space: a disk ring and suggestions in two groups, Safe to clear and Your call" sizes={FEATURE} />
     </div>
     <div class="feature" role="tabpanel" id="sp-colours" aria-labelledby="sp-colours-tab">
       <div class="text">
@@ -169,17 +181,39 @@ const faq = [
           <li>English, German, Spanish, French, Japanese and Simplified Chinese</li>
         </ul>
       </div>
-      <Shot light="folder-light.png" dark="folder-dark.png" alt="A folder shown as cards with tinted folders, in your light or dark style" />
+      <Shot light="folder-light.png" dark="folder-dark.png" alt="A folder shown as cards with tinted folders, in your light or dark style" sizes={FEATURE} />
+    </div>
+    <div class="feature flip" role="tabpanel" id="sp-new" aria-labelledby="sp-new-tab">
+      <div class="text">
+        <p class="kicker">New in {minor}</p>
+        <h3>Open a kind right where it is</h3>
+        <p>Group a folder by kind and click one: its files open below its row, and everything else stays in view. Turn it on with Open kind folders in place in Preferences › Appearance.</p>
+        <ul>
+          <li>Faster to open, and copies of many small files in a fraction of the time</li>
+          <li>Every toolbar and sidebar button reachable with Tab; F6 moves between them</li>
+          <li>Stronger contrast, and a switch back for each new look</li>
+        </ul>
+      </div>
+      <Shot light="kinds-light.png" dark="kinds-dark.png" alt="Downloads grouped by kind, with the Images kind folder opened right below its row" sizes={FEATURE} />
     </div>
     <div role="tabpanel" id="sp-shots" aria-labelledby="sp-shots-tab">
-      <p class="spot-note">The real thing. Swipe or scroll sideways.</p>
-      <div class="gallery" tabindex="0" role="region" aria-label="Screenshots">
-        {gallery.map((g) => (
-          <figure>
-            <Shot light={g.file} alt={g.alt} width={g.width ?? 1280} height={g.height ?? 800} />
-            <figcaption>{g.caption}</figcaption>
-          </figure>
-        ))}
+      <p class="spot-note">Every picture is the app itself, captured as it runs.</p>
+      <div class="gallery-wrap" data-gallery>
+        <div class="gallery" tabindex="0" role="region" aria-label="Screenshots">
+          {gallery.map((g, i) => (
+            <figure aria-label={`${i + 1} of ${gallery.length}`}>
+              <div class="shot-stage">
+                <Shot light={g.light ?? g.file} dark={g.dark} alt={g.alt} width={g.width ?? 1280} height={g.height ?? 800} sizes="(min-width: 975px) 760px, 78vw" />
+              </div>
+              <figcaption>{g.fresh && <span class="shot-new">New in {minor}</span>}{g.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <div class="gallery-nav" hidden>
+          <button type="button" class="gallery-prev" aria-label="Previous screenshot">‹</button>
+          <span class="gallery-count" aria-live="polite">1 / {gallery.length}</span>
+          <button type="button" class="gallery-next" aria-label="Next screenshot">›</button>
+        </div>
       </div>
     </div>
   </section>

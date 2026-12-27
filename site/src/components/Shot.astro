@@ -1,15 +1,38 @@
 ---
 // A screenshot from docs/screenshots (copied into /screens/ before every
 // build). With a dark capture too, each visitor sees the one in their theme.
+//
+// Each picture comes as WebP at one or two widths (scripts/copy-shots.mjs):
+// srcset and sizes let the browser take the half-size copy on a 1080p
+// screen and the full one on a Retina, 1440p or 4K screen, so it is sharp
+// everywhere without sending 4K pixels to a laptop. `sizes` is how wide the
+// picture is drawn; the default suits a picture across the content column.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { u } from "../lib/url";
-interface Props { light: string; dark?: string; alt: string; class?: string; width?: number; height?: number }
-const { light, dark, alt, class: extra = "shot", width = 1280, height = 800 } = Astro.props;
+interface Props { light: string; dark?: string; alt: string; class?: string; width?: number; height?: number; sizes?: string }
+const { light, dark, alt, class: extra = "shot", width = 1280, height = 800,
+  sizes = "(min-width: 2400px) 1680px, (min-width: 1800px) 1440px, (min-width: 1240px) 1180px, 100vw" } = Astro.props;
+type Size = { width: number; height: number; widths: number[] };
+let known: Record<string, Size> = {};
+try {
+  known = JSON.parse(readFileSync(join(process.cwd(), "public", "screens", "sizes.json"), "utf8"));
+} catch {
+  // Before the first copy: the PNGs alone.
+}
+function picture(file: string) {
+  const base = file.replace(/\.png$/, "");
+  const size = known[base];
+  if (!size) return { src: u(`screens/${file}`) };
+  const srcset = size.widths.map((w) => `${u(`screens/${base}-${w}.webp`)} ${w}w`).join(", ");
+  return { src: u(`screens/${base}-${size.widths[0]}.webp`), srcset, sizes };
+}
 ---
 {dark ? (
   <>
-    <img class={`only-light ${extra}`} src={u(`screens/${light}`)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
-    <img class={`only-dark ${extra}`} src={u(`screens/${dark}`)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+    <img class={`only-light ${extra}`} {...picture(light)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+    <img class={`only-dark ${extra}`} {...picture(dark)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
   </>
 ) : (
-  <img class={extra} src={u(`screens/${light}`)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
+  <img class={extra} {...picture(light)} alt={alt} width={width} height={height} loading="lazy" decoding="async" />
 )}

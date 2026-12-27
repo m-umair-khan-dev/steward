@@ -121,3 +121,53 @@
     start(current);
   }
 })();
+
+// The screenshot gallery's Previous and Next buttons (P14-T75). Without
+// script the gallery still scrolls sideways; with it, the buttons step one
+// picture at a time and the count says where you are. Smooth only when the
+// visitor has not asked for less motion.
+(function () {
+  var walls = [].slice.call(document.querySelectorAll("[data-gallery]"));
+  walls.forEach(function (wall) {
+    var strip = wall.querySelector(".gallery");
+    var nav = wall.querySelector(".gallery-nav");
+    if (!strip || !nav) return;
+    var figures = [].slice.call(strip.querySelectorAll("figure"));
+    var prev = nav.querySelector(".gallery-prev");
+    var next = nav.querySelector(".gallery-next");
+    var count = nav.querySelector(".gallery-count");
+    var still = window.matchMedia("(prefers-reduced-motion: reduce)");
+    nav.hidden = false;
+    function current() {
+      var middle = strip.scrollLeft + strip.clientWidth / 2;
+      var best = 0, gap = Infinity;
+      figures.forEach(function (f, i) {
+        var d = Math.abs(f.offsetLeft + f.offsetWidth / 2 - middle);
+        if (d < gap) { gap = d; best = i; }
+      });
+      return best;
+    }
+    function show() {
+      var i = current();
+      count.textContent = (i + 1) + " / " + figures.length;
+      prev.disabled = i === 0;
+      next.disabled = i === figures.length - 1;
+    }
+    function go(step) {
+      var i = Math.max(0, Math.min(figures.length - 1, current() + step));
+      var f = figures[i];
+      strip.scrollTo({ left: f.offsetLeft - (strip.clientWidth - f.offsetWidth) / 2,
+                       behavior: still.matches ? "auto" : "smooth" });
+    }
+    prev.addEventListener("click", function () { go(-1); });
+    next.addEventListener("click", function () { go(1); });
+    var queued = false;
+    strip.addEventListener("scroll", function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(function () { queued = false; show(); });
+    }, { passive: true });
+    window.addEventListener("resize", show);
+    show();
+  });
+})();
