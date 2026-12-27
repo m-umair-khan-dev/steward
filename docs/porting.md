@@ -67,7 +67,8 @@ docs/
 7. **Write tests with the code** (rule 5). Never weaken a test to make it
    pass (rule 7).
 8. **One change per pull request**, with a task ID from
-   `docs/PROGRESS.md` and a row there saying what was done.
+   `docs/PROGRESS.md` and a row in the phase file in `docs/progress/`
+   saying what was done.
 9. **Translations and headers.** Every user-visible string goes through
    `p.t("…")` in QML or gettext in Rust, and every new file starts with the
    two SPDX lines.
