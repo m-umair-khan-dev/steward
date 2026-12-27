@@ -15,6 +15,10 @@ Sheet {
         anchors.fill: parent
         clip: true
         model: root.accels
+        // Every row is made, not only those in view, so a screen reader can
+        // reach every shortcut without scrolling first (E6-04). About a
+        // hundred rows of 34 px, made when the dialog first opens (P14-T64).
+        cacheBuffer: Math.max(0, count * 34)
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {}
         delegate: Item {
