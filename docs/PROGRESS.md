@@ -77,7 +77,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | Phase 12: OneDrive (product owner's request, 2026-12-02) | 15 of 16 | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | Phase 13: Opt-in assistants, search and versions (product owner, 2026-12-14) | 29 of 29 | [phase-13-opt-in-assistants-search-and.md](progress/phase-13-opt-in-assistants-search-and.md) |
 | Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 62 of 64 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 44 of 45 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 45 of 49 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Tasks not done yet
 
@@ -94,7 +94,10 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | P12-T02 | Sign-in end to end and the keyring | waiting (HUMAN) | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | P14-T09 | Flatpak test lanes: the released bundle, and the whole suite inside a… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | P14-T11 | Ubuntu 26.04: the whole suite, and switches flipped the way a screen… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T74 | Release 1.16.0, and rules for every release message | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T75 | A kind opens in place without moving the view, with a short animation | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T76 | Show sizes on folders, a choice in Appearance, off by default | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T77 | The homepage's screenshots, captured again from 1.16, and a gallery t… | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T78 | The website on every screen: 1080p to 4K, Retina, phones and tablets | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Waiting for a human
 
@@ -104,7 +107,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 
 ## Next
 
-- **Review and merge the 1.16.0 release (P14-T74).** P14-T71 to T73 are merged (#149, 2026-12-27). Merging the release pull request tags v1.16.0 and publishes it; then move the snap to stable by hand (docs/releasing.md).
+- **Review and merge P14-T75 to T78** (one PR): a kind that opens in place keeps the view where it is, with a short animation; Show sizes on folders (off by default); the homepage's screenshots captured again from 1.16, sharp at twice the size; the whole website checked and fixed on 29 screens from phones to 4K (E6-14). Then release them as 1.16.1 or with the next version.
 - **HUMAN after that release:** see [progress/human-checks.md](progress/human-checks.md).
   - Open a few menus and dialogs and check that they open as quickly and look the same as before (P14-T64, T69).
   - Run Orca and the screen magnifier through the toolbar, sidebar and dialogs (P14-T63).

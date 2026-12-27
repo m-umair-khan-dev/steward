@@ -196,6 +196,16 @@ The rule for new work:
    in dark mode and in right-to-left.
 4. For a new kind of control: Tab to it, use it with Space or Enter, and
    listen to it with Orca.
+5. For the website: `make site-test` runs E6-14 (`site/tests/display.spec.ts`),
+   every page on 29 screens from a 344 px folded phone to 4K, upright and
+   on their side, iPhones and iPads in WebKit. It fails when a page runs
+   off the side, body text is under 16 px, a line runs past reading length,
+   a picture has too few pixels for the screen's density, or a control on a
+   touch screen is under 24 px with no room around it (WCAG 2.5.8).
+   `DISPLAY_SHOTS=1` saves each page on each screen to look through.
+   Screenshots go through `Shot.astro` (WebP at two widths, `srcset`, and a
+   `sizes` that says how wide the picture is drawn); a new raster picture
+   needs twice the pixels it is drawn at.
 
 ## 11. Still open
 

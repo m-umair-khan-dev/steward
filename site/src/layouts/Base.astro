@@ -37,7 +37,11 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{full}</title>
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#77216f" />
+    <!-- The browser's own bar: the accent over the light page, the page's own
+         near-black over the dark one (a bright bar above a dark page glares,
+         most of all on OLED). theme.js follows the visitor's own choice. -->
+    <meta name="theme-color" content="#77216f" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#120d11" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={full} />
     <meta property="og:description" content={description} />

@@ -11,7 +11,17 @@
   }
   var theme = stored("theme");
   var dark = theme ? theme === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
-  root.dataset.theme = dark ? "dark" : "light";
+  // The browser bar's colour follows the theme picked here, not only the
+  // system's (Base.astro has one for each).
+  function paint(name) {
+    root.dataset.theme = name;
+    var bars = document.querySelectorAll('meta[name="theme-color"]');
+    for (var i = 0; i < bars.length; i++) {
+      bars[i].setAttribute("content", name === "dark" ? "#120d11" : "#77216f");
+      bars[i].removeAttribute("media");
+    }
+  }
+  paint(dark ? "dark" : "light");
   var motion = stored("motion");
   var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   root.dataset.motion = motion ? motion : (still ? "off" : "on");
@@ -69,7 +79,7 @@
     var themeButton = document.getElementById("theme-toggle");
     if (themeButton) themeButton.addEventListener("click", function () {
       var next = root.dataset.theme === "dark" ? "light" : "dark";
-      var apply = function () { root.dataset.theme = next; store("theme", next); };
+      var apply = function () { paint(next); store("theme", next); };
       var calm = root.dataset.motion !== "on" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (calm) { apply(); return; }
       changeOver(themeButton, next, apply);

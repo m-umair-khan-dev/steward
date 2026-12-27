@@ -200,17 +200,18 @@ site: ## Build the website into site/dist and check every link
 	  else npm ci --no-audit --no-fund --prefer-offline && echo "$$want" > node_modules/.lock-sha; fi \
 	  && npm run check'
 
-site-test: site ## E6-08: the website's browser tests (phone, laptop, monitor)
-	$(SITE_RUN) -e CI=1 --ipc=host $(PLAYWRIGHT_IMAGE) npx playwright test
+site-test: site ## E6-08 and E6-14: the website's browser tests, then every page on every screen
+	$(SITE_RUN) -e CI=1 --ipc=host $(PLAYWRIGHT_IMAGE) sh -c '\
+	  npx playwright test --project=chromium && npx playwright test --project=display --project=display-webkit'
 
 store-images: ## The App Center and README images, from the captures of `make shots` (docs/screenshots/)
 	$(SITE_RUN) $(PLAYWRIGHT_IMAGE) sh -c 'npm ci --silent && node scripts/store-images.mjs'
 
-site-preview: site ## Serve the built website at http://127.0.0.1:4321/steward/
-	$(SITE_RUN) -p 127.0.0.1:4321:4321 $(NODE_IMAGE) npx astro preview --host 0.0.0.0 --port 4321
+site-preview: site ## Serve the built website at http://127.0.0.1:4321/steward/ (host=0.0.0.0: to phones on the network)
+	$(SITE_RUN) -p $(or $(host),127.0.0.1):4321:4321 $(NODE_IMAGE) npx astro preview --host 0.0.0.0 --port 4321
 
-shots: images ## Light and dark screenshots for the site and AppStream (artifacts/shots/)
-	$(RUN) -e E2E_MARK=shots e2e
+shots: images ## Light and dark screenshots for the site and AppStream (artifacts/shots/; k= for some)
+	$(RUN) -e E2E_MARK=shots -e E2E_K="$(k)" e2e
 
 demo: images ## The site's click-through demo, captured from the app (site/public/demo/)
 	$(RUN) e2e docker/scripts/run-e2e python3 tests/tools/capture_demo.py
