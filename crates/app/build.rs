@@ -125,15 +125,26 @@ fn main() {
             .qrc("qml/local.qrc")
             .qrc("qml/brand.qrc")
             .files(["src/bridge.rs"]);
+    // The QML profiler switch (P14-T69) is built only with the `observe`
+    // feature, never in release packages.
+    let observe = env::var_os("CARGO_FEATURE_OBSERVE").is_some();
+    let builder = if observe {
+        builder.files(["src/profiling.rs"])
+    } else {
+        builder
+    };
     // SAFETY: `cc_builder` is unsafe because changing compiler flags could
     // make the generated code unsound. We only add an include folder and our
-    // own source files (the clipboard and QML profiling helpers); no flags change.
+    // own source files (the clipboard and, with `observe`, the QML profiling
+    // helper); no flags change.
     #[allow(unsafe_code)]
     let builder = unsafe {
-        builder.cc_builder(|cc| {
+        builder.cc_builder(move |cc| {
             cc.include("cpp");
             cc.file("cpp/clipboard.cpp");
-            cc.file("cpp/profiling.cpp");
+            if observe {
+                cc.file("cpp/profiling.cpp");
+            }
         })
     };
     builder.build();

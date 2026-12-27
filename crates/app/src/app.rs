@@ -54,16 +54,17 @@ pub fn run() -> ExitCode {
 
     // STEWARD_QML_PROFILE=<port> lets Qt's QML profiler attach on
     // 127.0.0.1:<port>, for measuring what the window costs to make
-    // (`make qml-profile`). Development only; off when unset.
-    let qml_profile_port = std::env::var("STEWARD_QML_PROFILE")
-        .ok()
-        .and_then(|v| v.parse::<u16>().ok());
+    // (`make qml-profile`). Only in builds with the `observe` feature.
+    #[cfg(feature = "observe")]
+    let qml_profile_port = crate::profiling::port();
+    #[cfg(feature = "observe")]
     if qml_profile_port.is_some() {
-        crate::bridge::qobject::qml_debugging_allow();
+        crate::profiling::ffi::qml_debugging_allow();
     }
     let mut app = QGuiApplication::new();
+    #[cfg(feature = "observe")]
     if let Some(port) = qml_profile_port
-        && !crate::bridge::qobject::qml_debugging_listen(port)
+        && !crate::profiling::ffi::qml_debugging_listen(port)
     {
         steward_core::log_warn!("the QML profiler cannot listen on port {port}");
     }
@@ -93,6 +94,7 @@ pub fn run() -> ExitCode {
     let code = app.as_mut().map(|app| app.exec()).unwrap_or(1);
     steward_core::log_info!("steward exits (code {code})");
     // Development traces still queued (STEWARD_OTLP) go before the process.
+    #[cfg(feature = "observe")]
     steward_core::trace::flush();
     // Make sure every setting reached dconf before the process ends.
     gio::Settings::sync();

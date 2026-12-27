@@ -30,13 +30,6 @@ pub mod qobject {
         fn clipboard_get(mime: &str) -> String;
     }
 
-    // Lets Qt's QML profiler attach (cpp/profiling.cpp); development only.
-    unsafe extern "C++" {
-        include!("steward/profiling.h");
-        fn qml_debugging_allow();
-        fn qml_debugging_listen(port: u16) -> bool;
-    }
-
     extern "RustQt" {
         #[qobject]
         #[qml_element]

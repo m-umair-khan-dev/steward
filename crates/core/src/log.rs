@@ -136,6 +136,7 @@ pub fn init(process: &str) {
             s.path = s.file.is_some().then_some(path);
         }
     }
+    #[cfg(feature = "observe")]
     crate::trace::init(process);
     install_panic_hook();
     install_glib_writer();
@@ -293,9 +294,11 @@ struct Task {
     started: Instant,
     reported: u32,
     /// Its span while tracing is on ([`crate::trace`]).
+    #[cfg(feature = "observe")]
     span: Option<SpanStart>,
 }
 
+#[cfg(feature = "observe")]
 struct SpanStart {
     trace: String,
     id: String,
@@ -330,6 +333,7 @@ pub fn busy(label: impl Into<String>) -> Busy {
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     if let Ok(mut t) = tasks().lock() {
         // The task it runs inside, if any, is its parent span.
+        #[cfg(feature = "observe")]
         let span = crate::trace::enabled().then(|| {
             let outer = t.last().and_then(|task| task.span.as_ref());
             SpanStart {
@@ -348,6 +352,7 @@ pub fn busy(label: impl Into<String>) -> Busy {
             label: label.into(),
             started: Instant::now(),
             reported: 0,
+            #[cfg(feature = "observe")]
             span,
         });
     }
@@ -369,6 +374,7 @@ impl Drop for Busy {
         let task = t.remove(at);
         drop(t);
         let took = task.started.elapsed();
+        #[cfg(feature = "observe")]
         if let Some(span) = task.span {
             crate::trace::record(crate::trace::Span {
                 trace: span.trace,

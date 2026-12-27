@@ -10,4 +10,4 @@ chmod 700 "$XDG_RUNTIME_DIR"
 
 echo "Steward: connect a VNC viewer to 127.0.0.1:5900."
 exec dbus-run-session -- watchexec --restart --exts rs,qml,svg,qrc,xml,toml \
-  --ignore 'target/**' -- sh -c "cargo build -p steward-indexer && cargo run -p steward"
+  --ignore 'target/**' -- sh -c "cargo build -p steward-indexer && cargo run -p steward --features observe"
