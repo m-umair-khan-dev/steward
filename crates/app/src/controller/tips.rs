@@ -34,6 +34,7 @@ pub const TIPS: &[(&str, &str, &str, &str)] = &[
     // Organising.
     ("shelf", "organise", "app.shelf", ""),
     ("tidy", "organise", "win.tidy", ""),
+    ("kinds", "organise", "win.group-by", "kind"),
     ("tags", "organise", "", ""),
     ("starred", "organise", "win.tool-open", "starred"),
     ("archives", "organise", "", ""),
@@ -42,6 +43,10 @@ pub const TIPS: &[(&str, &str, &str, &str)] = &[
     ("versions", "safety", "win.optional-preferences", ""),
     ("clean", "safety", "win.tool-open", "clean"),
     ("assistants", "safety", "win.optional-preferences", ""),
+    // Making Steward fit you: the keyboard, easier reading, the default app.
+    ("keyboard", "yours", "win.preferences-page", "shortcuts"),
+    ("readable", "yours", "win.preferences-page", "appearance"),
+    ("default-app", "yours", "win.preferences-page", "general"),
 ];
 
 impl Controller {
@@ -118,7 +123,7 @@ mod tests {
         let mut seen: Vec<&str> = Vec::new();
         for (_, group, _, _) in TIPS {
             assert!(
-                ["around", "find", "organise", "safety"].contains(group),
+                ["around", "find", "organise", "safety", "yours"].contains(group),
                 "{group}"
             );
             if seen.last() != Some(group) {

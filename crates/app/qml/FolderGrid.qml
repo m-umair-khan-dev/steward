@@ -305,8 +305,12 @@ Item {
                     size: modelData.sizeText
                     symbol: ({ images: "pictures", videos: "videos", audio: "music", pdfs: "pdf", documents: "document",
                                archives: "box", installers: "package", code: "code" })[modelData.kind] || "more"
-                    onTapped: p.activate("win.filter-kind", modelData.kind)
-                    onDoubleTapped: p.activate("win.filter-kind", modelData.kind)
+                    // Opens in place or filters, as Appearance says (ui-expand-kinds).
+                    selected: modelData.expanded === true
+                    stateNote: modelData.expandable === true
+                               ? (modelData.expanded === true ? p.t("Expanded") : p.t("Collapsed")) : ""
+                    pressTaps: true
+                    onTapped: p.activate("win.open-kind", modelData.kind)
                     transformOrigin: Item.Center
                     Component.onCompleted: {
                         root.liveKinds[modelData.kind] = kindFolder

@@ -296,11 +296,12 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     wait_for(lambda: tip(app) == "tabs", "Tips on the first tip")
     ids = [t["id"] for t in app.state()["dialog_data"]["tips"]]
     # In their groups since P14-T45: getting around, finding, organising,
-    # safety and space.
+    # safety and space, and (P14-T73) making Steward fit you.
     assert ids == ["tabs", "dual-pane", "columns", "palette",
                    "find", "peek", "select", "plain-search",
-                   "shelf", "tidy", "tags", "starred", "archives",
-                   "undo", "versions", "clean", "assistants"]
+                   "shelf", "tidy", "kinds", "tags", "starred", "archives",
+                   "undo", "versions", "clean", "assistants",
+                   "keyboard", "readable", "default-app"]
     goes_nowhere(app, "Previous tip", "tabs")  # nothing before the first
     # Opened from the menu: no "Don't show at start-up" box.
     assert not app.state()["dialog_data"]["atStart"]
@@ -354,11 +355,11 @@ def test_E11_34_tips_walk_through_and_try_it(app, home):
     app.mouse_click("Colour Tags", role="list item", within="Tips")
     wait_for(lambda: tip(app) == "tags", "the Colour Tags tip")
     assert "Mark files with a colour" in app.a11y_names()
-    # The AI assistant gate's tip (P13) comes last.
-    app.mouse_click("Safety and Space", role="button", within="Tips")
-    app.mouse_click("AI Assistant Gate", role="list item", within="Tips")
-    wait_for(lambda: tip(app) == "assistants", "the last tip")
-    goes_nowhere(app, "Next tip", "assistants")  # nothing after the last
+    # The default file manager's tip (P14-T73) comes last.
+    app.mouse_click("Make It Yours", role="button", within="Tips")
+    app.mouse_click("Default File Manager", role="list item", within="Tips")
+    wait_for(lambda: tip(app) == "default-app", "the last tip")
+    goes_nowhere(app, "Next tip", "default-app")  # nothing after the last
     app.action("win.tips", s("columns"))
     wait_for(lambda: tip(app) == "columns", "the Column View tip")
     app.mouse_click("Show Columns", role="button", within="Tips")

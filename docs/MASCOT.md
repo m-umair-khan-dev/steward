@@ -13,9 +13,10 @@ These are the owner's decisions. Do not change them without asking.
    goes into the Steward app: no QML, no app icons, no app screens
    (owner, 2026-12-22).
 2. **Only where it helps.** Each appearance has a job: it points to the
-   next step, celebrates something the visitor did, or keeps them company
-   on the homepage. No mascot in the guide, on the reviews page, in menus
-   or as decoration on other pages.
+   next step, celebrates something the visitor did, keeps them company
+   on the homepage, or (on the Inside page) shows what a section is about
+   by doing it (owner, 2026-12-27). No mascot in the guide, on the reviews
+   page, in menus or as decoration on other pages.
 3. **Never in the way.** It never covers text, buttons or links, and it
    never takes clicks (`pointer-events: none`). On the homepage it is
    behind the page content.
@@ -62,12 +63,14 @@ It is never loud and never in the way.
 | `site/src/pages/search.astro` | The "nothing found" state |
 | `site/src/pages/404.astro` | The missing page |
 | `site/tests/mascot.spec.ts` | Scenario E6-11: every appearance |
+| `site/src/pages/inside.astro` | The Inside page and its inspector (5.8) |
+| `site/tests/inside.spec.ts` | Scenario E6-12: the Inside page and the inspector |
 | `site/tests/news.spec.ts` | The bell and notifications, including the ringing Steward |
 | `docs/WEBSITE-CHECKLIST.md` | What was asked for, and how each item was verified |
 
 ## 4. The drawing (`Mascot.astro`)
 
-Use it as `<Mascot pose="…" class="…" />`. The poses are `ring`,
+Use it as `<Mascot pose="…" class="…" />`. The poses are `inspect`, `ring`,
 `deliver`, `search`, `lost` and `home`.
 
 The SVG viewBox is about 160 × 140. Useful points: eyes at (54, 88) and
@@ -102,6 +105,7 @@ when you add gradients.
 | `deliver` | Download celebration | A parcel with an aubergine ribbon held in both gloves, and speed lines (`.m-speed`, `.m-parcel`) |
 | `search` | Search found nothing | A magnifying glass over the right eye (`.m-glass`) |
 | `lost` | 404 page | The orange layer is missing, drawn as a dashed outline (`.m-missing`), with a question mark (`.m-ask`) and both arms raised |
+| `inspect` | The Inside page | One tool at a time in the right glove, chosen by `data-tool` on the wrapper: `.t-focus` (a focus ring held like a frame), `.t-watch` (a stopwatch, hand `.t-hand`), `.t-lens` (a lens), `.t-lock` (a padlock), `.t-clip` (a clipboard with ticks `.t-tick`), `.t-point` (points, `.m-finger`) |
 | `home` | Homepage and welcome | Shoes (`.m-feet` `.f1` `.f2`), arms for each act (`.a-rest`, `.a-wave`, `.a-point` with `.m-finger`, `.a-chin`), and marks (`.x-zz` sleep, `.x-think` dots, `.x-joy` sparks, `.x-alert` "!", `.x-sweat` sweat drop) |
 
 ## 5. Where it appears
@@ -350,6 +354,33 @@ goes there after the chase.
 
 Keep the ghost friendly: round shapes, a smile and blush, never teeth or
 anything scary.
+
+### 5.8 The inspector on the Inside page (`inside.astro`)
+
+The Inside page (accessibility, performance, observability, privacy,
+reliability, and the commands to check them) has a chapter rail on the
+left. The Steward stands at its top as the page's inspector, pose
+`inspect`. It is not the homepage companion: it does not walk, hide or
+chase. It stays in the rail, beside the content and never over it, and
+shows what each section is about by doing it.
+
+| Section | `data-tool` | What it does |
+|---|---|---|
+| Accessibility | `focus` | Holds up a focus ring. Its eyes follow **keyboard** focus anywhere on the page (not clicks) and it nods when focus lands somewhere new. The line under it says "Press Tab: I’ll keep an eye on your focus." |
+| Performance | `watch` | Holds a stopwatch whose hand runs while the numbers count up (`timing`). |
+| Observability | `lens` | Holds a lens; while the example trace is on screen it moves the lens and its eyes along it (`reading`). |
+| Privacy | `lock` | Holds a closed padlock. |
+| Reliability | `clip` | Holds a clipboard whose three ticks draw in one after another. |
+| Check it yourself | `point` | Points at the commands, and hops when one is copied (`cheer`). |
+
+- The section in the middle of the screen (IntersectionObserver, margins
+  −42% and −52%) picks the tool. Changing tool is a small hop (`swap`),
+  and the line under it changes with the section. It blinks every 4 to 8 s.
+- Below 1100 px wide the rail becomes a row of links under the header and
+  the inspector is not shown: there is no room beside the content.
+- **Motion off:** it holds the section's tool and nothing moves. The
+  numbers, bars, trace and ticks are shown finished.
+- `aria-hidden="true"` and `pointer-events: none`, like every Steward.
 
 ## 6. Motion and accessibility
 

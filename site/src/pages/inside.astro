@@ -1,0 +1,581 @@
+---
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Inside Steward: accessibility, performance and observability, plus the
+// privacy, reliability and compatibility work that goes with them, and the
+// commands to check each claim. Every number comes from the repository
+// (docs/perf.md, docs/progress/, docs/ux-guidelines.md); misses are shown
+// as misses.
+//
+// The Steward is the page's inspector (pose "inspect", docs/MASCOT.md 5.8):
+// it stands in the chapter rail and holds the tool for the section in view.
+// It follows keyboard focus, times the numbers as they count up, reads the
+// trace and ticks off the checks. It is aria-hidden and never takes clicks;
+// with motion off it simply holds the right tool.
+import Base from "../layouts/Base.astro";
+import Mascot from "../components/Mascot.astro";
+import { u, REPO } from "../lib/url";
+
+const chapters = [
+  { id: "accessibility", label: "Accessibility", tool: "focus", say: "Press Tab: I’ll keep an eye on your focus." },
+  { id: "performance", label: "Performance", tool: "watch", say: "I time each number as it comes into view." },
+  { id: "observability", label: "Observability", tool: "lens", say: "Reading the trace, span by span." },
+  { id: "privacy", label: "Privacy", tool: "lock", say: "What happens here stays here." },
+  { id: "reliability", label: "Reliability", tool: "clip", say: "Ticking off the checks." },
+  { id: "check", label: "Check it yourself", tool: "point", say: "Copy a command and see for yourself." },
+];
+
+// Measured with `make perf`: release build, Ubuntu 26.10 dev container,
+// software OpenGL (docs/perf.md; P14-T64 to T69 in docs/progress/).
+const metrics = [
+  { value: 0.53, digits: 2, unit: "s", label: "Warm launch to a usable window", note: "Median of 5. It was 1.1 s before December’s start-up work." },
+  { value: 27, digits: 0, unit: "ms", label: "Search per keystroke, 1 million names", note: "95th percentile; the slowest was 33 ms. The goal is under 50 ms." },
+  { value: 0.41, digits: 2, unit: "s", label: "Copy 1,500 small files", note: "At most. One disk sync per job instead of one per file; it took up to 8.9 s." },
+  { value: 100, digits: 0, unit: "ms", label: "Longest wait for a burst of changes", note: "Changes in an open folder are applied in batches, so 3,000 new files no longer freeze the window." },
+];
+const before = [
+  { label: "Warm launch", was: 1107, now: 531, text: "1,107 → 531 ms" },
+  { label: "Cold launch", was: 1897, now: 1404, text: "1,897 → 1,404 ms" },
+  { label: "Copy 1,500 small files", was: 8900, now: 410, text: "2.7–8.9 s → 0.29–0.41 s" },
+  { label: "1,000 changes in an open folder", was: 920, now: 127, text: "920 → 116–127 ms" },
+];
+const targets = [
+  { what: "Launch to a usable window, warm", goal: "under 0.5 s", got: "0.53 s", status: "close", word: "Close" },
+  { what: "Search as you type, 1 million entries", goal: "under 50 ms a keystroke", got: "27 ms (p95)", status: "met", word: "Met" },
+  { what: "A folder of 10,000 items: first cards", goal: "under 150 ms", got: "1.0 s", status: "missed", word: "Missed" },
+  { what: "Memory, idle, one window", goal: "under 150 MB", got: "401 MB in the container", status: "open", word: "Not known on real hardware" },
+  { what: "First index of a large home folder", goal: "in the background, app usable", got: "nice 19, idle I/O", status: "open", word: "Not timed yet" },
+];
+
+const stack = [
+  { name: "Steward", role: "development build", logo: "icon.svg", alt: "Steward" },
+  { name: "OpenTelemetry Collector", role: "receives spans over OTLP/HTTP", logo: "logos/opentelemetry.svg", alt: "OpenTelemetry" },
+  { name: "Jaeger", role: "every trace, span by span", logo: "logos/jaeger.svg", alt: "Jaeger" },
+  { name: "Prometheus", role: "span metrics over time", logo: "logos/prometheus.svg", alt: "Prometheus" },
+  { name: "Grafana", role: "the “Steward: tasks and responsiveness” dashboard", logo: "logos/grafana.svg", alt: "Grafana" },
+];
+// An example start-up trace, drawn in Jaeger's layout. The span names are
+// Steward's own; the two medians are from a traced start-up.
+const spans = [
+  { name: "start-up: loading the window", depth: 0, at: 0, len: 82, ms: "691 ms median" },
+  { name: "building folder, rows, items, sidebar, …", depth: 1, at: 2.5, len: 44 },
+  { name: "publishing rows", depth: 1, at: 47.5, len: 11.5 },
+  { name: "publishing sidebar", depth: 1, at: 60, len: 5 },
+  { name: "publishing preferences", depth: 1, at: 66, len: 1.8, ms: "15 ms median" },
+  { name: "action view-mode \"list\"", depth: 0, at: 88, len: 8 },
+];
+
+const commands = [
+  { what: "Time start-up, a big folder and search", cmd: "make perf" },
+  { what: "Start the local stack (Collector, Jaeger, Prometheus, Grafana)", cmd: "make observe" },
+  { what: "Run Steward with its spans going to the stack", cmd: "STEWARD_OTLP=http://localhost:4318 make app" },
+  { what: "Rank the QML components by start-up cost", cmd: "make qml-profile" },
+  { what: "Write everything to the log", cmd: "STEWARD_LOG=debug make app" },
+  { what: "Check the layout at 1.5× text and right to left", cmd: "STEWARD_TEXT_SCALE=1.5 STEWARD_RTL=1 make app" },
+  { what: "Force the Qt 6.4 fallbacks on a newer Qt", cmd: "STEWARD_LEGACY_FX=1 make app" },
+];
+---
+<Base title="Inside" description="How Steward works with a keyboard and a screen reader, how fast it is and how that is measured, and the tracing, metrics and profiling a developer can switch on. With the real numbers, misses included." wide>
+  <section class="ix-hero reveal" aria-labelledby="ix-title">
+    <p class="kicker">Inside Steward</p>
+    <h1 id="ix-title">Usable by everyone, quick to respond, <span class="glow">easy to look into</span></h1>
+    <p class="lead">How Steward works with a keyboard and a screen reader, how fast it is and how that is measured, and what a developer can switch on to see what it is doing. With the real numbers, and the targets it still misses.</p>
+    <ul class="ix-facts" aria-label="At a glance">
+      <li><b>4.5:1</b> contrast for text, 7:1 on request</li>
+      <li><b>0.53 s</b> warm launch</li>
+      <li><b>305</b> end-to-end scenarios</li>
+      <li><b>0</b> bytes of telemetry</li>
+    </ul>
+  </section>
+
+  <div class="ix-layout">
+    <div class="ix-rail">
+      <div class="ix-steward" data-tool="focus" aria-hidden="true">
+        <Mascot pose="inspect" />
+        <p class="ix-say">{chapters[0].say}</p>
+      </div>
+      <nav class="ix-chapters" aria-label="On this page">
+        <ol>
+          {chapters.map((c, i) => (
+            <li><a href={`#${c.id}`} data-tool={c.tool} data-say={c.say} aria-current={i === 0 ? "location" : undefined}><span class="ix-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>{c.label}</a></li>
+          ))}
+        </ol>
+      </nav>
+    </div>
+
+    <div class="ix-body">
+      <!-- Accessibility ------------------------------------------------- -->
+      <section class="ix-chapter" id="accessibility" aria-labelledby="a11y-title">
+        <p class="kicker">01 · Accessibility</p>
+        <h2 id="a11y-title">Every control by keyboard, every name to the screen reader</h2>
+        <p class="ix-intro">Accessibility in Steward is not a mode. Focus, contrast, names and keyboard access are always on, because a switch to turn them off would only harm the people who need them. Steward follows the WCAG 2.2 AA criteria for contrast, text size and keyboard use, and GNOME’s own settings for everything else.</p>
+
+        <div class="ix-grid2">
+          <div class="card ix-demo reveal" role="group" aria-labelledby="focus-demo-title">
+            <p class="ix-label" id="focus-demo-title">Try it: a toolbar, with the keyboard</p>
+            <p class="ix-small">Press <kbd>Tab</kbd> to move through these controls, as in Steward’s toolbar. The panel shows the name, role and state each one gives the screen reader.</p>
+            <div class="ix-toolbar">
+              <button type="button" class="ix-tb" aria-label="Back" data-role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" /></svg></button>
+              <button type="button" class="ix-tb" aria-label="Forward" data-role="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg></button>
+              <span class="ix-tb-gap" aria-hidden="true"></span>
+              <button type="button" class="ix-tb" aria-label="Grid view" aria-pressed="true" data-role="toggle button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h5.5v5.5H5zM13.5 5H19v5.5h-5.5zM5 13.5h5.5V19H5zM13.5 13.5H19V19h-5.5z" /></svg></button>
+              <button type="button" class="ix-tb" aria-label="List view" aria-pressed="false" data-role="toggle button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg></button>
+              <label class="ix-search"><span class="visually-hidden">Search</span><input type="search" placeholder="Search" aria-label="Search" data-role="text field" /></label>
+            </div>
+            <div class="ix-readout" aria-hidden="true">
+              <span class="ix-readout-ic"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10" /></svg></span>
+              <span class="ix-readout-text">Press Tab to start</span>
+            </div>
+          </div>
+
+          <div class="card ix-demo reveal" role="group" aria-labelledby="contrast-demo-title" style="--delay: 0.08s">
+            <p class="ix-label" id="contrast-demo-title">Try it: stronger contrast</p>
+            <p class="ix-small">Secondary text and the edges of controls, at the level Steward uses by default and with <b>Stronger contrast</b> on. The ratios are measured from the colours on your screen.</p>
+            <div class="ix-sample" data-strong="false">
+              <div class="ix-sample-card">
+                <b>Holiday 2026</b>
+                <span class="ix-sample-muted">48 items · 1.2 GB</span>
+                <span class="ix-sample-edge">Open</span>
+              </div>
+              <dl class="ix-ratios">
+                <div><dt>Secondary text</dt><dd><span class="ix-ratio" data-of="text">4.5:1</span> <span class="ix-level" data-of="text">AA</span></dd></div>
+                <div><dt>Control edge</dt><dd><span class="ix-ratio" data-of="edge">3:1</span> <span class="ix-level" data-of="edge">AA</span></dd></div>
+              </dl>
+            </div>
+            <button type="button" class="ix-switch" role="switch" aria-checked="false"><span class="ix-switch-track" aria-hidden="true"></span>Stronger contrast</button>
+          </div>
+        </div>
+
+        <div class="ix-cards">
+          <article class="card reveal">
+            <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="11" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M7 11h1M11 11h1M15 11h2M8 14.5h8" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></span>
+            <h3>Keyboard</h3>
+            <p>Tab moves between controls, <kbd>F6</kbd> between the sidebar, the path bar and the content, and Space or Enter presses the focused control. Every command is a named action with a shortcut where it makes sense, shown in menus and tooltips. The focus ring shows for keyboard focus only.</p>
+          </article>
+          <article class="card reveal">
+            <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9.5a3.5 3.5 0 0 1 0 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" /></svg></span>
+            <h3>Screen readers</h3>
+            <p>Every control has a name and a role for Orca. Files and folders are selectable list items that say whether they are selected. Controls that appear only on hover stay shown while a screen reader, magnifier or on-screen keyboard is on, so voice control can reach them too.</p>
+          </article>
+          <article class="card reveal">
+            <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor" /></svg></span>
+            <h3>Contrast</h3>
+            <p>Text has 4.5:1 or more against what is behind it; icons, control edges and the focus ring 3:1. Colours are not picked by eye: the theme moves a colour’s lightness until it passes, in light and dark, and a test checks every role. <b>Stronger contrast</b> raises text to 7:1, and turns on by itself with GNOME’s High Contrast.</p>
+          </article>
+          <article class="card reveal">
+            <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18 9 6l5 12M5.8 14h6.4M15 18l3-7.5 3 7.5M15.9 15.8h4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+            <h3>Text size</h3>
+            <p>Every font size follows GNOME’s Large Text, and a lint check fails on a fixed size. Layouts are checked at 1.5× text, and down to the smallest window, 480 × 294.</p>
+          </article>
+          <article class="card reveal">
+            <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h3l2-5 3 10 2-5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+            <h3>Motion</h3>
+            <p>Animations follow Settings › Accessibility › Reduce Animation. With it on, nothing slides or fades, in the app and on this website, which also has its own pause button at the top.</p>
+          </article>
+          <article class="card reveal">
+            <span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7H8M12 3 8 7l4 4M4 17h12M12 13l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+            <h3>Languages and right to left</h3>
+            <p>Six languages, and a pseudo-locale of longer, accented English that finds cut-off text before a translator does. In a right-to-left language the layout mirrors and arrows turn round.</p>
+          </article>
+        </div>
+
+        <aside class="ix-honest reveal" aria-label="Still open">
+          <p><b>Still open.</b> The accessibility work comes from an expert review against the WCAG and the GNOME and Apple guidelines. It has not yet been tested with people who use a screen reader, a magnifier or voice control every day. If that is you, <a href={`${REPO}/issues`}>tell us what gets in your way</a>.</p>
+        </aside>
+      </section>
+
+      <!-- Performance --------------------------------------------------- -->
+      <section class="ix-chapter" id="performance" aria-labelledby="perf-title">
+        <p class="kicker">02 · Performance</p>
+        <h2 id="perf-title">Quick to open, and never holding the window</h2>
+        <p class="ix-intro">The window’s thread only draws and answers you. Listing big folders, indexing, finding installed apps and copying run elsewhere, and their results come back in batches. When the window does stop responding for a moment, Steward writes it down, so it can be found and fixed.</p>
+
+        <div class="ix-metrics">
+          {metrics.map((m, i) => (
+            <div class="card ix-metric reveal" style={`--delay: ${i * 0.07}s`}>
+              <p class="ix-metric-value"><span class="ix-count" data-to={m.value} data-digits={m.digits}>{m.value.toFixed(m.digits)}</span><span class="ix-unit">{m.unit}</span></p>
+              <p class="ix-metric-label">{m.label}</p>
+              <p class="ix-small">{m.note}</p>
+            </div>
+          ))}
+        </div>
+
+        <div class="ix-grid2">
+          <figure class="card ix-bars reveal" aria-labelledby="bars-title">
+            <p class="ix-label" id="bars-title">Before and after, December 2026</p>
+            <ul>
+              {before.map((b) => (
+                <li>
+                  <span class="ix-bar-label">{b.label}</span>
+                  <span class="ix-bar-track" aria-hidden="true">
+                    <span class="ix-bar was" style="--w: 100%"></span>
+                    <span class="ix-bar now" style={`--w: ${Math.max(2, (b.now / b.was) * 100).toFixed(1)}%`}></span>
+                  </span>
+                  <span class="ix-bar-text">{b.text}</span>
+                </li>
+              ))}
+            </ul>
+            <figcaption class="ix-small"><span class="ix-key was" aria-hidden="true"></span> before <span class="ix-key now" aria-hidden="true"></span> after. Each row is scaled to its own “before”.</figcaption>
+          </figure>
+
+          <div class="card ix-how reveal" style="--delay: 0.08s">
+            <p class="ix-label">How it stays responsive</p>
+            <ul class="ix-list">
+              <li><b>Made when first needed.</b> The 35 dialogs and the Shelf’s window are built the first time they open, not at start-up.</li>
+              <li><b>Worked out once.</b> The first state is ready as the window is made, so nothing is laid out twice.</li>
+              <li><b>In batches.</b> Changes in an open folder are applied at most every 100 ms.</li>
+              <li><b>One sync per job.</b> A copy flushes the disk once at the end, not after every file.</li>
+              <li><b>At the back of the queue.</b> The search index runs at the lowest CPU priority, with idle I/O.</li>
+              <li><b>Compiled ahead.</b> The interface is compiled when Steward is built, not when it starts.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card ix-targets reveal">
+          <p class="ix-label">The targets, honestly</p>
+          <div class="ix-table" role="region" aria-label="Performance targets" tabindex="0">
+            <table>
+              <thead><tr><th scope="col">Target</th><th scope="col">Goal</th><th scope="col">Measured</th><th scope="col">Status</th></tr></thead>
+              <tbody>
+                {targets.map((t) => (
+                  <tr><th scope="row">{t.what}</th><td>{t.goal}</td><td>{t.got}</td><td><span class={`ix-status ${t.status}`}>{t.word}</span></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="ix-small">Measured with <code>make perf</code>: an optimised build in the Ubuntu 26.10 development container, drawing with software OpenGL because the container has no graphics card. About 165 MB of the memory figure is that software renderer, so real hardware will differ. The method and every miss are in <a href={`${REPO}/blob/main/docs/perf.md`}>docs/perf.md</a>.</p>
+        </div>
+
+        <div class="ix-built reveal">
+          <img src={u("logos/rust.svg")} alt="Rust" width="44" height="44" />
+          <p>Steward is written in <b>Rust</b>, with its interface in <b>Qt 6</b> and QML. File operations, the index and the undo journal are Rust; Qt draws the window on the graphics card when there is one.</p>
+        </div>
+      </section>
+
+      <!-- Observability ------------------------------------------------- -->
+      <section class="ix-chapter" id="observability" aria-labelledby="obs-title">
+        <p class="kicker">03 · Observability</p>
+        <h2 id="obs-title">See what Steward is doing, and where the time goes</h2>
+        <p class="ix-intro">A developer can switch on traces, metrics and a profiler to find the cause of a slow moment before changing anything. Each long task Steward does, such as loading the window, refreshing it or running an action, becomes a span with its name and its time.</p>
+
+        <figure class="card ix-stack reveal" aria-labelledby="stack-title">
+          <p class="ix-label" id="stack-title">The stack, on the developer’s machine</p>
+          <ol class="ix-pipe">
+            {stack.map((s, i) => (
+              <li class={`ix-node n${i}`}>
+                <span class="ix-logo"><img src={u(s.logo)} alt={s.alt} width="40" height="40" /></span>
+                <b>{s.name}</b>
+                <span class="ix-small">{s.role}</span>
+              </li>
+            ))}
+          </ol>
+          <figcaption class="ix-small">Steward sends spans to the OpenTelemetry Collector, which passes them to Jaeger and turns them into metrics for Prometheus; Grafana draws those. Everything listens on localhost only.</figcaption>
+        </figure>
+
+        <aside class="ix-note reveal" role="note" aria-labelledby="dev-only-title">
+          <span class="ix-note-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 7 3 12l5 5M16 7l5 5-5 5M13.5 5l-3 14" /></svg></span>
+          <div>
+            <p class="ix-note-title" id="dev-only-title">Development builds only</p>
+            <p>The tracing code, the profiler hook and this stack are not part of the Steward you install. They are built only with the <code>observe</code> feature, which development builds turn on. The .deb, the Snap, the Flatpak and the Arch package are built without it, so none of this code is in their binary, and <code>make lint</code> fails if a release build ever asks for it. The stack itself runs in Docker on a developer’s machine, never beside an installed Steward.</p>
+          </div>
+        </aside>
+
+        <div class="ix-trace-wrap">
+          <figure class="card ix-trace reveal" aria-labelledby="trace-title">
+            <p class="ix-label" id="trace-title">An example start-up trace</p>
+            <div class="ix-trace-head" aria-hidden="true"><span>0 ms</span><span>420 ms</span><span>840 ms</span></div>
+            <ul class="ix-spans">
+              {spans.map((s, i) => (
+                <li style={`--at: ${s.at}%; --len: ${s.len}%; --i: ${i}`} class={`d${s.depth}`}>
+                  <span class="ix-span-name">{s.name}</span>
+                  <span class="ix-span-lane" aria-hidden="true"><span class="ix-span-bar"></span></span>
+                  {s.ms && <span class="ix-span-ms">{s.ms}</span>}
+                </li>
+              ))}
+            </ul>
+            <span class="ix-scan" aria-hidden="true"></span>
+            <figcaption class="ix-small">Drawn for this page in Jaeger’s layout, with Steward’s own span names. The two medians come from a traced start-up; the other bars show the shape, not exact times.</figcaption>
+          </figure>
+
+          <div class="ix-obs-cards">
+            <article class="card reveal">
+              <h3>Traces</h3>
+              <p>Set <code>STEWARD_OTLP</code> to a collector’s address and every task is sent as an OTLP span over HTTP. Left unset, nothing is sent and nothing is measured.</p>
+            </article>
+            <article class="card reveal">
+              <h3>Metrics and a dashboard</h3>
+              <p>The Collector counts and times spans by name. Prometheus keeps them, and Grafana’s “Steward: tasks and responsiveness” dashboard shows the slowest tasks and how often the window waited.</p>
+            </article>
+            <article class="card reveal">
+              <h3>QML profiler</h3>
+              <p><code>make qml-profile</code> records one start-up with Qt’s QML profiler and ranks the components by the time spent creating and compiling them and running their bindings. That is how December’s start-up work was found.</p>
+            </article>
+            <article class="card reveal">
+              <h3>The log, in every build</h3>
+              <p>This part is in the Steward you install. It keeps <code>~/.local/state/steward/steward.log</code>, starts afresh at 1 MiB and keeps the one before. Panics are written with a backtrace, and a watchdog notes when the window stops responding. <code>STEWARD_LOG=debug</code> writes more.</p>
+            </article>
+          </div>
+        </div>
+
+        <div class="card ix-more reveal">
+          <p class="ix-label">Also worth having</p>
+          <p class="ix-small">Not part of <code>make observe</code>, but they work well with Steward when a trace points somewhere:</p>
+          <ul class="ix-tools">
+            <li><b>Hotspot</b> with <code>perf</code>: CPU flame graphs, to see which functions a slow span spends its time in.</li>
+            <li><b>Heaptrack</b>: where memory is allocated, and what is never freed.</li>
+            <li><b>GammaRay</b>: inspect the live Qt Quick scene, its items and their bindings.</li>
+            <li><b>Orca</b> and <b>Accerciser</b>: hear the interface, and browse the accessibility tree the tests use.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Privacy ------------------------------------------------------- -->
+      <section class="ix-chapter" id="privacy" aria-labelledby="privacy-title">
+        <p class="kicker">04 · Privacy</p>
+        <h2 id="privacy-title">Observable by you, not by us</h2>
+        <p class="ix-intro">Observability and telemetry are not the same thing. Steward measures itself only when a developer asks it to, on their own machine. The Steward you install keeps a log on your disk and sends nothing.</p>
+        <div class="ix-cards three">
+          <article class="card reveal">
+            <h3>No telemetry</h3>
+            <p>No usage statistics, no crash reports sent in the background, no accounts. The update check asks GitHub for the latest version number and can be turned off.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Your log, your choice</h3>
+            <p>The log stays in your home folder. <b>Report a Bug</b> says where a report goes before anything is sent, and you decide what to paste into it.</p>
+          </article>
+          <article class="card reveal">
+            <h3>Local by design</h3>
+            <p>Search, plain-language search and the index run on your computer. The optional features stay off until you turn them on. The details are in the <a href={u("privacy/")}>privacy policy</a>.</p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Reliability --------------------------------------------------- -->
+      <section class="ix-chapter" id="reliability" aria-labelledby="rel-title">
+        <p class="kicker">05 · Reliability</p>
+        <h2 id="rel-title">Tested the way you use it</h2>
+        <p class="ix-intro">The end-to-end tests start the real app under GNOME’s own compositor, Mutter, and drive it through the same accessibility tree a screen reader uses. So a control without a name cannot be tested, and the tests keep the accessibility honest too.</p>
+        <ul class="ix-checks reveal">
+          <li><b>305 end-to-end scenarios</b> run before every merge, on Ubuntu 26.10, with earlier phases’ scenarios kept as the regression suite.</li>
+          <li><b>One door for file changes.</b> Only one module may move, copy, rename, trash or delete, and a static check fails the build if anything else tries.</li>
+          <li><b>A journal for every step.</b> File operations are written to a journal as they run, which is what Undo reads. A batch cut short by a crash is found and reported at the next start.</li>
+          <li><b>Never a real home folder.</b> Development and test builds refuse to start unless their home folder carries a marker file.</li>
+          <li><b>No sleeping tests.</b> Tests wait for a condition with a time limit, never for a fixed time, so a slow machine fails loudly instead of flakily.</li>
+          <li><b>Contrast and text sizes are linted.</b> The theme’s colours are checked for contrast, and the interface for fixed font sizes, in every test run.</li>
+        </ul>
+        <div class="card ix-compat reveal">
+          <h3>Older releases keep every feature they can</h3>
+          <p>Steward builds on Ubuntu 24.04’s Qt 6.4 as well as the newest release. Anything newer, such as Qt Quick’s effects, is detected at run time, with a fallback that keeps the result. Each fallback has a switch that forces it on the newest release, and a scenario that runs it, so both paths stay tested.</p>
+        </div>
+      </section>
+
+      <!-- Check it yourself -------------------------------------------- -->
+      <section class="ix-chapter" id="check" aria-labelledby="check-title">
+        <p class="kicker">06 · Check it yourself</p>
+        <h2 id="check-title">Every claim on this page, one command away</h2>
+        <p class="ix-intro">From a clone of the repository, with Docker installed. Everything runs in the development container, against a made-up home folder, never your own. <code>make init</code> sets it up the first time.</p>
+        <dl class="ix-commands">
+          {commands.map((c) => (
+            <div class="reveal">
+              <dt>{c.what}</dt>
+              <dd><pre class="cmd"><code>{c.cmd}</code></pre></dd>
+            </div>
+          ))}
+        </dl>
+        <p class="ix-small">Then open Jaeger at <code>http://127.0.0.1:16686</code> and Grafana at <code>http://127.0.0.1:3000</code>. <code>make observe-down</code> stops the stack. More in <a href={`${REPO}/blob/main/docs/perf.md`}>docs/perf.md</a> and <a href={`${REPO}/blob/main/docs/ux-guidelines.md`}>docs/ux-guidelines.md</a>.</p>
+      </section>
+
+      <p class="ix-credits">Grafana, Jaeger, OpenTelemetry, Prometheus and Rust are trademarks of their owners. Their logos are shown unchanged, only to name the tools.</p>
+    </div>
+  </div>
+
+  <script is:inline>
+    // The Inside page: the chapter rail, the inspector, and the two demos.
+    // Without script every section, number and bar is already in place.
+    (function () {
+      var root = document.documentElement;
+      var still = function () { return root.dataset.motion !== "on" || window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+      var steward = document.querySelector(".ix-steward");
+      var say = steward && steward.querySelector(".ix-say");
+      var links = Array.prototype.slice.call(document.querySelectorAll(".ix-chapters a"));
+      var timers = [];
+
+      // The rail sits just under the sticky header, whose height changes
+      // with the screen (two rows on a phone).
+      var header = document.querySelector("header.top"), layout = document.querySelector(".ix-layout");
+      var fitTop = function () { if (header && layout) layout.style.setProperty("--ix-top", header.offsetHeight + "px"); };
+      fitTop();
+      if (window.ResizeObserver && header) new ResizeObserver(fitTop).observe(header);
+
+      // The chapter in the middle of the screen: the rail marks it, and the
+      // inspector swaps to its tool with a small hop.
+      function current(id) {
+        links.forEach(function (a) {
+          var on = a.getAttribute("href") === "#" + id;
+          if (on) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+          // In the row of links on a narrow screen, bring the current one into view.
+          var row = a.closest("ol");
+          if (on && row && row.scrollWidth > row.clientWidth) {
+            row.scrollTo({ left: a.offsetLeft - (row.clientWidth - a.offsetWidth) / 2, behavior: still() ? "auto" : "smooth" });
+          }
+          if (on && steward && steward.dataset.tool !== a.dataset.tool) {
+            steward.dataset.tool = a.dataset.tool;
+            if (say) say.textContent = a.dataset.say;
+            if (!still()) { steward.classList.remove("swap"); void steward.offsetWidth; steward.classList.add("swap"); }
+          }
+        });
+      }
+      var chapters = document.querySelectorAll(".ix-chapter");
+      var watch = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) current(e.target.id); });
+      }, { rootMargin: "-42% 0px -52% 0px" });
+      chapters.forEach(function (c) { watch.observe(c); });
+
+      // It blinks now and then, and only then.
+      (function blink() {
+        timers.push(setTimeout(function () {
+          if (steward && !still() && !document.hidden) {
+            steward.classList.add("blink");
+            setTimeout(function () { steward.classList.remove("blink"); }, 220);
+          }
+          blink();
+        }, 4200 + Math.random() * 3800));
+      })();
+
+      // Accessibility: its eyes follow keyboard focus (not clicks), and it
+      // nods when focus lands somewhere new.
+      var eyesAt = function (el) {
+        if (!steward) return;
+        var s = steward.getBoundingClientRect(), r = el.getBoundingClientRect();
+        var dx = (r.left + r.width / 2) - (s.left + s.width * 0.42), dy = (r.top + r.height / 2) - (s.top + s.height * 0.6);
+        var d = Math.max(1, Math.hypot(dx, dy));
+        steward.style.setProperty("--lx", (dx / d * 2.6).toFixed(2) + "px");
+        steward.style.setProperty("--ly", (dy / d * 2).toFixed(2) + "px");
+        if (!still()) { steward.classList.remove("nod"); void steward.offsetWidth; steward.classList.add("nod"); }
+      };
+      document.addEventListener("focusin", function (e) {
+        var el = e.target;
+        if (!el.matches || !el.matches(":focus-visible")) return;
+        if (steward && steward.dataset.tool === "focus") eyesAt(el);
+      });
+      document.addEventListener("pointerdown", function () {
+        if (steward) { steward.style.removeProperty("--lx"); steward.style.removeProperty("--ly"); }
+      });
+
+      // The practice toolbar: what each control tells the screen reader.
+      var readout = document.querySelector(".ix-readout-text");
+      document.querySelectorAll(".ix-toolbar [data-role]").forEach(function (el) {
+        var tell = function () {
+          var parts = [el.getAttribute("aria-label"), el.dataset.role];
+          if (el.hasAttribute("aria-pressed")) parts.push(el.getAttribute("aria-pressed") === "true" ? "pressed" : "not pressed");
+          readout.textContent = parts.join(" · ");
+          readout.parentElement.classList.remove("spoke"); void readout.offsetWidth; readout.parentElement.classList.add("spoke");
+        };
+        el.addEventListener("focus", tell);
+        if (el.hasAttribute("aria-pressed")) el.addEventListener("click", function () {
+          // Grid and List: one of the two is pressed, as in the app.
+          document.querySelectorAll(".ix-toolbar [aria-pressed]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === el)); });
+          tell();
+        });
+      });
+
+      // Stronger contrast: the colours are found the way the app's theme
+      // finds them, by moving lightness until the ratio passes, against
+      // this page's card colour in light or dark; the ratios shown are
+      // measured from the colours drawn.
+      var sample = document.querySelector(".ix-sample");
+      function rgb(str) { var m = str.match(/[\d.]+/g); return m ? m.slice(0, 3).map(Number) : [0, 0, 0]; }
+      function lum(c) { return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]); }
+      function ch(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+      function ratio(a, b) { var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+      function towards(bg, want) {
+        // A warm grey of the site's ink hue, from the background's side.
+        var dark = lum(bg) < 0.4, lo = 0, hi = 1, best = null;
+        for (var i = 0; i < 24; i++) {
+          var mid = (lo + hi) / 2, v = dark ? 1 - mid : mid;
+          var c = [Math.round(38 + (255 - 38) * v), Math.round(25 + (248 - 25) * v), Math.round(31 + (244 - 31) * v)];
+          var r = ratio(c, bg);
+          if (r >= want) { best = c; if (dark) hi = mid; else lo = mid; } else { if (dark) lo = mid; else hi = mid; }
+        }
+        return best || (dark ? [255, 255, 255] : [0, 0, 0]);
+      }
+      function paint() {
+        if (!sample) return;
+        var card = sample.querySelector(".ix-sample-card");
+        var bg = rgb(getComputedStyle(card).backgroundColor);
+        var strong = sample.dataset.strong === "true";
+        var text = towards(bg, strong ? 7 : 4.5), edge = towards(bg, strong ? 4.5 : 3);
+        var css = function (c) { return "rgb(" + c.join(",") + ")"; };
+        card.style.setProperty("--ix-muted", css(text));
+        card.style.setProperty("--ix-edge", css(edge));
+        var tr = ratio(text, bg), er = ratio(edge, bg);
+        sample.querySelector('.ix-ratio[data-of="text"]').textContent = tr.toFixed(1) + ":1";
+        sample.querySelector('.ix-ratio[data-of="edge"]').textContent = er.toFixed(1) + ":1";
+        sample.querySelector('.ix-level[data-of="text"]').textContent = tr >= 7 ? "AAA" : "AA";
+        sample.querySelector('.ix-level[data-of="edge"]').textContent = er >= 4.5 ? "beyond AA" : "AA";
+      }
+      var sw = document.querySelector(".ix-switch");
+      if (sw) sw.addEventListener("click", function () {
+        var on = sw.getAttribute("aria-checked") !== "true";
+        sw.setAttribute("aria-checked", String(on));
+        sample.dataset.strong = String(on);
+        paint();
+      });
+      paint();
+      new MutationObserver(paint).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+
+      // Performance: each number counts up once as it comes into view, while
+      // the inspector's stopwatch runs.
+      var counts = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          counts.unobserve(e.target);
+          if (still()) return;
+          var el = e.target, to = parseFloat(el.dataset.to), digits = +el.dataset.digits, start = null, len = 1100;
+          if (steward) steward.classList.add("timing");
+          el.textContent = (0).toFixed(digits);
+          requestAnimationFrame(function step(t) {
+            if (start === null) start = t;
+            var k = Math.min(1, (t - start) / len), eased = 1 - Math.pow(1 - k, 3);
+            el.textContent = (to * eased).toFixed(digits);
+            if (k < 1) requestAnimationFrame(step);
+            else if (steward) setTimeout(function () { steward.classList.remove("timing"); }, 250);
+          });
+        });
+      }, { threshold: 0.6 });
+      document.querySelectorAll(".ix-count").forEach(function (el) { counts.observe(el); });
+
+      // Observability and reliability: the trace and the checklist play once
+      // in view, and the inspector reads along or ticks its clipboard.
+      var plays = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          e.target.classList.toggle("playing", e.isIntersecting);
+          if (steward && e.target.classList.contains("ix-trace")) steward.classList.toggle("reading", e.isIntersecting);
+        });
+      }, { threshold: 0.35 });
+      document.querySelectorAll(".ix-trace, .ix-stack, .ix-checks").forEach(function (el) { plays.observe(el); });
+    })();
+  </script>
+  <script is:inline>
+    // A Copy button on every command, as on the download page.
+    document.querySelectorAll(".ix-commands pre.cmd").forEach(function (pre) {
+      if (!navigator.clipboard) return;
+      var button = document.createElement("button");
+      button.type = "button";
+      button.className = "copy";
+      button.textContent = "Copy";
+      button.setAttribute("aria-label", "Copy the command: " + pre.textContent.trim());
+      button.addEventListener("click", function () {
+        navigator.clipboard.writeText(pre.querySelector("code").textContent).then(function () {
+          button.textContent = "Copied";
+          button.classList.add("done");
+          var st = document.querySelector(".ix-steward");
+          if (st && st.dataset.tool === "point" && document.documentElement.dataset.motion === "on") { st.classList.remove("cheer"); void st.offsetWidth; st.classList.add("cheer"); }
+          setTimeout(function () { button.textContent = "Copy"; button.classList.remove("done"); }, 1600);
+        });
+      });
+      pre.appendChild(button);
+    });
+  </script>
+</Base>

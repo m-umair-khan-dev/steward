@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""E14-33 to E14-52: the UX pass (UX_GUIDELINES.md section 11): keyboard
+"""E14-33 to E14-54: the UX pass (UX_GUIDELINES.md section 11): keyboard
 regions, items Orca reads as selected, names checked while typed, a way out
 of empty pages, larger text, and a right-to-left layout."""
 
@@ -260,9 +260,10 @@ def test_E14_45_a_small_dialog_opens_as_a_popover_beside_its_button(app, home):
 
 
 def test_E14_46_each_layout_change_has_a_switch_back(app, home):
-    """UX_GUIDELINES T48: the layout changes are on by default, each has a
-    switch in Preferences › Appearance › Layout, and off brings back the
-    earlier look."""
+    """UX_GUIDELINES T48: the layout changes are on by default (the Group
+    label is off), each has a switch in Preferences › Appearance › Layout,
+    and off brings back the earlier look. The Layout section starts folded
+    and its header opens it, from the keyboard too."""
     from harness.settings import steward
 
     def status_bar():
@@ -278,9 +279,14 @@ def test_E14_46_each_layout_change_has_a_switch_back(app, home):
     app.action("app.preferences")
     wait_for(lambda: app.state()["active_window"]["dialog"], "Preferences")
     app.a11y_click("Appearance", within="Preferences")
+    # Folded: the switches are not there until the header is pressed.
+    reveal(app, "Layout")
+    assert app.locate("Short status bar", within="Preferences") is None
+    app.a11y_click("Layout", role="button", within="Preferences")
     for name in ("Small windows open beside their button", "Long names use two lines", "Quieter folder cards",
                  "“Home” in the path", "Short status bar", "Label the grouping buttons"):
         reveal(app, name)
+    assert steward(app, "get", "ui-group-label") == "false"
     app.a11y_click("Short status bar", within="Preferences")
     wait_for(lambda: steward(app, "get", "ui-short-status") == "false", "the switch writes the setting")
     app.press("escape")
@@ -461,3 +467,118 @@ def test_E14_52_the_folder_info_button_stays_shown_with_an_assistive_tool(app_fa
                     "the ⓘ shown and readable while an assistive tool is on")
     shown = second.screenshot(tmp_path / "assistive.png")
     assert spot(shown, node["extents"]) > spot(quiet, node["extents"]) + 8, "and drawn"
+
+
+def test_E14_53_kind_folders_can_open_in_place(app, home):
+    """Preferences › Appearance › Open kind folders in place, off by
+    default. Off, a click on a kind folder under Group by Kind filters the
+    view to that kind, as before. On, it opens that kind's files below its
+    row, the rest of the folder stays, the folder reads as selected, and a
+    second press (here a screen reader's) closes it. Another grouping
+    closes it too."""
+    from harness.settings import steward
+
+    def headers():
+        return app.folder()["grid_headers"]
+
+    app.open_folder(home / "Downloads")
+    app.action("win.group-by", GLib.Variant("s", "kind"))
+    wait_for(lambda: app.folder()["group_by"] == "kind" and headers(), "Group by Kind")
+    whole = headers()
+    assert steward(app, "get", "ui-expand-kinds") == "false"
+
+    # Off: the click filters.
+    app.mouse_click("PDFs", role="list item")
+    wait_for(lambda: app.folder()["filter_kind"] == "pdfs", "the PDFs view")
+    assert app.folder()["expanded_kind"] is None
+    app.action("win.filter-kind", GLib.Variant("s", "all"))
+    wait_for(lambda: headers() == whole, "every kind again")
+
+    # On: the click opens PDFs below the row, and nothing else goes away.
+    steward(app, "set", "ui-expand-kinds", "true")
+    wait_for(lambda: app.find_node("PDFs", role="list item"), "the PDFs folder")
+    app.mouse_click("PDFs", role="list item")
+    wait_for(lambda: app.folder()["expanded_kind"] == "pdfs", "PDFs open in place")
+    opened = headers()
+    assert app.folder()["filter_kind"] == "all"
+    assert all(h in opened for h in whole), (whole, opened)
+    assert any(h.startswith("PDFs ") for h in opened), opened
+    assert opened.index(next(h for h in opened if h.startswith("PDFs "))) > opened.index(whole[-1])
+    wait_for(lambda: (app.find_node("PDFs", role="list item") or {}).get("selected"),
+             "the open kind read as selected")
+
+    # A second press closes it.
+    app.a11y_click("PDFs", role="list item")
+    wait_for(lambda: app.folder()["expanded_kind"] is None and headers() == whole, "PDFs closed")
+
+    # Another grouping, or turning the switch off, closes it.
+    app.action("win.open-kind", GLib.Variant("s", "pdfs"))
+    wait_for(lambda: app.folder()["expanded_kind"] == "pdfs", "PDFs open again")
+    app.action("win.group-by", GLib.Variant("s", "none"))
+    wait_for(lambda: app.folder()["expanded_kind"] is None, "closed by another grouping")
+
+
+def test_E14_54_tips_for_the_keyboard_reading_and_the_default_app(app_factory, home):
+    """P14-T73: the tips draw Steward's own window (a named sidebar, the
+    header, folders and file cards), and three new tips under "Make It
+    Yours" each open the Preferences page that does what they say. Every
+    scene is drawn, light, dark and right to left; the pictures are kept
+    under artifacts/e2e/tip-scenes/ for a person to look at."""
+    from PIL import Image, ImageStat
+
+    from conftest import ARTIFACTS
+
+    shots = ARTIFACTS / "tip-scenes"
+    shots.mkdir(parents=True, exist_ok=True)
+    pages = {"keyboard": ("Open Shortcuts", "shortcuts"),
+             "readable": ("Open Appearance", "appearance"),
+             "default-app": ("Open General", "general")}
+
+    def dialog(app):
+        return (app.state()["active_window"]["dialog"] or {}).get("type")
+
+    def animation(app):
+        def walk(node):
+            if node["showing"] and node["name"].startswith("Animation: ") and node.get("extents"):
+                return node
+            return next((f for f in map(walk, node["children"]) if f), None)
+        return walk(app.a11y_tree())
+
+    def scene(app, tip, name):
+        app.action("win.tips", GLib.Variant("s", tip))
+        wait_for(lambda: dialog(app) == "tips" and app.state()["dialog_data"].get("current") == tip,
+                 f"the {tip} tip")
+        x, y, w, h = wait_for(lambda: animation(app), "its scene")["extents"]
+        path = app.screenshot(shots / f"{name}-{tip}.png")
+        with Image.open(path) as shot:
+            area = shot.convert("RGB").crop((x, y, x + w, y + h))
+        area.save(path)
+        return area
+
+    def drawn(area):
+        # A scene, not an empty box: its colours spread well.
+        return max(ImageStat.Stat(area).stddev) > 12
+
+    app = app_factory()
+    app.open_folder(home / "Documents")
+    for tip, (button, page) in pages.items():
+        assert drawn(scene(app, tip, "light")), tip
+        app.mouse_click(button, role="button", within="Tips")
+        wait_for(lambda: dialog(app) == "preferences", f"{button} opens Preferences")
+        assert app.state()["dialog_data"].get("page") == page, app.state()["dialog_data"]
+        app.press("escape")
+        wait_for(lambda: dialog(app) is None, "Preferences closed")
+    app.action("win.tips", GLib.Variant("s", "tabs"))
+    wait_for(lambda: dialog(app) == "tips", "Tips")
+    every = [t["id"] for t in app.state()["dialog_data"]["tips"]]
+    for tip in every:
+        assert drawn(scene(app, tip, "light")), tip
+    app.action("app.color-scheme", GLib.Variant("s", "dark"))
+    for tip in every:
+        assert drawn(scene(app, tip, "dark")), tip
+    app.stop()
+
+    rtl = app_factory(extra_env={"STEWARD_RTL": "1"})
+    rtl.open_folder(home / "Documents")
+    for tip in ("tabs", "find", "keyboard", "readable", "default-app"):
+        assert drawn(scene(rtl, tip, "rtl")), tip

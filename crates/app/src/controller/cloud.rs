@@ -529,6 +529,26 @@ impl Controller {
         self.show_dialog("preferences");
     }
 
+    /// Preferences, open on one of its pages (Try It on the tips that
+    /// point at a setting). An unknown page opens the first one.
+    pub fn preferences_page(&mut self, page: &str) {
+        const PAGES: &[&str] = &[
+            "general",
+            "appearance",
+            "shortcuts",
+            "shelf",
+            "optional",
+            "cloud",
+            "news",
+        ];
+        self.dialog_data = if PAGES.contains(&page) {
+            json!({ "page": page })
+        } else {
+            json!({})
+        };
+        self.show_dialog("preferences");
+    }
+
     /// Preferences, open on the Optional page (Try It on the P13 tips).
     pub fn optional_preferences(&mut self) {
         self.dialog_data = json!({ "page": "optional" });

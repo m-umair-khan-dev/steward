@@ -449,7 +449,7 @@ for (const screen of screens) {
   test(`the layout fits a ${screen.name} (${screen.width}x${screen.height})`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: screen.width, height: screen.height });
-    for (const path of ["./", "ai/", "try/", "reviews/", "download/", "docs/", "docs/tabs/", "changelog/", "search/"]) {
+    for (const path of ["./", "ai/", "inside/", "try/", "reviews/", "download/", "docs/", "docs/tabs/", "changelog/", "search/"]) {
       await page.goto(path);
       const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(wider, `${path} scrolls sideways`).toBeLessThanOrEqual(0);
@@ -458,7 +458,7 @@ for (const screen of screens) {
     // A compact header, with every link reachable (on a phone, by swiping the row).
     const header = await page.locator("header.top").boundingBox();
     expect(header!.height).toBeLessThanOrEqual(110);
-    for (const name of ["Guide", "AI", "Try it", "What’s new", "Contribute", "Search", "Download"]) {
+    for (const name of ["Guide", "AI", "Inside", "Try it", "What’s new", "Contribute", "Search", "Download"]) {
       await expect(page.getByRole("navigation", { name: "Site" }).getByRole("link", { name })).toBeAttached();
     }
     // Download, the main action, ends the row.

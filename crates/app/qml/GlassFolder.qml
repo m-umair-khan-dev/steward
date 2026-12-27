@@ -23,6 +23,10 @@ Item {
     // "0 bytes" (F18, under the "Quieter folders" switch).
     property bool empty: false
     readonly property bool sayEmpty: empty && Theme.quietFolders
+    // Read before the size, such as "Expanded" on an open kind folder.
+    property string stateNote: ""
+    // An accessibility Press acts as a click rather than a double-click.
+    property bool pressTaps: false
     signal tapped(int modifiers)
     signal doubleTapped()
     signal menuRequested()
@@ -42,10 +46,10 @@ Item {
     // A selectable item in the folder's list (WCAG 4.1.2; UX_GUIDELINES F4).
     Accessible.role: Accessible.ListItem
     Accessible.name: label
-    Accessible.description: root.sayEmpty ? p.t("Empty") : size
+    Accessible.description: (stateNote ? stateNote + ", " : "") + (root.sayEmpty ? p.t("Empty") : size)
     Accessible.selectable: true
     Accessible.selected: selected
-    Accessible.onPressAction: root.doubleTapped()
+    Accessible.onPressAction: root.pressTaps ? root.tapped(0) : root.doubleTapped()
 
     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
     FolderDrop { id: drop; anchors.fill: parent; target: root.uri; enabled: root.acceptsDrops && root.uri !== "" }
@@ -167,22 +171,31 @@ Item {
                 size: Math.round(front.height * 0.34)
                 color: Theme.fillInk(0.92)
             }
-            // The size, in white at 4.5:1 or more (F14, WCAG 1.4.3; it was
-            // about 3:1 on light folder colours): where the folder's colour
-            // is too light for that, a band of it darkened just enough sits
-            // behind the text. Always on: not a layout choice.
+            // The size, at 4.5:1 or more (7:1 with Stronger contrast; F14,
+            // WCAG 1.4.3). White on a deep folder colour; on a light one
+            // (orange, green, grey) the folder's own dark ink, as the item
+            // count above it uses, so no band is needed. Only where neither
+            // reaches the ratio does a band of the folder's colour, darkened
+            // just enough, sit behind white text. Always on: not a layout
+            // choice.
             Rectangle {
+                id: sizeBand
                 visible: !root.sayEmpty && root.size !== ""
-                readonly property bool needed: Theme.contrast(Theme.fillInk(1), root.deep) < (Theme.strictContrast ? 7 : 4.5)
+                readonly property real want: Theme.strictContrast ? 7 : 4.5
+                readonly property bool whiteFits: Theme.contrast(Theme.fillInk(1), root.deep) >= want
+                readonly property color darkInk: Theme.ensureContrast(root.ink, root.deep, want + 0.1)
+                readonly property bool darkFits: Theme.contrast(darkInk, root.deep) >= want
+                readonly property bool needed: !whiteFits && !darkFits
                 x: 6; anchors.bottom: parent.bottom; anchors.bottomMargin: 3
                 width: sizeText.implicitWidth + 8; height: sizeText.implicitHeight + 2
                 radius: Theme.radiusSmall
-                color: needed ? Theme.ensureContrast(root.deep, Theme.fillInk(1), Theme.strictContrast ? 7.1 : 4.6) : "transparent"
+                color: needed ? Theme.ensureContrast(root.deep, Theme.fillInk(1), want + 0.1) : "transparent"
                 Text {
                     id: sizeText
                     anchors.centerIn: parent
                     text: root.size
-                    color: Theme.fillInk(1); font.pixelSize: Theme.textCaption
+                    color: sizeBand.whiteFits || sizeBand.needed ? Theme.fillInk(1) : sizeBand.darkInk
+                    font.pixelSize: Theme.textCaption
                 }
             }
         }

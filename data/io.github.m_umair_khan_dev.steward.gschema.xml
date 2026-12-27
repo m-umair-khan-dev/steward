@@ -145,9 +145,14 @@
       <description>The status bar shows the selection and free space. Off: the item count too.</description>
     </key>
     <key name="ui-group-label" type="b">
-      <default>true</default>
+      <default>false</default>
       <summary>Label the grouping control</summary>
       <description>A Group label before None, Kind and Date. Off: no label.</description>
+    </key>
+    <key name="ui-expand-kinds" type="b">
+      <default>false</default>
+      <summary>Kind folders open in place</summary>
+      <description>With Group by Kind, a kind folder shows its files below its row and the rest of the folder stays in view. Off: a kind folder filters the view to that kind.</description>
     </key>
     <key name="ui-strict-contrast" type="b">
       <default>false</default>

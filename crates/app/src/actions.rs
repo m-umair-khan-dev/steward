@@ -875,6 +875,9 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "optional-preferences", || {
         controller::with(|c| c.optional_preferences())
     });
+    with_string(&win, "preferences-page", |page| {
+        controller::with(|c| c.preferences_page(page))
+    });
     with_string(&win, "tips", |id| controller::with(|c| c.tips(id)));
     simple(&win, "palette", || controller::with(|c| c.palette()));
     with_string(&win, "tips-at-start", |on| {
@@ -1220,6 +1223,12 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     });
     choice(&win, "filter-kind", "all", |id| {
         controller::with(|c| c.set_kind_filter(Kind::from_id(id)))
+    });
+    // A kind folder under "By kind": opens in place or filters (ui-expand-kinds).
+    with_string(&win, "open-kind", |id| {
+        if let Some(kind) = Kind::from_id(id) {
+            controller::with(|c| c.open_kind(kind))
+        }
     });
     toggle(&win, "sort-descending", false, |descending| {
         controller::with(|c| {

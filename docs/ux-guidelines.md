@@ -138,7 +138,11 @@ All of it lives in [Theme.qml](../crates/app/qml/Theme.qml).
 ## 8. Layout switches (T41–T48)
 
 Major visual changes from the audit can be turned off in Preferences ›
-Appearance › Layout, one switch each, all on by default:
+Appearance › Layout, one switch each. The section starts folded, because
+few people need it; a disclosure header (a chevron that points to the end
+when closed and down when open, as in the sidebar's Locations and the Tips
+groups) opens it, by mouse, Space, Enter or a screen reader's Press, and
+says "Expanded" or "Collapsed". Folded switches leave the Tab order.
 
 | Key | Change |
 |---|---|
@@ -147,12 +151,25 @@ Appearance › Layout, one switch each, all on by default:
 | `ui-quiet-folders` | Folder cards say "Empty"; the ⓘ shows on hover, selection or focus |
 | `ui-home-in-path` | "Home" with a house icon in the path |
 | `ui-short-status` | Shorter status bar |
-| `ui-group-label` | A "Group" label on the grouping control |
+| `ui-group-label` | A "Group" label on the grouping control (off by default) |
+
+Outside the Layout section, in Appearance:
+
+| Key | Change |
+|---|---|
+| `ui-expand-kinds` | With Group by Kind, a kind folder opens its files below its row instead of filtering the view; a second click closes it. Off by default. The open folder reads as selected and says "Expanded" |
 
 The rule for new work:
 
 - A **major visual change** that some people may not want gets a switch
-  like these, on by default.
+  like these, on by default unless the product owner decides otherwise
+  (`ui-group-label` and `ui-expand-kinds` are off). A change in how
+  something works, not only how it looks, goes in Appearance, outside the
+  folded Layout section, so people can find it.
+- **Hide what few people need behind a disclosure** (progressive
+  disclosure), never behind a setting that is hard to find. The header
+  stays in the Tab order, has a `FocusRing`, and is placed with anchors so
+  it mirrors in right-to-left.
 - **Accessibility fixes never get a switch.** Focus, contrast,
   screen-reader names and keyboard access are always on, because turning
   them off only harms the people who need them.
@@ -172,7 +189,7 @@ The rule for new work:
 1. `make lint` (includes the font-size check) and `make test` (includes
    the contrast tests).
 2. The UX scenarios in [tests/e2e/test_p14_ux.py](../tests/e2e/test_p14_ux.py)
-   (E14-33 to E14-52): `make e2e k=test_p14_ux`. Add a scenario for a new
+   (E14-33 to E14-54): `make e2e k=test_p14_ux`. Add a scenario for a new
    behaviour.
 3. Look at screenshots at the default size, at 480 × 294, at 1.5× text,
    in dark mode and in right-to-left.
