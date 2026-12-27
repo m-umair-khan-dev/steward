@@ -77,7 +77,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | Phase 12: OneDrive (product owner's request, 2026-12-02) | 15 of 16 | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | Phase 13: Opt-in assistants, search and versions (product owner, 2026-12-14) | 29 of 29 | [phase-13-opt-in-assistants-search-and.md](progress/phase-13-opt-in-assistants-search-and.md) |
 | Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 62 of 64 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 41 of 41 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 41 of 43 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Tasks not done yet
 
@@ -94,6 +94,8 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | P12-T02 | Sign-in end to end and the keyring | waiting (HUMAN) | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | P14-T09 | Flatpak test lanes: the released bundle, and the whole suite inside a… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | P14-T11 | Ubuntu 26.04: the whole suite, and switches flipped the way a screen… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
+| P14-T71 | Kind folders can open in place; Appearance › Layout folds; the Group… | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T72 | The website’s Inside page: accessibility, performance, observability,… | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Waiting for a human
 
@@ -103,6 +105,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 
 ## Next
 
+- **Review and merge P14-T71 and T72** (one PR): kind folders that open in place, a folded Layout section, the Group label off by default, a Group by Kind tip, a clearer size label on light folders, and the website's Inside page.
 - **Release 1.16.0.** #145, #146 and #147 are merged (2026-12-27). Its What's New covers the faster start-up, no freezes when many files arrive, and faster copies (docs/releasing.md).
 - **HUMAN after that release:** see [progress/human-checks.md](progress/human-checks.md).
   - Open a few menus and dialogs and check that they open as quickly and look the same as before (P14-T64, T69).

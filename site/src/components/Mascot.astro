@@ -19,7 +19,10 @@
 //   lost     page not found: a layer is missing; it shrugs
 //   home     the homepage companion (public/home-steward.js): shoes, and an
 //            arm for each act (rest, wave, point, chin), shown by data-act
-interface Props { pose: "ring" | "deliver" | "search" | "lost" | "home"; class?: string }
+//   inspect  the inspector on the Inside page (inside.astro): holds the tool
+//            for the section in view, shown by data-tool on its wrapper:
+//            focus frame, stopwatch, lens, padlock, clipboard, or points
+interface Props { pose: "ring" | "deliver" | "search" | "lost" | "home" | "inspect"; class?: string }
 const { pose, class: extra = "" } = Astro.props;
 const id = (name: string) => `m-${name}-${pose}`;
 const arms = {
@@ -28,6 +31,7 @@ const arms = {
   search: { left: "M21 97q-12 1-13 11", lg: [9, 110] },
   lost: { left: "M21 95q-12-4-15-16", lg: [6, 77] },
   home: { left: "M21 97q-12 1-13 11", lg: [9, 110] },
+  inspect: { left: "M21 97q-12 1-13 11", lg: [9, 110] },
 }[pose];
 ---
 <svg class={`steward-mascot pose-${pose} ${extra}`.trim()} viewBox="0 0 160 140" aria-hidden="true" focusable="false">
@@ -115,6 +119,62 @@ const arms = {
     )}
     {pose === "lost" && (
       <><path class="m-arm-rest" d="M115 95q12-4 15-16" /><circle class="m-glove" cx="130" cy="77" r="5.4" /></>
+    )}
+    {pose === "inspect" && (
+      <>
+        {/* Accessibility: a focus ring, held up like a frame. */}
+        <g class="m-tool t-focus">
+          <path class="m-arm-rest" d="M114 99q15-4 18-21" />
+          <rect class="t-ring-glow" x="121" y="40" width="34" height="27" rx="8" />
+          <rect class="t-ring" x="124" y="43" width="28" height="21" rx="6" />
+          <circle class="m-glove" cx="132" cy="76" r="5.4" />
+        </g>
+        {/* Performance: a stopwatch whose hand runs while a number is timed. */}
+        <g class="m-tool t-watch">
+          <path class="m-arm-rest" d="M114 100q16-2 20-15" />
+          <rect x="135.6" y="47" width="5" height="5" rx="1.4" fill="#77216f" />
+          <path d="M150 54l3-3" stroke="#77216f" stroke-width="3" stroke-linecap="round" />
+          <circle cx="138" cy="66" r="13.5" fill="#fffdf9" stroke={`url(#${id("gold")})`} stroke-width="3.6" />
+          <path d="M138 56v2M148 66h-2M138 76v-2M128 66h2" stroke="#a8957f" stroke-width="1.6" stroke-linecap="round" />
+          <g class="t-hand"><path d="M138 66v-8.5" stroke="#77216f" stroke-width="2.2" stroke-linecap="round" /></g>
+          <circle cx="138" cy="66" r="2" fill="#e95420" />
+          <circle class="m-glove" cx="134" cy="84" r="5.4" />
+        </g>
+        {/* Observability: a lens held out over the trace. */}
+        <g class="m-tool t-lens">
+          <path class="m-arm-rest" d="M115 99q13 0 18-9" />
+          <path d="M136.5 86.5l4.5-5.5" stroke="#77216f" stroke-width="4.6" stroke-linecap="round" />
+          <circle cx="148" cy="72" r="11.5" fill="#cfe8f7" fill-opacity=".35" stroke={`url(#${id("gold")})`} stroke-width="3.6" />
+          <path d="M141.5 67q2.6-3.6 6.6-4" stroke="#fff" stroke-opacity=".85" stroke-width="1.8" stroke-linecap="round" fill="none" />
+          <circle class="m-glove" cx="134" cy="89" r="5.4" />
+        </g>
+        {/* Privacy: a padlock, closed. */}
+        <g class="m-tool t-lock">
+          <path class="m-arm-rest" d="M114 100q14-2 18-14" />
+          <path d="M131 58v-5.5a7 7 0 0 1 14 0V58" fill="none" stroke="#a8957f" stroke-width="3.6" stroke-linecap="round" />
+          <rect x="126" y="57" width="24" height="20" rx="4.5" fill="#77216f" />
+          <rect x="126" y="57" width="24" height="2" rx="1" fill="#fff" opacity=".25" />
+          <circle cx="138" cy="65.5" r="2.6" fill="#f6a31b" /><path d="M138 67v4" stroke="#f6a31b" stroke-width="2.4" stroke-linecap="round" />
+          <circle class="m-glove" cx="133" cy="85" r="5.4" />
+        </g>
+        {/* Reliability: a clipboard that ticks itself off. */}
+        <g class="m-tool t-clip">
+          <path class="m-arm-rest" d="M114 100q14-2 18-14" />
+          <rect x="123" y="47" width="28" height="37" rx="3.5" fill="#d9b483" stroke="#b48d5c" stroke-width="1.2" />
+          <rect x="126.5" y="53" width="21" height="28" rx="1.5" fill="#fffdf9" />
+          <rect x="131" y="44.5" width="12" height="6" rx="2" fill="#77216f" />
+          <g class="t-ticks">
+            <path class="t-tick k1" d="M129 58.5l2 2 3.4-3.8" /><path d="M137 58.5h8" class="t-line" />
+            <path class="t-tick k2" d="M129 66l2 2 3.4-3.8" /><path d="M137 66h8" class="t-line" />
+            <path class="t-tick k3" d="M129 73.5l2 2 3.4-3.8" /><path d="M137 73.5h6" class="t-line" />
+          </g>
+          <circle class="m-glove" cx="133" cy="86" r="5.4" />
+        </g>
+        {/* Try it yourself: points at the commands. */}
+        <g class="m-tool t-point">
+          <path class="m-arm-rest" d="M115 95q14-1 24-6" /><circle class="m-glove" cx="140" cy="88" r="5.4" /><path class="m-finger" d="M144 86.5l6-2" />
+        </g>
+      </>
     )}
     {pose === "home" && (
       <>

@@ -1918,3 +1918,260 @@ html.steward-chase, html.steward-chase body { cursor: url("data:image/svg+xml,%3
   .dl-cele-hint { margin: 0 0 0.3rem; font-size: 0.9rem; }
   .dl-cele-close, .dl-cele-next { padding-block: 0.5rem; }
 }
+
+/* --- Inside: accessibility, performance and observability (inside.astro) ---
+   A chapter rail with the Steward as inspector (pose "inspect"), and the
+   page's own demos. Motion only under .js[data-motion="on"] and
+   prefers-reduced-motion: no-preference; without it everything is shown
+   finished. Only transform and opacity animate. */
+.ix-hero { text-align: center; padding: 4rem 0 1rem; }
+.ix-hero h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); max-width: 22ch; margin: 0.8rem auto 1rem; text-wrap: balance; }
+.ix-hero .lead { max-width: 680px; margin: 0 auto 1.6rem; }
+.ix-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; list-style: none; padding: 0; margin: 0; }
+.ix-facts li { padding: 0.4rem 0.95rem; border-radius: 999px; background: var(--pane); border: 1px solid var(--line); font-size: 0.92rem; color: var(--muted); }
+.ix-facts b { color: var(--accent-text); margin-right: 0.25rem; }
+
+.ix-layout { display: grid; grid-template-columns: 13.5rem minmax(0, 1fr); gap: 2.6rem; margin-top: 3rem; }
+.ix-rail { position: sticky; top: calc(var(--ix-top, 4.4rem) + 1rem); align-self: start; }
+.ix-steward { position: relative; display: grid; justify-items: center; margin-bottom: 0.8rem; pointer-events: none; }
+.ix-steward .steward-mascot { width: 10rem; }
+.ix-say { margin: 0.2rem 0 0; min-height: 2.6em; font-size: 0.82rem; line-height: 1.3; color: var(--faint); text-align: center; }
+.ix-chapters ol { list-style: none; margin: 0; padding: 0.35rem; border-radius: 18px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--sunken) 70%, transparent); }
+.ix-chapters a { display: flex; align-items: center; gap: 0.6rem; padding: 0.48rem 0.7rem; border-radius: 12px; color: var(--muted);
+  text-decoration: none; font-weight: 550; font-size: 0.93rem; transition: background-color 0.2s ease, color 0.2s ease; }
+.ix-chapters a:hover { color: var(--ink); background: color-mix(in srgb, var(--pane) 70%, transparent); }
+.ix-chapters a[aria-current="location"] { color: var(--accent-text); background: var(--pane); font-weight: 650;
+  box-shadow: 0 1px 2px rgba(38, 25, 31, 0.08), 0 4px 14px -6px rgba(119, 33, 111, 0.28); }
+.ix-num { font: 600 0.72rem var(--mono); color: var(--faint); }
+.ix-chapters a[aria-current="location"] .ix-num { color: var(--accent-text); }
+
+.ix-chapter { scroll-margin-top: calc(var(--ix-top, 4.4rem) + 1.2rem); padding-bottom: 3.5rem; }
+.ix-chapter > h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin: 0.35rem 0 0.7rem; }
+.ix-intro { color: var(--muted); font-size: 1.06rem; max-width: 66ch; margin: 0 0 1.6rem; }
+.ix-label { margin: 0 0 0.5rem; font-weight: 700; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); }
+.ix-small { font-size: 0.88rem; color: var(--muted); margin: 0.3rem 0 0; }
+.ix-grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; margin-bottom: 1.1rem; }
+.ix-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+.ix-cards > .card, .ix-obs-cards > .card { padding: 1.15rem 1.25rem; }
+.ix-cards h3, .ix-obs-cards h3 { margin: 0.65rem 0 0.35rem; }
+.ix-obs-cards h3 { margin-top: 0; }
+.ix-cards p, .ix-obs-cards p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.ix-demo { padding: 1.25rem 1.3rem; display: flex; flex-direction: column; gap: 0.8rem; }
+.ix-demo .ix-small { margin: 0; }
+
+/* The practice toolbar, in the app's look: a soft tray of round buttons. */
+.ix-toolbar { display: flex; align-items: center; gap: 0.35rem; padding: 0.45rem; border-radius: 14px; background: var(--sunken); border: 1px solid var(--line); flex-wrap: wrap; }
+.ix-tb { width: 2.4rem; height: 2.4rem; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--ink);
+  display: grid; place-items: center; cursor: pointer; transition: background-color 0.15s ease, transform 0.12s ease; }
+.ix-tb svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ix-tb:hover { background: var(--pane); }
+.ix-tb:active { transform: scale(0.94); }
+.ix-tb[aria-pressed="true"] { background: var(--pane); color: var(--accent-text); border-color: var(--line); box-shadow: 0 1px 2px rgba(38, 25, 31, 0.1); }
+.ix-tb:focus-visible, .ix-search input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ix-tb-gap { width: 1px; height: 1.4rem; background: var(--line); margin: 0 0.25rem; }
+.ix-search { flex: 1 1 8rem; }
+.ix-search input { width: 100%; font: inherit; font-size: 0.92rem; padding: 0.45rem 0.8rem; border-radius: 10px; border: 1px solid var(--line); background: var(--pane); color: var(--ink); }
+.ix-readout { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--toast, #2b2128); color: #f6efe9;
+  font: 500 0.9rem var(--mono); min-height: 2.8rem; }
+.ix-readout-ic svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: #f6a31b; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+/* Stronger contrast: the sample, its ratios and the switch. */
+.ix-sample { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1rem; align-items: center; }
+.ix-sample-card { display: grid; gap: 0.25rem; padding: 0.9rem 1rem; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.ix-sample-muted { color: var(--ix-muted, var(--muted)); font-size: 0.92rem; transition: color 0.3s ease; }
+.ix-sample-edge { justify-self: start; margin-top: 0.35rem; padding: 0.25rem 0.8rem; border-radius: 9px; border: 1.5px solid var(--ix-edge, var(--line)); font-size: 0.88rem; transition: border-color 0.3s ease; }
+.ix-ratios { margin: 0; display: grid; gap: 0.55rem; }
+.ix-ratios dt { font-size: 0.78rem; color: var(--faint); }
+.ix-ratios dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ix-level { font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); vertical-align: 0.1em; }
+.ix-switch { align-self: start; display: inline-flex; align-items: center; gap: 0.6rem; font: inherit; font-weight: 600; color: var(--ink);
+  background: none; border: 0; padding: 0.2rem; cursor: pointer; border-radius: 10px; }
+.ix-switch-track { width: 2.6rem; height: 1.5rem; border-radius: 999px; background: var(--sunken); border: 1px solid var(--line); position: relative; transition: background-color 0.2s ease; }
+.ix-switch-track::after { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.5rem - 6px); height: calc(1.5rem - 6px); border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.25s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.ix-switch[aria-checked="true"] .ix-switch-track { background: var(--accent); border-color: transparent; }
+.ix-switch[aria-checked="true"] .ix-switch-track::after { transform: translateX(1.1rem); }
+
+.ix-honest { margin-top: 1.1rem; padding: 0.9rem 1.1rem; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
+.ix-honest p { margin: 0; font-size: 0.94rem; color: var(--muted); }
+.ix-honest b { color: var(--ink); }
+
+/* Performance: the numbers, the before-and-after bars, the targets. */
+.ix-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.1rem; margin-bottom: 1.1rem; }
+.ix-metric { padding: 1.1rem 1.2rem; }
+.ix-metric-value { margin: 0; font-size: 2.3rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1.05; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.ix-unit { font-size: 1rem; font-weight: 650; margin-left: 0.2rem; color: var(--muted); letter-spacing: 0; }
+.ix-metric-label { margin: 0.45rem 0 0; font-weight: 650; line-height: 1.3; }
+.ix-bars, .ix-how, .ix-targets, .ix-stack, .ix-trace, .ix-more, .ix-compat { margin: 0; padding: 1.2rem 1.3rem; }
+.ix-bars ul { list-style: none; margin: 0.4rem 0 0.6rem; padding: 0; display: grid; gap: 0.85rem; }
+.ix-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label text" "track track"; gap: 0.25rem 0.8rem; }
+.ix-bar-label { grid-area: label; font-weight: 600; font-size: 0.92rem; }
+.ix-bar-text { grid-area: text; font-size: 0.84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ix-bar-track { grid-area: track; display: grid; gap: 3px; }
+.ix-bar { display: block; height: 0.55rem; border-radius: 999px; width: var(--w); transform-origin: left center; }
+.ix-bar.was, .ix-key.was { background: color-mix(in srgb, var(--faint) 45%, transparent); }
+.ix-bar.now, .ix-key.now { background: linear-gradient(90deg, var(--accent), var(--orange)); }
+.ix-key { display: inline-block; width: 0.8rem; height: 0.55rem; border-radius: 999px; margin: 0 0.25rem 0 0.6rem; vertical-align: 0.05em; }
+.ix-key.was { margin-left: 0; }
+.ix-list { margin: 0.3rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.45rem; font-size: 0.94rem; color: var(--muted); }
+.ix-list b { color: var(--ink); }
+.ix-targets { margin-bottom: 1.1rem; }
+.ix-table { overflow-x: auto; }
+.ix-table th[scope="row"] { font-weight: 600; }
+.ix-table td, .ix-table th { font-size: 0.92rem; }
+.ix-status { display: inline-block; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 650; white-space: nowrap; }
+.ix-status.met { background: color-mix(in srgb, #2f8f4e 16%, transparent); color: #1f6b38; }
+.ix-status.close { background: color-mix(in srgb, var(--amber) 22%, transparent); color: #7a4c00; }
+.ix-status.missed { background: color-mix(in srgb, var(--orange) 16%, transparent); color: #a23a12; }
+.ix-status.open { background: var(--sunken); color: var(--muted); }
+[data-theme="dark"] .ix-status.met { color: #7fd69a; }
+[data-theme="dark"] .ix-status.close { color: #f6c46b; }
+[data-theme="dark"] .ix-status.missed { color: #ff9a73; }
+.ix-built { display: flex; align-items: center; gap: 1rem; padding: 0.4rem 0.2rem; }
+.ix-built p { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.ix-built b { color: var(--ink); }
+
+/* Logos sit on a light tile in both themes, so each keeps its own colours. */
+.ix-logo, .ix-built img { flex: none; display: grid; place-items: center; width: 3.2rem; height: 3.2rem; padding: 0.55rem; border-radius: 14px;
+  background: #fff; border: 1px solid rgba(38, 25, 31, 0.08); box-shadow: 0 6px 18px -10px rgba(38, 25, 31, 0.35); }
+.ix-logo img { width: 100%; height: 100%; object-fit: contain; }
+
+/* Observability: the stack as a pipeline, spans travelling along it. */
+.ix-stack { margin-bottom: 1.1rem; }
+.ix-pipe { list-style: none; margin: 0.8rem 0 0.9rem; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem; position: relative; }
+.ix-node { position: relative; display: grid; justify-items: center; align-content: start; text-align: center; gap: 0.3rem; padding: 0.3rem; }
+.ix-node b { font-size: 0.9rem; line-height: 1.25; }
+.ix-node .ix-small { margin: 0; font-size: 0.78rem; line-height: 1.3; }
+.ix-node + .ix-node::before { content: ""; position: absolute; top: 1.95rem; right: calc(50% + 2rem); width: calc(100% - 4rem + 0.6rem); height: 2px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--accent) 45%, transparent) 0 6px, transparent 6px 11px); }
+.ix-node + .ix-node::after { content: ""; position: absolute; top: calc(1.95rem - 3px); right: calc(50% + 2rem); width: calc(100% - 4rem + 0.6rem); height: 8px;
+  background: radial-gradient(circle, var(--orange) 3.4px, transparent 4px) 0 50% / 8px 8px no-repeat; opacity: 0; }
+.ix-note { display: flex; gap: 0.9rem; align-items: flex-start; margin: 0 0 1.1rem; padding: 1rem 1.15rem; border-radius: 16px;
+  background: linear-gradient(135deg, var(--accent-soft), transparent 75%), var(--card); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); }
+.ix-note-ic { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 11px; display: grid; place-items: center; background: var(--accent); }
+.ix-note-ic svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ix-note-title { margin: 0 0 0.25rem; font-weight: 700; }
+.ix-note p:not(.ix-note-title) { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.ix-trace { position: relative; overflow: hidden; }
+.ix-trace-head { display: flex; justify-content: space-between; margin: 0.2rem 0 0.4rem calc(36% + 0.5rem); font: 500 0.72rem var(--mono); color: var(--faint); }
+.ix-spans { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; gap: 0.35rem; }
+.ix-spans li { display: grid; grid-template-columns: 36% minmax(0, 1fr); grid-template-areas: "name lane" ". ms"; align-items: center; column-gap: 0.5rem; }
+.ix-span-name { grid-area: name; font: 500 0.78rem var(--mono); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ix-spans li.d1 .ix-span-name { padding-left: 0.9rem; color: var(--muted); }
+.ix-span-lane { grid-area: lane; position: relative; height: 0.85rem; border-radius: 4px; background: color-mix(in srgb, var(--sunken) 80%, transparent); }
+.ix-span-bar { position: absolute; top: 0; bottom: 0; left: var(--at); width: max(4px, var(--len)); border-radius: 4px; transform-origin: left center;
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 70%, var(--orange))); }
+.ix-spans li.d1 .ix-span-bar { background: linear-gradient(90deg, var(--orange), var(--amber)); }
+.ix-span-ms { grid-area: ms; font: 600 0.72rem var(--mono); color: var(--accent-text); margin-top: 0.1rem; }
+/* The scan line is the left edge of a box as wide as the lanes; moving the
+   box by its own width walks the line across them. */
+.ix-scan { position: absolute; top: 2.6rem; bottom: 3.6rem; left: calc(1.3rem + (100% - 2.6rem) * 0.36 + 0.5rem); right: 1.3rem;
+  border-left: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); opacity: 0; pointer-events: none; }
+.ix-obs-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; margin: 1.1rem 0; }
+.ix-trace-wrap { display: block; }
+.ix-more { margin-top: 0; }
+.ix-tools { margin: 0.6rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; font-size: 0.94rem; color: var(--muted); }
+.ix-tools b { color: var(--ink); }
+
+/* Reliability: a checklist that ticks itself off. */
+.ix-checks { list-style: none; margin: 0 0 1.1rem; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 1.4rem; }
+.ix-checks li { position: relative; padding-left: 2rem; color: var(--muted); font-size: 0.95rem; }
+.ix-checks li b { color: var(--ink); }
+.ix-checks li::before { content: ""; position: absolute; left: 0; top: 0.15rem; width: 1.3rem; height: 1.3rem; border-radius: 50%;
+  background: #2f8f4e url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 0.85rem no-repeat; }
+.ix-compat h3 { margin-top: 0; }
+.ix-compat p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+.ix-commands { margin: 0 0 0.8rem; display: grid; gap: 0.9rem; }
+.ix-commands dt { font-weight: 600; font-size: 0.94rem; margin-bottom: 0.3rem; }
+.ix-commands dd { margin: 0; }
+.ix-commands pre { margin: 0; }
+.ix-credits { margin: 1rem 0 0; font-size: 0.8rem; color: var(--faint); }
+
+/* The inspector's tools: one shown at a time, by data-tool. */
+.pose-inspect .m-tool { opacity: 0; transform: scale(0.55); transform-origin: 132px 80px; }
+.pose-inspect .t-ring { fill: none; stroke: #77216f; stroke-width: 3.2; }
+.pose-inspect .t-ring-glow { fill: none; stroke: #f6a31b; stroke-width: 2; opacity: 0.55; }
+.pose-inspect .t-tick { fill: none; stroke: #2f8f4e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pose-inspect .t-line { stroke: #cdbfae; stroke-width: 2; stroke-linecap: round; }
+.pose-inspect .m-finger { stroke: #a8957f; stroke-width: 3; stroke-linecap: round; }
+.ix-steward[data-tool="focus"] .t-focus, .ix-steward[data-tool="watch"] .t-watch, .ix-steward[data-tool="lens"] .t-lens,
+.ix-steward[data-tool="lock"] .t-lock, .ix-steward[data-tool="clip"] .t-clip, .ix-steward[data-tool="point"] .t-point { opacity: 1; transform: none; }
+.ix-steward .m-eyes { transform: translate(var(--lx, 0px), var(--ly, 0px)); }
+.ix-steward[data-tool="lens"] .m-eyes { transform: translate(2px, -0.5px); }
+.ix-steward[data-tool="point"] .m-eyes { transform: translate(2.4px, 0.6px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .pose-inspect .m-tool { transition: opacity 0.22s ease, transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .js[data-motion="on"] .ix-steward .m-eyes { transition: transform 0.25s ease; transform-origin: 68px 88px; }
+  .js[data-motion="on"] .ix-steward .m-body { animation: ix-breathe 4.2s ease-in-out infinite; transform-origin: 68px 124px; }
+  .js[data-motion="on"] .ix-steward.swap .m-body { animation: ix-hop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1), ix-breathe 4.2s 0.55s ease-in-out infinite; }
+  .js[data-motion="on"] .ix-steward.swap .ix-say { animation: ix-say 0.4s ease both; }
+  .js[data-motion="on"] .ix-steward.blink .m-eyes ellipse { transform: scaleY(0.1); transform-origin: center 88px; transform-box: view-box; }
+  .js[data-motion="on"] .ix-steward.nod .m-head { animation: ix-nod 0.45s ease; transform-origin: 68px 110px; }
+  .js[data-motion="on"] .ix-steward.timing .t-hand { animation: ix-hand 0.9s linear infinite; transform-origin: 138px 66px; }
+  .js[data-motion="on"] .ix-steward.reading .t-lens { animation: ix-read 3.2s ease-in-out infinite; }
+  .js[data-motion="on"] .ix-steward.reading .m-eyes { animation: ix-read-eyes 3.2s ease-in-out infinite; }
+  .js[data-motion="on"] .ix-steward[data-tool="clip"] .t-tick { stroke-dasharray: 9; stroke-dashoffset: 9; animation: ix-tick 0.35s ease forwards; }
+  .js[data-motion="on"] .ix-steward[data-tool="clip"] .t-tick.k2 { animation-delay: 0.45s; }
+  .js[data-motion="on"] .ix-steward[data-tool="clip"] .t-tick.k3 { animation-delay: 0.9s; }
+  .js[data-motion="on"] .ix-steward[data-tool="point"] .t-point { animation: ix-point 1.6s ease-in-out infinite; }
+  .js[data-motion="on"] .ix-steward.cheer .m-body { animation: ix-hop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .js[data-motion="on"] .ix-readout.spoke .ix-readout-text { animation: ix-say 0.3s ease both; }
+  .js[data-motion="on"] .ix-tb, .js[data-motion="on"] .ix-chapters a { transition-duration: 0.2s; }
+  /* Bars grow, the trace draws span by span and the scan line reads it. */
+  .js[data-motion="on"] .ix-bars.reveal .ix-bar { transform: scaleX(0); transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .js[data-motion="on"] .ix-bars.reveal .ix-bar.now { transition-delay: 0.35s; }
+  .js[data-motion="on"] .ix-bars.reveal.in .ix-bar { transform: none; }
+  .js[data-motion="on"] .ix-trace .ix-span-bar { transform: scaleX(0); transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); transition-delay: calc(var(--i) * 0.14s); }
+  .js[data-motion="on"] .ix-trace.playing .ix-span-bar { transform: none; }
+  .js[data-motion="on"] .ix-trace.playing .ix-scan { animation: ix-scan 3.2s 0.9s ease-in-out infinite; }
+  .js[data-motion="on"] .ix-stack.playing .ix-node + .ix-node::after { animation: ix-flow 2.4s linear infinite; }
+  .js[data-motion="on"] .ix-stack.playing .ix-node.n2::after { animation-delay: 0.4s; }
+  .js[data-motion="on"] .ix-stack.playing .ix-node.n3::after { animation-delay: 0.8s; }
+  .js[data-motion="on"] .ix-stack.playing .ix-node.n4::after { animation-delay: 1.2s; }
+  .js[data-motion="on"] .ix-checks li::before { transform: scale(0); transition: transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+  .js[data-motion="on"] .ix-checks.in li::before { transform: none; }
+  .js[data-motion="on"] .ix-checks.in li:nth-child(2)::before { transition-delay: 0.12s; }
+  .js[data-motion="on"] .ix-checks.in li:nth-child(3)::before { transition-delay: 0.24s; }
+  .js[data-motion="on"] .ix-checks.in li:nth-child(4)::before { transition-delay: 0.36s; }
+  .js[data-motion="on"] .ix-checks.in li:nth-child(5)::before { transition-delay: 0.48s; }
+  .js[data-motion="on"] .ix-checks.in li:nth-child(6)::before { transition-delay: 0.6s; }
+  .js[data-motion="on"] .ix-logo { transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+  .js[data-motion="on"] .ix-node:hover .ix-logo { transform: translateY(-3px) scale(1.05); }
+}
+@keyframes ix-breathe { 0%, 100% { transform: none; } 50% { transform: scaleY(1.015) translateY(-0.6px); } }
+@keyframes ix-hop { 0% { transform: none; } 35% { transform: translateY(-7px) scale(1.02, 0.98); } 65% { transform: translateY(1px) scale(1, 1); } 100% { transform: none; } }
+@keyframes ix-say { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes ix-nod { 0%, 100% { transform: none; } 40% { transform: rotate(-4deg) translateY(1px); } }
+@keyframes ix-hand { to { transform: rotate(360deg); } }
+@keyframes ix-read { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-5px, 3px); } }
+@keyframes ix-read-eyes { 0%, 100% { transform: translate(2px, -0.5px); } 50% { transform: translate(-1px, 1.2px); } }
+@keyframes ix-tick { to { stroke-dashoffset: 0; } }
+@keyframes ix-point { 0%, 100% { transform: none; } 50% { transform: translate(2px, 1.5px); } }
+@keyframes ix-scan { 0% { transform: translateX(0); opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+@keyframes ix-flow { 0% { background-position-x: 0%; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { background-position-x: 100%; opacity: 0; } }
+
+@media (max-width: 1100px) {
+  .ix-layout { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
+  .ix-rail { position: sticky; top: calc(var(--ix-top, 4.4rem) + 0.4rem); z-index: 5; }
+  .ix-steward { display: none; }
+  .ix-chapters ol { display: flex; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; border-radius: 999px;
+    background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); }
+  .ix-chapters a { white-space: nowrap; border-radius: 999px; padding: 0.4rem 0.8rem; }
+  .ix-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ix-chapter { scroll-margin-top: calc(var(--ix-top, 4.4rem) + 4.4rem); }
+}
+@media (max-width: 820px) {
+  .ix-grid2, .ix-cards, .ix-checks, .ix-obs-cards { grid-template-columns: minmax(0, 1fr); }
+  .ix-spans li { grid-template-columns: minmax(0, 1fr); grid-template-areas: "name" "lane" "ms"; }
+  .ix-trace-head { margin-left: 0; }
+  .ix-scan { display: none; }
+  .ix-pipe { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+  .ix-node { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; column-gap: 0.8rem; }
+  .ix-node .ix-logo { grid-row: span 2; }
+  .ix-node + .ix-node::before, .ix-node + .ix-node::after { display: none; }
+  .ix-sample { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) { .ix-metrics { grid-template-columns: minmax(0, 1fr); } }
