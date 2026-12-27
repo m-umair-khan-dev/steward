@@ -122,7 +122,19 @@ Item {
                    && old(count - 1 - b) === keys[keys.length - 1 - b]) b++
             const was = count - a - b, now = keys.length - a - b
             const both = Math.min(was, now)
-            for (let i = 0; i < both; i++) rowModel.set(a + i, { json: keys[a + i] })
+            for (let i = 0; i < both; i++) {
+                const at = a + i
+                // A row keeps its delegate only while it stays the same
+                // kind of row. A header that becomes a row of cards gets a
+                // new one: set() would run the header's bindings once on the
+                // cards' data before the Loader swaps, and log a QML error.
+                if (JSON.parse(old(at)).t === next[at].t) {
+                    rowModel.set(at, { json: keys[at] })
+                } else {
+                    rowModel.remove(at)
+                    rowModel.insert(at, { json: keys[at] })
+                }
+            }
             if (was > both) rowModel.remove(a + both, was - both)
             for (let i = both; i < now; i++) rowModel.insert(a + i, { json: keys[a + i] })
         }
