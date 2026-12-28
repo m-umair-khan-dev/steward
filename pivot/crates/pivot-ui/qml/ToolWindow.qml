@@ -480,6 +480,7 @@ Item {
 
             // Header: the title centred, Close at the end.
             Item {
+                id: header
                 width: parent.width
                 height: Math.max(56, title.implicitHeight + 24)
                 Text {
@@ -528,262 +529,298 @@ Item {
             }
             Rectangle { width: parent.width; height: 1; color: tool.theme.outline }
 
-            // Body.
-            Column {
-                x: 20
-                width: parent.width - 40
-                topPadding: 16
-                bottomPadding: 20
-                spacing: 14
-
-                // The files and what the tool makes.
-                Text {
-                    objectName: "pivotToolFiles"
-                    width: parent.width
-                    elide: Text.ElideMiddle
-                    text: tool.files.length === 1
-                          ? qsTr("%1 · %2").arg(tool.files[0].name).arg(tool.files[0].size)
-                          : qsTr("%1 files · %2").arg(tool.files.length).arg(tool.model ? tool.model.size : "")
-                    color: tool.theme.ink
-                    font.pixelSize: tool.theme.bodyPx
-                    font.weight: Font.Medium
-                    font.family: tool.theme.family
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
+            // Body: scrolls when the window is taller than the screen; the
+            // title and the footer stay.
+            Flickable {
+                id: bodyScroll
+                width: parent.width
+                height: Math.min(body.implicitHeight,
+                                 Math.max(120, tool.height - 32 - header.height - footer.height - 2))
+                contentWidth: width
+                contentHeight: body.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+                // A control reached by Tab is scrolled into view.
+                function reveal(item) {
+                    if (!item || !interactive)
+                        return
+                    let p = item
+                    while (p && p !== body)
+                        p = p.parent
+                    if (!p)
+                        return
+                    const y = item.mapToItem(body, 0, 0).y
+                    if (y < contentY)
+                        contentY = Math.max(0, y - 8)
+                    else if (y + item.height > contentY + height)
+                        contentY = Math.min(contentHeight - height, y + item.height - height + 8)
                 }
-                Text {
-                    width: parent.width
-                    visible: text !== ""
-                    wrapMode: Text.Wrap
-                    text: tool.operation && tool.operation.description ? tool.operation.description : ""
-                    color: tool.theme.muted
-                    font.pixelSize: tool.theme.smallPx
-                    font.family: tool.theme.family
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
-
-                // The options, while nothing has run yet.
-                Repeater {
-                    model: tool.phase === "ready" ? tool.shownOptions : []
-                    delegate: Loader {
-                        required property var modelData
-                        width: parent ? parent.width : 0
-                        // Hidden, not removed, so the focused row survives.
-                        visible: tool.shows(modelData)
-                        // Types drawn elsewhere (fields: the metadata window) show nothing.
-                        sourceComponent: modelData.type === "choice" ? choiceOption
-                                       : modelData.type === "toggle" ? toggleOption
-                                       : modelData.type === "number" ? numberOption
-                                       : null
-                        onLoaded: item.spec = modelData
+                Connections {
+                    target: tool.Window.window
+                    function onActiveFocusItemChanged() {
+                        if (tool.visible)
+                            bodyScroll.reveal(tool.Window.window.activeFocusItem)
                     }
                 }
-
-                // The file's details (Edit Metadata).
-                Loader {
-                    width: parent.width
-                    active: tool.hasFields && tool.phase === "ready"
-                    visible: active
-                    sourceComponent: tool.files.length === 1 ? fieldsEditor : fieldsBatch
-                }
-
-                // The files in order (Join Videos).
                 Column {
-                    visible: tool.combines && tool.phase === "ready"
-                    width: parent.width
-                    spacing: 4
-                    Repeater {
-                        model: tool.combines ? tool.ordered : []
-                        Rectangle {
-                            id: orderRow
-                            required property var modelData
-                            required property int index
-                            width: parent.width
-                            height: 48
-                            radius: tool.theme.radiusSmall
-                            color: tool.theme.surface
-                            border.color: tool.theme.outline
-                            Accessible.role: Accessible.ListItem
-                            Accessible.name: qsTr("%1. %2").arg(index + 1).arg(modelData.name)
-                            Text {
-                                anchors { left: parent.left; leftMargin: 12; right: orderButtons.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                                elide: Text.ElideMiddle
-                                text: qsTr("%1. %2").arg(orderRow.index + 1).arg(orderRow.modelData.name)
-                                color: tool.theme.ink
-                                font.pixelSize: tool.theme.bodyPx
-                                font.family: tool.theme.family
-                                Accessible.ignored: true
-                            }
-                            Row {
-                                id: orderButtons
-                                anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
-                                spacing: 2
-                                PivotButton {
-                                    theme: tool.theme
-                                    icon: "move-up"
-                                    enabled: orderRow.index > 0
-                                    accessibleName: qsTr("Move %1 up").arg(orderRow.modelData.name)
-                                    onClicked: if (enabled) tool.move(orderRow.index, -1)
-                                }
-                                PivotButton {
-                                    theme: tool.theme
-                                    icon: "move-down"
-                                    enabled: orderRow.index < tool.ordered.length - 1
-                                    accessibleName: qsTr("Move %1 down").arg(orderRow.modelData.name)
-                                    onClicked: if (enabled) tool.move(orderRow.index, 1)
-                                }
-                            }
-                        }
-                    }
-                }
+                    id: body
+                    x: 20
+                    width: parent.width - 40
+                    topPadding: 16
+                    bottomPadding: 20
+                    spacing: 14
 
-                // The timeline (Trim).
-                Loader {
-                    width: parent.width
-                    active: tool.hasSpan && tool.phase === "ready" && tool.files.length > 0
-                    visible: active
-                    sourceComponent: spanEditor
-                }
-
-                // The scrubber and the chosen frames (Save Frames).
-                Loader {
-                    width: parent.width
-                    active: tool.hasTimes && tool.phase === "ready" && tool.files.length > 0
-                    visible: active
-                    sourceComponent: timesEditor
-                }
-
-                // Split points and parts (Split Video).
-                Loader {
-                    width: parent.width
-                    active: tool.hasCuts && tool.phase === "ready" && tool.files.length > 0
-                    visible: active
-                    sourceComponent: cutsEditor
-                }
-
-                // The bleep lane (Bleep Audio).
-                Loader {
-                    width: parent.width
-                    active: tool.hasBleeps && tool.phase === "ready" && tool.files.length > 0
-                    visible: active
-                    sourceComponent: bleepsEditor
-                }
-
-                // The picture and the box (Crop).
-                Loader {
-                    width: parent.width
-                    active: tool.hasArea && tool.phase === "ready" && tool.files.length > 0
-                    visible: active
-                    sourceComponent: areaEditor
-                }
-
-                // Working.
-                Column {
-                    visible: tool.phase === "running"
-                    width: parent.width
-                    spacing: 8
-                    Rectangle {
+                    // The files and what the tool makes.
+                    Text {
+                        objectName: "pivotToolFiles"
                         width: parent.width
-                        height: 6
-                        radius: 3
-                        color: tool.theme.outline
-                        Rectangle {
-                            readonly property bool known: !!tool.info && tool.info.progress !== null
-                                                          && tool.info.progress !== undefined
-                            height: parent.height
-                            radius: 3
-                            color: tool.theme.accent
-                            width: parent.width * (known ? Math.max(0.03, tool.info.progress) : 0.3)
-                            Behavior on width { enabled: tool.theme.motion; NumberAnimation { duration: 120 } }
-                        }
+                        elide: Text.ElideMiddle
+                        text: tool.files.length === 1
+                              ? qsTr("%1 · %2").arg(tool.files[0].name).arg(tool.files[0].size)
+                              : qsTr("%1 files · %2").arg(tool.files.length).arg(tool.model ? tool.model.size : "")
+                        color: tool.theme.ink
+                        font.pixelSize: tool.theme.bodyPx
+                        font.weight: Font.Medium
+                        font.family: tool.theme.family
+                        Accessible.role: Accessible.StaticText
+                        Accessible.name: text
                     }
                     Text {
-                        objectName: "pivotToolProgress"
                         width: parent.width
-                        text: tool.info && tool.info.progress !== null && tool.info.progress !== undefined
-                              ? qsTr("Working… %1%").arg(Math.round(tool.info.progress * 100))
-                              : qsTr("Working…")
+                        visible: text !== ""
+                        wrapMode: Text.Wrap
+                        text: tool.operation && tool.operation.description ? tool.operation.description : ""
                         color: tool.theme.muted
                         font.pixelSize: tool.theme.smallPx
                         font.family: tool.theme.family
                         Accessible.role: Accessible.StaticText
                         Accessible.name: text
                     }
-                }
 
-                // Done: each result, its size and the change.
-                Repeater {
-                    model: tool.phase === "done" ? tool.outputs : []
-                    delegate: Rectangle {
-                        id: result
-                        required property var modelData
-                        required property int index
-                        readonly property var from: tool.before(index, modelData)
-                        readonly property string sizes: from && modelData.bytes !== undefined
-                            ? qsTr("%1 → %2").arg(from.size).arg(tool.host.sizeText(modelData.bytes)) : ""
+                    // The options, while nothing has run yet.
+                    Repeater {
+                        model: tool.phase === "ready" ? tool.shownOptions : []
+                        delegate: Loader {
+                            required property var modelData
+                            width: parent ? parent.width : 0
+                            // Hidden, not removed, so the focused row survives.
+                            visible: tool.shows(modelData)
+                            // Types drawn elsewhere (fields: the metadata window) show nothing.
+                            sourceComponent: modelData.type === "choice" ? choiceOption
+                                           : modelData.type === "toggle" ? toggleOption
+                                           : modelData.type === "number" ? numberOption
+                                           : null
+                            onLoaded: item.spec = modelData
+                        }
+                    }
+
+                    // The file's details (Edit Metadata).
+                    Loader {
                         width: parent.width
-                        height: resultColumn.implicitHeight + 16
-                        radius: tool.theme.radiusSmall
-                        color: tool.theme.surface
-                        Accessible.role: Accessible.StaticText
-                        Accessible.name: [qsTr("Saved %1").arg(tool.fileName(modelData.output)), sizes,
-                                          tool.change(from, modelData.bytes)].filter(p => p !== "").join(", ")
-                        Column {
-                            id: resultColumn
-                            x: 12
-                            y: 8
-                            width: parent.width - 24
-                            spacing: 2
-                            Text {
+                        active: tool.hasFields && tool.phase === "ready"
+                        visible: active
+                        sourceComponent: tool.files.length === 1 ? fieldsEditor : fieldsBatch
+                    }
+
+                    // The files in order (Join Videos).
+                    Column {
+                        visible: tool.combines && tool.phase === "ready"
+                        width: parent.width
+                        spacing: 4
+                        Repeater {
+                            model: tool.combines ? tool.ordered : []
+                            Rectangle {
+                                id: orderRow
+                                required property var modelData
+                                required property int index
                                 width: parent.width
-                                elide: Text.ElideMiddle
-                                text: tool.fileName(result.modelData.output)
-                                color: tool.theme.ink
-                                font.pixelSize: tool.theme.bodyPx
-                                font.family: tool.theme.family
-                            }
-                            Row {
-                                spacing: 10
+                                height: 48
+                                radius: tool.theme.radiusSmall
+                                color: tool.theme.surface
+                                border.color: tool.theme.outline
+                                Accessible.role: Accessible.ListItem
+                                Accessible.name: qsTr("%1. %2").arg(index + 1).arg(modelData.name)
                                 Text {
-                                    text: result.sizes
-                                    color: tool.theme.muted
-                                    font.pixelSize: tool.theme.smallPx
-                                    font.family: tool.theme.family
-                                }
-                                Text {
-                                    text: tool.change(result.from, result.modelData.bytes)
+                                    anchors { left: parent.left; leftMargin: 12; right: orderButtons.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                    elide: Text.ElideMiddle
+                                    text: qsTr("%1. %2").arg(orderRow.index + 1).arg(orderRow.modelData.name)
                                     color: tool.theme.ink
-                                    font.pixelSize: tool.theme.smallPx
-                                    font.weight: Font.DemiBold
+                                    font.pixelSize: tool.theme.bodyPx
                                     font.family: tool.theme.family
+                                    Accessible.ignored: true
+                                }
+                                Row {
+                                    id: orderButtons
+                                    anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                                    spacing: 2
+                                    PivotButton {
+                                        theme: tool.theme
+                                        icon: "move-up"
+                                        enabled: orderRow.index > 0
+                                        accessibleName: qsTr("Move %1 up").arg(orderRow.modelData.name)
+                                        onClicked: if (enabled) tool.move(orderRow.index, -1)
+                                    }
+                                    PivotButton {
+                                        theme: tool.theme
+                                        icon: "move-down"
+                                        enabled: orderRow.index < tool.ordered.length - 1
+                                        accessibleName: qsTr("Move %1 down").arg(orderRow.modelData.name)
+                                        onClicked: if (enabled) tool.move(orderRow.index, 1)
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                // Failed or cancelled.
-                Text {
-                    objectName: "pivotToolError"
-                    width: parent.width
-                    visible: tool.phase === "failed" || tool.phase === "cancelled"
-                    wrapMode: Text.Wrap
-                    text: tool.phase === "cancelled" ? qsTr("Stopped. Nothing was saved.")
-                        : tool.failure !== "" ? tool.failure
-                        : tool.info && tool.info.result && tool.info.result.error
-                          ? tool.info.result.error.message : qsTr("This did not work.")
-                    color: tool.phase === "failed" ? tool.theme.danger : tool.theme.muted
-                    font.pixelSize: tool.theme.bodyPx
-                    font.family: tool.theme.family
-                    Accessible.role: Accessible.AlertMessage
-                    Accessible.name: text
+                    // The timeline (Trim).
+                    Loader {
+                        width: parent.width
+                        active: tool.hasSpan && tool.phase === "ready" && tool.files.length > 0
+                        visible: active
+                        sourceComponent: spanEditor
+                    }
+
+                    // The scrubber and the chosen frames (Save Frames).
+                    Loader {
+                        width: parent.width
+                        active: tool.hasTimes && tool.phase === "ready" && tool.files.length > 0
+                        visible: active
+                        sourceComponent: timesEditor
+                    }
+
+                    // Split points and parts (Split Video).
+                    Loader {
+                        width: parent.width
+                        active: tool.hasCuts && tool.phase === "ready" && tool.files.length > 0
+                        visible: active
+                        sourceComponent: cutsEditor
+                    }
+
+                    // The bleep lane (Bleep Audio).
+                    Loader {
+                        width: parent.width
+                        active: tool.hasBleeps && tool.phase === "ready" && tool.files.length > 0
+                        visible: active
+                        sourceComponent: bleepsEditor
+                    }
+
+                    // The picture and the box (Crop).
+                    Loader {
+                        width: parent.width
+                        active: tool.hasArea && tool.phase === "ready" && tool.files.length > 0
+                        visible: active
+                        sourceComponent: areaEditor
+                    }
+
+                    // Working.
+                    Column {
+                        visible: tool.phase === "running"
+                        width: parent.width
+                        spacing: 8
+                        Rectangle {
+                            width: parent.width
+                            height: 6
+                            radius: 3
+                            color: tool.theme.outline
+                            Rectangle {
+                                readonly property bool known: !!tool.info && tool.info.progress !== null
+                                                              && tool.info.progress !== undefined
+                                height: parent.height
+                                radius: 3
+                                color: tool.theme.accent
+                                width: parent.width * (known ? Math.max(0.03, tool.info.progress) : 0.3)
+                                Behavior on width { enabled: tool.theme.motion; NumberAnimation { duration: 120 } }
+                            }
+                        }
+                        Text {
+                            objectName: "pivotToolProgress"
+                            width: parent.width
+                            text: tool.info && tool.info.progress !== null && tool.info.progress !== undefined
+                                  ? qsTr("Working… %1%").arg(Math.round(tool.info.progress * 100))
+                                  : qsTr("Working…")
+                            color: tool.theme.muted
+                            font.pixelSize: tool.theme.smallPx
+                            font.family: tool.theme.family
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: text
+                        }
+                    }
+
+                    // Done: each result, its size and the change.
+                    Repeater {
+                        model: tool.phase === "done" ? tool.outputs : []
+                        delegate: Rectangle {
+                            id: result
+                            required property var modelData
+                            required property int index
+                            readonly property var from: tool.before(index, modelData)
+                            readonly property string sizes: from && modelData.bytes !== undefined
+                                ? qsTr("%1 → %2").arg(from.size).arg(tool.host.sizeText(modelData.bytes)) : ""
+                            width: parent.width
+                            height: resultColumn.implicitHeight + 16
+                            radius: tool.theme.radiusSmall
+                            color: tool.theme.surface
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: [qsTr("Saved %1").arg(tool.fileName(modelData.output)), sizes,
+                                              tool.change(from, modelData.bytes)].filter(p => p !== "").join(", ")
+                            Column {
+                                id: resultColumn
+                                x: 12
+                                y: 8
+                                width: parent.width - 24
+                                spacing: 2
+                                Text {
+                                    width: parent.width
+                                    elide: Text.ElideMiddle
+                                    text: tool.fileName(result.modelData.output)
+                                    color: tool.theme.ink
+                                    font.pixelSize: tool.theme.bodyPx
+                                    font.family: tool.theme.family
+                                }
+                                Row {
+                                    spacing: 10
+                                    Text {
+                                        text: result.sizes
+                                        color: tool.theme.muted
+                                        font.pixelSize: tool.theme.smallPx
+                                        font.family: tool.theme.family
+                                    }
+                                    Text {
+                                        text: tool.change(result.from, result.modelData.bytes)
+                                        color: tool.theme.ink
+                                        font.pixelSize: tool.theme.smallPx
+                                        font.weight: Font.DemiBold
+                                        font.family: tool.theme.family
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Failed or cancelled.
+                    Text {
+                        objectName: "pivotToolError"
+                        width: parent.width
+                        visible: tool.phase === "failed" || tool.phase === "cancelled"
+                        wrapMode: Text.Wrap
+                        text: tool.phase === "cancelled" ? qsTr("Stopped. Nothing was saved.")
+                            : tool.failure !== "" ? tool.failure
+                            : tool.info && tool.info.result && tool.info.result.error
+                              ? tool.info.result.error.message : qsTr("This did not work.")
+                        color: tool.phase === "failed" ? tool.theme.danger : tool.theme.muted
+                        font.pixelSize: tool.theme.bodyPx
+                        font.family: tool.theme.family
+                        Accessible.role: Accessible.AlertMessage
+                        Accessible.name: text
+                    }
                 }
             }
             Rectangle { width: parent.width; height: 1; color: tool.theme.outline }
 
             // Footer: the main action last.
             Item {
+                id: footer
                 width: parent.width
                 height: buttons.implicitHeight + 24
                 Row {
