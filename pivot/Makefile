@@ -71,6 +71,11 @@ install: dist ## Install the command, the app, its desktop entry, D-Bus activati
 	install -D -m 0644 data/integrations/dolphin/pivot.desktop $(DATA)/kio/servicemenus/pivot.desktop
 	install -D -m 0644 data/integrations/nemo/pivot.nemo_action $(DATA)/nemo/actions/pivot.nemo_action
 	-update-desktop-database $(DATA)/applications 2>/dev/null
+	@missing=""; command -v ffmpeg >/dev/null || missing="$$missing ffmpeg"; \
+	  command -v vips >/dev/null || missing="$$missing libvips-tools"; \
+	  if [ -n "$$missing" ]; then \
+	    echo "Pivot converts more formats with:$$missing (pictures such as HEIC and AVIF need libvips-tools)."; \
+	    echo "Install them with: sudo apt install$$missing"; fi
 
 uninstall: ## Remove everything install put in place
 	rm -f $(PREFIX)/bin/pivot $(PREFIX)/bin/pivot-app
