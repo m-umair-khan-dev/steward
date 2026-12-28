@@ -1424,3 +1424,54 @@ fn pv6_02_split_pdf_by_page_or_every_few_pages() {
         .collect();
     assert_eq!(counts, [2, 2, 1], "{:?}", names(&folder));
 }
+
+fn has(haystack: &[u8], needle: &str) -> bool {
+    haystack
+        .windows(needle.len())
+        .any(|w| w == needle.as_bytes())
+}
+
+#[test]
+fn pv6_04_save_as_pdf_a_names_its_output_intent_and_part() {
+    let Some(r) = runner_with("ghostscript") else {
+        return;
+    };
+    if runner_with("vips").is_none() {
+        return;
+    }
+    let d = temp("pdfa");
+    let report = d.join("report.pdf");
+    small_pdf(&report, 2);
+    let result = tool(&r, "archive-pdf", &report, &[]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("report (PDF-A).pdf");
+    // Ghostscript packs the catalog's parts into object streams; qpdf lays
+    // them out as plain text to look at.
+    if runner_with("qpdf").is_none() {
+        return;
+    }
+    let plain = d.join("plain.pdf");
+    let out = Command::new("qpdf")
+        .args(["--qdf", "--object-streams=disable"])
+        .arg(&made)
+        .arg(&plain)
+        .output()
+        .expect("qpdf runs");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let bytes = std::fs::read(&plain).unwrap();
+    assert!(has(&bytes, "/OutputIntents"), "an output intent");
+    assert!(has(&bytes, "GTS_PDFA1"), "a PDF/A output intent");
+    assert!(
+        has(&bytes, "pdfaid:part='2'") || has(&bytes, "<pdfaid:part>2<"),
+        "PDF/A part 2 in the metadata"
+    );
+    assert!(
+        has(&bytes, "pdfaid:conformance='B'") || has(&bytes, "<pdfaid:conformance>B<"),
+        "conformance B"
+    );
+    assert_eq!(page_count(&made), 2);
+}

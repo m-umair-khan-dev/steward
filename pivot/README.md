@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P5 are done; P6 (documents and PDF) has started with Merge PDFs, Split PDF and PDF to text. P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
+## Status: P1 to P5 are done; P6 (documents and PDF) has started with Merge PDFs, Split PDF, PDF to text and Save as PDF/A. P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -47,6 +47,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Merge PDFs (P6): two or more PDFs as one, in an order set in the window; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
 | Split PDF (P6): a PDF cut into a PDF per page or every few pages, in a folder beside it; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
 | PDF to text (P6): a PDF's text as a UTF-8 text file, laid out as on the page, pages apart by form feeds; Poppler's pdftotext | Done, with engine and Steward e2e tests |
+| Save as PDF/A (P6): a PDF/A-2b copy for archives: Ghostscript embeds the fonts, turns colours to sRGB and names its bundled sRGB profile as the output intent | Done, with engine and Steward e2e tests; not yet checked by a PDF/A validator (veraPDF is not packaged for Ubuntu) |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it

@@ -792,3 +792,19 @@ def test_PV6_03_a_pdf_converts_to_its_text(app, home):
     out = folder / "letter.txt"
     wait_for(lambda: out.exists(), "the text", timeout=30)
     assert [p.strip() for p in out.read_text().split("\f") if p.strip()] == ["Page 1", "Page 2"]
+
+
+def test_PV6_04_save_a_pdf_as_pdf_a(app, home):
+    folder = home / "Documents" / "archive"
+    folder.mkdir(parents=True, exist_ok=True)
+    text_pdf(folder / "contract.pdf", 2)
+    open_with_selection(app, folder, "contract.pdf")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Save as PDF/A", role="menu item", within=TOOLS)
+    app.a11y_click("Save", role="button", within="Save as PDF/A")
+    out = folder / "contract (PDF-A).pdf"
+    wait_for(lambda: out.exists(), "the PDF/A copy", timeout=60)
+    assert pdf_pages(out) == 2
+    assert b"pdfaid:part='2'" in out.read_bytes() or b"<pdfaid:part>2<" in out.read_bytes()
+    assert pdf_text(out).split() == ["Page", "1", "Page", "2"], "the text stays text"

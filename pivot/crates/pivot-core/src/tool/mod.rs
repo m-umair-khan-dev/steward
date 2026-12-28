@@ -10,6 +10,7 @@
 //! the capabilities document. A tool's result keeps the input's name with a
 //! word added: `photo (compressed).jpg`.
 
+pub mod archive_pdf;
 pub mod bleep;
 pub mod channels;
 pub mod collage;
@@ -723,6 +724,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &collage::Collage,
         &merge_pdfs::MergePdfs,
         &split_pdf::SplitPdf,
+        &archive_pdf::ArchivePdf,
     ]
 }
 
