@@ -77,7 +77,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | Phase 12: OneDrive (product owner's request, 2026-12-02) | 15 of 16 | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | Phase 13: Opt-in assistants, search and versions (product owner, 2026-12-14) | 29 of 29 | [phase-13-opt-in-assistants-search-and.md](progress/phase-13-opt-in-assistants-search-and.md) |
 | Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 62 of 64 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 45 of 54 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 45 of 55 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Tasks not done yet
 
@@ -103,6 +103,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | P14-T81 | The homepage's Tidy animation on today's layout, and a guided tour on… | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T82 | The Try page: the Steward guides the tour, Show me where leads step b… | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T83 | The website fits the browser window it is in, at any scale and zoom;… | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
+| P14-T84 | Steward opens faster: hidden parts are made when first opened, the st… | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Waiting for a human
 

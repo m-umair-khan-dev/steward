@@ -29,18 +29,22 @@ Item {
     // No bindings between the two images, and the swap waits until `next`
     // has finished signalling: changing an image's source from inside its
     // own status signal crashes Qt 6.4.
+    // `next` is made only for a new colour on Qt 6.4: with QtQuick.Effects
+    // the GPU recolours, and most icons never change colour (P14-T84).
     readonly property string want: !root.name ? ""
         : (Theme.effects ? "qrc:/icons/" + root.name + ".svg" : p.svgicon(root.name, root.color.toString()))
     onWantChanged: {
         if (want === "" || Theme.effects || image.source.toString() === "") {
-            next.source = ""
+            if (nextLoader.item) nextLoader.item.source = ""
             image.source = want
         } else {
-            next.source = want
+            nextLoader.active = true
+            nextLoader.item.source = want
         }
     }
     function swap() {
-        if (next.status === Image.Ready && next.source.toString() === want) {
+        const next = nextLoader.item
+        if (next && next.status === Image.Ready && next.source.toString() === want) {
             image.source = want   // already drawn: from the cache, at once
             next.source = ""
         }
@@ -55,17 +59,22 @@ Item {
         smooth: true
         Component.onCompleted: source = root.want
     }
-    Image {
-        id: next
-        visible: false
-        asynchronous: true
-        sourceSize: image.sourceSize
-        onStatusChanged: if (status === Image.Ready) Qt.callLater(root.swap)
+    Loader {
+        id: nextLoader
+        active: false
+        sourceComponent: Image {
+            visible: false
+            asynchronous: true
+            sourceSize: image.sourceSize
+            onStatusChanged: if (status === Image.Ready) Qt.callLater(root.swap)
+        }
     }
+    // The tint, from one component the whole window shares (Theme.tint),
+    // rather than each icon loading the file again.
     Loader {
         anchors.fill: parent
         active: Theme.effects
-        source: "qrc:/fx/Tint.qml"
+        sourceComponent: Theme.tint
         onLoaded: {
             item.source = image
             item.colorizationColor = Qt.binding(() => root.color)
