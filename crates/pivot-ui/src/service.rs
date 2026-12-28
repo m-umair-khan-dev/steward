@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! The Pivot1 D-Bus service (interfaces/io.github.m_umair_khan_dev.Pivot1.xml)
-//! and `org.freedesktop.Application`, served by the standalone app.
+//! The Pivot1 D-Bus service (interfaces/io.github.m_umair_khan_dev.Pivot1.xml),
+//! for the standalone app (with `org.freedesktop.Application`) and for an
+//! app that embeds Pivot (Steward serves it at its own path, `Host` "steward").
 //!
 //! Everything here runs on the GUI thread: Qt's event loop on Linux is
 //! GLib's, so gio's callbacks arrive there. Queue events come from job
@@ -21,13 +22,46 @@ use gio::prelude::*;
 use glib::variant::{Handle, ObjectPath};
 use glib::{Variant, VariantDict, VariantTy};
 
+use crate::{access, appearance, host};
 use pivot_core::job::formats_of;
 use pivot_core::queue::Event;
 use pivot_core::{JobId, JobInfo, OperationId, Request, matrix};
-use pivot_ui::{access, appearance, host};
 
 pub const BUS_NAME: &str = "io.github.m_umair_khan_dev.pivot";
 pub const PATH: &str = "/io/github/m_umair_khan_dev/pivot";
+
+/// Who serves Pivot1, and where.
+pub struct Config {
+    /// The object path of the Pivot1 object.
+    pub path: String,
+    /// The `Host` property: "standalone" or "steward".
+    pub host: &'static str,
+    /// The `GetAppearance` answer, as JSON (appearance.schema.json).
+    pub appearance: fn() -> String,
+    /// Whether to serve `org.freedesktop.Application` too (standalone only).
+    pub application: bool,
+}
+
+impl Config {
+    pub fn standalone() -> Self {
+        Config {
+            path: PATH.to_string(),
+            host: "standalone",
+            appearance: || appearance::current().to_string(),
+            application: true,
+        }
+    }
+}
+
+static CONFIG: OnceLock<Config> = OnceLock::new();
+
+fn config() -> &'static Config {
+    CONFIG.get_or_init(Config::standalone)
+}
+
+fn root() -> &'static str {
+    &config().path
+}
 const PIVOT1: &str = "io.github.m_umair_khan_dev.Pivot1";
 const JOB: &str = "io.github.m_umair_khan_dev.Pivot1.Job";
 const APPLICATION: &str = "org.freedesktop.Application";
@@ -117,6 +151,7 @@ pub fn busy() -> bool {
 /// Starts serving on the session bus. `lost` runs if another Pivot holds
 /// the name (or there is no bus).
 pub fn serve(lost: impl Fn() + 'static) -> gio::OwnerId {
+    let _ = CONFIG.set(Config::standalone());
     gio::bus_own_name(
         gio::BusType::Session,
         BUS_NAME,
@@ -185,6 +220,13 @@ fn node() -> gio::DBusNodeInfo {
     })
 }
 
+/// Serves Pivot1 on a connection the host already has (Steward, on its own
+/// bus name). Call once, on the GUI thread.
+pub fn register_on(connection: &gio::DBusConnection, config: Config) {
+    let _ = CONFIG.set(config);
+    register(connection);
+}
+
 fn register(connection: &gio::DBusConnection) {
     let _ = CONNECTION.set(connection.clone());
     let node = node();
@@ -192,13 +234,13 @@ fn register(connection: &gio::DBusConnection) {
         .lookup_interface(PIVOT1)
         .expect("Pivot1 in the interface file");
     let result = connection
-        .register_object(PATH, &pivot)
+        .register_object(root(), &pivot)
         .method_call(|connection, sender, _, _, method, params, invocation| {
             pivot1_call(&connection, sender, method, &params, invocation)
         })
         .property(|_, _, _, _, name| match name {
             "Version" => VERSION.to_variant(),
-            "Host" => "standalone".to_variant(),
+            "Host" => config().host.to_variant(),
             _ => "".to_variant(),
         })
         .build();
@@ -206,6 +248,14 @@ fn register(connection: &gio::DBusConnection) {
         eprintln!("pivot: cannot serve {PIVOT1}: {e}");
     }
 
+    if config().application {
+        register_application(connection);
+    }
+    host::queue().subscribe(job_event);
+    watch_appearance(connection);
+}
+
+fn register_application(connection: &gio::DBusConnection) {
     let app_node = gio::DBusNodeInfo::for_xml(APPLICATION_XML).expect("valid XML");
     let application = app_node.lookup_interface(APPLICATION).expect("interface");
     let result = connection
@@ -231,9 +281,6 @@ fn register(connection: &gio::DBusConnection) {
     if let Err(e) = result {
         eprintln!("pivot: cannot serve {APPLICATION}: {e}");
     }
-
-    host::queue().subscribe(job_event);
-    watch_appearance(connection);
 }
 
 /// Sends `AppearanceChanged` when the desktop's look changes.
@@ -262,10 +309,10 @@ fn watch_appearance(connection: &gio::DBusConnection) {
                 "high-contrast",
             ];
             if wanted.contains(&key) {
-                let json = appearance::current().to_string();
+                let json = (config().appearance)();
                 let _ = connection.emit_signal(
                     None::<&str>,
-                    PATH,
+                    root(),
                     PIVOT1,
                     "AppearanceChanged",
                     Some(&(json,).to_variant()),
@@ -311,7 +358,7 @@ fn pivot1_call(
             }
         }
         "GetAppearance" => {
-            let json = appearance::current().to_string();
+            let json = (config().appearance)();
             invocation.return_value(Some(&(json,).to_variant()));
         }
         "Run" => {
@@ -621,7 +668,22 @@ fn reply_path(invocation: gio::DBusMethodInvocation, path: &str) {
 }
 
 fn job_path(id: JobId) -> String {
-    format!("{PATH}/job/{id}")
+    format!("{}/job/{id}", root())
+}
+
+/// Tells clients the host's look changed (Steward calls this when its
+/// Appearance settings change).
+pub fn appearance_changed() {
+    if let Some(connection) = CONNECTION.get() {
+        let json = (config().appearance)();
+        let _ = connection.emit_signal(
+            None::<&str>,
+            root(),
+            PIVOT1,
+            "AppearanceChanged",
+            Some(&(json,).to_variant()),
+        );
+    }
 }
 
 /// Puts a job's object on the bus.

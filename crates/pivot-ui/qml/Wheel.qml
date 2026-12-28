@@ -24,6 +24,23 @@ Item {
 
     signal chosen(string id)
     signal cancelled()
+    // Files dragged onto a petal (the wheel opened during a drag): run `id`
+    // on them. A drop anywhere else on the wheel cancels.
+    signal dropped(string id, var uris)
+
+    function urisOf(drop) {
+        const out = []
+        for (let i = 0; i < drop.urls.length; i++)
+            out.push(String(drop.urls[i]))
+        return out
+    }
+    function dropOn(id, drop) {
+        if (!drop.hasUrls)
+            return
+        drop.accept(Qt.CopyAction)
+        close()
+        dropped(id, urisOf(drop))
+    }
 
     // Sizes grow with the text, so labels never clip (the outer radius is
     // about 150 px at text scale 1).
@@ -136,6 +153,19 @@ Item {
         anchors.fill: parent
         onClicked: wheel.cancel()
     }
+    // So does a drop there: the files stay where they were.
+    DropArea {
+        anchors.fill: parent
+        keys: ["text/uri-list"]
+        onDropped: (drop) => { drop.accept(Qt.IgnoreAction); wheel.cancel() }
+    }
+    // Dragging onto "More" and holding opens the list, so its entries can
+    // take the drop too.
+    Timer {
+        id: moreHold
+        interval: 600
+        onTriggered: { wheel.showingMore = true; wheel.current = 0 }
+    }
 
     Item {
         id: ring
@@ -236,6 +266,24 @@ Item {
                     onEntered: wheel.current = petal.index
                     onClicked: wheel.choose(petal.index)
                 }
+                DropArea {
+                    anchors.fill: parent
+                    keys: ["text/uri-list"]
+                    onEntered: {
+                        wheel.current = petal.index
+                        if (petal.modelData.id === "more") moreHold.restart()
+                    }
+                    onExited: moreHold.stop()
+                    onDropped: (drop) => {
+                        moreHold.stop()
+                        if (petal.modelData.id === "more") {
+                            drop.accept(Qt.IgnoreAction)
+                            wheel.choose(petal.index)
+                        } else {
+                            wheel.dropOn(petal.modelData.id, drop)
+                        }
+                    }
+                }
             }
         }
 
@@ -289,6 +337,12 @@ Item {
                                 hoverEnabled: true
                                 onEntered: wheel.current = parent.index
                                 onClicked: wheel.chooseMore(parent.index)
+                            }
+                            DropArea {
+                                anchors.fill: parent
+                                keys: ["text/uri-list"]
+                                onEntered: wheel.current = parent.index
+                                onDropped: (drop) => wheel.dropOn(parent.modelData.id, drop)
                             }
                         }
                     }

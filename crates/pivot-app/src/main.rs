@@ -21,10 +21,8 @@ use std::time::Duration;
 // `cxx_qt_init_crate_pivot_ui`). Any app that embeds Pivot needs the same.
 extern crate pivot_ui;
 
-mod dbus;
-
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
-use pivot_ui::host;
+use pivot_ui::{host, service};
 
 const MAIN_QML: &str = "qrc:/qt/qml/Pivot/App/qml/Main.qml";
 /// How often the app checks whether it is still needed. Two idle checks in
@@ -72,7 +70,7 @@ fn to_uri(arg: &str) -> String {
 fn idle() -> bool {
     !host::window_visible()
         && !host::waiting()
-        && !dbus::busy()
+        && !service::busy()
         && host::queue().jobs().iter().all(|j| j.state.is_finished())
 }
 
@@ -85,7 +83,7 @@ fn main() -> ExitCode {
         }
     };
     // One Pivot per session: hand the files to the one that runs.
-    if !args.service && dbus::forward(&args.uris) {
+    if !args.service && service::forward(&args.uris) {
         return ExitCode::SUCCESS;
     }
     host::set_start_hidden(args.service);
@@ -99,7 +97,7 @@ fn main() -> ExitCode {
             .set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     }
     // Matches the desktop file, so the shell finds Pivot's icon and name.
-    QGuiApplication::set_desktop_file_name(&QString::from(dbus::BUS_NAME));
+    QGuiApplication::set_desktop_file_name(&QString::from(service::BUS_NAME));
     let mut engine = QQmlApplicationEngine::new();
     if let Some(engine) = engine.as_mut() {
         engine.load(&QUrl::from(MAIN_QML));
@@ -109,12 +107,12 @@ fn main() -> ExitCode {
         glib::idle_add_local_once(|| std::process::exit(0));
     }
 
-    let service = args.service;
-    let _owner = dbus::serve(move || {
+    let as_service = args.service;
+    let _owner = service::serve(move || {
         // Another Pivot took the name first. Started for D-Bus there is
         // nothing left to do; a window opened by hand keeps working alone.
-        if service {
-            eprintln!("pivot-app: {} is taken", dbus::BUS_NAME);
+        if as_service {
+            eprintln!("pivot-app: {} is taken", service::BUS_NAME);
             std::process::exit(0);
         }
     });

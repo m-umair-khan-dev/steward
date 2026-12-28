@@ -194,6 +194,11 @@ Window {
             win.finishWheel(job)
             choose.forceActiveFocus()
         }
+        onDropped: (id, uris) => {
+            const job = host.run(id, JSON.stringify(uris), win.wheelFolder)
+            win.finishWheel(job)
+            choose.forceActiveFocus()
+        }
         onCancelled: {
             win.finishWheel(-1)
             choose.forceActiveFocus()
