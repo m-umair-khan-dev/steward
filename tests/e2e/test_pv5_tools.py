@@ -667,3 +667,43 @@ def test_PV5_21_a_camera_raw_picture_converts_to_jpeg(app, home):
     wait_for(lambda: out.exists(), "the JPEG", timeout=30)
     assert size_of(out) == (96, 64)
     assert (folder / "beach.dng").exists(), "the original stays"
+
+
+def test_PV5_22_another_program_runs_a_tool_and_its_window_opens_set_as_asked(app, home):
+    """Pivot1 Run with interactive (the default) opens the tool's window
+    with the options the program asked for. The call answers with the job
+    the person starts, or "/" when they close the window."""
+    import threading
+    from test_pv3_pivot import BUS, PIVOT, PIVOT1
+    folder = picture(home)
+    width, height = size_of(folder / "holiday.jpg")
+    uri = (folder / "holiday.jpg").as_uri()
+
+    def run(options):
+        answer = {}
+
+        def call():
+            v = app.bus.call_sync(
+                BUS, PIVOT, PIVOT1, "Run",
+                GLib.Variant("(sasa{sv})", ("tool:resize", [uri],
+                                           {"options": GLib.Variant("s", json.dumps(options))})),
+                GLib.VariantType("(o)"), 0, 60000, None)
+            answer["job"] = v.unpack()[0]
+        threading.Thread(target=call, daemon=True).start()
+        return answer
+
+    answer = run({"by": "percent", "percent": 25})
+    wait_for(lambda: app.locate("Percentage", role="spin button"), "Resize's window, set by percentage")
+    assert "job" not in answer, "the call waits for the person"
+    app.a11y_click("Resize", role="button", within="Resize")
+    out = folder / "holiday (resized).jpg"
+    wait_for(lambda: out.exists(), "the resized copy", timeout=30)
+    assert size_of(out) == (round(width / 4), round(height / 4))
+    wait_for(lambda: answer.get("job", "/") != "/", "the job the person started")
+    app.a11y_click("Done", role="button", within="Resize")
+    wait_for(lambda: not app.locate("Percentage", role="spin button"), "the window to close")
+
+    answer = run({"by": "percent", "percent": 10})
+    wait_for(lambda: app.locate("Percentage", role="spin button"), "Resize's window again")
+    app.press("Escape")
+    wait_for(lambda: answer.get("job") == "/", "closing to answer no job")

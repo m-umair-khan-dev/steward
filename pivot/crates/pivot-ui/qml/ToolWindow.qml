@@ -52,6 +52,9 @@ Item {
     property string outputFolder: ""
     property var values: ({})
     property int job: -1
+    // Another program's Run opened this window: the job the person starts,
+    // or -1 if they close it, goes back to it under this token.
+    property int token: -1
     property string failure: ""
 
     readonly property var files: model && model.files ? model.files : []
@@ -149,7 +152,10 @@ Item {
     visible: false
     anchors.fill: parent
 
-    function open(model, operation, folder) {
+    // `preset`: option values another program asked for, over the defaults.
+    function open(model, operation, folder, preset, answerTo) {
+        answer(-1)
+        token = answerTo === undefined ? -1 : answerTo
         tool.model = model
         tool.operation = operation
         tool.outputFolder = folder || ""
@@ -188,6 +194,9 @@ Item {
                 v.remove_all = true
             }
         }
+        for (const key in (preset || {}))
+            if (specs.some(s => s.key === key))
+                v[key] = preset[key]
         values = v
         job = -1
         failure = ""
@@ -207,8 +216,15 @@ Item {
     function close() {
         if (!visible)
             return
+        answer(-1)
         visible = false
         closed()
+    }
+    function answer(started) {
+        if (token < 0)
+            return
+        host.wheelClosed(token, started)
+        token = -1
     }
     // An option with "when" shows only while that other option (itself
     // shown) has one of the listed values.
@@ -352,6 +368,8 @@ Item {
         job = host.runWith(operation.id, JSON.stringify(uris), outputFolder, JSON.stringify(values))
         if (job < 0)
             failure = qsTr("Pivot could not start this. Check the files are still there.")
+        else
+            answer(job)
         main.forceActiveFocus()
     }
     function primary() {

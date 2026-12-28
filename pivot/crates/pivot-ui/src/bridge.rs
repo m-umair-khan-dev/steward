@@ -86,6 +86,21 @@ pub mod qobject {
         #[cxx_name = "toolsRequested"]
         fn tools_requested(self: Pin<&mut PivotHost>, uris: QString);
 
+        /// Another program ran a tool with `interactive` (D-Bus Run): open
+        /// its window for these files (a JSON list of URIs) with `options`
+        /// (a JSON object) set. Answer with `wheelClosed(token, job)` when
+        /// the person starts it, or with job -1 when they close it.
+        #[qsignal]
+        #[cxx_name = "toolRequested"]
+        fn tool_requested(
+            self: Pin<&mut PivotHost>,
+            token: i64,
+            uris: QString,
+            operation: QString,
+            output_folder: QString,
+            options: QString,
+        );
+
         /// What `readMetadata(uri)` found: `{"fields": [...]}` (each with key,
         /// group, name, value, editable, removable) or `{"error": "..."}`.
         #[qsignal]
@@ -573,6 +588,33 @@ impl UiSink for Sink {
         let uris = serde_json::to_string(uris).unwrap_or_else(|_| "[]".into());
         self.0
             .queue(move |this| this.tools_requested(q(&uris)))
+            .is_ok()
+    }
+
+    fn show_tool(
+        &self,
+        token: u64,
+        uris: &[String],
+        operation: &str,
+        output_folder: &str,
+        options: &str,
+    ) -> bool {
+        let uris = serde_json::to_string(uris).unwrap_or_else(|_| "[]".into());
+        let (operation, folder, options) = (
+            operation.to_string(),
+            output_folder.to_string(),
+            options.to_string(),
+        );
+        self.0
+            .queue(move |this| {
+                this.tool_requested(
+                    token as i64,
+                    q(&uris),
+                    q(&operation),
+                    q(&folder),
+                    q(&options),
+                )
+            })
             .is_ok()
     }
 }

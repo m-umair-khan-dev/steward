@@ -101,6 +101,19 @@ pub trait UiSink: Send + Sync {
     fn show_tools(&self, _uris: &[String]) -> bool {
         false
     }
+    /// Opens one tool's window for these files with `options` (a JSON
+    /// object) set; answer with [`answer_wheel`] when the person starts it
+    /// or closes the window. False if the window is gone.
+    fn show_tool(
+        &self,
+        _token: u64,
+        _uris: &[String],
+        _operation: &str,
+        _output_folder: &str,
+        _options: &str,
+    ) -> bool {
+        false
+    }
 }
 
 type WheelReply = Box<dyn FnOnce(Option<JobId>) + Send>;
@@ -156,6 +169,32 @@ pub fn answer_wheel(token: u64, job: Option<JobId>) {
     if let Some(reply) = reply {
         reply(job);
     }
+}
+
+/// Opens one tool's window (a `Run` with `interactive`); `reply` gets the
+/// job the person started, or `None` when they closed the window. False
+/// when no window can show it.
+pub fn request_tool(
+    uris: Vec<String>,
+    operation: &str,
+    output_folder: &str,
+    options: &str,
+    reply: WheelReply,
+) -> bool {
+    let (token, sinks) = {
+        let mut r = requests();
+        r.next += 1;
+        let token = r.next;
+        r.wheels.insert(token, reply);
+        (token, r.sinks.clone())
+    };
+    for sink in sinks {
+        if sink.show_tool(token, &uris, operation, output_folder, options) {
+            return true;
+        }
+    }
+    requests().wheels.remove(&token);
+    false
 }
 
 /// Opens the tools wheel in a window (Steward's Tools…). False when no

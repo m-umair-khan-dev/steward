@@ -57,6 +57,15 @@ Window {
             win.openWheel(JSON.parse(uris), win.width / 2, (win.height - jobs.height) / 2)
         }
         onPresentRequested: { win.show(); win.raise(); win.requestActivate() }
+        // Another program ran a tool and wants the person to see its options.
+        onToolRequested: (token, uris, operation, outputFolder, options) => {
+            win.show(); win.raise(); win.requestActivate()
+            const model = JSON.parse(host.tools(uris, wheel.rtl))
+            const op = (model.operations || []).find(o => o.id === operation)
+            if (!op)
+                return host.wheelClosed(token, -1)
+            toolWindow.open(model, op, outputFolder, JSON.parse(options), token)
+        }
         // The GNOME Shell extension saw a Shift tap during a drag (P4).
         onDropTargetRequested: (x, y) => dropWin.summon()
         onDropTargetDismissed: dropWin.dismiss()

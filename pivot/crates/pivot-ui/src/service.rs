@@ -127,6 +127,13 @@ struct Staging {
     output: Option<OwnedFd>,
 }
 
+impl Staging {
+    /// A plain `Run`: no copies, no folder descriptor.
+    fn is_empty(&self) -> bool {
+        self.dir.is_none() && self.output.is_none()
+    }
+}
+
 impl Drop for Staging {
     fn drop(&mut self) {
         if let Some(dir) = &self.dir {
@@ -684,6 +691,40 @@ fn start(
     invocation: gio::DBusMethodInvocation,
 ) {
     if hints.interactive {
+        // A tool with options opens its window, set as asked; the job is
+        // the one the person starts there.
+        if staging.is_empty() && has_options(&request) {
+            let key = next_key();
+            with(|s| s.waiting.insert(key, Waiting::Wheel(invocation)));
+            let uris = request
+                .inputs
+                .iter()
+                .map(|p| pivot_core::uri::from_path(p))
+                .collect();
+            let folder = request
+                .output_folder
+                .as_deref()
+                .map(pivot_core::uri::from_path)
+                .unwrap_or_default();
+            let options = serde_json::to_string(&request.options).unwrap_or_else(|_| "{}".into());
+            let shown = host::request_tool(
+                uris,
+                &request.operation.0,
+                &folder,
+                &options,
+                Box::new(move |job| {
+                    glib::MainContext::default().invoke(move || wheel_answered(key, job))
+                }),
+            );
+            if shown {
+                return;
+            }
+            let Some(Waiting::Wheel(back)) = with(|s| s.waiting.remove(&key)) else {
+                return;
+            };
+            host::present();
+            return reply_job(back, launch(request, staging));
+        }
         host::present();
         return reply_job(invocation, launch(request, staging));
     }
@@ -719,6 +760,24 @@ fn start(
     if !asked {
         allow_answered(key, false);
     }
+}
+
+/// Whether the request runs a tool that shows options for its files.
+fn has_options(request: &Request) -> bool {
+    let Some(tool) = request
+        .operation
+        .0
+        .strip_prefix("tool:")
+        .and_then(pivot_core::tool::by_name)
+    else {
+        return false;
+    };
+    let formats: Vec<_> = request
+        .inputs
+        .iter()
+        .filter_map(|p| pivot_core::format::sniff(p).ok().flatten())
+        .collect();
+    !tool.options(&formats).is_empty()
 }
 
 fn allow_answered(key: u64, allowed: bool) {

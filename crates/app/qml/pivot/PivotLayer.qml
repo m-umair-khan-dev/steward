@@ -103,6 +103,16 @@ Item {
             const w = layer.Window.window
             if (w) { w.raise(); w.requestActivate() }
         }
+        // Another program ran a tool and wants the person to see its options.
+        onToolRequested: (token, uris, operation, outputFolder, options) => {
+            const w = layer.Window.window
+            if (w) { w.raise(); w.requestActivate() }
+            const m = JSON.parse(host.tools(uris, wheel.rtl))
+            const op = (m.operations || []).find(o => o.id === operation)
+            if (!op)
+                return host.wheelClosed(token, -1)
+            toolWindow.open(m, op, outputFolder, JSON.parse(options), token)
+        }
         onAllowRequested: (token, app) => {
             allow.token = token
             allow.app = app

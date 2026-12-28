@@ -102,11 +102,17 @@ def test_PV5_04_tools_are_offered_and_take_options(bus, service, signals, home):
 
     out = home / "squeezed"
     out.mkdir()
+    # Run with interactive (the default) opens Compress's window; a program
+    # allowed once runs it straight away.
+    me = os.path.basename(os.readlink("/proc/self/exe"))
+    (home / "config" / "pivot").mkdir(exist_ok=True)
+    (home / "config" / "pivot" / "allowed-apps.json").write_text(json.dumps([me]))
     # The documented form, a JSON object in a string, and a{sv}.
     for options in (GLib.Variant("s", json.dumps({"level": "light"})),
                     GLib.Variant("a{sv}", {"level": GLib.Variant("s", "strong")})):
         _, result = run_and_wait(bus, signals, "tool:compress", [uri(picture)],
                                  {"output_folder": GLib.Variant("s", uri(out)),
+                                  "interactive": GLib.Variant("b", False),
                                   "options": options})
         assert result["state"] == "done", result
     assert sorted(p.name for p in out.iterdir()) == ["plan (compressed) (2).png",
