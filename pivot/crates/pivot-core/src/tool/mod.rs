@@ -15,6 +15,7 @@ pub mod crop;
 pub mod metadata;
 pub mod mute;
 pub mod resize;
+pub mod snapshots;
 pub mod speed;
 pub mod trim;
 
@@ -36,6 +37,8 @@ pub enum OptionValue {
     Area(Area),
     /// A stretch of time in seconds.
     Span(Span),
+    /// Moments, in seconds from the start.
+    Times(Vec<f64>),
     /// Named fields to change (`Some`) or remove (`None`).
     Fields(Fields),
 }
@@ -47,6 +50,20 @@ pub struct Span {
     pub start: f64,
     #[serde(default)]
     pub end: Option<f64>,
+}
+
+/// Most moments one request may name.
+const MOST_TIMES: usize = 100;
+
+/// `1.5, 3, 0:10` → seconds.
+fn times_from_text(text: &str) -> Option<Vec<f64>> {
+    if let Ok(times) = serde_json::from_str(text) {
+        return Some(times);
+    }
+    text.split(',')
+        .filter(|p| !p.trim().is_empty())
+        .map(clock)
+        .collect()
 }
 
 /// Longest time a span may name: a day.
@@ -200,6 +217,12 @@ impl OptionValue {
             _ => None,
         }
     }
+    pub fn as_times(&self) -> Option<&[f64]> {
+        match self {
+            OptionValue::Times(t) => Some(t),
+            _ => None,
+        }
+    }
     pub fn as_fields(&self) -> Option<&Fields> {
         match self {
             OptionValue::Fields(f) => Some(f),
@@ -252,6 +275,8 @@ pub enum OptionKind {
     Area,
     /// A stretch of time; the default is all of it.
     Span,
+    /// Moments in time; the default is none.
+    Times,
 }
 
 /// One option a tool reads, as windows and the command line show it.
@@ -333,6 +358,16 @@ impl OptionSpec {
         }
     }
 
+    pub fn times(key: &str, label: &str) -> Self {
+        OptionSpec {
+            key: key.into(),
+            label: label.into(),
+            kind: OptionKind::Times,
+            default: OptionValue::Times(Vec::new()),
+            when: None,
+        }
+    }
+
     pub fn number(
         key: &str,
         label: &str,
@@ -371,7 +406,7 @@ impl OptionSpec {
                     OptionValue::Text(t) => t.clone(),
                     OptionValue::Number(n) => n.to_string(),
                     OptionValue::Bool(b) => b.to_string(),
-                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Fields(_) => String::new(),
+                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Fields(_) => String::new(),
                 };
                 if choices.iter().any(|c| c.value == text) {
                     Ok(OptionValue::Text(text))
@@ -384,7 +419,7 @@ impl OptionSpec {
                 let n = match given {
                     OptionValue::Number(n) => Some(*n),
                     OptionValue::Text(t) => t.trim().parse::<f64>().ok(),
-                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Fields(_) => None,
                 };
                 match n {
                     Some(n) if n.is_finite() && n >= *min && n <= *max => {
@@ -402,7 +437,7 @@ impl OptionSpec {
                         "false" | "no" | "off" => Some(false),
                         _ => None,
                     },
-                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Fields(_) => None,
                 };
                 b.map(OptionValue::Bool)
                     .ok_or_else(|| format!("{} must be yes or no", self.key))
@@ -436,6 +471,27 @@ impl OptionSpec {
                     }
                 }
                 Ok(OptionValue::Fields(fields))
+            }
+            OptionKind::Times => {
+                let mut times = match given {
+                    OptionValue::Times(t) => Some(t.clone()),
+                    OptionValue::Number(n) => Some(vec![*n]),
+                    OptionValue::Text(t) => times_from_text(t),
+                    _ => None,
+                }
+                .filter(|t| {
+                    t.len() <= MOST_TIMES
+                        && t.iter().all(|s| s.is_finite() && *s >= 0.0 && *s <= LONGEST_SPAN)
+                })
+                .ok_or_else(|| {
+                    format!(
+                        "{} must be at most {MOST_TIMES} times in seconds or as 1:05.5, separated by commas",
+                        self.key
+                    )
+                })?;
+                times.sort_by(f64::total_cmp);
+                times.dedup_by(|a, b| (*a - *b).abs() < 0.001);
+                Ok(OptionValue::Times(times))
             }
             OptionKind::Span => match given {
                 OptionValue::Span(a) => Some(*a),
@@ -541,11 +597,11 @@ pub trait Tool: Send + Sync {
     fn output(&self, from: Format) -> Format {
         from
     }
-    /// Commands for one input. `options` went through [`resolve`].
     /// Whether planning needs the picture's size ([`Facts::size`]).
     fn needs_size(&self, _from: Format) -> bool {
         false
     }
+    /// Commands for one input. `options` went through [`resolve`].
     fn plan(
         &self,
         from: Format,
@@ -566,6 +622,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &trim::Trim,
         &speed::Speed,
         &mute::Mute,
+        &snapshots::Snapshots,
     ]
 }
 

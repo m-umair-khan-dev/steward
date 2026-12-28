@@ -104,6 +104,12 @@ pub mod qobject {
         #[cxx_name = "timelineRead"]
         fn timeline_read(self: Pin<&mut PivotHost>, uri: QString, result: QString);
 
+        /// What `readFrame(uri, seconds)` found: `{"source": "file:///..."}`
+        /// or `{"error": "..."}`.
+        #[qsignal]
+        #[cxx_name = "frameRead"]
+        fn frame_read(self: Pin<&mut PivotHost>, uri: QString, seconds: f64, result: QString);
+
         /// A program asked to run jobs without showing a window. Answer
         /// with `allowAnswered(token, allowed)`.
         #[qsignal]
@@ -141,6 +147,12 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "readTimeline"]
         fn read_timeline(self: &PivotHost, uri: &QString);
+
+        /// A video's frame at `seconds`, away from the window's thread; the
+        /// answer comes as `frameRead(uri, seconds, result)`.
+        #[qinvokable]
+        #[cxx_name = "readFrame"]
+        fn read_frame(self: &PivotHost, uri: &QString, seconds: f64);
 
         /// Starts a tool with its options (a JSON object, as
         /// job.schema.json `#/$defs/options`); returns the job id, or -1.
@@ -375,6 +387,22 @@ impl qobject::PivotHost {
                 Err(e) => serde_json::json!({ "error": e.message }),
             };
             let _ = qt.queue(move |this| this.preview_read(q(&uri), q(&result.to_string())));
+        });
+    }
+
+    fn read_frame(&self, uri: &QString, seconds: f64) {
+        let uri = uri.to_string();
+        let qt = self.qt_thread();
+        let queue = host::queue();
+        std::thread::spawn(move || {
+            let path = host::to_path(&uri);
+            let result = match queue.runner().preview_at(&path, Some(seconds)) {
+                Ok(picture) => {
+                    serde_json::json!({ "source": pivot_core::uri::from_path(&picture) })
+                }
+                Err(e) => serde_json::json!({ "error": e.message }),
+            };
+            let _ = qt.queue(move |this| this.frame_read(q(&uri), seconds, q(&result.to_string())));
         });
     }
 

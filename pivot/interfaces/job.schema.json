@@ -160,6 +160,15 @@
           ],
           "description": "tool:speed. How many times faster; below 1 is slower."
         },
+        "times": {
+          "type": "array",
+          "description": "tool:snapshots. Moments in seconds from the start, at most 100; each becomes a PNG.",
+          "maxItems": 100,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

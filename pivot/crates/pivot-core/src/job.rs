@@ -444,6 +444,12 @@ impl Runner {
     /// typical frame from its start, upright and at full size, saved in
     /// Pivot's cache. FFmpeg makes it in the sandbox.
     pub fn preview(&self, input: &Path) -> Result<PathBuf, JobError> {
+        self.preview_at(input, None)
+    }
+
+    /// A video's frame at `at` seconds (a picture is itself), as
+    /// [`Runner::preview`] does without a time.
+    pub fn preview_at(&self, input: &Path, at: Option<f64>) -> Result<PathBuf, JobError> {
         let error = |f: Failure| match f {
             Failure::Error(e) => e,
             Failure::Cancelled => JobError {
@@ -482,27 +488,29 @@ impl Runner {
                 "Showing a video needs FFmpeg, which is not installed".into(),
             )));
         };
+        let at = at.filter(|t| t.is_finite() && *t >= 0.0);
+        let seek = at.map(|t| format!("{t:.3}"));
+        let mut before = vec!["-nostdin", "-hide_banner", "-loglevel", "error"];
+        if let Some(seek) = &seek {
+            before.extend(["-ss", seek.as_str()]);
+        }
+        before.push("-i");
+        let mut after = vec!["-map", "0:v:0"];
+        // Without a time, a typical frame from the start rather than a black one.
+        if at.is_none() {
+            after.extend(["-vf", "thumbnail"]);
+        }
+        after.extend([
+            "-frames:v",
+            "1",
+            "-f",
+            "image2pipe",
+            "-c:v",
+            "png",
+            "pipe:1",
+        ]);
         let png = self
-            .capture_bytes(
-                &info.program,
-                &["-nostdin", "-hide_banner", "-loglevel", "error", "-i"],
-                &[
-                    "-map",
-                    "0:v:0",
-                    "-vf",
-                    "thumbnail",
-                    "-frames:v",
-                    "1",
-                    "-f",
-                    "image2pipe",
-                    "-c:v",
-                    "png",
-                    "pipe:1",
-                ],
-                &input,
-                from,
-                "FFmpeg",
-            )
+            .capture_bytes(&info.program, &before, &after, &input, from, "FFmpeg")
             .map_err(error)?;
         if !png.starts_with(b"\x89PNG") {
             return Err(error(fail(
@@ -510,8 +518,11 @@ impl Runner {
                 format!("Could not take a frame from {}", display_name(&input)),
             )));
         }
-        save_preview(&input, "frame", &png)
-            .map_err(|e| error(io_failure(e, "Cannot save the frame")))
+        let kind = match at {
+            Some(t) => format!("frame@{:.0}", t * 1000.0),
+            None => "frame".into(),
+        };
+        save_preview(&input, &kind, &png).map_err(|e| error(io_failure(e, "Cannot save the frame")))
     }
 
     /// How long a video or recording lasts, and a strip to draw a timeline

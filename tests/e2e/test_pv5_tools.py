@@ -392,3 +392,29 @@ def test_PV5_11_remove_sound_in_one_step(app, home):
     wait_for(lambda: out.exists(), "the silent copy", timeout=30)
     assert not has_sound(out)
     assert has_sound(film), "the original keeps its sound"
+
+
+def test_PV5_12_save_two_frames_into_a_folder(app, home):
+    folder = home / "Videos" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(MEDIA / "holiday-video.mp4", folder / "trip.mp4")
+    open_with_selection(app, folder, "trip.mp4")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Save Frames", role="menu item", within=TOOLS)
+    wait_for(lambda: "No frames chosen yet." in app.a11y_names(), "the scrubber", timeout=30)
+    # The first frame, then one a second on, by keyboard.
+    app.a11y_click("Add Frame", role="button")
+    wait_for(lambda: "1 frame chosen." in app.a11y_names(), "one frame")
+    app.a11y_focus("Position")
+    for _ in range(10):
+        app.press("Right")
+    wait_for(lambda: app.locate("Position")["description"] == "0:01.00", "a second on")
+    app.press("space")
+    wait_for(lambda: "2 frames chosen." in app.a11y_names(), "two frames")
+    assert app.locate("Remove frame at 0:01.00", role="button")
+    app.screenshot(OUT / "frames-light.png")
+    app.a11y_click("Save", role="button", within="Save Frames")
+    out = folder / "trip (snapshots)"
+    wait_for(lambda: out.is_dir() and len(list(out.iterdir())) == 2, "two pictures", timeout=60)
+    assert sorted(p.name for p in out.iterdir()) == ["01 at 0m00.00s.png", "02 at 0m01.00s.png"]

@@ -21,6 +21,10 @@
 // video or a recording's waveform, with a handle at each end, the length
 // kept, and exact Start and End times to type.
 //
+// A tool with a "times" option (Save Frames) gets a scrubber over the same
+// timeline with the frame shown, Add Frame, and the chosen frames, each
+// removable.
+//
 // Keyboard: Tab moves through the options and buttons, Up and Down change a
 // choice, Space toggles, Enter runs the main action, Escape closes. A job
 // still running when the window closes keeps going in the job list.
@@ -86,10 +90,19 @@ Item {
     property string timelineState: ""  // reading, ready or failed
     property string timelineError: ""
 
-    // Edit Metadata, Crop and Trim need something to change; other tools always can run.
+    // Moments chosen, for a tool with a "times" option.
+    readonly property bool hasTimes: options.some(o => o.type === "times")
+    readonly property var times: values.times || []
+    property real scrub: 0
+    property string frameSource: ""
+    property bool frameReading: false
+    readonly property bool needsTimeline: hasSpan || hasTimes
+
+    // Edit Metadata, Crop, Trim and Save Frames need something to change; other tools always can run.
     readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
                                    && (!hasArea || !wholeArea || turned !== 0 || flipped !== "none")
                                    && (!hasSpan || span.start > 0.0005 || span.end !== null || values.silence === true)
+                                   && (!hasTimes || times.length > 0)
     // "remove_all" is the editor's own button when there are fields; turning
     // and flipping are the area editor's buttons.
     readonly property var shownOptions: options.filter(o => !(hasFields && o.key === "remove_all")
@@ -122,7 +135,10 @@ Item {
         strip = ""
         timelineError = ""
         timelineState = ""
-        if (hasSpan && files.length > 0) {
+        scrub = 0
+        frameSource = ""
+        frameReading = false
+        if (needsTimeline && files.length > 0) {
             timelineState = "reading"
             host.readTimeline(files[0].uri)
         }
@@ -193,6 +209,29 @@ Item {
         }
         values = v
     }
+    // The frame under the scrubber, asked for once it rests a moment.
+    function scrubTo(t) {
+        scrub = Math.max(0, Math.min(duration, t))
+        frameTimer.restart()
+    }
+    function addFrame() {
+        const t = Math.round(scrub * 1000) / 1000
+        if (times.some(x => Math.abs(x - t) < 0.001))
+            return
+        setValue("times", times.concat([t]).sort((a, b) => a - b))
+    }
+    function removeFrame(t) {
+        setValue("times", times.filter(x => x !== t))
+    }
+    Timer {
+        id: frameTimer
+        interval: 150
+        onTriggered: if (tool.visible && tool.files.length) {
+            tool.frameReading = true
+            tool.host.readFrame(tool.files[0].uri, tool.scrub)
+        }
+    }
+
     // 75.5 → "1:15.50"; an hour or more shows hours.
     function clock(t) {
         t = Math.max(0, t)
@@ -275,7 +314,18 @@ Item {
                 tool.strip = answer.strip || ""
                 tool.stripIsVideo = answer.video
                 tool.timelineState = "ready"
+                if (tool.hasTimes)
+                    tool.scrubTo(0)
             }
+        }
+        function onFrameRead(uri, seconds, result) {
+            if (!tool.visible || !tool.files.length || uri !== tool.files[0].uri
+                    || Math.abs(seconds - tool.scrub) > 0.0005)
+                return
+            tool.frameReading = false
+            const answer = JSON.parse(result)
+            if (!answer.error)
+                tool.frameSource = answer.source
         }
         function onPreviewRead(uri, result) {
             if (!tool.visible || tool.previewState !== "reading" || !tool.files.length
@@ -319,7 +369,7 @@ Item {
         id: card
         objectName: "pivotToolWindow"
         anchors.centerIn: parent
-        width: Math.min(parent.width - 32, (tool.hasFields || tool.hasArea || tool.hasSpan ? 580 : 460) * tool.theme.textScale)
+        width: Math.min(parent.width - 32, (tool.hasFields || tool.hasArea || tool.needsTimeline ? 580 : 460) * tool.theme.textScale)
         height: Math.min(parent.height - 32, column.implicitHeight)
         focus: tool.visible
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
@@ -458,6 +508,14 @@ Item {
                     active: tool.hasSpan && tool.phase === "ready" && tool.files.length > 0
                     visible: active
                     sourceComponent: spanEditor
+                }
+
+                // The scrubber and the chosen frames (Save Frames).
+                Loader {
+                    width: parent.width
+                    active: tool.hasTimes && tool.phase === "ready" && tool.files.length > 0
+                    visible: active
+                    sourceComponent: timesEditor
                 }
 
                 // The picture and the box (Crop).
@@ -1007,6 +1065,211 @@ Item {
                                 onEditingFinished: apply()
                                 Keys.onReturnPressed: event => { apply(); event.accepted = true }
                                 Keys.onEnterPressed: event => { apply(); event.accepted = true }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // The frame under the scrubber, the timeline with a mark for each chosen
+    // frame, stepping and Add Frame, then the chosen frames.
+    Component {
+        id: timesEditor
+        Column {
+            id: shots
+            spacing: 10
+            readonly property bool ready: tool.timelineState === "ready" && tool.duration > 0
+
+            Text {
+                width: parent.width
+                visible: text !== ""
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: tool.timelineState === "failed" ? tool.timelineError
+                    : tool.timelineState === "reading" ? qsTr("Reading the timeline…") : ""
+                color: tool.timelineState === "failed" ? tool.theme.danger : tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            Rectangle {
+                objectName: "pivotFramePreview"
+                visible: shots.ready
+                width: parent.width
+                height: 220 * tool.theme.textScale
+                radius: tool.theme.radiusSmall
+                color: "black"
+                Image {
+                    anchors.fill: parent
+                    source: tool.frameSource
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    cache: false
+                    smooth: true
+                    Accessible.ignored: true
+                }
+                Text {
+                    anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
+                    text: tool.clock(tool.scrub)
+                    color: "white"
+                    style: Text.Outline
+                    styleColor: "black"
+                    font.pixelSize: tool.theme.smallPx
+                    font.family: tool.theme.family
+                    Accessible.ignored: true
+                }
+            }
+
+            Item {
+                id: scrubLane
+                visible: shots.ready
+                width: parent.width
+                height: 48 * tool.theme.textScale
+                readonly property real headX: tool.scrub / Math.max(tool.duration, 0.001) * width
+                Rectangle {
+                    anchors.fill: parent
+                    radius: tool.theme.radiusSmall
+                    color: tool.theme.surface
+                    border.color: tool.theme.outline
+                }
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    source: tool.strip
+                    fillMode: Image.Stretch
+                    asynchronous: true
+                    cache: false
+                    Accessible.ignored: true
+                }
+                // A mark for each chosen frame.
+                Repeater {
+                    model: tool.times
+                    Rectangle {
+                        required property var modelData
+                        x: modelData / Math.max(tool.duration, 0.001) * scrubLane.width - 1
+                        width: 3
+                        height: parent.height
+                        color: tool.theme.accent
+                        opacity: 0.8
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: mouse => { tool.scrubTo(mouse.x / width * tool.duration); playhead.forceActiveFocus() }
+                    onPositionChanged: mouse => tool.scrubTo(mouse.x / width * tool.duration)
+                }
+                Rectangle {
+                    id: playhead
+                    x: scrubLane.headX - width / 2
+                    y: -4
+                    width: 6
+                    height: parent.height + 8
+                    radius: 3
+                    color: "white"
+                    border.color: activeFocus ? tool.theme.focus : tool.theme.ink
+                    border.width: 2
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: qsTr("Position")
+                    Accessible.description: tool.clock(tool.scrub)
+                    Keys.onLeftPressed: event => tool.scrubTo(tool.scrub - ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                    Keys.onRightPressed: event => tool.scrubTo(tool.scrub + ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                    Keys.onSpacePressed: tool.addFrame()
+                }
+            }
+
+            Row {
+                visible: shots.ready
+                spacing: 6
+                anchors.horizontalCenter: parent.horizontalCenter
+                PivotButton {
+                    theme: tool.theme
+                    icon: "step-back"
+                    accessibleName: qsTr("Step back")
+                    onClicked: tool.scrubTo(tool.scrub - 0.1)
+                }
+                PivotButton {
+                    objectName: "pivotAddFrame"
+                    theme: tool.theme
+                    text: qsTr("Add Frame")
+                    onClicked: tool.addFrame()
+                }
+                PivotButton {
+                    theme: tool.theme
+                    icon: "step-forward"
+                    accessibleName: qsTr("Step forward")
+                    onClicked: tool.scrubTo(tool.scrub + 0.1)
+                }
+            }
+
+            Text {
+                objectName: "pivotFramesChosen"
+                visible: shots.ready
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: tool.times.length === 0 ? qsTr("No frames chosen yet.")
+                    : tool.times.length === 1 ? qsTr("1 frame chosen.")
+                    : qsTr("%1 frames chosen.").arg(tool.times.length)
+                color: tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+            Flow {
+                visible: shots.ready && tool.times.length > 0
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: tool.times
+                    Rectangle {
+                        id: chip
+                        required property var modelData
+                        width: chipRow.implicitWidth + 16
+                        height: 36
+                        radius: 18
+                        color: tool.theme.surface
+                        border.color: tool.theme.outline
+                        Row {
+                            id: chipRow
+                            anchors.centerIn: parent
+                            spacing: 4
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: tool.clock(chip.modelData)
+                                color: tool.theme.ink
+                                font.pixelSize: tool.theme.smallPx
+                                font.family: tool.theme.family
+                                Accessible.ignored: true
+                            }
+                            Rectangle {
+                                width: 28
+                                height: 28
+                                radius: 14
+                                color: removeArea.containsMouse ? tool.theme.surfaceRaised : "transparent"
+                                border.color: activeFocus ? tool.theme.focus : "transparent"
+                                border.width: 2
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button
+                                Accessible.name: qsTr("Remove frame at %1").arg(tool.clock(chip.modelData))
+                                Accessible.onPressAction: tool.removeFrame(chip.modelData)
+                                Keys.onSpacePressed: tool.removeFrame(chip.modelData)
+                                PivotIcon {
+                                    anchors.centerIn: parent
+                                    name: "close"
+                                    size: 14
+                                    color: tool.theme.muted
+                                }
+                                MouseArea {
+                                    id: removeArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: tool.removeFrame(chip.modelData)
+                                }
                             }
                         }
                     }

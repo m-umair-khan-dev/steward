@@ -213,6 +213,7 @@ fn option_lines(op: &Operation) -> Vec<String> {
                 OptionKind::Fields => "JSON".into(),
                 OptionKind::Area => "left,top,width,height".into(),
                 OptionKind::Span => "start-end".into(),
+                OptionKind::Times => "time,time,…".into(),
             };
             let default = match &o.default {
                 OptionValue::Bool(b) => (if *b { "yes" } else { "no" }).to_string(),
@@ -221,6 +222,8 @@ fn option_lines(op: &Operation) -> Vec<String> {
                 OptionValue::Fields(_) => "none".into(),
                 OptionValue::Area(a) if a.is_all() => "all".into(),
                 OptionValue::Area(a) => format!("{},{},{},{}", a.x, a.y, a.w, a.h),
+                OptionValue::Times(t) if t.is_empty() => "none".into(),
+                OptionValue::Times(t) => t.iter().map(f64::to_string).collect::<Vec<_>>().join(","),
                 OptionValue::Span(a) if a.is_all() => "all".into(),
                 OptionValue::Span(a) => match a.end {
                     Some(end) => format!("{}-{end}", a.start),

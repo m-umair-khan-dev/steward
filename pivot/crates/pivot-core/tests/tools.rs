@@ -945,3 +945,47 @@ fn pv5_14_mute_makes_a_silent_copy_without_encoding_again() {
     assert_eq!(video_shape(&made), (320, 240, false), "no sound");
     assert!(video_shape(&film).2, "the original keeps its sound");
 }
+
+#[test]
+fn pv5_15_save_frames_as_pictures_one_beside_or_several_in_a_folder() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("snapshots");
+    let film = d.join("trip.mp4");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=25:duration=3",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        film.to_str().unwrap(),
+    ]);
+    // The window's frame at a moment.
+    let frame = r.preview_at(&film, Some(1.5)).expect("a frame");
+    assert_eq!(dimensions(&frame), (320, 240));
+
+    let result = tool(&r, "snapshots", &film, &[("times", "1.5")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    assert_eq!(dimensions(&d.join("trip (snapshot).png")), (320, 240));
+
+    let result = tool(&r, "snapshots", &film, &[("times", "0.5,2")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let folder = d.join("trip (snapshots)");
+    let mut names: Vec<String> = std::fs::read_dir(&folder)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    names.sort();
+    assert_eq!(names, ["01 at 0m00.50s.png", "02 at 0m02.00s.png"]);
+    assert_eq!(
+        tool(&r, "snapshots", &film, &[]).state,
+        State::Failed,
+        "no frames"
+    );
+}

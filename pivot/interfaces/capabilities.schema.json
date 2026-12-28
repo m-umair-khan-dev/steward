@@ -162,9 +162,10 @@
             "toggle",
             "fields",
             "area",
-            "span"
+            "span",
+            "times"
           ],
-          "description": "fields: named fields to change or remove, given as an object; its default is {}. area: a box {x, y, w, h} in fractions of the picture; its default is the whole picture. span: {start, end} in seconds, end null for the rest; its default is all of it."
+          "description": "fields: named fields to change or remove, given as an object; its default is {}. area: a box {x, y, w, h} in fractions of the picture; its default is the whole picture. span: {start, end} in seconds, end null for the rest; its default is all of it. times: a list of seconds; its default is []."
         },
         "choices": {
           "type": "array",

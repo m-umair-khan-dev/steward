@@ -37,6 +37,11 @@ Item {
         "tool:speed": "M4 6l7 6-7 6z M13 6l7 6-7 6z",
         // A speaker, crossed out.
         "tool:mute": "M4 9.5h3.5L12 5.5v13l-4.5-4H4z M16 9.5l5 5 M21 9.5l-5 5",
+        // A camera: save frames.
+        "tool:snapshots": "M3 8a2 2 0 0 1 2-2h2.5l1.5-2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z "
+                          + "M15.5 13a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0z",
+        "step-back": "M15 6l-6 6 6 6",
+        "step-forward": "M9 6l6 6-6 6",
         "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
         "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
         "flip-horizontal": "M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z",
