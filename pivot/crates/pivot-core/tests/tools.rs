@@ -297,7 +297,8 @@ fn pv5_06_compress_makes_sound_smaller_in_its_own_format() {
 }
 
 /// A PDF with `pages` pages, each showing `jpeg` (w × h pixels) on a
-/// 600 × 450 pt page, written by hand so no other engine is needed.
+/// page 600 pt wide and of the photo's shape (600 × 450 for 4:3), written
+/// by hand so no other engine is needed.
 fn pdf_with_photo(path: &Path, jpeg: &[u8], w: u32, h: u32, pages: usize) {
     let mut objects: Vec<Vec<u8>> = Vec::new();
     let kids: Vec<String> = (0..pages).map(|i| format!("{} 0 R", 4 + i)).collect();
@@ -319,16 +320,18 @@ fn pdf_with_photo(path: &Path, jpeg: &[u8], w: u32, h: u32, pages: usize) {
     image.extend_from_slice(b"\nendstream");
     objects.push(image);
     let content_id = 4 + pages;
+    // 600 points wide, as tall as the photo's shape asks.
+    let page_h = (600 * h).div_ceil(w);
     for _ in 0..pages {
         objects.push(
             format!(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 450] \
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 {page_h}] \
                  /Resources << /XObject << /Im 3 0 R >> >> /Contents {content_id} 0 R >>"
             )
             .into_bytes(),
         );
     }
-    let draw = "q 600 0 0 450 0 0 cm /Im Do Q";
+    let draw = format!("q 600 0 0 {page_h} 0 0 cm /Im Do Q");
     objects.push(format!("<< /Length {} >>\nstream\n{draw}\nendstream", draw.len()).into_bytes());
 
     let mut pdf = b"%PDF-1.4\n".to_vec();
