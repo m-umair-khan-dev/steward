@@ -47,7 +47,8 @@ Rectangle {
     })
     function sendTheme() { if (visible) p.activate("win.md-theme", themeJson) }
     onThemeJsonChanged: sendTheme()
-    Component.onCompleted: sendTheme()
+    // Made the first time it is opened (LazyPage, P14-T84): load the file then too.
+    Component.onCompleted: { reload(); sendTheme() }
 
     // Where a piece of text starts in the preview, searching from `from`;
     // -1 if it is not there.
