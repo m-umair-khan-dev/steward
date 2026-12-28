@@ -58,12 +58,18 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
         apt-get install -y --no-install-recommends "$optional"; fi; \
     done
 # Peek (Phase 3): PDF pages, audio and video, and the folder picker in Preferences.
+# Video and PDF thumbnailers, as an Ubuntu desktop has, so videos and PDFs in
+# the fixture home show a frame or a page (glycin, already here, does
+# pictures). The PDF one is Papers' where it is packaged, Evince's before that
+# (24.04).
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends \
       qml6-module-qtquick-pdf qml6-module-qtmultimedia qml6-module-qtquick-dialogs \
-      libqt6multimedia6
+      libqt6multimedia6 ffmpegthumbnailer && \
+    if apt-cache show papers >/dev/null 2>&1; then viewer=papers; else viewer=evince; fi && \
+    apt-get install -y --no-install-recommends "$viewer"
 # Translations (P6-T04): the locales the drafts cover, plus en_US for the
 # pseudo-locale, and fonts for Japanese and Chinese.
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \

@@ -20,7 +20,9 @@ They apply to every contributor, human or agent.
 Before adding or changing anything a person sees, read
 [docs/ux-guidelines.md](docs/ux-guidelines.md): theme tokens, contrast,
 keyboard and screen-reader access, right-to-left, layout switches, and how to
-check a UI change.
+check a UI change. Before changing a screenshot, the demo or the sample files
+they show, read "Screenshots and sample content" in
+[site/README.md](site/README.md#screenshots-and-sample-content).
 
 ## Credit to the original author
 
