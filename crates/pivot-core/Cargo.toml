@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "pivot-core"
+description = "Pivot's engine: what can be done with a file, and doing it safely. No UI, no Qt, no GIO."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+rustix.workspace = true
+
+[lints]
+workspace = true

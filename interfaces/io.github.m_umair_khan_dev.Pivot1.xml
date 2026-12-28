@@ -1,0 +1,157 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<!--
+  Pivot1: the public integration API of Pivot (working name).
+
+  STATUS: draft specification, part of the planning in
+  docs/tangerine-integration/. Nothing implements it yet.
+
+  Served at:
+    bus name  io.github.m_umair_khan_dev.pivot      (standalone; D-Bus activated)
+    object    /io/github/m_umair_khan_dev/pivot
+  and, when Pivot runs inside Steward:
+    bus name  io.github.m_umair_khan_dev.steward
+    object    /io/github/m_umair_khan_dev/steward/Pivot
+
+  Compatibility: methods, signals, properties and hint keys may be ADDED in
+  a minor release (the Version property goes up). Nothing is removed or
+  changed in meaning. A breaking change becomes Pivot2, served beside Pivot1.
+
+  Generate clients with gdbus-codegen, qdbusxml2cpp, zbus-xmlgen, or call
+  it directly with gdbus/busctl. JSON documents follow the schemas in this
+  folder; each carries a "schema" field such as "pivot.capabilities/1".
+-->
+<node>
+  <interface name="io.github.m_umair_khan_dev.Pivot1">
+
+    <!--
+      GetCapabilities:
+      @mime_filter: a content type ("image/*", "application/pdf") to limit
+        the answer, or "" for everything.
+      @capabilities: JSON, capabilities.schema.json. Content types mapped to
+        operations (stable ids, translated labels, icon names, wheel order).
+
+      Cheap, and meant to be cached. Refresh on CapabilitiesChanged.
+    -->
+    <method name="GetCapabilities">
+      <arg name="mime_filter" type="s" direction="in"/>
+      <arg name="capabilities" type="s" direction="out"/>
+    </method>
+
+    <!--
+      OperationsFor:
+      @uris: file:// or document-portal URIs.
+      @operations: JSON array of operation objects (capabilities.schema.json
+        #/$defs/operation) that fit this exact set, in wheel order. Types are
+        checked by content, not by name.
+    -->
+    <method name="OperationsFor">
+      <arg name="uris" type="as" direction="in"/>
+      <arg name="operations" type="s" direction="out"/>
+    </method>
+
+    <!--
+      Run: start an operation on files.
+      @operation: a stable id, e.g. "convert:audio/mpeg", "tool:compress",
+        "action:remove-background".
+      @uris: the inputs.
+      @hints: optional keys (unknown keys are ignored):
+        "output_folder"   s   folder for results; default beside each input
+        "preset"          s   a preset id, or "" for the operation's default
+        "options"         s   JSON object of operation options (job.schema.json #/$defs/options)
+        "interactive"     b   default true: show the tool window when the
+                              operation has options. false runs at once and
+                              needs the calling app to be allowed once.
+        "replace_original" b  default false: send originals to the Trash after success
+        "point"           (ii) screen point to show UI at (wheel, progress)
+        "parent_window"   s   xdg-foreign handle ("wayland:…" or "x11:…") to
+                              make any window a child of the caller's window
+        "activation_token" s  xdg-activation token, so the window may take focus
+      @job: object path of a new Job object.
+
+      Errors: io.github.m_umair_khan_dev.Pivot1.Error.UnknownOperation,
+        .NotSupported (the files do not fit), .EngineMissing, .NotAllowed,
+        .InvalidArgs.
+    -->
+    <method name="Run">
+      <arg name="operation" type="s" direction="in"/>
+      <arg name="uris" type="as" direction="in"/>
+      <arg name="hints" type="a{sv}" direction="in"/>
+      <arg name="job" type="o" direction="out"/>
+    </method>
+
+    <!--
+      RunFds: Run for sandboxed callers that hold file descriptors.
+      @fds: read-only descriptors of the inputs.
+      @names: a display name for each input (used for output names).
+      @hints: as for Run, plus:
+        "output_fd"  h  a directory descriptor to write results into, when
+                        the caller cannot name a folder Pivot can see.
+    -->
+    <method name="RunFds">
+      <annotation name="org.gtk.GDBus.C.UnixFD" value="true"/>
+      <arg name="operation" type="s" direction="in"/>
+      <arg name="fds" type="ah" direction="in"/>
+      <arg name="names" type="as" direction="in"/>
+      <arg name="hints" type="a{sv}" direction="in"/>
+      <arg name="job" type="o" direction="out"/>
+    </method>
+
+    <!--
+      ShowWheel: open the wheel for files at a point, for an app with its own
+      drag or a button. The user's choice then runs as if Run had been called.
+      @hints: "point", "parent_window", "activation_token", "output_folder".
+      @job: the started job, or "/" when the user closed the wheel.
+    -->
+    <method name="ShowWheel">
+      <arg name="uris" type="as" direction="in"/>
+      <arg name="hints" type="a{sv}" direction="in"/>
+      <arg name="job" type="o" direction="out"/>
+    </method>
+
+    <!--
+      GetAppearance: the look the host uses now, so a client can draw parts
+      that match. JSON, appearance.schema.json.
+    -->
+    <method name="GetAppearance">
+      <arg name="appearance" type="s" direction="out"/>
+    </method>
+
+    <signal name="AppearanceChanged">
+      <arg name="appearance" type="s"/>
+    </signal>
+
+    <!-- Engines were installed or removed; capabilities may differ. -->
+    <signal name="CapabilitiesChanged"/>
+
+    <!-- Minor version of Pivot1. Starts at 1. -->
+    <property name="Version" type="u" access="read"/>
+
+    <!-- "standalone" or "steward": which host answers. -->
+    <property name="Host" type="s" access="read"/>
+  </interface>
+
+  <!--
+    One object per job, at a path Run returned. It stays on the bus until a
+    minute after Finished, so a slow client can still read the result.
+  -->
+  <interface name="io.github.m_umair_khan_dev.Pivot1.Job">
+    <method name="Cancel"/>
+
+    <!-- "queued", "running", "done", "failed", "cancelled" -->
+    <property name="State" type="s" access="read"/>
+    <!-- 0.0 to 1.0, or -1.0 when the engine cannot tell -->
+    <property name="Progress" type="d" access="read"/>
+    <property name="Operation" type="s" access="read"/>
+
+    <signal name="Progress">
+      <arg name="fraction" type="d"/>
+      <arg name="detail" type="s"/>
+    </signal>
+
+    <!-- Sent exactly once. JSON, job.schema.json #/$defs/result. -->
+    <signal name="Finished">
+      <arg name="result" type="s"/>
+    </signal>
+  </interface>
+</node>

@@ -1,0 +1,24 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "pivot-cli"
+description = "The pivot command: convert and transform files from scripts and file manager actions."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "pivot"
+path = "src/main.rs"
+
+[dependencies]
+pivot-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+ctrlc = "3"
+
+[lints]
+workspace = true

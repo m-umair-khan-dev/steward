@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://m-umair-khan-dev.github.io/steward/pivot/job.schema.json",
+  "title": "Pivot job options and result",
+  "description": "DRAFT. The \"options\" hint of Pivot1.Run and the payload of Pivot1.Job.Finished.",
+  "$defs": {
+    "options": {
+      "type": "object",
+      "description": "Operation options. Each operation documents which keys it reads; unknown keys are ignored.",
+      "properties": {
+        "quality": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "max_width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "bitrate_kbps": {
+          "type": "integer",
+          "minimum": 8
+        },
+        "strip_metadata": {
+          "type": "boolean"
+        },
+        "page_range": {
+          "type": "string",
+          "examples": [
+            "1-3,7"
+          ]
+        },
+        "language": {
+          "type": "string",
+          "description": "For text recognition, an ISO 639 code.",
+          "examples": [
+            "eng",
+            "deu"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "result": {
+      "type": "object",
+      "required": [
+        "schema",
+        "state"
+      ],
+      "properties": {
+        "schema": {
+          "const": "pivot.result/1"
+        },
+        "state": {
+          "enum": [
+            "done",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "outputs": {
+          "type": "array",
+          "description": "One entry per file made, in input order.",
+          "items": {
+            "type": "object",
+            "required": [
+              "input",
+              "output"
+            ],
+            "properties": {
+              "input": {
+                "type": "string",
+                "description": "The input URI or display name."
+              },
+              "output": {
+                "type": "string",
+                "description": "file:// URI of the result, or the name written into output_fd."
+              },
+              "bytes": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "enum": [
+                "unsupported-input",
+                "engine-missing",
+                "engine-failed",
+                "no-space",
+                "permission-denied",
+                "timeout",
+                "not-allowed",
+                "internal"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "description": "Translated, for showing."
+            },
+            "input": {
+              "type": "string",
+              "description": "Which input failed, when one did."
+            }
+          }
+        },
+        "undo_token": {
+          "type": "string",
+          "description": "Opaque. A later version may add Pivot1.Undo(token); until then, Undo is offered in Pivot's or Steward's own window."
+        }
+      }
+    }
+  }
+}

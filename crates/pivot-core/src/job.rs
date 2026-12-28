@@ -1,0 +1,496 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! One request from start to finish: check each input by content, pick the
+//! engine, run its plan in the sandbox into a staging folder beside the
+//! destination, then place the result under a free name. A cancelled or
+//! failed run leaves nothing behind.
+
+use std::io;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+use serde::{Deserialize, Serialize};
+
+use crate::engine::{Output, Paths, ProgressState, Step};
+use crate::format::{Format, sniff};
+use crate::matrix;
+use crate::place::{LocalPlacer, Placer, split_name};
+use crate::registry::{OperationId, Registry};
+use crate::sandbox::Sandbox;
+use crate::uri;
+
+#[derive(Debug, Clone)]
+pub struct Request {
+    pub operation: OperationId,
+    pub inputs: Vec<PathBuf>,
+    /// Where results go. `None`: beside each input.
+    pub output_folder: Option<PathBuf>,
+    /// Send each original to the Trash after its result is in place.
+    pub replace_original: bool,
+}
+
+/// Shared cancel flag: set it from any thread and the running engine stops.
+#[derive(Debug, Clone, Default)]
+pub struct Cancel(Arc<AtomicBool>);
+
+impl Cancel {
+    pub fn cancel(&self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum State {
+    Done,
+    Failed,
+    Cancelled,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ErrorCode {
+    UnsupportedInput,
+    EngineMissing,
+    EngineFailed,
+    NoSpace,
+    PermissionDenied,
+    Timeout,
+    NotAllowed,
+    Internal,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobError {
+    pub code: ErrorCode,
+    pub message: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub input: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OutputEntry {
+    pub input: String,
+    pub output: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+}
+
+/// The result, as `interfaces/job.schema.json` `#/$defs/result` describes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobResult {
+    pub schema: String,
+    pub state: State,
+    pub outputs: Vec<OutputEntry>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<JobError>,
+}
+
+pub struct Runner {
+    pub registry: Registry,
+    pub sandbox: Sandbox,
+    pub placer: Box<dyn Placer>,
+    /// The longest one engine command may run.
+    pub timeout: Duration,
+}
+
+/// Progress for the whole request, 0 to 1, or `None` while an engine cannot
+/// tell; and the name of the file being worked on.
+pub type ProgressFn<'a> = dyn FnMut(Option<f64>, &str) + 'a;
+
+impl Runner {
+    /// Probes engines and the sandbox, with Pivot's own placer.
+    pub fn detect() -> Self {
+        Runner {
+            registry: Registry::detect(),
+            sandbox: Sandbox::detect(),
+            placer: Box::new(LocalPlacer),
+            timeout: Duration::from_secs(6 * 3600),
+        }
+    }
+
+    pub fn run(&self, request: &Request, cancel: &Cancel, progress: &mut ProgressFn) -> JobResult {
+        let mut outputs = Vec::new();
+        let mut first_error = None;
+        let count = request.inputs.len().max(1) as f64;
+        for (i, input) in request.inputs.iter().enumerate() {
+            let name = display_name(input);
+            let mut step_progress =
+                |p: Option<f64>| progress(p.map(|p| (i as f64 + p) / count), &name);
+            step_progress(Some(0.0));
+            match self.run_one(request, input, cancel, &mut step_progress) {
+                Ok(entry) => outputs.push(entry),
+                Err(Failure::Cancelled) => {
+                    return JobResult {
+                        schema: SCHEMA.into(),
+                        state: State::Cancelled,
+                        outputs,
+                        error: None,
+                    };
+                }
+                Err(Failure::Error(mut e)) => {
+                    e.input = Some(uri::from_path(input));
+                    first_error.get_or_insert(e);
+                }
+            }
+        }
+        progress(Some(1.0), "");
+        JobResult {
+            schema: SCHEMA.into(),
+            state: if first_error.is_some() {
+                State::Failed
+            } else {
+                State::Done
+            },
+            outputs,
+            error: first_error,
+        }
+    }
+
+    fn run_one(
+        &self,
+        request: &Request,
+        input: &Path,
+        cancel: &Cancel,
+        progress: &mut dyn FnMut(Option<f64>),
+    ) -> Result<OutputEntry, Failure> {
+        let input = input
+            .canonicalize()
+            .map_err(|e| io_failure(e, &format!("Cannot read {}", display_name(input))))?;
+        if !input.is_file() {
+            return Err(fail(
+                ErrorCode::UnsupportedInput,
+                format!("{} is not a file", display_name(&input)),
+            ));
+        }
+        let from = sniff(&input)
+            .map_err(|e| io_failure(e, &format!("Cannot read {}", display_name(&input))))?
+            .ok_or_else(|| {
+                fail(
+                    ErrorCode::UnsupportedInput,
+                    format!("Pivot cannot work with {}", display_name(&input)),
+                )
+            })?;
+        let to = request.operation.target().ok_or_else(|| {
+            fail(
+                ErrorCode::Internal,
+                format!("Unknown operation {}", request.operation.0),
+            )
+        })?;
+        let Some((engine, info)) = self.registry.route(from, to) else {
+            return Err(if from != to && matrix::targets(from).contains(&to) {
+                fail(
+                    ErrorCode::EngineMissing,
+                    format!(
+                        "Converting {} to {} needs a program that is not installed",
+                        from.label(),
+                        to.label()
+                    ),
+                )
+            } else {
+                fail(
+                    ErrorCode::UnsupportedInput,
+                    format!(
+                        "{} cannot be converted to {}",
+                        display_name(&input),
+                        to.label()
+                    ),
+                )
+            });
+        };
+
+        let folder = match &request.output_folder {
+            Some(f) => f.clone(),
+            None => input
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| PathBuf::from("/")),
+        };
+        let staging = Staging::new(&folder)
+            .map_err(|e| io_failure(e, &format!("Cannot write in {}", folder.display())))?;
+        let input_name = format!("input.{}", from.ext());
+        // Engines never see the user's file name: inside the sandbox the
+        // input is /in/input.<ext>; outside, a link with that name.
+        let (plan_input, plan_out) = if self.sandbox.is_on() {
+            (
+                Path::new(crate::sandbox::IN_DIR).join(&input_name),
+                PathBuf::from(crate::sandbox::OUT_DIR),
+            )
+        } else {
+            let link = staging.inbox.join(&input_name);
+            std::os::unix::fs::symlink(&input, &link)
+                .map_err(|e| io_failure(e, "Cannot prepare the work folder"))?;
+            (link, staging.outbox.clone())
+        };
+        let plan = engine
+            .plan(
+                info,
+                from,
+                to,
+                &Paths {
+                    input: &plan_input,
+                    out_dir: &plan_out,
+                },
+            )
+            .map_err(|_| fail(ErrorCode::Internal, "The engine refused the plan".into()))?;
+
+        let mut state = ProgressState::default();
+        for step in plan.steps {
+            if cancel.is_cancelled() {
+                return Err(Failure::Cancelled);
+            }
+            match step {
+                Step::MakeDir(name) => std::fs::create_dir(staging.outbox.join(name))
+                    .map_err(|e| io_failure(e, "Cannot prepare the work folder"))?,
+                Step::Native(work) => work(&input, &staging.outbox).map_err(|e| {
+                    fail(ErrorCode::EngineFailed, format!("Could not convert: {e}"))
+                })?,
+                Step::Run { program, args } => {
+                    let mut command = self.sandbox.command(
+                        &program,
+                        &args,
+                        Some((&input, &input_name)),
+                        &staging.outbox,
+                    );
+                    let tail = self.run_command(&mut command, cancel, &mut |line| {
+                        if let Some(p) = engine.progress(line, &mut state) {
+                            progress(Some(p));
+                        }
+                    })?;
+                    if let Some(message) = tail {
+                        return Err(fail(ErrorCode::EngineFailed, message));
+                    }
+                }
+            }
+        }
+
+        let (stem, _) = split_name(&display_name(&input)).to_owned_pair();
+        let (staged, wanted) = match &plan.output {
+            Output::File(name) => (staging.outbox.join(name), format!("{stem}.{}", to.ext())),
+            Output::Collect(dir) => {
+                let dir = staging.outbox.join(dir);
+                let mut entries: Vec<_> = std::fs::read_dir(&dir)
+                    .map_err(|e| io_failure(e, "The engine left no result"))?
+                    .filter_map(|e| e.ok().map(|e| e.path()))
+                    .collect();
+                match entries.len() {
+                    0 => {
+                        return Err(fail(
+                            ErrorCode::EngineFailed,
+                            "The engine made nothing".into(),
+                        ));
+                    }
+                    1 => (entries.remove(0), format!("{stem}.{}", to.ext())),
+                    _ => (dir, stem.clone()),
+                }
+            }
+        };
+        if staged.symlink_metadata().is_err() {
+            return Err(fail(
+                ErrorCode::EngineFailed,
+                "The engine made nothing".into(),
+            ));
+        }
+        let placed = self
+            .placer
+            .place(&staged, &folder, &wanted)
+            .map_err(|e| io_failure(e, &format!("Cannot save in {}", folder.display())))?;
+        let bytes = std::fs::metadata(&placed)
+            .ok()
+            .filter(|m| m.is_file())
+            .map(|m| m.len());
+        if request.replace_original {
+            self.placer.trash_original(&input).map_err(|e| {
+                fail(
+                    ErrorCode::PermissionDenied,
+                    format!(
+                        "Saved {}, but could not move the original to the Trash: {e}",
+                        display_name(&placed)
+                    ),
+                )
+            })?;
+        }
+        progress(Some(1.0));
+        Ok(OutputEntry {
+            input: uri::from_path(&input),
+            output: uri::from_path(&placed),
+            bytes,
+        })
+    }
+
+    /// Runs one engine command. `Ok(None)` on success, `Ok(Some(message))`
+    /// when the engine failed, with the end of what it printed.
+    fn run_command(
+        &self,
+        command: &mut std::process::Command,
+        cancel: &Cancel,
+        on_line: &mut dyn FnMut(&str),
+    ) -> Result<Option<String>, Failure> {
+        let mut child = command
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(|e| {
+                fail(
+                    ErrorCode::EngineMissing,
+                    format!("Could not start the engine: {e}"),
+                )
+            })?;
+        let stderr = child.stderr.take().expect("stderr is piped");
+        let (tx, rx) = mpsc::channel::<String>();
+        let reader = std::thread::spawn(move || {
+            use std::io::BufRead;
+            // Engines end progress lines with \r or \n.
+            let mut buf = Vec::new();
+            let mut r = io::BufReader::new(stderr);
+            loop {
+                buf.clear();
+                match r.read_until(b'\n', &mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(_) => {
+                        for part in String::from_utf8_lossy(&buf).split('\r') {
+                            if tx.send(part.trim_end().to_string()).is_err() {
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let started = Instant::now();
+        let mut tail: Vec<String> = Vec::new();
+        let outcome = loop {
+            if cancel.is_cancelled() {
+                break Err(Failure::Cancelled);
+            }
+            if started.elapsed() > self.timeout {
+                break Err(fail(
+                    ErrorCode::Timeout,
+                    "The engine took too long and was stopped".into(),
+                ));
+            }
+            match rx.recv_timeout(Duration::from_millis(100)) {
+                Ok(line) => {
+                    on_line(&line);
+                    if !line.is_empty() && !line.contains('=') {
+                        tail.push(line);
+                        if tail.len() > 8 {
+                            tail.remove(0);
+                        }
+                    }
+                }
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => break Ok(()),
+            }
+        };
+        if outcome.is_err() {
+            let _ = child.kill();
+        }
+        let status = child
+            .wait()
+            .map_err(|e| fail(ErrorCode::Internal, e.to_string()))?;
+        let _ = reader.join();
+        outcome?;
+        if status.success() {
+            Ok(None)
+        } else {
+            let detail = tail.join("\n");
+            Ok(Some(if detail.is_empty() {
+                format!("The engine stopped with {status}")
+            } else {
+                format!("The engine could not convert this file:\n{detail}")
+            }))
+        }
+    }
+}
+
+const SCHEMA: &str = "pivot.result/1";
+
+enum Failure {
+    Cancelled,
+    Error(JobError),
+}
+
+fn fail(code: ErrorCode, message: String) -> Failure {
+    Failure::Error(JobError {
+        code,
+        message,
+        input: None,
+    })
+}
+
+fn io_failure(e: io::Error, what: &str) -> Failure {
+    let code = match e.kind() {
+        io::ErrorKind::PermissionDenied | io::ErrorKind::ReadOnlyFilesystem => {
+            ErrorCode::PermissionDenied
+        }
+        io::ErrorKind::StorageFull | io::ErrorKind::QuotaExceeded => ErrorCode::NoSpace,
+        io::ErrorKind::NotFound | io::ErrorKind::InvalidData => ErrorCode::UnsupportedInput,
+        _ => ErrorCode::Internal,
+    };
+    fail(code, format!("{what}: {e}"))
+}
+
+fn display_name(path: &Path) -> String {
+    path.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_else(|| path.display().to_string())
+}
+
+trait OwnedPair {
+    fn to_owned_pair(self) -> (String, String);
+}
+
+impl OwnedPair for (&str, &str) {
+    fn to_owned_pair(self) -> (String, String) {
+        (self.0.to_string(), self.1.to_string())
+    }
+}
+
+/// A hidden work folder inside the destination folder, so the final
+/// rename is on the same filesystem. Removed when dropped, whatever
+/// happened. `remove_dir_all` does not follow the input link.
+struct Staging {
+    root: PathBuf,
+    inbox: PathBuf,
+    outbox: PathBuf,
+}
+
+impl Staging {
+    fn new(folder: &Path) -> io::Result<Self> {
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let n = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let root = folder.join(format!(".pivot-work-{}-{n}", std::process::id()));
+        std::fs::create_dir(&root)?;
+        let staging = Staging {
+            inbox: root.join("in"),
+            outbox: root.join("out"),
+            root,
+        };
+        std::fs::create_dir(&staging.inbox)?;
+        std::fs::create_dir(&staging.outbox)?;
+        Ok(staging)
+    }
+}
+
+impl Drop for Staging {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+/// The formats of these files, or the first one Pivot cannot read.
+pub fn formats_of(paths: &[PathBuf]) -> Result<Vec<Format>, PathBuf> {
+    paths
+        .iter()
+        .map(|p| sniff(p).ok().flatten().ok_or_else(|| p.clone()))
+        .collect()
+}
