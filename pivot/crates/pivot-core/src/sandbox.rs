@@ -1,0 +1,150 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! Running engines with no network, no home folder and no other files: only
+//! the system's programs and libraries (read-only), the one input
+//! (read-only, at `/in/input.<ext>`) and a fresh output folder (`/out`).
+//!
+//! Uses bubblewrap (`bwrap`). Where it is missing or cannot start (some
+//! containers, strict snaps, Flatpak), engines run unsandboxed and
+//! [`Sandbox::kind`] says so, so the user can be told. `PIVOT_NO_SANDBOX=1`
+//! forces that fallback, so it stays tested.
+//!
+//! `/proc` is not mounted: Docker refuses a fresh proc mount (Steward's ADR
+//! 0005 found the same), and the engines here do not need it.
+
+use std::ffi::{OsStr, OsString};
+use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+
+/// Where the input and output folder appear inside the sandbox.
+pub const IN_DIR: &str = "/in";
+pub const OUT_DIR: &str = "/out";
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Sandbox {
+    Bwrap(PathBuf),
+    None,
+}
+
+impl Sandbox {
+    /// Finds bubblewrap and checks it can start a process here.
+    pub fn detect() -> Sandbox {
+        if std::env::var_os("PIVOT_NO_SANDBOX").is_some_and(|v| v == "1") {
+            return Sandbox::None;
+        }
+        let Some(bwrap) = crate::engine::find_program("bwrap") else {
+            return Sandbox::None;
+        };
+        let candidate = Sandbox::Bwrap(bwrap);
+        let Some(dir) = crate::engine::probe_dir("sandbox-check") else {
+            return Sandbox::None;
+        };
+        let works = candidate
+            .command(Path::new("/usr/bin/true"), &[], None, &dir)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success());
+        let _ = std::fs::remove_dir_all(&dir);
+        if works { candidate } else { Sandbox::None }
+    }
+
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Sandbox::Bwrap(_) => "bwrap",
+            Sandbox::None => "none",
+        }
+    }
+
+    pub fn is_on(&self) -> bool {
+        matches!(self, Sandbox::Bwrap(_))
+    }
+
+    /// A command running `program args`. `input` is `(real path, name
+    /// inside /in)`. `out_dir` is the real output folder, writable.
+    pub fn command(
+        &self,
+        program: &Path,
+        args: &[OsString],
+        input: Option<(&Path, &str)>,
+        out_dir: &Path,
+    ) -> Command {
+        let Sandbox::Bwrap(bwrap) = self else {
+            let mut c = Command::new(program);
+            c.args(args).current_dir(out_dir).stdin(Stdio::null());
+            return c;
+        };
+        let mut c = Command::new(bwrap);
+        c.stdin(Stdio::null());
+        c.args([
+            "--unshare-all",
+            "--die-with-parent",
+            "--new-session",
+            "--clearenv",
+            "--setenv",
+            "PATH",
+            "/usr/bin:/bin",
+            "--setenv",
+            "LANG",
+            "C.UTF-8",
+            "--setenv",
+            "HOME",
+            "/tmp",
+            "--ro-bind",
+            "/usr",
+            "/usr",
+            "--dev",
+            "/dev",
+            "--tmpfs",
+            "/tmp",
+        ]);
+        // Merged /usr links, or the real folders on older layouts.
+        for top in ["bin", "sbin", "lib", "lib32", "lib64"] {
+            let path = Path::new("/").join(top);
+            match std::fs::read_link(&path) {
+                Ok(target) => {
+                    c.arg("--symlink").arg(target).arg(&path);
+                }
+                Err(_) if path.is_dir() => {
+                    c.arg("--ro-bind").arg(&path).arg(&path);
+                }
+                Err(_) => {}
+            }
+        }
+        // Only what programs need from /etc: the linker cache, alternatives
+        // (shared libraries are found through them on Debian and Ubuntu),
+        // fonts for rendering.
+        for etc in ["/etc/ld.so.cache", "/etc/alternatives", "/etc/fonts"] {
+            c.arg("--ro-bind-try").arg(etc).arg(etc);
+        }
+        if let Some((real, name)) = input {
+            c.arg("--ro-bind")
+                .arg(real)
+                .arg(Path::new(IN_DIR).join(name));
+        }
+        c.arg("--bind").arg(out_dir).arg(OUT_DIR);
+        c.arg("--chdir").arg(OUT_DIR);
+        c.arg("--").arg(program).args(args);
+        c
+    }
+
+    /// The path a plan should write for the input and the output folder.
+    pub fn paths_for(
+        &self,
+        real_input: &Path,
+        input_name: &str,
+        real_out: &Path,
+    ) -> (PathBuf, PathBuf) {
+        match self {
+            Sandbox::Bwrap(_) => (Path::new(IN_DIR).join(input_name), PathBuf::from(OUT_DIR)),
+            Sandbox::None => (real_input.to_path_buf(), real_out.to_path_buf()),
+        }
+    }
+}
+
+/// True if `name` is a single, harmless path component.
+pub fn safe_component(name: &OsStr) -> bool {
+    let b = std::os::unix::ffi::OsStrExt::as_bytes(name);
+    !b.is_empty() && b != b"." && b != b".." && !b.contains(&b'/') && !b.contains(&0)
+}

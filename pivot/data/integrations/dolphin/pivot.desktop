@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Dolphin service menu: right-click › Convert with Pivot.
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=application/pdf;application/vnd.rar;application/x-compressed-tar;application/x-subrip;application/x-tar;application/zip;audio/flac;audio/mp4;audio/mpeg;audio/ogg;audio/x-aiff;audio/x-ms-wma;audio/x-opus+ogg;audio/x-wav;image/avif;image/bmp;image/gif;image/heic;image/jpeg;image/png;image/svg+xml;image/tiff;image/webp;text/vtt;video/mp4;video/quicktime;video/webm;video/x-matroska;video/x-msvideo;video/x-ms-wmv;
+Actions=convert;
+X-KDE-Priority=TopLevel
+
+[Desktop Action convert]
+Name=Convert with Pivot
+Icon=applications-utilities
+Exec=pivot-app %U
