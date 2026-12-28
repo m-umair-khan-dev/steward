@@ -852,3 +852,29 @@ fn pv6_07_csv_and_tsv_convert_inside_pivot() {
         "city\tnote\nParis, FR\tbig\n"
     );
 }
+
+#[test]
+fn pv6_08_a_pdf_becomes_markdown_and_through_it_word_and_epub() {
+    let r = runner();
+    if !have(&r, &["poppler"]) {
+        return;
+    }
+    let d = temp("pdf-markdown");
+    let report = d.join("report.pdf");
+    std::fs::write(&report, text_pdf(3)).unwrap();
+    let result = convert(&r, &report, Format::Md);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let md = std::fs::read_to_string(d.join("report.md")).unwrap();
+    // One size throughout: three paragraphs, no headings.
+    assert_eq!(md, "Page 1\n\nPage 2\n\nPage 3\n");
+    if !have(&r, &["pandoc"]) {
+        return;
+    }
+    for to in [Format::Docx, Format::Epub, Format::Odt, Format::Html] {
+        let result = convert(&r, &report, to);
+        assert_eq!(result.state, State::Done, "{to:?}: {:?}", result.error);
+        let out = pivot_core::uri::to_path(&result.outputs[0].output).unwrap();
+        assert_eq!(sniff(&out).unwrap(), Some(to));
+    }
+    no_work_left(&d);
+}

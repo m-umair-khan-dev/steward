@@ -21,6 +21,7 @@ pub mod engine;
 pub mod format;
 pub mod job;
 pub mod matrix;
+pub mod pdf_markdown;
 pub mod place;
 pub mod queue;
 pub mod registry;

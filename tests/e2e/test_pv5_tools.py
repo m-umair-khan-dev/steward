@@ -853,3 +853,24 @@ def test_PV6_06_an_office_document_converts_to_pdf_and_a_sheet_to_excel(app, hom
     import zipfile
     with zipfile.ZipFile(sheet) as z:
         assert any(n.startswith("xl/worksheets/") for n in z.namelist())
+
+
+def test_PV6_07_a_pdf_converts_to_markdown_and_to_word(app, home):
+    folder = home / "Documents" / "pdf-markdown"
+    folder.mkdir(parents=True, exist_ok=True)
+    text_pdf(folder / "minutes.pdf", 2)
+    open_with_selection(app, folder, "minutes.pdf")
+    app.action("win.pivot-convert")
+    wait_for(lambda: "Convert to Markdown" in app.a11y_names(), "the wheel for a PDF", timeout=15)
+    app.a11y_click("Convert to Markdown", role="menu item", within="Convert and edit")
+    out = folder / "minutes.md"
+    wait_for(lambda: out.exists(), "the Markdown", timeout=30)
+    assert out.read_text() == "Page 1\n\nPage 2\n"
+    app.action("win.pivot-convert")
+    wait_for(lambda: "Convert to DOCX" in app.a11y_names(), "the wheel again", timeout=15)
+    app.a11y_click("Convert to DOCX", role="menu item", within="Convert and edit")
+    word = folder / "minutes.docx"
+    wait_for(lambda: word.exists(), "the Word document", timeout=60)
+    import zipfile
+    with zipfile.ZipFile(word) as z:
+        assert "Page 2" in z.read("word/document.xml").decode()

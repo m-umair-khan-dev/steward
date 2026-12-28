@@ -13,7 +13,9 @@
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 
-use super::{Engine, EngineInfo, Output, Paths, Plan, PlanError, Step, find_program, probe_output};
+use super::{
+    Engine, EngineInfo, Output, Paths, Plan, PlanError, Step, find_program, poppler, probe_output,
+};
 use crate::format::Format;
 
 pub struct Pandoc;
@@ -72,6 +74,10 @@ impl Engine for Pandoc {
             .trim()
             .to_string();
         let mut features = BTreeSet::new();
+        // A PDF's text, as Markdown, goes on to the other formats.
+        if find_program(poppler::HTML).is_some() {
+            features.insert(poppler::HTML.to_string());
+        }
         // Our own arguments and an empty document; no user file.
         let tried = probe_output(
             &program,
@@ -96,13 +102,19 @@ impl Engine for Pandoc {
         })
     }
 
-    fn conversions(&self, _info: &EngineInfo) -> Vec<(Format, Format)> {
+    fn conversions(&self, info: &EngineInfo) -> Vec<(Format, Format)> {
+        let from_pdf = info.features.contains(poppler::HTML).then_some(Format::Pdf);
         DOCUMENTS
             .iter()
+            .chain(from_pdf.iter())
             .flat_map(|from| {
                 crate::matrix::targets(*from)
                     .into_iter()
                     .filter(|to| writer(*to).is_some())
+                    // Poppler gives a PDF's Markdown and text itself.
+                    .filter(move |to| {
+                        !(*from == Format::Pdf && matches!(to, Format::Md | Format::Txt))
+                    })
                     .map(move |to| (*from, to))
             })
             .collect()
@@ -115,11 +127,20 @@ impl Engine for Pandoc {
         to: Format,
         paths: &Paths,
     ) -> Result<Plan, PlanError> {
-        let (Some(read), Some(write)) = (reader(from), writer(to)) else {
+        let pdf = from == Format::Pdf && info.features.contains(poppler::HTML);
+        let read = if pdf { Some("markdown") } else { reader(from) };
+        let (Some(read), Some(write)) = (read, writer(to)) else {
             return Err(PlanError::Unsupported);
         };
-        if from == to {
+        if from == to || (pdf && matches!(to, Format::Md | Format::Txt)) {
             return Err(PlanError::Unsupported);
+        }
+        let mut steps = Vec::new();
+        let mut input = paths.input.as_os_str().to_owned();
+        if pdf {
+            let program = find_program(poppler::HTML).ok_or(PlanError::Unsupported)?;
+            steps = poppler::markdown_steps(program, paths);
+            input = paths.out_dir.join(poppler::MARKDOWN).into_os_string();
         }
         let name = format!("out.{}", to.ext());
         let mut args: Vec<OsString> = Vec::new();
@@ -141,12 +162,13 @@ impl Engine for Pandoc {
         args.push(paths.out_dir.join(&name).into_os_string());
         // Everything after "--" is a file, even a name that starts with "-".
         args.push("--".into());
-        args.push(paths.input.as_os_str().to_owned());
+        args.push(input);
+        steps.push(Step::Run {
+            program: info.program.clone(),
+            args,
+        });
         Ok(Plan {
-            steps: vec![Step::Run {
-                program: info.program.clone(),
-                args,
-            }],
+            steps,
             output: Output::File(name),
         })
     }

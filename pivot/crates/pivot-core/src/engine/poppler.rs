@@ -3,7 +3,9 @@
 
 //! Poppler's `pdftoppm`: PDF pages to JPEG or PNG at 300 DPI. One page gives
 //! one picture; several pages give a folder of them. Its `pdftotext`, where
-//! installed beside it, gives the text, laid out as on the page.
+//! installed beside it, gives the text, laid out as on the page; its
+//! `pdftohtml -xml` gives each run of text with its place and size, from
+//! which Pivot writes Markdown ([`crate::pdf_markdown`]).
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;
@@ -21,6 +23,40 @@ const RESULT_DIR: &str = "pages";
 /// Poppler's text extractor, found beside `pdftoppm`.
 const TEXT: &str = "pdftotext";
 
+/// Poppler's converter whose XML gives text with its place and size.
+pub(crate) const HTML: &str = "pdftohtml";
+
+/// The Markdown [`markdown_steps`] leave in the work folder.
+pub(crate) const MARKDOWN: &str = "text.md";
+
+/// Steps that leave the PDF's text as Markdown in [`MARKDOWN`]: `pdftohtml`
+/// (`program`) reports the text, Pivot writes the Markdown.
+pub(crate) fn markdown_steps(program: std::path::PathBuf, paths: &Paths) -> Vec<Step> {
+    vec![
+        Step::Run {
+            program,
+            args: vec![
+                "-xml".into(),
+                // Text only; pictures are not kept.
+                "-i".into(),
+                "-q".into(),
+                "-enc".into(),
+                "UTF-8".into(),
+                paths.input.as_os_str().to_owned(),
+                // pdftohtml adds ".xml".
+                paths.out_dir.join("text").into_os_string(),
+            ],
+        },
+        Step::Native(Box::new(|_input, out| {
+            let xml = std::fs::read_to_string(out.join("text.xml"))?;
+            std::fs::write(
+                out.join(MARKDOWN),
+                crate::pdf_markdown::from_pdftohtml_xml(&xml),
+            )
+        })),
+    ]
+}
+
 impl Engine for Poppler {
     fn id(&self) -> &'static str {
         "poppler"
@@ -35,8 +71,10 @@ impl Engine for Poppler {
             .trim()
             .to_string();
         let mut features = BTreeSet::new();
-        if program.with_file_name(TEXT).is_file() {
-            features.insert(TEXT.to_string());
+        for tool in [TEXT, HTML] {
+            if program.with_file_name(tool).is_file() {
+                features.insert(tool.to_string());
+            }
         }
         Some(EngineInfo {
             id: "poppler",
@@ -50,6 +88,9 @@ impl Engine for Poppler {
         let mut pairs = vec![(Format::Pdf, Format::Jpeg), (Format::Pdf, Format::Png)];
         if info.features.contains(TEXT) {
             pairs.push((Format::Pdf, Format::Txt));
+        }
+        if info.features.contains(HTML) {
+            pairs.push((Format::Pdf, Format::Md));
         }
         pairs
     }
@@ -75,6 +116,12 @@ impl Engine for Poppler {
                     ],
                 }],
                 output: Output::File("out.txt".into()),
+            });
+        }
+        if (from, to) == (Format::Pdf, Format::Md) && info.features.contains(HTML) {
+            return Ok(Plan {
+                steps: markdown_steps(info.program.with_file_name(HTML), paths),
+                output: Output::File(MARKDOWN.into()),
             });
         }
         let kind = match (from, to) {

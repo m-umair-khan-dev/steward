@@ -35,7 +35,7 @@ pub fn targets(from: Format) -> Vec<Format> {
             t
         }
         Mp3 | M4a | Wav | Flac | Ogg | Opus | Aiff | Wma => others(&AUDIO),
-        Pdf => vec![Jpeg, Png, Txt],
+        Pdf => vec![Jpeg, Png, Txt, Md, Docx, Odt, Epub, Html],
         Xlsx | Xls | Ods | Csv | Tsv => others(&SHEETS),
         Pptx | Ppt | Odp => others(&SLIDES),
         Docx | Odt | Rtf | Epub | Md | Html | Doc => {
