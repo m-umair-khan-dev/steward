@@ -11,6 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-dist}"
+# shellcheck source=/dev/null
 . /etc/os-release
 version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
 app_id=io.github.m_umair_khan_dev.pivot
