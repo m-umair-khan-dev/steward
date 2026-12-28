@@ -58,7 +58,10 @@
       @hints: optional keys (unknown keys are ignored):
         "output_folder"   s   folder for results; default beside each input
         "preset"          s   a preset id, or "" for the operation's default
-        "options"         s   JSON object of operation options (job.schema.json #/$defs/options)
+        "options"         s   JSON object of operation options (job.schema.json #/$defs/options);
+                              a{sv} with the same keys is taken too. Each tool
+                              lists its options in GetCapabilities. Unknown
+                              keys are ignored; a bad value is InvalidArgs.
         "interactive"     b   default true: show the tool window when the
                               operation has options. false runs at once and
                               needs the calling app to be allowed once.

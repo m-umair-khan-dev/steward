@@ -6,8 +6,16 @@
   "$defs": {
     "options": {
       "type": "object",
-      "description": "Operation options. Each operation documents which keys it reads; unknown keys are ignored.",
+      "description": "Operation options. Each tool lists the keys it reads, with types and defaults, in its capabilities entry (\"options\"). Unknown keys are ignored; a known key with a bad value fails with invalid-options.",
       "properties": {
+        "level": {
+          "enum": [
+            "light",
+            "balanced",
+            "strong"
+          ],
+          "description": "tool:compress. How much smaller, against quality."
+        },
         "quality": {
           "type": "integer",
           "minimum": 1,
@@ -102,6 +110,7 @@
                 "permission-denied",
                 "timeout",
                 "not-allowed",
+                "invalid-options",
                 "internal"
               ]
             },

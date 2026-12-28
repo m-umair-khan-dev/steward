@@ -13,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::engine::{Engine, EngineInfo};
 use crate::format::Format;
 use crate::matrix;
+use crate::tool::{self, OptionSpec, Tool};
 
 /// A stable operation id such as `convert:audio/mpeg`. Never a label.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -24,18 +25,30 @@ impl OperationId {
         OperationId(format!("convert:{}", to.mime()))
     }
 
+    pub fn tool(name: &str) -> Self {
+        OperationId(format!("tool:{name}"))
+    }
+
     /// The target of a `convert:` id.
     pub fn target(&self) -> Option<Format> {
         Format::from_mime(self.0.strip_prefix("convert:")?)
     }
 
-    /// An id, or a short form a person might type ("mp3", "jpeg").
+    /// The tool of a `tool:` id that Pivot knows.
+    pub fn tool_of(&self) -> Option<&'static dyn Tool> {
+        tool::by_name(self.0.strip_prefix("tool:")?)
+    }
+
+    /// An id, or a short form a person might type ("mp3", "jpeg",
+    /// "compress").
     pub fn parse(text: &str) -> Option<Self> {
         if text.contains(':') {
             let id = OperationId(text.to_string());
-            return id.target().map(|_| id);
+            return (id.target().is_some() || id.tool_of().is_some()).then_some(id);
         }
-        Format::from_name(text).map(OperationId::convert)
+        Format::from_name(text)
+            .map(OperationId::convert)
+            .or_else(|| tool::by_name(text).map(|t| OperationId::tool(t.name())))
     }
 }
 
@@ -59,6 +72,9 @@ pub struct Operation {
     pub engine: String,
     pub output_mime: String,
     pub destructive: bool,
+    /// What a tool window asks before running; empty for conversions.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub options: Vec<OptionSpec>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -113,6 +129,65 @@ impl Registry {
         self.routes.get(&(from, to)).map(|i| &self.engines[*i])
     }
 
+    /// The probed engine with this id.
+    fn engine(&self, id: &str) -> Option<&(Box<dyn Engine>, EngineInfo)> {
+        self.engines.iter().find(|(e, _)| e.id() == id)
+    }
+
+    /// The engine that does `tool` for `from`, if any.
+    pub fn tool_route(
+        &self,
+        tool: &dyn Tool,
+        from: Format,
+    ) -> Option<&(Box<dyn Engine>, EngineInfo)> {
+        tool.engines(from)
+            .iter()
+            .filter_map(|id| self.engine(id))
+            .find(|(_, info)| tool.supports(from, info))
+    }
+
+    /// Tools offered for one format, in wheel order.
+    pub fn tools(&self, from: Format) -> Vec<Operation> {
+        self.tools_for(&[from])
+    }
+
+    /// Tools that work on every one of these formats.
+    pub fn tools_for(&self, formats: &[Format]) -> Vec<Operation> {
+        let Some(first) = formats.first() else {
+            return Vec::new();
+        };
+        tool::all()
+            .iter()
+            .filter(|t| formats.iter().all(|f| self.tool_route(**t, *f).is_some()))
+            .filter_map(|t| {
+                let (engine, _) = self.tool_route(*t, *first)?;
+                let output = t.output(*first);
+                Some(Operation {
+                    id: OperationId::tool(t.name()),
+                    kind: OperationKind::Tool,
+                    label: t.label(),
+                    short_label: t.short_label(),
+                    icon: t.icon().to_string(),
+                    order: t.order(),
+                    has_options: !t.options().is_empty(),
+                    engine: engine.id().to_string(),
+                    output_mime: output.mime().to_string(),
+                    destructive: false,
+                    options: t.options(),
+                })
+            })
+            .collect()
+    }
+
+    /// Whether `id` is offered for all of these formats.
+    pub fn offers(&self, formats: &[Format], id: &OperationId) -> bool {
+        if id.tool_of().is_some() {
+            self.tools_for(formats).iter().any(|o| &o.id == id)
+        } else {
+            self.operations_for(formats).iter().any(|o| &o.id == id)
+        }
+    }
+
     /// Conversions offered for one format, in wheel order.
     pub fn operations(&self, from: Format) -> Vec<Operation> {
         matrix::targets(from)
@@ -153,7 +228,7 @@ impl Registry {
                 mime: f.mime().to_string(),
                 min_count: 1,
                 max_count: None,
-                operations: self.operations(f),
+                operations: [self.operations(f), self.tools(f)].concat(),
             })
             .filter(|t| !t.operations.is_empty())
             .collect();
@@ -186,6 +261,7 @@ fn convert_operation(to: Format, order: i32, engine: &str) -> Operation {
         engine: engine.to_string(),
         output_mime: to.mime().to_string(),
         destructive: false,
+        options: Vec::new(),
     }
 }
 
@@ -292,5 +368,72 @@ mod tests {
         let a = registry().engines_hash();
         let b = Registry::with_probed(vec![ffmpeg_with(&["aac"])]).engines_hash();
         assert_ne!(a, b);
+    }
+
+    fn with_vips() -> Registry {
+        use crate::engine::vips::Vips;
+        let vips = EngineInfo {
+            id: "vips",
+            program: "/usr/bin/vips".into(),
+            version: "8.18.5".into(),
+            features: ["jpegload", "jpegsave", "pngload", "pngsave"]
+                .iter()
+                .map(|s| s.to_string())
+                .collect(),
+        };
+        Registry::with_probed(vec![(Box::new(Vips), vips)])
+    }
+
+    #[test]
+    fn tools_sit_beside_conversions_but_not_in_the_convert_list() {
+        let r = with_vips();
+        let tools = r.tools(Format::Jpeg);
+        assert_eq!(tools.len(), 1);
+        let compress = &tools[0];
+        assert_eq!(compress.id.0, "tool:compress");
+        assert_eq!(compress.kind, OperationKind::Tool);
+        assert_eq!(compress.output_mime, "image/jpeg");
+        assert!(compress.has_options && !compress.options.is_empty());
+        assert!(
+            r.operations(Format::Jpeg)
+                .iter()
+                .all(|o| o.kind == OperationKind::Convert)
+        );
+        let caps = r.capabilities(Some("image/jpeg"));
+        assert!(
+            caps.types[0]
+                .operations
+                .iter()
+                .any(|o| o.id.0 == "tool:compress")
+        );
+    }
+
+    #[test]
+    fn several_files_get_a_tool_only_when_each_can_have_it() {
+        let r = with_vips();
+        let id = OperationId::tool("compress");
+        assert!(r.offers(&[Format::Jpeg, Format::Png], &id));
+        assert!(
+            !r.offers(&[Format::Jpeg, Format::Webp], &id),
+            "no webp saver"
+        );
+        assert!(!r.offers(&[Format::Jpeg], &OperationId::tool("nothing")));
+    }
+
+    #[test]
+    fn tool_ids_parse_from_ids_and_names() {
+        assert_eq!(
+            OperationId::parse("compress"),
+            Some(OperationId::tool("compress"))
+        );
+        assert_eq!(
+            OperationId::parse("tool:compress"),
+            Some(OperationId::tool("compress"))
+        );
+        assert_eq!(OperationId::parse("tool:unknown"), None);
+        assert_eq!(
+            OperationId::parse("png"),
+            Some(OperationId::convert(Format::Png))
+        );
     }
 }

@@ -78,6 +78,7 @@ fn convert(r: &Runner, input: &Path, to: Format) -> pivot_core::JobResult {
             inputs: vec![input.to_path_buf()],
             output_folder: None,
             replace_original: false,
+            options: Default::default(),
         },
         &Cancel::default(),
         &mut |_, _| {},
@@ -416,6 +417,7 @@ fn pv1_08_cancel_stops_the_engine_and_leaves_nothing() {
             inputs: vec![mp4.clone()],
             output_folder: None,
             replace_original: false,
+            options: Default::default(),
         },
         &cancel,
         &mut |p, _| {

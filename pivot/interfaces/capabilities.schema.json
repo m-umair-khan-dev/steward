@@ -124,6 +124,78 @@
           "type": "boolean",
           "default": false,
           "description": "true when the result replaces the input's content (e.g. strip metadata in place). Clients should confirm."
+        },
+        "options": {
+          "type": "array",
+          "description": "What a tool window asks before running, in order. Absent for conversions.",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "type",
+        "default"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The key in job.schema.json #/$defs/options."
+        },
+        "label": {
+          "type": "string",
+          "description": "Translated, for showing."
+        },
+        "type": {
+          "enum": [
+            "choice",
+            "number",
+            "toggle"
+          ]
+        },
+        "choices": {
+          "type": "array",
+          "description": "For type choice.",
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "description": "For showing, e.g. \"%\", \"px\", \"s\"."
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean"
+          ]
         }
       }
     }

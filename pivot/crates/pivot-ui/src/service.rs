@@ -25,6 +25,7 @@ use glib::{Variant, VariantDict, VariantTy};
 use crate::{access, appearance, host};
 use pivot_core::job::formats_of;
 use pivot_core::queue::Event;
+use pivot_core::tool::{OptionValue, Options};
 use pivot_core::{JobId, JobInfo, OperationId, Request, matrix};
 
 pub const BUS_NAME: &str = "io.github.m_umair_khan_dev.pivot";
@@ -388,7 +389,13 @@ fn pivot1_call(
             match paths(&uris).and_then(|p| formats_of(&p).map_err(|f| Refusal::not_supported(&f)))
             {
                 Ok(formats) => {
-                    let ops = host::queue().runner().registry.operations_for(&formats);
+                    let queue = host::queue();
+                    let registry = &queue.runner().registry;
+                    let ops = [
+                        registry.operations_for(&formats),
+                        registry.tools_for(&formats),
+                    ]
+                    .concat();
                     let json = serde_json::to_string(&ops).unwrap_or_default();
                     invocation.return_value(Some(&(json,).to_variant()));
                 }
@@ -405,7 +412,11 @@ fn pivot1_call(
             let hints = Hints::of(&params.child_value(2));
             let request = paths(&uris).and_then(|inputs| {
                 let folder = hints.folder()?;
-                prepare(&operation, inputs, folder, hints.replace_original)
+                let options = hints
+                    .options
+                    .clone()
+                    .map_err(|e| Refusal::new("InvalidArgs", e))?;
+                prepare(&operation, inputs, folder, hints.replace_original, options)
             });
             match request {
                 Ok(request) => start(
@@ -472,13 +483,16 @@ impl Refusal {
 }
 
 /// The optional keys of a call's `hints`. Unknown keys are ignored.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct Hints {
     output_folder: Option<String>,
     interactive: bool,
     replace_original: bool,
     point: Option<(i32, i32)>,
     output_fd: Option<i32>,
+    /// A tool's options: `options` as a JSON object in a string, as the
+    /// interface documents, or as a{sv}. Bad JSON is kept as the reason.
+    options: Result<Options, String>,
 }
 
 impl Hints {
@@ -499,6 +513,13 @@ impl Hints {
                 .lookup_value("output_fd", Some(VariantTy::HANDLE))
                 .and_then(|v| v.get::<Handle>())
                 .map(|h| h.0),
+            options: if let Some(v) = d.lookup_value("options", Some(VariantTy::VARDICT)) {
+                Ok(options_of(&v))
+            } else if let Ok(Some(json)) = d.lookup::<String>("options") {
+                options_from_json(&json)
+            } else {
+                Ok(Options::new())
+            },
         }
     }
 
@@ -531,12 +552,50 @@ fn paths(uris: &[String]) -> Result<Vec<PathBuf>, Refusal> {
         .collect()
 }
 
-/// Checks an operation against its inputs and makes the request.
+/// A tool's options from an a{sv}: booleans, numbers of any width and
+/// strings. Values of other types are left out, as unknown keys are.
+fn options_of(v: &Variant) -> Options {
+    v.iter()
+        .filter_map(|entry| {
+            let key: String = entry.child_get(0);
+            let value = entry.child_value(1).as_variant()?;
+            let value = if let Some(b) = value.get::<bool>() {
+                OptionValue::Bool(b)
+            } else if let Some(t) = value.str() {
+                OptionValue::Text(t.to_string())
+            } else if let Some(n) = value.get::<f64>() {
+                OptionValue::Number(n)
+            } else if let Some(n) = value.get::<i32>() {
+                OptionValue::Number(n.into())
+            } else if let Some(n) = value.get::<u32>() {
+                OptionValue::Number(n.into())
+            } else if let Some(n) = value.get::<i64>() {
+                OptionValue::Number(n as f64)
+            } else {
+                OptionValue::Number(value.get::<u64>()? as f64)
+            };
+            Some((key, value))
+        })
+        .collect()
+}
+
+/// A tool's options from the JSON string form of the `options` hint.
+fn options_from_json(json: &str) -> Result<Options, String> {
+    if json.trim().is_empty() {
+        return Ok(Options::new());
+    }
+    serde_json::from_str(json)
+        .map_err(|e| format!("options is not a JSON object of plain values: {e}"))
+}
+
+/// Checks an operation and a tool's options against the inputs and makes
+/// the request.
 fn prepare(
     operation: &str,
     inputs: Vec<PathBuf>,
     output_folder: Option<PathBuf>,
     replace_original: bool,
+    options: Options,
 ) -> Result<Request, Refusal> {
     let unknown = || Refusal::new("UnknownOperation", format!("no operation {operation}"));
     // Over D-Bus only stable ids count, never the short forms the command
@@ -546,8 +605,26 @@ fn prepare(
     }
     let id = OperationId::parse(operation).ok_or_else(unknown)?;
     let formats = formats_of(&inputs).map_err(|f| Refusal::not_supported(&f))?;
-    let offered = host::queue().runner().registry.operations_for(&formats);
-    if !offered.iter().any(|o| o.id == id) {
+    let queue = host::queue();
+    let registry = &queue.runner().registry;
+    if let Some(tool) = id.tool_of() {
+        if !registry.offers(&formats, &id) {
+            let missing = formats.iter().all(|f| !tool.engines(*f).is_empty());
+            return Err(if missing {
+                Refusal::new(
+                    "EngineMissing",
+                    format!("no installed program does {} for these files", tool.label()),
+                )
+            } else {
+                Refusal::new(
+                    "NotSupported",
+                    format!("{} does not work on these files", tool.label()),
+                )
+            });
+        }
+        pivot_core::tool::resolve(&tool.options(), &options)
+            .map_err(|e| Refusal::new("InvalidArgs", e))?;
+    } else if !registry.offers(&formats, &id) {
         let target = id.target().ok_or_else(unknown)?;
         // Pivot knows the conversion but no engine for it is installed.
         if formats
@@ -569,6 +646,7 @@ fn prepare(
         inputs,
         output_folder,
         replace_original,
+        options,
     })
 }
 
@@ -907,7 +985,11 @@ fn run_fds(
                 .map_err(|e| Refusal::new("InvalidArgs", format!("cannot read {name}: {e}")))?;
             inputs.push(target);
         }
-        let request = prepare(&operation, inputs, Some(output), false)?;
+        let options = hints
+            .options
+            .clone()
+            .map_err(|e| Refusal::new("InvalidArgs", e))?;
+        let request = prepare(&operation, inputs, Some(output), false, options)?;
         Ok((request, staging))
     })();
     match prepared {
@@ -961,16 +1043,52 @@ mod tests {
 
     #[test]
     fn over_dbus_only_stable_operation_ids_count() {
-        let r = prepare("mp3", vec![PathBuf::from("/nope")], None, false).unwrap_err();
+        let r = prepare(
+            "mp3",
+            vec![PathBuf::from("/nope")],
+            None,
+            false,
+            Options::new(),
+        )
+        .unwrap_err();
         assert_eq!(r.name, "UnknownOperation");
         let r = prepare(
             "convert:nothing/else",
             vec![PathBuf::from("/nope")],
             None,
             false,
+            Options::new(),
         )
         .unwrap_err();
         assert_eq!(r.name, "UnknownOperation");
+    }
+
+    #[test]
+    fn options_come_from_any_plain_variant() {
+        let d = VariantDict::new(None);
+        d.insert("level", "strong");
+        d.insert("strip_metadata", false);
+        d.insert("width", 640i32);
+        d.insert("scale", 0.5f64);
+        d.insert("ignored", (1i32, 2i32));
+        let o = options_of(&d.end());
+        assert_eq!(o["level"], OptionValue::Text("strong".into()));
+        assert_eq!(o["strip_metadata"], OptionValue::Bool(false));
+        assert_eq!(o["width"], OptionValue::Number(640.0));
+        assert_eq!(o["scale"], OptionValue::Number(0.5));
+        assert!(!o.contains_key("ignored"));
+    }
+
+    #[test]
+    fn options_come_from_a_json_string_too() {
+        let o =
+            options_from_json(r#"{"level": "light", "strip_metadata": true, "width": 3}"#).unwrap();
+        assert_eq!(o["level"], OptionValue::Text("light".into()));
+        assert_eq!(o["strip_metadata"], OptionValue::Bool(true));
+        assert_eq!(o["width"], OptionValue::Number(3.0));
+        assert!(options_from_json("").unwrap().is_empty());
+        assert!(options_from_json("[1]").is_err());
+        assert!(options_from_json(r#"{"a": {"b": 1}}"#).is_err());
     }
 
     #[test]

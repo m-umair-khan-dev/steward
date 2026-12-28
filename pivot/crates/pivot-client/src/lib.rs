@@ -146,6 +146,10 @@ pub struct Operation {
     pub has_options: bool,
     #[serde(default)]
     pub destructive: bool,
+    /// A tool's options, as capabilities.schema.json `#/$defs/option`
+    /// describes; empty for conversions.
+    #[serde(default)]
+    pub options: Vec<serde_json::Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -93,6 +93,33 @@ def test_PV2_05_errors_name_what_went_wrong(bus, service, home):
     assert error_name(e.value).endswith(".NotSupported")
 
 
+def test_PV5_04_tools_are_offered_and_take_options(bus, service, signals, home):
+    picture = png(home / "files" / "plan.png")
+    ops = json.loads(call(bus, "OperationsFor", "(as)", ([uri(picture)],), "(s)")[0])
+    compress = next(o for o in ops if o["id"] == "tool:compress")
+    assert compress["kind"] == "tool" and compress["has_options"]
+    assert [o["key"] for o in compress["options"]] == ["level", "strip_metadata"]
+
+    out = home / "squeezed"
+    out.mkdir()
+    # The documented form, a JSON object in a string, and a{sv}.
+    for options in (GLib.Variant("s", json.dumps({"level": "light"})),
+                    GLib.Variant("a{sv}", {"level": GLib.Variant("s", "strong")})):
+        _, result = run_and_wait(bus, signals, "tool:compress", [uri(picture)],
+                                 {"output_folder": GLib.Variant("s", uri(out)),
+                                  "options": options})
+        assert result["state"] == "done", result
+    assert sorted(p.name for p in out.iterdir()) == ["plan (compressed) (2).png",
+                                                       "plan (compressed).png"]
+
+    for options in (GLib.Variant("s", json.dumps({"level": "huge"})),
+                    GLib.Variant("s", "not json")):
+        with pytest.raises(GLib.Error) as e:
+            call(bus, "Run", "(sasa{sv})", ("tool:compress", [uri(picture)],
+                                            {"options": options}), "(o)")
+        assert error_name(e.value).endswith(".InvalidArgs"), options
+
+
 def test_PV2_06_run_fds_reads_descriptors_and_writes_into_a_folder_descriptor(bus, service, signals, home):
     picture = png(home / "files" / "red.png")
     out = home / "out"

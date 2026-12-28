@@ -123,3 +123,69 @@ fn pc_05_run_into_another_folder() {
     assert!(left.is_empty(), "work folders left behind: {left:?}");
     let _ = std::fs::remove_dir_all(&d);
 }
+
+#[test]
+fn pc_06_tools_take_options_with_set() {
+    let has_vips = std::process::Command::new("vips")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success());
+    if !has_vips {
+        assert!(
+            std::env::var_os("PIVOT_REQUIRE_ENGINES").is_none(),
+            "vips is missing"
+        );
+        eprintln!("skipped: vips is missing");
+        return;
+    }
+    let d = temp("tool");
+    let f = d.join("scan.png");
+    let made = std::process::Command::new("vips")
+        .args([
+            "gaussnoise",
+            &format!("{}[compression=0]", f.display()),
+            "64",
+            "64",
+        ])
+        .status()
+        .unwrap();
+    assert!(made.success());
+    let file = f.to_str().unwrap();
+
+    let out = pivot(&["ops", file]);
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("tool:compress"), "{text}");
+    assert!(
+        text.contains("--set level=light|balanced|strong (balanced)"),
+        "{text}"
+    );
+
+    let out = pivot(&["run", "compress", "--set", "level=huge", file]);
+    assert_eq!(out.status.code(), Some(2), "a bad value is bad usage");
+    assert!(String::from_utf8_lossy(&out.stderr).contains("level must be one of"));
+    assert_eq!(
+        pivot(&["run", "compress", "--set", "level", file])
+            .status
+            .code(),
+        Some(2)
+    );
+
+    let out = pivot(&[
+        "run",
+        "--json",
+        "tool:compress",
+        "--set",
+        "level=light",
+        file,
+    ]);
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).expect("JSON");
+    assert_eq!(v["state"], "done");
+    assert!(d.join("scan (compressed).png").exists());
+    let _ = std::fs::remove_dir_all(&d);
+}

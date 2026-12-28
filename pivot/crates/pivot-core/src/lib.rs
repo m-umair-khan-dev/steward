@@ -26,6 +26,7 @@ pub mod queue;
 pub mod registry;
 pub mod sandbox;
 pub mod subtitles;
+pub mod tool;
 pub mod uri;
 
 pub use format::Format;

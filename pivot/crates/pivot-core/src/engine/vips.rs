@@ -19,7 +19,7 @@ use crate::matrix;
 
 pub struct Vips;
 
-fn loader(f: Format) -> Option<&'static str> {
+pub(crate) fn loader(f: Format) -> Option<&'static str> {
     Some(match f {
         Format::Jpeg => "jpegload",
         Format::Png => "pngload",
@@ -31,7 +31,7 @@ fn loader(f: Format) -> Option<&'static str> {
     })
 }
 
-fn saver(f: Format) -> Option<&'static str> {
+pub(crate) fn saver(f: Format) -> Option<&'static str> {
     Some(match f {
         Format::Jpeg => "jpegsave",
         Format::Png => "pngsave",
@@ -55,9 +55,13 @@ impl Engine for Vips {
         let version = version.trim().trim_start_matches("vips-").to_string();
         let list = probe_output(&program, &["-l", "foreign"])?;
         let mut features = operations_in(&list);
+        // A palette PNG needs vips built with a quantiser; Compress uses it.
+        if features.contains("pngsave") && test_encode(&program, "png", "[palette]") {
+            features.insert("palette".into());
+        }
         if features.contains("heifsave") {
             for ext in ["heic", "avif"] {
-                if test_encode(&program, ext) {
+                if test_encode(&program, ext, "") {
                     features.insert(format!("encode:{ext}"));
                 }
             }
@@ -120,6 +124,16 @@ impl Engine for Vips {
     }
 }
 
+/// True when the probed vips is at least `major.minor`.
+pub(crate) fn at_least(info: &EngineInfo, major: u32, minor: u32) -> bool {
+    let mut parts = info
+        .version
+        .split('.')
+        .map(|p| p.parse::<u32>().unwrap_or(0));
+    let found = (parts.next().unwrap_or(0), parts.next().unwrap_or(0));
+    found >= (major, minor)
+}
+
 /// Operation nicknames in `vips -l foreign`: "VipsForeignSaveJpegFile (jpegsave), …".
 fn operations_in(list: &str) -> BTreeSet<String> {
     list.lines()
@@ -132,14 +146,15 @@ fn operations_in(list: &str) -> BTreeSet<String> {
         .collect()
 }
 
-fn test_encode(program: &std::path::Path, ext: &str) -> bool {
+/// Whether vips can write a tiny picture as `ext` with saver `options`.
+fn test_encode(program: &std::path::Path, ext: &str, options: &str) -> bool {
     let Some(dir) = super::probe_dir("probe") else {
         return false;
     };
     let file = dir.join(format!("probe.{ext}"));
     let ok = std::process::Command::new(program)
         .arg("black")
-        .arg(&file)
+        .arg(format!("{}{options}", file.display()))
         .args(["16", "16", "--bands", "3"])
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())

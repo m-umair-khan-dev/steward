@@ -400,6 +400,7 @@ mod tests {
             inputs: vec![input],
             output_folder: None,
             replace_original: false,
+            options: Default::default(),
         }
     }
 
@@ -471,8 +472,18 @@ mod tests {
         let started = Instant::now();
         let a = queue.start(request(srt(&d, "a.srt")));
         let b = queue.start(request(srt(&d, "b.srt")));
-        finished(&rx, a);
-        finished(&rx, b);
+        // Either may finish first: wait for both from one stream of events.
+        let mut waiting = BTreeSet::from([a, b]);
+        let deadline = Instant::now() + Duration::from_secs(20);
+        while !waiting.is_empty() {
+            match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
+                Ok(Event::Finished(info)) => {
+                    waiting.remove(&info.id);
+                }
+                Ok(_) => {}
+                Err(_) => panic!("jobs {waiting:?} did not finish"),
+            }
+        }
         // Each takes 400 ms; one after the other would take 800.
         assert!(started.elapsed() < Duration::from_millis(750));
     }

@@ -12,7 +12,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use pivot_core::job::{ErrorCode, State, formats_of};
-use pivot_core::{Cancel, OperationId, Request, Runner};
+use pivot_core::tool::{OptionKind, OptionValue, Options};
+use pivot_core::{Cancel, Operation, OperationId, Request, Runner};
 
 const USAGE: &str = "\
 Usage:
@@ -24,9 +25,13 @@ Usage:
 Options for run:
   --to DIR      put results in DIR (default: beside each file)
   --replace     move each original to the Trash after its result is saved
+  --set KEY=VALUE
+                a tool's option, such as --set level=strong; pivot ops
+                lists each tool's options
   --json        print the result as JSON (interfaces/job.schema.json)
 
-OPERATION is an id such as convert:audio/mpeg, or a short name: mp3, jpeg.
+OPERATION is an id such as convert:audio/mpeg or tool:compress, or a short
+name: mp3, jpeg, compress.
 ";
 
 fn main() -> ExitCode {
@@ -45,6 +50,7 @@ struct Flags {
     replace: bool,
     to: Option<PathBuf>,
     mime: Option<String>,
+    options: Options,
     rest: Vec<String>,
 }
 
@@ -54,6 +60,7 @@ fn flags(args: &[String]) -> Result<Flags, String> {
         replace: false,
         to: None,
         mime: None,
+        options: Options::new(),
         rest: Vec::new(),
     };
     let mut it = args.iter();
@@ -69,6 +76,14 @@ fn flags(args: &[String]) -> Result<Flags, String> {
             "--replace" => f.replace = true,
             "--to" => f.to = Some(PathBuf::from(it.next().ok_or("--to needs a folder")?)),
             "--mime" => f.mime = Some(it.next().ok_or("--mime needs a type")?.clone()),
+            "--set" => {
+                let pair = it.next().ok_or("--set needs KEY=VALUE")?;
+                let (key, value) = pair
+                    .split_once('=')
+                    .filter(|(k, _)| !k.is_empty())
+                    .ok_or_else(|| format!("--set needs KEY=VALUE, not {pair}"))?;
+                f.options.insert(key.to_string(), OptionValue::parse(value));
+            }
             s if s.starts_with("--") => return Err(format!("unknown option {s}")),
             _ => f.rest.push(a.clone()),
         }
@@ -139,15 +154,46 @@ fn ops(f: &Flags) -> Result<u8, String> {
             return Ok(3);
         }
     };
-    let ops = runner.registry.operations_for(&formats);
+    let ops = [
+        runner.registry.operations_for(&formats),
+        runner.registry.tools_for(&formats),
+    ]
+    .concat();
     if f.json {
         print_json(&ops);
     } else {
         for op in &ops {
             println!("{:<28} {}", op.id.0, op.label);
+            for line in option_lines(op) {
+                println!("{:<28}   {line}", "");
+            }
         }
     }
     Ok(0)
+}
+
+/// "--set level=light|balanced|strong (balanced)" for each option.
+fn option_lines(op: &Operation) -> Vec<String> {
+    op.options
+        .iter()
+        .map(|o| {
+            let values = match &o.kind {
+                OptionKind::Choice { choices } => choices
+                    .iter()
+                    .map(|c| c.value.as_str())
+                    .collect::<Vec<_>>()
+                    .join("|"),
+                OptionKind::Number { min, max, unit, .. } => format!("{min}-{max}{unit}"),
+                OptionKind::Toggle => "yes|no".into(),
+            };
+            let default = match &o.default {
+                OptionValue::Bool(b) => (if *b { "yes" } else { "no" }).to_string(),
+                OptionValue::Number(n) => n.to_string(),
+                OptionValue::Text(t) => t.clone(),
+            };
+            format!("--set {}={values} ({default})  {}", o.key, o.label)
+        })
+        .collect()
 }
 
 fn run_operation(f: &Flags) -> Result<u8, String> {
@@ -161,6 +207,7 @@ fn run_operation(f: &Flags) -> Result<u8, String> {
         inputs,
         output_folder: f.to.clone(),
         replace_original: f.replace,
+        options: f.options.clone(),
     };
     let cancel = Cancel::default();
     {
@@ -199,6 +246,7 @@ fn run_operation(f: &Flags) -> Result<u8, String> {
             (State::Cancelled, _) => 130,
             (State::Failed, Some(ErrorCode::UnsupportedInput)) => 3,
             (State::Failed, Some(ErrorCode::EngineMissing)) => 4,
+            (State::Failed, Some(ErrorCode::InvalidOptions)) => 2,
             (State::Failed, _) => 1,
         },
     )

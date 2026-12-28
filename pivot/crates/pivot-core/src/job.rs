@@ -22,6 +22,7 @@ use crate::matrix;
 use crate::place::{LocalPlacer, Placer, split_name};
 use crate::registry::{OperationId, Registry};
 use crate::sandbox::Sandbox;
+use crate::tool::{self, Options, Tool};
 use crate::uri;
 
 #[derive(Debug, Clone)]
@@ -32,6 +33,9 @@ pub struct Request {
     pub output_folder: Option<PathBuf>,
     /// Send each original to the Trash after its result is in place.
     pub replace_original: bool,
+    /// A tool's options; missing ones take their defaults, unknown keys are
+    /// ignored. Conversions read none.
+    pub options: Options,
 }
 
 /// Shared cancel flag: set it from any thread and the running engine stops.
@@ -65,6 +69,7 @@ pub enum ErrorCode {
     PermissionDenied,
     Timeout,
     NotAllowed,
+    InvalidOptions,
     Internal,
 }
 
@@ -118,6 +123,18 @@ impl Runner {
     }
 
     pub fn run(&self, request: &Request, cancel: &Cancel, progress: &mut ProgressFn) -> JobResult {
+        let what = match what(request) {
+            Ok(what) => what,
+            Err(Failure::Error(e)) => {
+                return JobResult {
+                    schema: SCHEMA.into(),
+                    state: State::Failed,
+                    outputs: Vec::new(),
+                    error: Some(e),
+                };
+            }
+            Err(Failure::Cancelled) => return JobResult::cancelled(),
+        };
         let mut outputs = Vec::new();
         let mut first_error = None;
         let count = request.inputs.len().max(1) as f64;
@@ -126,7 +143,7 @@ impl Runner {
             let mut step_progress =
                 |p: Option<f64>| progress(p.map(|p| (i as f64 + p) / count), &name);
             step_progress(Some(0.0));
-            match self.run_one(request, input, cancel, &mut step_progress) {
+            match self.run_one(request, &what, input, cancel, &mut step_progress) {
                 Ok(entry) => outputs.push(entry),
                 Err(Failure::Cancelled) => {
                     return JobResult {
@@ -158,6 +175,7 @@ impl Runner {
     fn run_one(
         &self,
         request: &Request,
+        what: &What,
         input: &Path,
         cancel: &Cancel,
         progress: &mut dyn FnMut(Option<f64>),
@@ -179,32 +197,52 @@ impl Runner {
                     format!("Pivot cannot work with {}", display_name(&input)),
                 )
             })?;
-        let to = request.operation.target().ok_or_else(|| {
-            fail(
-                ErrorCode::Internal,
-                format!("Unknown operation {}", request.operation.0),
-            )
-        })?;
-        let Some((engine, info)) = self.registry.route(from, to) else {
-            return Err(if from != to && matrix::targets(from).contains(&to) {
-                fail(
-                    ErrorCode::EngineMissing,
-                    format!(
-                        "Converting {} to {} needs a program that is not installed",
-                        from.label(),
-                        to.label()
-                    ),
-                )
-            } else {
-                fail(
-                    ErrorCode::UnsupportedInput,
-                    format!(
-                        "{} cannot be converted to {}",
-                        display_name(&input),
-                        to.label()
-                    ),
-                )
-            });
+        let (engine, info, to) = match what {
+            What::Convert(to) => {
+                let to = *to;
+                let Some((engine, info)) = self.registry.route(from, to) else {
+                    return Err(if from != to && matrix::targets(from).contains(&to) {
+                        fail(
+                            ErrorCode::EngineMissing,
+                            format!(
+                                "Converting {} to {} needs a program that is not installed",
+                                from.label(),
+                                to.label()
+                            ),
+                        )
+                    } else {
+                        fail(
+                            ErrorCode::UnsupportedInput,
+                            format!(
+                                "{} cannot be converted to {}",
+                                display_name(&input),
+                                to.label()
+                            ),
+                        )
+                    });
+                };
+                (engine, info, to)
+            }
+            What::Tool(tool, _) => {
+                let Some((engine, info)) = self.registry.tool_route(*tool, from) else {
+                    return Err(if tool.engines(from).is_empty() {
+                        fail(
+                            ErrorCode::UnsupportedInput,
+                            format!("{} does not work on {}", tool.label(), display_name(&input)),
+                        )
+                    } else {
+                        fail(
+                            ErrorCode::EngineMissing,
+                            format!(
+                                "{} for {} needs a program that is not installed",
+                                tool.label(),
+                                from.label()
+                            ),
+                        )
+                    });
+                };
+                (engine, info, tool.output(from))
+            }
         };
 
         let folder = match &request.output_folder {
@@ -230,17 +268,15 @@ impl Runner {
                 .map_err(|e| io_failure(e, "Cannot prepare the work folder"))?;
             (link, staging.outbox.clone())
         };
-        let plan = engine
-            .plan(
-                info,
-                from,
-                to,
-                &Paths {
-                    input: &plan_input,
-                    out_dir: &plan_out,
-                },
-            )
-            .map_err(|_| fail(ErrorCode::Internal, "The engine refused the plan".into()))?;
+        let paths = Paths {
+            input: &plan_input,
+            out_dir: &plan_out,
+        };
+        let plan = match what {
+            What::Convert(to) => engine.plan(info, from, *to, &paths),
+            What::Tool(tool, options) => tool.plan(from, info, options, &paths),
+        }
+        .map_err(|_| fail(ErrorCode::Internal, "The engine refused the plan".into()))?;
 
         let mut state = ProgressState::default();
         for step in plan.steps {
@@ -273,6 +309,11 @@ impl Runner {
         }
 
         let (stem, _) = split_name(&display_name(&input)).to_owned_pair();
+        // A tool's result keeps the name with a word added.
+        let stem = match what {
+            What::Tool(tool, _) => format!("{stem} ({})", tool.suffix()),
+            What::Convert(_) => stem,
+        };
         let (staged, wanted) = match &plan.output {
             Output::File(name) => (staging.outbox.join(name), format!("{stem}.{}", to.ext())),
             Output::Collect(dir) => {
@@ -413,6 +454,29 @@ impl Runner {
 }
 
 const SCHEMA: &str = "pivot.result/1";
+
+/// What a request does to each input.
+enum What {
+    Convert(Format),
+    Tool(&'static dyn Tool, Options),
+}
+
+/// The request's operation, with a tool's options checked once for all
+/// inputs.
+fn what(request: &Request) -> Result<What, Failure> {
+    if let Some(to) = request.operation.target() {
+        return Ok(What::Convert(to));
+    }
+    let tool = request.operation.tool_of().ok_or_else(|| {
+        fail(
+            ErrorCode::Internal,
+            format!("Unknown operation {}", request.operation.0),
+        )
+    })?;
+    let options = tool::resolve(&tool.options(), &request.options)
+        .map_err(|e| fail(ErrorCode::InvalidOptions, e))?;
+    Ok(What::Tool(tool, options))
+}
 
 impl JobResult {
     /// A job stopped before it made anything.

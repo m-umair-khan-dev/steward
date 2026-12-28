@@ -270,6 +270,7 @@ impl qobject::PivotHost {
             inputs,
             output_folder: (!folder.is_empty()).then(|| host::to_path(&folder)),
             replace_original: false,
+            options: Default::default(),
         };
         host::queue().start(request) as i64
     }
