@@ -94,8 +94,9 @@ ARG WATCHEXEC_SHA256
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends gdb sqlite3 wl-clipboard
-# Pivot's picture engine (PV3), so tests open the wheel on a real picture,
-# ExifTool for Edit Metadata and FFmpeg for the video tools (PV5).
+# Pivot's engines, so its scenarios run on real files: vips and LibRaw for
+# pictures (PV3), ExifTool and FFmpeg for the tools (PV5), and qpdf,
+# Ghostscript, Pandoc and LibreOffice for documents and PDF (PV6).
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends libvips-tools libraw-bin libimage-exiftool-perl ffmpeg qpdf ghostscript pandoc libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui
