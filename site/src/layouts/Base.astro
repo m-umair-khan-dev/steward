@@ -53,6 +53,7 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
     <link rel="stylesheet" href={u("styles.css")} />
     <link rel="stylesheet" href={u("demos.css")} />
     <script is:inline src={u("theme.js")}></script>
+    <script is:inline src={u("steward-life.js")}></script>
     {home && (
       <script is:inline>
         // The welcome plays on every load of the home page, with motion on,

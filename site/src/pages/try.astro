@@ -5,6 +5,15 @@
 import Base from "../layouts/Base.astro";
 import LiveDemo from "../components/LiveDemo.astro";
 import { u } from "../lib/url";
+import { latestRelease } from "../lib/release";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+// The version on the card: the newest release, else the app's metainfo
+// (as on the Download page).
+const metainfo = readFileSync(join(process.cwd(), "..", "data", "io.github.m_umair_khan_dev.steward.metainfo.xml"), "utf8");
+const version = (await latestRelease())?.version ?? metainfo.match(/<release version="([^"]+)"/)?.[1];
+const facts = ["Free and open source (GPL-3.0)", "No account, no telemetry", "A .deb, Snap, Flatpak or Arch package"];
 ---
 <Base title="Try Steward" description="Click through Steward's real window in your browser: folders, views, Peek, search, tidying, dual pane, Preferences and the optional features." wide>
   <section class="try-head">
@@ -12,5 +21,24 @@ import { u } from "../lib/url";
     <p class="lede">This is Steward's real window, captured from the app. Click anything in it, or follow the tour: pick a chapter, or press <b>Next stop</b>. <b>Show me where</b> marks what leads on, and <kbd>Esc</kbd> goes back.</p>
   </section>
   <LiveDemo />
-  <p class="try-note">The demo shows a fixed set of screens. Everything else works in Steward itself: <a href={u("download/")}>download it</a> for Ubuntu.</p>
+  <!-- After the demo (P14-T82): what the demo leaves out, and the way to it. -->
+  <section class="try-outro reveal" aria-labelledby="try-outro-title">
+    <div class="to-art" aria-hidden="true">
+      <span class="to-glow"></span>
+      <img class="to-icon" src={u("icon.svg")} alt="" width="120" height="120" />
+      {version && <span class="to-version">Steward {version}</span>}
+    </div>
+    <div class="to-body">
+      <p class="to-kicker">After the demo</p>
+      <h2 id="try-outro-title">Everything else is one download away</h2>
+      <p class="to-text">The demo is a fixed set of screens. In Steward itself every button works, on your own files: tidy your Downloads, peek at anything with <kbd>Space</kbd>, open a second pane, and undo whatever you change.</p>
+      <div class="to-actions">
+        <a class="button" href={u("download/")}>Download for Ubuntu</a>
+        <a class="button plain" href={u("docs/")}>Read the guide</a>
+      </div>
+      <ul class="to-facts">
+        {facts.map((f) => <li><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 8.5l3 3 6-7" /></svg>{f}</li>)}
+      </ul>
+    </div>
+  </section>
 </Base>

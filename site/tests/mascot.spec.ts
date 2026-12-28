@@ -5,6 +5,8 @@
 // step: after a download (with the install steps for that file), when a
 // search finds nothing (with words to try), and on a missing page (with the
 // way back). It stands still with reduced motion.
+//
+// E6-17 (P14-T82): on the Try page it guides the demo's tour.
 import { expect, test } from "@playwright/test";
 
 test("once the download has started the Steward celebrates, full screen, then points to the install steps", async ({ page, context }) => {
@@ -382,4 +384,49 @@ test("after the welcome the hero window rises in on a short screen, with the Ste
   // Without the welcome (a test robot, or the Home link) it is there at once.
   await page.goto("./");
   await expect(page.locator(".hero-demo")).toHaveClass(/\bin\b/, { timeout: 1000 });
+});
+
+test("on the Try page the Steward guides the tour: beside the window, a reaction to each thing you do, still with motion off", async ({ page, browser }) => {
+  // E6-17 (P14-T82).
+  await page.goto("try/");
+  const demo = page.locator(".live-demo");
+  const art = demo.locator(".ld-guide-art");
+  await expect(demo.locator(".ld-title b")).toHaveText("Your home folder");
+  // It says hello once, then rests.
+  await expect(art).toHaveAttribute("data-act", "wave");
+  await expect(art).toHaveAttribute("data-act", "", { timeout: 4000 });
+  // Above the window, never over it, and hidden from screen readers: the
+  // count of screens beside it says what it means.
+  const guide = (await art.boundingBox())!, frame = (await demo.locator(".ld-frame").boundingBox())!;
+  expect(guide.y + guide.height).toBeLessThanOrEqual(frame.y);
+  await expect(art.locator("svg")).toHaveAttribute("aria-hidden", "true");
+  await expect(demo.locator(".ld-guide .ld-progress")).toHaveText(/^1 of \d+ screens seen$/);
+  // A new screen: a small hop.
+  await demo.getByRole("button", { name: "Next stop", exact: true }).click();
+  await expect(demo.locator(".ld-title b")).toHaveText("A folder as cards");
+  await expect(art.locator(".hs-hop")).toHaveClass(/hopping/);
+  // A control the demo does not have: it thinks about it.
+  await demo.locator(".ld-spot:not(.go)").first().click();
+  await expect(demo.locator(".ld-toast")).toHaveClass(/on/);
+  await expect(art).toHaveAttribute("data-act", "think");
+  // Show me where: it points.
+  await demo.getByRole("button", { name: "Show me where", exact: true }).click();
+  await expect(art).toHaveAttribute("data-act", "point");
+  // A chapter seen to the end: joy.
+  await demo.getByRole("button", { name: /^Tidy: 0 of 2 screens seen$/ }).click();
+  await demo.getByRole("button", { name: "Next stop", exact: true }).click();
+  await expect(demo.getByRole("button", { name: /^Tidy: 2 of 2 screens seen$/ })).toBeVisible();
+  await expect(art).toHaveAttribute("data-act", "joy");
+
+  // With reduced motion it stands still, resting, whatever you do.
+  const calm = await browser.newContext({ reducedMotion: "reduce" });
+  const still = await calm.newPage();
+  await still.goto("try/");
+  const calmDemo = still.locator(".live-demo"), calmArt = calmDemo.locator(".ld-guide-art");
+  await expect(calmDemo.locator(".ld-title b")).toHaveText("Your home folder");
+  await calmDemo.getByRole("button", { name: "Next stop", exact: true }).click();
+  await expect(calmDemo.locator(".ld-title b")).toHaveText("A folder as cards");
+  await expect(calmArt).toHaveAttribute("data-act", "");
+  expect(await calmArt.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await calm.close();
 });
