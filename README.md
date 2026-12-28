@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 and P2 are done (the core, the command, the app and its D-Bus API)
+## Status: P1 to P4 are done (the core, the command, the app and its D-Bus API, Pivot inside Steward, the GNOME Shell wheel)
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -24,7 +24,9 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Desktop entry and file-manager entries (Files, Dolphin, Nemo; Thunar by hand) | Done (P2), installed with `make install` |
 | `pivot-client`: the Rust crate other apps use | Done (P2), with 4 tests against a real Pivot |
 | `Pivot.Ui`: the QML module an app embeds (wheel, job list, theme contract) | Done; Steward uses it in P3 |
-| Inside Steward (P3), GNOME Shell drag wheel (P4), compact tools (P5) | Not started |
+| Inside Steward (P3): Convert… in the menu and palette, the wheel on Steward's drags (a "Convert…" pill), results through Steward's ops engine with Undo, Steward serves Pivot1, the wheel follows Steward's Appearance | Done on Steward's local `pivot-inside` branch, with 7 e2e scenarios |
+| GNOME Shell drag wheel (P4): `shell/`, the drop wheel window and its private `Shell1` door | Code done, installed with `make shell-install`. The gesture needs a check on a real session (HUMAN) |
+| Compact tools (P5) | Not started |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it
