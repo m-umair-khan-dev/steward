@@ -188,6 +188,51 @@ impl Run<'_> {
     /// Compress: packs `sources` (all in one folder) into a staging file,
     /// then moves it into place under a free name; journaled as Create, so
     /// Undo sends the archive to the Trash.
+    /// A finished conversion into its folder, as one undoable Create.
+    fn place(&mut self, staged: &Path, folder: &Path, name: &str) {
+        let put = |run: &mut Self| -> io::Result<PathBuf> {
+            if !fsx::exists(staged) {
+                return Err(io::Error::from(io::ErrorKind::NotFound));
+            }
+            // Another program may take the name between choosing it and the
+            // rename; the kernel refuses then, and the next free name is tried.
+            for _ in 0..100 {
+                let target = fsx::child(folder, &fsx::free_name(folder, name))?;
+                let step = run.record(Action::Create, None, Some(&target))?;
+                match fsx::rename_noreplace(staged, &target) {
+                    Ok(()) => {
+                        run.done(step, Some(&target), None);
+                        return Ok(target);
+                    }
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                        // Not done, so Undo passes over it.
+                        let _ = run.worker.store.set_step(
+                            step,
+                            "skipped",
+                            None,
+                            None,
+                            Some("the name was taken"),
+                        );
+                        continue;
+                    }
+                    Err(error) => {
+                        run.fail(Some(step), &target, &error);
+                        return Err(error);
+                    }
+                }
+            }
+            Err(io::Error::new(
+                io::ErrorKind::AlreadyExists,
+                "no free name found",
+            ))
+        };
+        match put(self) {
+            Ok(target) => self.report.created.push(target),
+            Err(error) if self.report.failed.is_empty() => self.fail(None, staged, &error),
+            Err(_) => {}
+        }
+    }
+
     fn compress(&mut self, sources: &[PathBuf], name: &str) {
         let Some(dir) = sources.first().and_then(|s| s.parent()) else {
             return;
@@ -614,6 +659,11 @@ impl Worker {
             }
             Request::Extract { archive } => run.extract(archive),
             Request::Compress { sources, name } => run.compress(sources, name),
+            Request::Place {
+                staged,
+                folder,
+                name,
+            } => run.place(staged, folder, name),
             Request::NewFile {
                 parent,
                 name,
