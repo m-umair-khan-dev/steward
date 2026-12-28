@@ -14,7 +14,7 @@ RUN := docker run --rm -i --security-opt seccomp=unconfined --security-opt appar
 	-v pivot-cargo-registry:/usr/local/cargo/registry \
 	$(IMAGE)
 
-.PHONY: help image test dbus-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
+.PHONY: help image quality test dbus-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -85,6 +85,9 @@ uninstall: ## Remove everything install put in place
 	rm -f $(DATA)/applications/$(APP_ID).desktop $(DATA)/dbus-1/services/$(APP_ID).service
 	rm -f "$(DATA)/nautilus/scripts/Convert with Pivot" $(DATA)/kio/servicemenus/pivot.desktop $(DATA)/nemo/actions/pivot.nemo_action
 	-update-desktop-database $(DATA)/applications 2>/dev/null
+
+quality: build ## P6's quality review on a fixed set of real documents (downloads them), into tests/quality/results.md
+	$(RUN) python3 tests/quality/review.py
 
 lint: image volumes ## Formatting and clippy
 	$(RUN) cargo fmt --all --check
