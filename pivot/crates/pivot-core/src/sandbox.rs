@@ -77,6 +77,18 @@ impl Sandbox {
         input: Option<(&Path, &str)>,
         out_dir: &Path,
     ) -> Command {
+        self.command_with(program, args, input.as_slice(), out_dir)
+    }
+
+    /// [`Sandbox::command`] with any number of inputs, each read-only under
+    /// [`IN_DIR`] by its name.
+    pub fn command_with(
+        &self,
+        program: &Path,
+        args: &[OsString],
+        inputs: &[(&Path, &str)],
+        out_dir: &Path,
+    ) -> Command {
         let Sandbox::Bwrap(bwrap) = self else {
             let mut c = Command::new(program);
             c.args(args).current_dir(out_dir).stdin(Stdio::null());
@@ -125,7 +137,7 @@ impl Sandbox {
         for etc in ["/etc/ld.so.cache", "/etc/alternatives", "/etc/fonts"] {
             c.arg("--ro-bind-try").arg(etc).arg(etc);
         }
-        if let Some((real, name)) = input {
+        for (real, name) in inputs {
             c.arg("--ro-bind")
                 .arg(real)
                 .arg(Path::new(IN_DIR).join(name));

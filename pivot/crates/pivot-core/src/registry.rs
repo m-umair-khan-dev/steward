@@ -78,6 +78,9 @@ pub struct Operation {
     /// What a tool window asks before running; empty for conversions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<OptionSpec>,
+    /// One result from all the files, in the order given.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub combines: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -161,6 +164,7 @@ impl Registry {
         };
         tool::all()
             .iter()
+            .filter(|t| formats.len() >= t.min_inputs())
             .filter(|t| formats.iter().all(|f| self.tool_route(**t, *f).is_some()))
             .filter_map(|t| {
                 let (engine, _) = self.tool_route(*t, *first)?;
@@ -178,6 +182,7 @@ impl Registry {
                     destructive: false,
                     description: t.description(),
                     options: t.options(formats),
+                    combines: t.combines(),
                 })
             })
             .collect()
@@ -267,6 +272,7 @@ fn convert_operation(to: Format, order: i32, engine: &str) -> Operation {
         destructive: false,
         description: String::new(),
         options: Vec::new(),
+        combines: false,
     }
 }
 

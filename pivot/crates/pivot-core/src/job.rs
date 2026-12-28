@@ -138,13 +138,19 @@ impl Runner {
         };
         let mut outputs = Vec::new();
         let mut first_error = None;
-        let count = request.inputs.len().max(1) as f64;
-        for (i, input) in request.inputs.iter().enumerate() {
+        // A combining tool runs once over all the files, in order.
+        let groups: Vec<&[PathBuf]> = match &what {
+            What::Tool(tool, _) if tool.combines() => vec![&request.inputs[..]],
+            _ => request.inputs.chunks(1).collect(),
+        };
+        let count = groups.len().max(1) as f64;
+        for (i, group) in groups.into_iter().enumerate() {
+            let Some(input) = group.first() else { continue };
             let name = display_name(input);
             let mut step_progress =
                 |p: Option<f64>| progress(p.map(|p| (i as f64 + p) / count), &name);
             step_progress(Some(0.0));
-            match self.run_one(request, &what, input, cancel, &mut step_progress) {
+            match self.run_one(request, &what, group, cancel, &mut step_progress) {
                 Ok(entry) => outputs.push(entry),
                 Err(Failure::Cancelled) => {
                     return JobResult {
@@ -177,27 +183,38 @@ impl Runner {
         &self,
         request: &Request,
         what: &What,
-        input: &Path,
+        group: &[PathBuf],
         cancel: &Cancel,
         progress: &mut dyn FnMut(Option<f64>),
     ) -> Result<OutputEntry, Failure> {
-        let input = input
-            .canonicalize()
-            .map_err(|e| io_failure(e, &format!("Cannot read {}", display_name(input))))?;
-        if !input.is_file() {
-            return Err(fail(
-                ErrorCode::UnsupportedInput,
-                format!("{} is not a file", display_name(&input)),
-            ));
-        }
-        let from = sniff(&input)
-            .map_err(|e| io_failure(e, &format!("Cannot read {}", display_name(&input))))?
-            .ok_or_else(|| {
-                fail(
+        let mut files: Vec<(PathBuf, Format)> = Vec::new();
+        for input in group {
+            let input = input
+                .canonicalize()
+                .map_err(|e| io_failure(e, &format!("Cannot read {}", display_name(input))))?;
+            if !input.is_file() {
+                return Err(fail(
                     ErrorCode::UnsupportedInput,
-                    format!("Pivot cannot work with {}", display_name(&input)),
-                )
-            })?;
+                    format!("{} is not a file", display_name(&input)),
+                ));
+            }
+            let from = sniff(&input)
+                .map_err(|e| io_failure(e, &format!("Cannot read {}", display_name(&input))))?
+                .ok_or_else(|| {
+                    fail(
+                        ErrorCode::UnsupportedInput,
+                        format!("Pivot cannot work with {}", display_name(&input)),
+                    )
+                })?;
+            files.push((input, from));
+        }
+        let Some((input, from)) = files.first().cloned() else {
+            return Err(fail(
+                ErrorCode::InvalidOptions,
+                "No files were given".into(),
+            ));
+        };
+        let formats: Vec<Format> = files.iter().map(|(_, f)| *f).collect();
         let (engine, info, to) = match what {
             What::Convert(to) => {
                 let to = *to;
@@ -225,6 +242,32 @@ impl Runner {
                 (engine, info, to)
             }
             What::Tool(tool, _) => {
+                // Every file of a combined run must suit the tool.
+                if let Some((other, f)) = files
+                    .iter()
+                    .skip(1)
+                    .find(|(_, f)| self.registry.tool_route(*tool, *f).is_none())
+                {
+                    return Err(fail(
+                        ErrorCode::UnsupportedInput,
+                        format!(
+                            "{} does not work on {} ({})",
+                            tool.label(),
+                            display_name(other),
+                            f.label()
+                        ),
+                    ));
+                }
+                if files.len() < tool.min_inputs() {
+                    return Err(fail(
+                        ErrorCode::InvalidOptions,
+                        format!(
+                            "{} needs at least {} files",
+                            tool.label(),
+                            tool.min_inputs()
+                        ),
+                    ));
+                }
                 let Some((engine, info)) = self.registry.tool_route(*tool, from) else {
                     return Err(if tool.engines(from).is_empty() {
                         fail(
@@ -249,18 +292,23 @@ impl Runner {
         // A tool's options, checked against this file's format before any
         // work folder exists.
         let options = match what {
-            What::Tool(tool, given) => tool::resolve(&tool.options(&[from]), given)
+            What::Tool(tool, given) => tool::resolve(&tool.options(&formats), given)
                 .and_then(|options| tool.check(&options).map(|()| options))
                 .map_err(|e| fail(ErrorCode::InvalidOptions, e))?,
             What::Convert(_) => Options::new(),
         };
         // What the tool needs to know first, before any work folder exists.
-        let facts = match what {
-            What::Tool(tool, _) if tool.needs_size(from) => tool::Facts {
-                size: Some(self.picture_size(&input, from)?),
-            },
-            _ => tool::Facts::default(),
-        };
+        let mut facts = tool::Facts::default();
+        if let What::Tool(tool, _) = what {
+            if tool.needs_size(from) {
+                facts.size = Some(self.picture_size(&input, from)?);
+            }
+            if tool.needs_media(from) {
+                for (file, format) in &files {
+                    facts.media.push(self.media(file, *format)?);
+                }
+            }
+        }
 
         let folder = match &request.output_folder {
             Some(f) => f.clone(),
@@ -271,20 +319,40 @@ impl Runner {
         };
         let staging = Staging::new(&folder)
             .map_err(|e| io_failure(e, &format!("Cannot write in {}", folder.display())))?;
-        let input_name = format!("input.{}", from.ext());
-        // Engines never see the user's file name: inside the sandbox the
-        // input is /tmp/in/input.<ext>; outside, a link with that name.
-        let (plan_input, plan_out) = if self.sandbox.is_on() {
-            (
-                Path::new(crate::sandbox::IN_DIR).join(&input_name),
-                PathBuf::from(crate::sandbox::OUT_DIR),
-            )
+        // Engines never see the user's file names: inside the sandbox the
+        // inputs are /tmp/in/input.<ext>, input-2.<ext>…; outside, links
+        // with those names.
+        let names: Vec<String> = files
+            .iter()
+            .enumerate()
+            .map(|(i, (_, f))| match i {
+                0 => format!("input.{}", f.ext()),
+                _ => format!("input-{}.{}", i + 1, f.ext()),
+            })
+            .collect();
+        let mut seen = Vec::new();
+        for ((file, _), name) in files.iter().zip(&names) {
+            if self.sandbox.is_on() {
+                seen.push(Path::new(crate::sandbox::IN_DIR).join(name));
+            } else {
+                let link = staging.inbox.join(name);
+                std::os::unix::fs::symlink(file, &link)
+                    .map_err(|e| io_failure(e, "Cannot prepare the work folder"))?;
+                seen.push(link);
+            }
+        }
+        let plan_input = seen[0].clone();
+        let plan_out = if self.sandbox.is_on() {
+            PathBuf::from(crate::sandbox::OUT_DIR)
         } else {
-            let link = staging.inbox.join(&input_name);
-            std::os::unix::fs::symlink(&input, &link)
-                .map_err(|e| io_failure(e, "Cannot prepare the work folder"))?;
-            (link, staging.outbox.clone())
+            staging.outbox.clone()
         };
+        facts.inputs = seen;
+        let binds: Vec<(&Path, &str)> = files
+            .iter()
+            .zip(&names)
+            .map(|((file, _), name)| (file.as_path(), name.as_str()))
+            .collect();
         let paths = Paths {
             input: &plan_input,
             out_dir: &plan_out,
@@ -307,12 +375,9 @@ impl Runner {
                     fail(ErrorCode::EngineFailed, format!("Could not convert: {e}"))
                 })?,
                 Step::Run { program, args } => {
-                    let mut command = self.sandbox.command(
-                        &program,
-                        &args,
-                        Some((&input, &input_name)),
-                        &staging.outbox,
-                    );
+                    let mut command =
+                        self.sandbox
+                            .command_with(&program, &args, &binds, &staging.outbox);
                     let tail = self.run_command(&mut command, cancel, &mut |line| {
                         if let Some(p) = engine.progress(line, &mut state) {
                             progress(Some(p));
@@ -648,6 +713,74 @@ impl Runner {
             strip,
             video,
         })
+    }
+
+    /// A video's or recording's shape (size as shown, sound or not), read
+    /// by FFprobe in the sandbox.
+    fn media(&self, input: &Path, from: Format) -> Result<tool::Media, Failure> {
+        let program = crate::engine::find_program("ffprobe").ok_or_else(|| {
+            fail(
+                ErrorCode::EngineMissing,
+                "Reading a video needs FFprobe (part of FFmpeg)".into(),
+            )
+        })?;
+        let text = self.capture(
+            &program,
+            &[
+                "-v",
+                "error",
+                "-show_entries",
+                "stream=codec_type,width,height,avg_frame_rate:stream_side_data=rotation:format=duration",
+                "-of",
+                "json",
+            ],
+            input,
+            from,
+            "FFprobe",
+        )?;
+        let json: serde_json::Value = serde_json::from_str(&text).map_err(|_| {
+            fail(
+                ErrorCode::EngineFailed,
+                format!("Could not read {}", display_name(input)),
+            )
+        })?;
+        let mut media = tool::Media {
+            duration: json["format"]["duration"]
+                .as_str()
+                .and_then(|d| d.parse().ok())
+                .filter(|d: &f64| d.is_finite() && *d > 0.0)
+                .unwrap_or(0.0),
+            ..Default::default()
+        };
+        for stream in json["streams"].as_array().into_iter().flatten() {
+            match stream["codec_type"].as_str() {
+                Some("audio") => media.audio = true,
+                Some("video") if !media.video => {
+                    media.video = true;
+                    // "30000/1001" → 29.97.
+                    media.fps = stream["avg_frame_rate"]
+                        .as_str()
+                        .and_then(|r| {
+                            let (n, d) = r.split_once('/')?;
+                            let (n, d): (f64, f64) = (n.parse().ok()?, d.parse().ok()?);
+                            (d > 0.0).then(|| n / d)
+                        })
+                        .filter(|f| f.is_finite() && *f > 0.0 && *f <= 240.0)
+                        .unwrap_or(0.0);
+                    let w = stream["width"].as_u64().unwrap_or(0) as u32;
+                    let h = stream["height"].as_u64().unwrap_or(0) as u32;
+                    let turned = stream["side_data_list"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|d| d["rotation"].as_f64())
+                        .any(|r| (r.abs() - 90.0).abs() < 1.0 || (r.abs() - 270.0).abs() < 1.0);
+                    (media.width, media.height) = if turned { (h, w) } else { (w, h) };
+                }
+                _ => {}
+            }
+        }
+        Ok(media)
     }
 
     /// A picture's width and height as it is shown, turned upright (EXIF

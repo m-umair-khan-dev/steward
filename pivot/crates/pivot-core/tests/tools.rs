@@ -1041,3 +1041,67 @@ fn pv5_16_split_into_clips_or_join_the_kept_parts() {
     );
     assert!(video_shape(&joined).2, "the sound kept");
 }
+
+#[test]
+fn pv5_17_join_videos_in_order_on_the_first_ones_canvas() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("join");
+    let first = d.join("a.mp4");
+    let second = d.join("b.webm");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=25:duration=2",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=2",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        first.to_str().unwrap(),
+    ]);
+    // A different shape, format and no sound.
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=200x200:rate=30:duration=1",
+        "-c:v",
+        "libvpx-vp9",
+        "-deadline",
+        "realtime",
+        second.to_str().unwrap(),
+    ]);
+    let result = r.run(
+        &Request {
+            operation: OperationId::tool("join"),
+            inputs: vec![first.clone(), second.clone()],
+            output_folder: None,
+            replace_original: false,
+            options: Options::new(),
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    assert_eq!(result.outputs.len(), 1, "one result");
+    let made = d.join("a (joined).mp4");
+    assert!((duration(&made) - 3.0).abs() < 0.2, "{}", duration(&made));
+    assert_eq!(
+        video_shape(&made),
+        (320, 240, true),
+        "the first's canvas, sound kept"
+    );
+
+    // One file is not enough.
+    assert_eq!(tool(&r, "join", &first, &[]).state, State::Failed);
+}

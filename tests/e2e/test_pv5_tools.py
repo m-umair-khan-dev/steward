@@ -444,3 +444,34 @@ def test_PV5_13_split_into_equal_clips_and_drop_one(app, home):
     wait_for(lambda: out.is_dir() and len(list(out.iterdir())) == 2, "two clips", timeout=60)
     for clip in out.iterdir():
         assert abs(media_length(clip) - length / 3) < 0.2, (clip.name, media_length(clip))
+
+
+def test_PV5_14_join_two_videos_in_the_chosen_order(app, home):
+    folder = home / "Videos" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(MEDIA / "holiday-video.mp4", folder / "a-beach.mp4")
+    shutil.copy(MEDIA / "screencast-april.webm", folder / "b-screen.webm")
+    total = media_length(folder / "a-beach.mp4") + media_length(folder / "b-screen.webm")
+    app.open_folder(folder)
+    wait_for(lambda: {"a-beach.mp4", "b-screen.webm"} <= set(app.folder()["items"]), "both listed")
+    # One video alone is not offered Join.
+    app.select("a-beach.mp4")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    assert not app.locate("Join Videos", role="menu item", within=TOOLS)
+    app.press("Escape")
+    wait_for(lambda: TOOLS not in app.a11y_names(), "the wheel closed")
+    app.select("a-beach.mp4", "b-screen.webm")
+    wait_for(lambda: len(app.folder()["selection"]) == 2, "both selected")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Join Videos", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Move b-screen.webm up", role="button"), "the order list")
+    # The screencast first: it then names the result and sets the size.
+    app.a11y_click("Move b-screen.webm up", role="button")
+    wait_for(lambda: "1. b-screen.webm" in app.a11y_names(), "the new order")
+    app.a11y_click("Join", role="button", within="Join Videos")
+    out = folder / "b-screen (joined).webm"
+    wait_for(lambda: out.exists(), "the joined video", timeout=120)
+    assert abs(media_length(out) - total) < 0.3, (media_length(out), total)
+    assert video_size(out) == video_size(folder / "b-screen.webm")

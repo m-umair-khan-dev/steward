@@ -12,6 +12,7 @@
 
 pub mod compress;
 pub mod crop;
+pub mod join;
 pub mod metadata;
 pub mod mute;
 pub mod resize;
@@ -559,11 +560,30 @@ pub fn resolve(specs: &[OptionSpec], given: &Options) -> Result<Options, String>
 }
 
 /// What the job found out about an input before planning, for tools that
-/// ask (see [`Tool::needs_size`]).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// ask (see [`Tool::needs_size`], [`Tool::needs_media`], [`Tool::combines`]).
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct Facts {
     /// Width and height as shown, turned upright.
     pub size: Option<(u32, u32)>,
+    /// A combining tool's inputs as its commands see them, in order; the
+    /// first is also `Paths::input`.
+    pub inputs: Vec<std::path::PathBuf>,
+    /// For each of `inputs`, what FFprobe found, when the tool asks.
+    pub media: Vec<Media>,
+}
+
+/// A video's or recording's shape, as FFprobe reads it.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Media {
+    /// Width and height as shown, turned upright; 0 for a recording.
+    pub width: u32,
+    pub height: u32,
+    pub audio: bool,
+    pub video: bool,
+    /// Frames a second of the first video stream; 0 when unknown.
+    pub fps: f64,
+    /// In seconds; 0 when unknown.
+    pub duration: f64,
 }
 
 pub trait Tool: Send + Sync {
@@ -602,6 +622,19 @@ pub trait Tool: Send + Sync {
     fn needs_size(&self, _from: Format) -> bool {
         false
     }
+    /// Whether planning needs each input's [`Media`] ([`Facts::media`]).
+    fn needs_media(&self, _from: Format) -> bool {
+        false
+    }
+    /// Whether the tool makes one result from all its files together, in
+    /// the order given (see [`Facts::inputs`]), rather than one per file.
+    fn combines(&self) -> bool {
+        false
+    }
+    /// Fewest files the tool is offered for.
+    fn min_inputs(&self) -> usize {
+        1
+    }
     /// Commands for one input. `options` went through [`resolve`].
     fn plan(
         &self,
@@ -625,6 +658,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &mute::Mute,
         &snapshots::Snapshots,
         &split::Split,
+        &join::Join,
     ]
 }
 

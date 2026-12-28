@@ -29,6 +29,9 @@
 // points; the parts between them are clicked to remove or keep them, and
 // Equal Clips sets evenly spaced points.
 //
+// A tool that combines its files (Join Videos) lists them in order, each
+// with Move Up and Move Down; the first comes first and sets the size.
+//
 // Keyboard: Tab moves through the options and buttons, Up and Down change a
 // choice, Space toggles, Enter runs the main action, Escape closes. A job
 // still running when the window closes keeps going in the job list.
@@ -48,6 +51,9 @@ Item {
     property string failure: ""
 
     readonly property var files: model && model.files ? model.files : []
+    // The files in the order a combining tool uses them.
+    property var ordered: []
+    readonly property bool combines: !!operation && operation.combines === true
     readonly property var options: operation && operation.options ? operation.options : []
     readonly property var info: {
         if (job < 0)
@@ -147,6 +153,7 @@ Item {
         fieldQuery = ""
         fieldsError = ""
         fieldsState = ""
+        ordered = files.slice()
         previewSource = ""
         previewError = ""
         previewState = ""
@@ -302,6 +309,15 @@ Item {
         setValue("span", { start: Math.round(start * 1000) / 1000,
                            end: end >= duration - 0.0005 ? null : Math.round(end * 1000) / 1000 })
     }
+    function move(index, by) {
+        const to = index + by
+        if (to < 0 || to >= ordered.length)
+            return
+        const list = ordered.slice()
+        const item = list.splice(index, 1)[0]
+        list.splice(to, 0, item)
+        ordered = list
+    }
     function setValue(key, value) {
         const v = Object.assign({}, values)
         v[key] = value
@@ -309,7 +325,7 @@ Item {
     }
     function start() {
         failure = ""
-        const uris = files.map(f => f.uri)
+        const uris = (combines ? ordered : files).map(f => f.uri)
         job = host.runWith(operation.id, JSON.stringify(uris), outputFolder, JSON.stringify(values))
         if (job < 0)
             failure = qsTr("Pivot could not start this. Check the files are still there.")
@@ -546,6 +562,56 @@ Item {
                     active: tool.hasFields && tool.phase === "ready"
                     visible: active
                     sourceComponent: tool.files.length === 1 ? fieldsEditor : fieldsBatch
+                }
+
+                // The files in order (Join Videos).
+                Column {
+                    visible: tool.combines && tool.phase === "ready"
+                    width: parent.width
+                    spacing: 4
+                    Repeater {
+                        model: tool.combines ? tool.ordered : []
+                        Rectangle {
+                            id: orderRow
+                            required property var modelData
+                            required property int index
+                            width: parent.width
+                            height: 48
+                            radius: tool.theme.radiusSmall
+                            color: tool.theme.surface
+                            border.color: tool.theme.outline
+                            Accessible.role: Accessible.ListItem
+                            Accessible.name: qsTr("%1. %2").arg(index + 1).arg(modelData.name)
+                            Text {
+                                anchors { left: parent.left; leftMargin: 12; right: orderButtons.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
+                                elide: Text.ElideMiddle
+                                text: qsTr("%1. %2").arg(orderRow.index + 1).arg(orderRow.modelData.name)
+                                color: tool.theme.ink
+                                font.pixelSize: tool.theme.bodyPx
+                                font.family: tool.theme.family
+                                Accessible.ignored: true
+                            }
+                            Row {
+                                id: orderButtons
+                                anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+                                spacing: 2
+                                PivotButton {
+                                    theme: tool.theme
+                                    icon: "move-up"
+                                    enabled: orderRow.index > 0
+                                    accessibleName: qsTr("Move %1 up").arg(orderRow.modelData.name)
+                                    onClicked: if (enabled) tool.move(orderRow.index, -1)
+                                }
+                                PivotButton {
+                                    theme: tool.theme
+                                    icon: "move-down"
+                                    enabled: orderRow.index < tool.ordered.length - 1
+                                    accessibleName: qsTr("Move %1 down").arg(orderRow.modelData.name)
+                                    onClicked: if (enabled) tool.move(orderRow.index, 1)
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // The timeline (Trim).

@@ -356,7 +356,10 @@ mod tests {
                 Format::Jpeg,
                 &info(),
                 &options(set),
-                &Facts { size: Some(size) },
+                &Facts {
+                    size: Some(size),
+                    ..Default::default()
+                },
                 &Paths {
                     input: Path::new("/in/input.x"),
                     out_dir: Path::new("/out"),

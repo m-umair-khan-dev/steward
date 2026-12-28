@@ -135,6 +135,11 @@
           "items": {
             "$ref": "#/$defs/option"
           }
+        },
+        "combines": {
+          "type": "boolean",
+          "default": false,
+          "description": "true: one result from all the files, in the order given (Join). A window lets the order be changed."
         }
       }
     },

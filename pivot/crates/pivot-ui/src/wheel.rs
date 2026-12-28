@@ -123,6 +123,7 @@ mod tests {
             destructive: false,
             description: String::new(),
             options: Vec::new(),
+            combines: false,
         }
     }
 
