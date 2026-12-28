@@ -55,11 +55,27 @@ TextField {
         const dot = original.lastIndexOf(".")
         select(0, !isFolder && dot > 0 ? dot : original.length)
         forceActiveFocus()
+        settle.start()
     }
     // TextInput passes Return on after "accepted"; here it must stop, or the
     // folder view would also open the item that was just renamed.
     Keys.onReturnPressed: event => { if (problem === "") finish(text); event.accepted = true }
     Keys.onEnterPressed: event => { if (problem === "") finish(text); event.accepted = true }
     Keys.onEscapePressed: event => { finish(""); event.accepted = true }
-    onActiveFocusChanged: if (!activeFocus) finish(text)
+    // Losing the focus saves the name, but not while the view is still
+    // laying out the row this field was just made in: the list gives its
+    // current row the focus (the first row put into an empty folder becomes
+    // current), which took it from this field and ended the rename at once.
+    // The field takes the focus back once, after that.
+    Timer {
+        id: settle
+        interval: 0
+        onTriggered: if (!field.finished && !field.activeFocus) field.forceActiveFocus()
+    }
+    onActiveFocusChanged: if (!activeFocus) focusLost.restart()
+    Timer {
+        id: focusLost
+        interval: 0
+        onTriggered: if (!field.activeFocus && !settle.running) field.finish(field.text)
+    }
 }

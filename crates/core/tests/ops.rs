@@ -607,6 +607,41 @@ fn redo_chain_and_a_new_action_ends_it() {
 }
 
 #[test]
+fn undoing_the_action_that_ended_the_redo_chain_does_not_bring_it_back() {
+    // Found by the E14-03 model with random examples: New folder, Undo,
+    // Trash a file, Undo, Redo made the folder again instead of trashing.
+    let place = Place::new("redo-ended");
+    let worker = place.worker();
+    let a = place.write("a.txt", "A");
+    run(
+        &worker,
+        Request::NewFolder {
+            parent: place.home(),
+            name: "n".into(),
+        },
+    );
+    run(&worker, Request::Undo);
+    assert!(!place.path("n").exists());
+    run(
+        &worker,
+        Request::Trash {
+            sources: vec![a.clone()],
+        },
+    );
+    run(&worker, Request::Undo);
+    assert!(a.exists(), "undo put the file back");
+    let redo = run(&worker, Request::Redo);
+    assert_eq!(redo.done, 1);
+    assert!(!a.exists(), "redo trashes the file again");
+    assert!(
+        !place.path("n").exists(),
+        "the older undone folder stays gone"
+    );
+    let none = run(&worker, Request::Redo);
+    assert_eq!(none.done, 0, "nothing more to redo");
+}
+
+#[test]
 fn undo_survives_reopening_the_journal() {
     let place = Place::new("e2-12");
     let a = place.write("a.txt", "A");

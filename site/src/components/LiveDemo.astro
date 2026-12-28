@@ -41,11 +41,14 @@ import { u } from "../lib/url";
     const restart = root.querySelector<HTMLButtonElement>(".ld-restart")!;
     let doc: Doc, current = "", trail: string[] = [], toastTimer = 0;
     const chips = root.querySelector<HTMLElement>(".ld-chips")!;
-    // Compact when the window is drawn too small for its controls to be
-    // tapped: under 700 px, or under 1000 px on a touch screen (a tablet:
-    // a finger needs bigger targets than a mouse pointer).
+    // Compact (a row of large buttons instead of hotspots) when the window
+    // is drawn too small for its controls: under 700 px with a mouse. On a
+    // touch screen, hotspots are drawn at the demo's scale, and below 90% of
+    // the frames' width (1280 px) the sidebar rows are shorter than 24 px
+    // (WCAG 2.5.8).
     const touch = matchMedia("(pointer: coarse)");
-    const fit = () => root.classList.toggle("ld-compact", root.clientWidth < (touch.matches ? 1000 : 700));
+    const FRAME_W = 1280;
+    const fit = () => root.classList.toggle("ld-compact", root.clientWidth < (touch.matches ? FRAME_W * 0.9 : 700));
     fit();
     new ResizeObserver(fit).observe(root);
     addEventListener("resize", fit);

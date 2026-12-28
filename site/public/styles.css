@@ -2124,7 +2124,7 @@ html.steward-chase, html.steward-chase body { cursor: url("data:image/svg+xml,%3
 .ix-note-ic { flex: none; width: 2.3rem; height: 2.3rem; border-radius: 11px; display: grid; place-items: center; background: var(--accent); }
 .ix-note-ic svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .ix-note-title { margin: 0 0 0.25rem; font-weight: 700; }
-.ix-note p:not(.ix-note-title) { margin: 0; color: var(--muted); font-size: 0.94rem; }
+.ix-note p:not(.ix-note-title) { margin: 0; color: var(--muted); font-size: 0.94rem; max-width: 80ch; }
 .ix-trace { position: relative; overflow: hidden; }
 .ix-trace-head { display: flex; justify-content: space-between; margin: 0.2rem 0 0.4rem calc(36% + 0.5rem); font: 500 0.72rem var(--mono); color: var(--faint); }
 .ix-spans { list-style: none; margin: 0 0 0.6rem; padding: 0; display: grid; gap: 0.35rem; }
