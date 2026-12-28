@@ -618,3 +618,52 @@ def test_PV5_20_make_a_collage_of_two_pictures_with_wide_gaps(app, home):
     wait_for(lambda: out.exists(), "the collage", timeout=60)
     # Two 800-pixel squares side by side, with a 48-pixel gap and border.
     wait_for(lambda: size_of(out) == (1744, 896), "a two-across grid with wide gaps")
+
+
+def linear_dng(path, w=96, h=64):
+    """A small linear DNG, as a camera or raw converter writes one: a 16-bit
+    RGB gradient, dark on the left and bright on the right."""
+    import struct
+    pixels = b"".join(struct.pack("<HHH", x * 60000 // w, y * 60000 // h, 30000)
+                      for y in range(h) for x in range(w))
+    model = b"Pivot Test\0"
+    identity = b"".join(struct.pack("<ii", n, 1) for n in (1, 0, 0, 0, 1, 0, 0, 0, 1))
+    entries = [  # tag, type, count, value bytes
+        (254, 4, 1, struct.pack("<I", 0)), (256, 4, 1, struct.pack("<I", w)),
+        (257, 4, 1, struct.pack("<I", h)), (258, 3, 3, struct.pack("<HHH", 16, 16, 16)),
+        (259, 3, 1, struct.pack("<H", 1)), (262, 3, 1, struct.pack("<H", 34892)),
+        (271, 2, 6, b"Pivot\0"), (272, 2, len(model), model),
+        (273, 4, 1, b"STRP"), (274, 3, 1, struct.pack("<H", 1)),
+        (277, 3, 1, struct.pack("<H", 3)), (278, 4, 1, struct.pack("<I", h)),
+        (279, 4, 1, struct.pack("<I", len(pixels))), (284, 3, 1, struct.pack("<H", 1)),
+        (50706, 1, 4, bytes([1, 4, 0, 0])), (50708, 2, len(model), model),
+        (50721, 10, 9, identity), (50778, 3, 1, struct.pack("<H", 21)),
+    ]
+    ifd_end = 8 + 2 + 12 * len(entries) + 4
+    extra, fields = b"", []
+    for _, _, _, value in entries:
+        if len(value) <= 4:
+            fields.append(value.ljust(4, b"\0"))
+        else:
+            fields.append(struct.pack("<I", ifd_end + len(extra)))
+            extra += value + (b"\0" if len(value) % 2 else b"")
+    strip = struct.pack("<I", ifd_end + len(extra))
+    out = b"II*\0" + struct.pack("<IH", 8, len(entries))
+    for (tag, kind, count, value), field in zip(entries, fields):
+        out += struct.pack("<HHI", tag, kind, count) + (strip if value == b"STRP" else field)
+    path.write_bytes(out + struct.pack("<I", 0) + extra + pixels)
+
+
+def test_PV5_21_a_camera_raw_picture_converts_to_jpeg(app, home):
+    folder = home / "Pictures" / "raw"
+    folder.mkdir(parents=True, exist_ok=True)
+    linear_dng(folder / "beach.dng")
+    open_with_selection(app, folder, "beach.dng")
+    app.action("win.pivot-convert")
+    wait_for(lambda: "Convert to JPEG" in app.a11y_names(), "the wheel of picture formats",
+             timeout=15)
+    app.a11y_click("Convert to JPEG", role="menu item", within="Convert and edit")
+    out = folder / "beach.jpg"
+    wait_for(lambda: out.exists(), "the JPEG", timeout=30)
+    assert size_of(out) == (96, 64)
+    assert (folder / "beach.dng").exists(), "the original stays"

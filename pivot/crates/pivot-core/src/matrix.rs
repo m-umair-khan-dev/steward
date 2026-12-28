@@ -24,6 +24,7 @@ pub fn targets(from: Format) -> Vec<Format> {
     match from {
         Jpeg | Png | Webp | Heic | Tiff | Avif | Bmp => others(&IMAGES),
         Svg => vec![Png, Jpeg, Webp, Tiff, Avif],
+        Raw => vec![Jpeg, Png, Tiff, Webp, Heic, Avif],
         Gif => others(&VIDEOS),
         Mp4 | Mov | Mkv | Webm | Avi | Wmv => {
             let mut t = others(&VIDEOS);

@@ -23,7 +23,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
-      ffmpeg libvips-tools libheif-plugin-x265 libheif-plugin-aomenc libheif-plugin-libde265 libheif-plugin-dav1d \
+      ffmpeg libvips-tools libraw-bin libheif-plugin-x265 libheif-plugin-aomenc libheif-plugin-libde265 libheif-plugin-dav1d \
       poppler-utils ghostscript libimage-exiftool-perl libarchive-tools bubblewrap libglib2.0-bin \
       shellcheck python3-pyflakes desktop-file-utils nodejs
 

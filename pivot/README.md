@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage
+## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -43,6 +43,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Audio Visualizer (P5): a recording made into an MP4 that moves with it (waveform or spectrum bars), landscape, portrait or square, through FFmpeg | Done, with engine and Steward e2e tests |
 | Create PDF (P5): pictures (JPEG, PNG, WebP, HEIC, AVIF, TIFF, GIF) as one PDF, a page each in an order set in the window, on A4, US Letter (turned to suit each picture) or each picture's own shape, with or without margins; vips makes upright JPEGs and Pivot writes the PDF itself | Done, with engine and Steward e2e tests |
 | Make Collage (P5): pictures (JPEG, PNG, WebP, HEIC, AVIF, TIFF, GIF) in an even grid as one JPEG, in an order set in the window; each fills its square or is shown whole, with no, thin or wide gaps on white or black; vips does the work | Done, with engine and Steward e2e tests |
+| Camera RAW input (P5): DNG, NEF, CR2, CR3, ARW, RAF, ORF, RW2 and other raw pictures convert to JPEG, PNG, TIFF, WebP, HEIC and AVIF; vips reads them itself where built with LibRaw, otherwise LibRaw's `dcraw_emu` (libraw-bin, which the deb recommends) decodes them first with the camera's white balance | Done, with engine and Steward e2e tests |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it
@@ -90,7 +91,7 @@ make uninstall
 - **The Job interface gained a `Result` property**, so a client that looks after `Finished` was sent can still read the result.
 - **The build image is Steward's `steward-dev:26.10`** with the engines added, so Pivot builds with the same Rust and Qt as Steward.
 
-The installed command uses the engines installed on the computer, so the formats it offers depend on them. For picture formats (HEIC, AVIF, WebP, TIFF), install `libvips-tools`; ffmpeg alone does JPEG, PNG, WebP, TIFF and BMP.
+The installed command uses the engines installed on the computer, so the formats it offers depend on them. For picture formats (HEIC, AVIF, WebP, TIFF), install `libvips-tools`, and `libraw-bin` for camera RAW pictures; ffmpeg alone does JPEG, PNG, WebP, TIFF and BMP.
 
 ## Screenshots
 

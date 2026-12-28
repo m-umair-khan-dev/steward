@@ -525,3 +525,156 @@ fn pv1_10_the_sandbox_has_no_home_no_network_and_a_read_only_input() {
     assert_eq!(std::fs::read_to_string(&input).unwrap(), "keep");
     let _ = engine::all();
 }
+
+/// A small linear DNG, the way a camera or a raw converter writes one: a
+/// 16-bit RGB gradient, dark on the left and bright on the right.
+fn linear_dng(w: u32, h: u32) -> Vec<u8> {
+    const BYTE: u16 = 1;
+    const ASCII: u16 = 2;
+    const SHORT: u16 = 3;
+    const LONG: u16 = 4;
+    const SRATIONAL: u16 = 10;
+    let mut pixels = Vec::new();
+    for y in 0..h {
+        for x in 0..w {
+            for v in [x * 60000 / w, y * 60000 / h, 30000] {
+                pixels.extend_from_slice(&(v as u16).to_le_bytes());
+            }
+        }
+    }
+    let shorts = |v: &[u16]| v.iter().flat_map(|s| s.to_le_bytes()).collect::<Vec<_>>();
+    let longs = |v: &[u32]| v.iter().flat_map(|s| s.to_le_bytes()).collect::<Vec<_>>();
+    let identity: Vec<u8> = [1, 0, 0, 0, 1, 0, 0, 0, 1]
+        .iter()
+        .flat_map(|n: &i32| [n.to_le_bytes(), 1i32.to_le_bytes()].concat())
+        .collect();
+    // (tag, type, count, value bytes); the strip offset is filled in below.
+    let mut entries: Vec<(u16, u16, u32, Vec<u8>)> = vec![
+        (254, LONG, 1, longs(&[0])),
+        (256, LONG, 1, longs(&[w])),
+        (257, LONG, 1, longs(&[h])),
+        (258, SHORT, 3, shorts(&[16, 16, 16])),
+        (259, SHORT, 1, shorts(&[1])),
+        (262, SHORT, 1, shorts(&[34892])),
+        (271, ASCII, 6, b"Pivot\0".to_vec()),
+        (272, ASCII, 11, b"Pivot Test\0".to_vec()),
+        (273, LONG, 1, longs(&[0])),
+        (274, SHORT, 1, shorts(&[1])),
+        (277, SHORT, 1, shorts(&[3])),
+        (278, LONG, 1, longs(&[h])),
+        (279, LONG, 1, longs(&[pixels.len() as u32])),
+        (284, SHORT, 1, shorts(&[1])),
+        (50706, BYTE, 4, vec![1, 4, 0, 0]),
+        (50708, ASCII, 11, b"Pivot Test\0".to_vec()),
+        (50721, SRATIONAL, 9, identity),
+        (50778, SHORT, 1, shorts(&[21])),
+    ];
+    let ifd_end = 8 + 2 + 12 * entries.len() + 4;
+    let mut extra = Vec::new();
+    let mut fields = Vec::new();
+    for (_, _, _, value) in &entries {
+        if value.len() <= 4 {
+            let mut f = value.clone();
+            f.resize(4, 0);
+            fields.push(f);
+        } else {
+            fields.push(((ifd_end + extra.len()) as u32).to_le_bytes().to_vec());
+            extra.extend_from_slice(value);
+            if extra.len() % 2 == 1 {
+                extra.push(0);
+            }
+        }
+    }
+    let strip = (ifd_end + extra.len()) as u32;
+    let at = entries.iter().position(|e| e.0 == 273).unwrap();
+    fields[at] = strip.to_le_bytes().to_vec();
+    entries[at].3 = fields[at].clone();
+    let mut out = b"II*\0".to_vec();
+    out.extend_from_slice(&8u32.to_le_bytes());
+    out.extend_from_slice(&(entries.len() as u16).to_le_bytes());
+    for ((tag, kind, count, _), field) in entries.iter().zip(&fields) {
+        out.extend_from_slice(&tag.to_le_bytes());
+        out.extend_from_slice(&kind.to_le_bytes());
+        out.extend_from_slice(&count.to_le_bytes());
+        out.extend_from_slice(field);
+    }
+    out.extend_from_slice(&0u32.to_le_bytes());
+    out.extend_from_slice(&extra);
+    out.extend_from_slice(&pixels);
+    out
+}
+
+/// The average of one band in a strip of columns, through vips.
+fn band_mean(picture: &Path, band: u32, left: u32, width: u32) -> f64 {
+    let dir = picture.parent().unwrap();
+    let part = dir.join(format!("part-{band}-{left}.v"));
+    let h = vips_field(picture, "height");
+    sh(
+        "vips",
+        &[
+            "extract_area",
+            &picture.to_string_lossy(),
+            &part.to_string_lossy(),
+            &left.to_string(),
+            "0",
+            &width.to_string(),
+            &h.to_string(),
+        ],
+    );
+    let one = dir.join(format!("band-{band}-{left}.v"));
+    sh(
+        "vips",
+        &[
+            "extract_band",
+            &part.to_string_lossy(),
+            &one.to_string_lossy(),
+            &band.to_string(),
+        ],
+    );
+    let avg = Command::new("vips")
+        .args(["avg", &one.to_string_lossy()])
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&avg.stdout).trim().parse().unwrap()
+}
+
+fn vips_field(picture: &Path, field: &str) -> u32 {
+    let out = Command::new("vipsheader")
+        .args(["-f", field, &picture.to_string_lossy()])
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout).trim().parse().unwrap()
+}
+
+#[test]
+fn pv5_22_camera_raw_pictures_convert_to_every_picture_format() {
+    let r = runner();
+    if !have(&r, &["vips"]) {
+        return;
+    }
+    let raw = r
+        .registry
+        .engines
+        .iter()
+        .any(|(_, i)| i.id == "vips" && i.features.contains("raw"));
+    if !raw {
+        assert!(
+            std::env::var_os("PIVOT_REQUIRE_ENGINES").is_none(),
+            "vips cannot read camera raw pictures: install libraw-bin"
+        );
+        eprintln!("skipped: no raw decoder");
+        return;
+    }
+    let dir = temp("raw");
+    let input = dir.join("beach.dng");
+    std::fs::write(&input, linear_dng(96, 64)).unwrap();
+    assert_eq!(sniff(&input).unwrap(), Some(Format::Raw));
+    assert!(every_target(&r, &input, Format::Raw) >= 3);
+    let jpeg = dir.join("beach.jpg");
+    assert_eq!(vips_field(&jpeg, "width"), 96);
+    assert_eq!(vips_field(&jpeg, "height"), 64);
+    // Decoded, not just copied: red rises from left to right.
+    let left = band_mean(&jpeg, 0, 0, 16);
+    let right = band_mean(&jpeg, 0, 80, 16);
+    assert!(right > left + 60.0, "red {left} → {right}");
+}

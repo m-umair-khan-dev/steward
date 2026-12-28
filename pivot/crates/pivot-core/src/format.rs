@@ -21,6 +21,9 @@ pub enum Format {
     Bmp,
     Svg,
     Gif,
+    /// A camera's raw picture (DNG, NEF, CR2, CR3, ARW, RAF, ORF, RW2 …).
+    /// Read only: it is decoded, never written.
+    Raw,
     Mp4,
     Mov,
     Mkv,
@@ -57,7 +60,7 @@ pub enum Family {
 }
 
 impl Format {
-    pub const ALL: [Format; 31] = [
+    pub const ALL: [Format; 32] = [
         Format::Jpeg,
         Format::Png,
         Format::Webp,
@@ -67,6 +70,7 @@ impl Format {
         Format::Bmp,
         Format::Svg,
         Format::Gif,
+        Format::Raw,
         Format::Mp4,
         Format::Mov,
         Format::Mkv,
@@ -103,6 +107,7 @@ impl Format {
             Format::Bmp => "bmp",
             Format::Svg => "svg",
             Format::Gif => "gif",
+            Format::Raw => "dng",
             Format::Mp4 => "mp4",
             Format::Mov => "mov",
             Format::Mkv => "mkv",
@@ -140,6 +145,8 @@ impl Format {
             Format::Bmp => "image/bmp",
             Format::Svg => "image/svg+xml",
             Format::Gif => "image/gif",
+            // shared-mime-info's parent of every camera's raw type.
+            Format::Raw => "image/x-dcraw",
             Format::Mp4 => "video/mp4",
             Format::Mov => "video/quicktime",
             Format::Mkv => "video/x-matroska",
@@ -170,6 +177,7 @@ impl Format {
         match self {
             Format::Jpeg => "JPEG",
             Format::TarGz => "TAR.GZ",
+            Format::Raw => "RAW",
             Format::Txt => "Text",
             other => {
                 // Every other label is the extension in capitals.
@@ -215,7 +223,7 @@ impl Format {
     pub fn family(self) -> Family {
         use Format::*;
         match self {
-            Jpeg | Png | Webp | Heic | Avif | Tiff | Bmp | Svg | Gif => Family::Image,
+            Jpeg | Png | Webp | Heic | Avif | Tiff | Bmp | Svg | Gif | Raw => Family::Image,
             Mp4 | Mov | Mkv | Webm | Avi | Wmv => Family::Video,
             Mp3 | M4a | Wav | Flac | Ogg | Opus | Aiff | Wma => Family::Audio,
             Pdf => Family::Document,
@@ -239,10 +247,19 @@ impl Format {
             "aif" => Some(Format::Aiff),
             "text" => Some(Format::Txt),
             "heif" => Some(Format::Heic),
+            "raw" => Some(Format::Raw),
+            raw if RAW_NAMES.contains(&raw) => Some(Format::Raw),
             other => Format::ALL.into_iter().find(|f| f.ext() == other),
         }
     }
 }
+
+/// Extensions of cameras' raw pictures. Most are TIFF inside, so the name
+/// tells them from a plain TIFF.
+const RAW_NAMES: [&str; 18] = [
+    "dng", "nef", "nrw", "cr2", "cr3", "crw", "arw", "srf", "sr2", "orf", "rw2", "raf", "pef",
+    "srw", "3fr", "erf", "kdc", "rwl",
+];
 
 /// How many bytes of the start of a file are read to tell what it is.
 const HEAD: usize = 4096;
@@ -288,8 +305,19 @@ pub fn sniff_bytes(head: &[u8], name: &str) -> Option<Format> {
     if at(4, b"ftyp") {
         return iso_media(head);
     }
+    // Olympus, Panasonic and Fujifilm mark their raw pictures themselves.
+    if at(0, b"IIRO") || at(0, b"IIRS") || at(0, b"MMOR") || at(0, b"IIU\0") {
+        return Some(Format::Raw);
+    }
+    if at(0, b"FUJIFILMCCD-RAW") {
+        return Some(Format::Raw);
+    }
     if at(0, b"II*\0") || at(0, b"MM\0*") {
-        return Some(Format::Tiff);
+        return Some(if RAW_NAMES.contains(&ext) {
+            Format::Raw
+        } else {
+            Format::Tiff
+        });
     }
     if at(0, b"BM") && head.len() >= 26 {
         return Some(Format::Bmp);
@@ -375,6 +403,9 @@ fn iso_media(head: &[u8]) -> Option<Format> {
     }
     if has(b"heic") || has(b"heix") || has(b"heim") || has(b"heis") || brand == b"mif1" {
         return Some(Format::Heic);
+    }
+    if brand == b"crx " {
+        return Some(Format::Raw);
     }
     if brand == b"qt  " {
         return Some(Format::Mov);
@@ -462,6 +493,25 @@ mod tests {
         assert_eq!(sniff_bytes(b"GIF89a..", "x"), Some(Format::Gif));
         assert_eq!(sniff_bytes(b"II*\0....", "x"), Some(Format::Tiff));
         assert_eq!(sniff_bytes(&b"BM".repeat(20), "x"), Some(Format::Bmp));
+    }
+
+    #[test]
+    fn camera_raw_pictures() {
+        assert_eq!(sniff_bytes(b"II*\0....", "photo.nef"), Some(Format::Raw));
+        assert_eq!(
+            sniff_bytes(b"MM\0*....", "photo.DNG".to_ascii_lowercase().as_str()),
+            Some(Format::Raw)
+        );
+        assert_eq!(sniff_bytes(b"II*\0....", "scan.tif"), Some(Format::Tiff));
+        assert_eq!(sniff_bytes(b"IIRO....", "x"), Some(Format::Raw));
+        assert_eq!(sniff_bytes(b"IIU\0....", "x"), Some(Format::Raw));
+        assert_eq!(sniff_bytes(b"FUJIFILMCCD-RAW 0201", "x"), Some(Format::Raw));
+        assert_eq!(
+            sniff_bytes(&ftyp(b"crx ", &[b"isom"]), "x"),
+            Some(Format::Raw)
+        );
+        assert_eq!(Format::from_name("CR2"), Some(Format::Raw));
+        assert_eq!(Format::Raw.family(), Family::Image);
     }
 
     #[test]

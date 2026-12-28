@@ -4,6 +4,10 @@
 //! libvips (the `vips` program): raster images, HEIC and AVIF through
 //! libheif, SVG through librsvg. Fast and light on memory.
 //!
+//! Camera raw pictures are read by vips' own `dcrawload` where vips was built
+//! with LibRaw, and otherwise decoded first by LibRaw's `dcraw_emu`
+//! (libraw-bin), which Ubuntu's vips needs.
+//!
 //! HEIC and AVIF *writing* depends on libheif's encoder plugins, which
 //! distributions package separately, so the probe makes a tiny image of its
 //! own in each format rather than trusting the saver list.
@@ -19,6 +23,9 @@ use crate::matrix;
 
 pub struct Vips;
 
+/// LibRaw's decoder, for vips built without it.
+const DCRAW: &str = "dcraw_emu";
+
 pub(crate) fn loader(f: Format) -> Option<&'static str> {
     Some(match f {
         Format::Jpeg => "jpegload",
@@ -27,6 +34,8 @@ pub(crate) fn loader(f: Format) -> Option<&'static str> {
         Format::Heic | Format::Avif => "heifload",
         Format::Tiff => "tiffload",
         Format::Svg => "svgload",
+        // Set by `probe` when vips or dcraw_emu can read them.
+        Format::Raw => "raw",
         _ => return None,
     })
 }
@@ -58,6 +67,12 @@ impl Engine for Vips {
         // A palette PNG needs vips built with a quantiser; Compress uses it.
         if features.contains("pngsave") && test_encode(&program, "png", "[palette]") {
             features.insert("palette".into());
+        }
+        if features.contains("dcrawload") {
+            features.insert("raw".into());
+        } else if find_program(DCRAW).is_some() {
+            features.insert("raw".into());
+            features.insert(DCRAW.into());
         }
         if features.contains("heifsave") {
             for ext in ["heic", "avif"] {
@@ -110,15 +125,30 @@ impl Engine for Vips {
         };
         let mut target = out(paths, &name);
         target.push(options);
-        Ok(Plan {
-            steps: vec![Step::Run {
-                program: info.program.clone(),
+        let mut steps = Vec::new();
+        let mut source = paths.input.as_os_str().to_owned();
+        if from == Format::Raw && info.features.contains(DCRAW) {
+            // Camera white balance, upright, 8-bit sRGB TIFF.
+            let program = find_program(DCRAW).ok_or(PlanError::Unsupported)?;
+            let decoded = out(paths, "decoded.tiff");
+            steps.push(Step::Run {
+                program,
                 args: vec![
-                    OsString::from("copy"),
+                    "-w".into(),
+                    "-T".into(),
+                    "-Z".into(),
+                    decoded.clone(),
                     paths.input.as_os_str().to_owned(),
-                    target,
                 ],
-            }],
+            });
+            source = decoded;
+        }
+        steps.push(Step::Run {
+            program: info.program.clone(),
+            args: vec![OsString::from("copy"), source, target],
+        });
+        Ok(Plan {
+            steps,
             output: Output::File(name),
         })
     }
