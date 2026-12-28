@@ -14,6 +14,7 @@ pub mod compress;
 pub mod crop;
 pub mod metadata;
 pub mod resize;
+pub mod speed;
 pub mod trim;
 
 use std::collections::BTreeMap;
@@ -562,6 +563,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &resize::Resize,
         &crop::Crop,
         &trim::Trim,
+        &speed::Speed,
     ]
 }
 

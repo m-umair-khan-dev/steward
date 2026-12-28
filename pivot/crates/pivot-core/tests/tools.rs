@@ -858,3 +858,57 @@ fn pv5_12_trim_keeps_one_stretch_and_can_drop_silent_ends() {
     assert_eq!(tool(&r, "trim", &film, &[]).state, State::Failed);
     assert!((duration(&film) - 6.0).abs() < 0.1, "the original stays");
 }
+
+#[test]
+fn pv5_13_speed_makes_a_shorter_or_longer_copy_with_or_without_sound() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("speed");
+    let film = d.join("trip.mp4");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=25:duration=2",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=2",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        film.to_str().unwrap(),
+    ]);
+    let result = tool(&r, "speed", &film, &[("speed", "2")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("trip (speed 2x).mp4");
+    assert!((duration(&made) - 1.0).abs() < 0.15, "{}", duration(&made));
+    assert!(video_shape(&made).2, "the sound kept");
+
+    // A silent video works the same.
+    let quiet = d.join("quiet.mp4");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=25:duration=2",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        quiet.to_str().unwrap(),
+    ]);
+    let result = tool(&r, "speed", &quiet, &[("speed", "0.5")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("quiet (speed 0.5x).mp4");
+    assert!((duration(&made) - 4.0).abs() < 0.15, "{}", duration(&made));
+    assert!(!video_shape(&made).2);
+}

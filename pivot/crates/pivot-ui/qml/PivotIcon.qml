@@ -33,6 +33,8 @@ Item {
         // Scissors: keep one stretch.
         "tool:trim": "M8.5 8.5L20 18 M8.5 15.5L20 6 M9 6a3 3 0 1 1-6 0a3 3 0 1 1 6 0z "
                      + "M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0z",
+        // Two arrowheads forward: faster or slower.
+        "tool:speed": "M4 6l7 6-7 6z M13 6l7 6-7 6z",
         "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
         "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
         "flip-horizontal": "M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z",

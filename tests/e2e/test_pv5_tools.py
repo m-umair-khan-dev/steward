@@ -345,3 +345,20 @@ def test_PV5_09_trim_a_video_to_typed_times(app, home):
     wait_for(lambda: out.exists(), "the trimmed video", timeout=60)
     assert abs(media_length(out) - 1.5) < 0.15, media_length(out)
     assert abs(media_length(folder / "trip.mp4") - length) < 0.01, "the original stays"
+
+
+def test_PV5_10_speed_makes_a_slower_copy_named_for_its_speed(app, home):
+    folder = home / "Videos" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(MEDIA / "holiday-video.mp4", folder / "trip.mp4")
+    length = media_length(folder / "trip.mp4")
+    open_with_selection(app, folder, "trip.mp4")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Change Speed", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("2× (double speed)", role="radio button"), "the Speed window")
+    app.a11y_click("0.5× (half speed)", role="radio button")
+    app.a11y_click("Speed", role="button", within="Change Speed")
+    out = folder / "trip (speed 0.5x).mp4"
+    wait_for(lambda: out.exists(), "the slower copy", timeout=60)
+    assert abs(media_length(out) - 2 * length) < 0.2, media_length(out)

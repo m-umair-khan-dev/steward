@@ -148,6 +148,18 @@
           "type": "boolean",
           "description": "tool:trim, recordings only. Remove the silence at both ends."
         },
+        "speed": {
+          "enum": [
+            "0.25",
+            "0.5",
+            "0.75",
+            "1.25",
+            "1.5",
+            "2",
+            "4"
+          ],
+          "description": "tool:speed. How many times faster; below 1 is slower."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."
