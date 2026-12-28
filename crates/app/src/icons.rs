@@ -20,7 +20,32 @@ fn split_color(color: &str) -> (String, f64) {
 }
 
 /// A data URL of the icon with its black strokes and fills in `color`.
+/// Remembered: a window asks for the same few dozen name and colour pairs
+/// hundreds of times (every folder card, every row), and each one was
+/// rebuilt and encoded again (P14-T84). A theme has a few colours, so the
+/// cache stays small; it is cleared if it ever grows past `CACHE_MAX`.
 pub fn recoloured(name: &str, color: &str) -> String {
+    thread_local! {
+        static CACHE: std::cell::RefCell<std::collections::HashMap<(String, String), String>> =
+            std::cell::RefCell::default();
+    }
+    const CACHE_MAX: usize = 4096;
+    let key = (name.to_owned(), color.to_owned());
+    if let Some(url) = CACHE.with(|c| c.borrow().get(&key).cloned()) {
+        return url;
+    }
+    let url = build(name, color);
+    CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.len() >= CACHE_MAX {
+            c.clear();
+        }
+        c.insert(key, url.clone());
+    });
+    url
+}
+
+fn build(name: &str, color: &str) -> String {
     let Some((_, svg)) = ICONS.iter().find(|(n, _)| *n == name) else {
         return String::new();
     };
@@ -47,5 +72,13 @@ mod tests {
         assert!(svg.contains("#6a55db") && !svg.contains("#000000"));
         assert!(svg.contains("opacity=\"0.502\""));
         assert_eq!(recoloured("no-such-icon", "#000000"), "");
+    }
+
+    #[test]
+    fn a_remembered_icon_is_the_same_as_a_new_one() {
+        let first = recoloured("folder", "#ff6a55db");
+        assert_eq!(first, build("folder", "#ff6a55db"));
+        assert_eq!(recoloured("folder", "#ff6a55db"), first);
+        assert_ne!(recoloured("folder", "#ff000000"), first);
     }
 }

@@ -446,6 +446,9 @@ QtObject {
     // 24.04 has Qt 6.4: Main.qml checks at start-up and sets this; without it
     // the Fx* components and Icon.qml use their fallbacks.
     property bool effects: false
+    // The icon tint (fx/Tint.qml, QtQuick.Effects), made once for every icon
+    // to share; only with effects, so Qt 6.4 never loads it (P14-T84).
+    readonly property Component tint: effects ? Qt.createComponent("qrc:/fx/Tint.qml") : null
 
     readonly property int radius: 12
     readonly property int springMs: 220

@@ -65,6 +65,8 @@ Item {
     onItemsChanged: measure()
     onFitChanged: measure()
     onVisibleChanged: measure()
+    // Made the first time the list is chosen (LazyPage, P14-T84).
+    Component.onCompleted: measure()
     readonly property var fitted: {
         const kind = Math.max(width * 0.3, Math.min(54 + nameNeed + 24, width - 330))
         const size = kind + Math.max(90, Math.min(kindNeed + 24, 220))
