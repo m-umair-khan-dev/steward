@@ -1239,3 +1239,24 @@ fn pv5_20_bleep_replaces_marked_parts_with_a_tone() {
     assert!(peak_between(&made, 2.5, 3.5) < -80.0, "silence after");
     assert!((duration(&made) - 4.0).abs() < 0.05, "the same length");
 }
+
+#[test]
+fn pv5_21_visualizer_makes_a_video_as_long_as_the_sound() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("visualizer");
+    let song = d.join("song.mp3");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=2",
+        song.to_str().unwrap(),
+    ]);
+    let result = tool(&r, "visualizer", &song, &[("shape", "square")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("song (visualizer).mp4");
+    assert_eq!(video_shape(&made), (1080, 1080, true));
+    assert!((duration(&made) - 2.0).abs() < 0.2, "{}", duration(&made));
+}

@@ -23,6 +23,7 @@ pub mod snapshots;
 pub mod speed;
 pub mod split;
 pub mod trim;
+pub mod visualizer;
 
 use std::collections::BTreeMap;
 
@@ -711,6 +712,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &normalize::Normalize,
         &channels::Channels,
         &bleep::Bleep,
+        &visualizer::Visualizer,
     ]
 }
 

@@ -254,6 +254,21 @@
             "additionalProperties": false
           }
         },
+        "style": {
+          "enum": [
+            "waveform",
+            "spectrum"
+          ],
+          "description": "tool:visualizer. What moves with the sound."
+        },
+        "shape": {
+          "enum": [
+            "landscape",
+            "portrait",
+            "square"
+          ],
+          "description": "tool:visualizer. 1920×1080, 1080×1920 or 1080×1080."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

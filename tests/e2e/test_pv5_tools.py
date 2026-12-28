@@ -561,3 +561,22 @@ def test_PV5_17_bleep_the_first_second(app, home):
     wait_for(lambda: out.exists(), "the bleeped copy", timeout=30)
     assert peak_between(out, 0.2, 0.8) > -15, "a tone in the first second"
     assert peak_between(out, 1.5, 2.5) < -80, "silence after"
+
+
+def test_PV5_18_audio_visualizer_makes_a_portrait_video(app, home):
+    folder = home / "Music" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    song = folder / "song.mp3"
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi",
+                    "-i", "sine=frequency=440:duration=2", str(song)], check=True)
+    open_with_selection(app, folder, "song.mp3")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Audio Visualizer", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Portrait 9:16", role="radio button"), "the Visualizer window")
+    app.a11y_click("Portrait 9:16", role="radio button")
+    app.a11y_click("Make Video", role="button", within="Audio Visualizer")
+    out = folder / "song (visualizer).mp4"
+    wait_for(lambda: out.exists(), "the video", timeout=120)
+    assert video_size(out) == (1080, 1920)
+    assert has_sound(out)
