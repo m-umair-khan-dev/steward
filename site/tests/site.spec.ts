@@ -65,6 +65,34 @@ test("the click-through demo is the real window and its controls lead somewhere"
   expect(errors).toEqual([]);
 });
 
+test("the demo's tour: chapters, Next stop, Show me where, and Back after a jump", async ({ page }) => {
+  // E6-16 (P14-T81).
+  await page.goto("try/");
+  const demo = page.locator(".live-demo");
+  await expect(demo.locator(".ld-title b")).toHaveText("Your home folder");
+  await expect(demo.locator(".ld-progress")).toHaveText(/^1 of \d+ screens seen$/);
+  const browse = demo.locator(".ld-chapter").first();
+  await expect(browse).toHaveAttribute("aria-current", "step");
+  // Next stop walks the tour in order.
+  await demo.getByRole("button", { name: "Next stop", exact: true }).click();
+  await expect(demo.locator(".ld-title b")).toHaveText("A folder as cards");
+  await expect(demo.locator(".ld-progress")).toHaveText(/^2 of \d+ screens seen$/);
+  // A chapter jumps to its first screen not seen yet, and Back still works.
+  await demo.getByRole("button", { name: /^Tidy: 0 of 2 screens seen$/ }).click();
+  await expect(demo.locator(".ld-title b")).toHaveText("A messy Downloads");
+  await expect(demo.locator(".ld-chapter").nth(2)).toHaveAttribute("aria-current", "step");
+  await demo.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(demo.locator(".ld-title b")).toHaveText("Your home folder");
+  // Show me where outlines what leads on, and says it is on.
+  const reveal = demo.getByRole("button", { name: "Show me where", exact: true });
+  await reveal.click();
+  await expect(reveal).toHaveAttribute("aria-pressed", "true");
+  await expect(demo.locator(".ld-spots")).toHaveClass(/ld-show/);
+  // What was seen stays seen on the next visit.
+  await page.reload();
+  await expect(demo.locator(".ld-progress")).toHaveText(/^3 of \d+ screens seen$/);
+});
+
 test("reviews invite one, and the coffee is a plain link with a free alternative", async ({ page }) => {
   await page.goto("./");
   const reviews = page.locator("#reviews");

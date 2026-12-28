@@ -4,20 +4,53 @@
 // on screen is a button with the control's own name, placed where the
 // control is; the ones that lead somewhere in the demo go there, the others
 // say what they are. Escape goes back. Light or dark follows the page.
+//
+// A tour runs above it (P14-T81): the screens grouped in chapters, a dot for
+// each that fills once seen, Next stop to walk them in order, and Show me
+// where to outline the places that lead somewhere. Left alone for a few
+// seconds, those places pulse (a still outline with reduced motion).
 import { u } from "../lib/url";
+
+// The tour, in the order a newcomer meets Steward. Ids are demo.json's
+// states; one the demo does not have is left out at run time.
+const chapters = [
+  { name: "Browse", stops: ["home", "documents", "list", "columns"] },
+  { name: "Photos", stops: ["pictures", "holiday", "peek", "properties"] },
+  { name: "Tidy", stops: ["downloads", "tidy"] },
+  { name: "Power tools", stops: ["menu", "palette", "tips", "dual"] },
+  { name: "Make it yours", stops: ["preferences", "optional"] },
+];
 ---
-<div class="live-demo" data-demo={u("demo/")}>
+<div class="live-demo" data-demo={u("demo/")} data-tour={JSON.stringify(chapters)}>
+  <nav class="ld-tour" aria-label="Tour of the demo">
+    <ol>
+      {chapters.map((c, i) => (
+        <li>
+          <button type="button" class="ld-chapter" data-chapter={i}>
+            <span class="ld-num" aria-hidden="true">{i + 1}</span>
+            <span class="ld-cname">{c.name}</span>
+            <span class="ld-dots" aria-hidden="true">{c.stops.map((s) => <i data-stop={s}></i>)}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+    <p class="ld-progress" aria-live="polite"></p>
+  </nav>
   <div class="ld-bar">
     <p class="ld-title" aria-live="polite"><b>Loading the demo…</b> <span></span></p>
     <div class="ld-tools">
+      <button type="button" class="ld-reveal" aria-pressed="false">Show me where</button>
       <button type="button" class="ld-back" disabled>Back</button>
+      <button type="button" class="ld-next">Next stop</button>
       <button type="button" class="ld-restart">Start again</button>
     </div>
   </div>
-  <div class="ld-frame">
-    <img class="ld-shot" alt="" width="1280" height="800" />
-    <div class="ld-spots" tabindex="-1" role="group" aria-label="Steward's window: every control can be clicked"></div>
-    <p class="ld-toast" role="status"></p>
+  <div class="ld-stage">
+    <div class="ld-frame">
+      <img class="ld-shot" alt="" width="1280" height="800" />
+      <div class="ld-spots" tabindex="-1" role="group" aria-label="Steward's window: every control can be clicked"></div>
+      <p class="ld-toast" role="status"></p>
+    </div>
   </div>
   <!-- Drawn narrower than 700 px (a phone, a guide page's column) the window's
        own controls are too small to tap: the places to go come as buttons
@@ -39,7 +72,16 @@ import { u } from "../lib/url";
     const toast = root.querySelector<HTMLElement>(".ld-toast")!;
     const backButton = root.querySelector<HTMLButtonElement>(".ld-back")!;
     const restart = root.querySelector<HTMLButtonElement>(".ld-restart")!;
-    let doc: Doc, current = "", trail: string[] = [], toastTimer = 0;
+    let doc: Doc, current = "", trail: string[] = [], toastTimer = 0, idleTimer = 0;
+    const tour: { name: string; stops: string[] }[] = JSON.parse(root.dataset.tour || "[]");
+    const reveal = root.querySelector<HTMLButtonElement>(".ld-reveal")!;
+    const nextButton = root.querySelector<HTMLButtonElement>(".ld-next")!;
+    const progress = root.querySelector<HTMLElement>(".ld-progress")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    // Screens seen, kept for this visit to the site.
+    const KEY = "steward-demo-seen";
+    const seen = new Set<string>(JSON.parse(sessionStorage.getItem(KEY) || "[]"));
+    let stops: string[] = [];
     const chips = root.querySelector<HTMLElement>(".ld-chips")!;
     // Compact (a row of large buttons instead of hotspots) when the window
     // is drawn too small for its controls: under 700 px with a mouse. On a
@@ -73,10 +115,14 @@ import { u } from "../lib/url";
       if (!state) return;
       if (push && current) trail.push(current);
       current = id;
+      seen.add(id);
+      try { sessionStorage.setItem(KEY, JSON.stringify([...seen])); } catch { /* private mode */ }
+      mark();
       // Swap the picture once the next one is loaded, so it never flashes.
       const next = new Image();
       next.onload = () => {
         img.src = next.src;
+        if (!still.matches) img.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
         // The old buttons go; keep the focus in the demo so Escape still works.
         const hadFocus = root.contains(document.activeElement) || document.activeElement === document.body;
         draw(state);
@@ -90,8 +136,51 @@ import { u } from "../lib/url";
       backButton.disabled = trail.length === 0;
     }
 
+    // The tour: which stops exist, which are seen, where we are, what is next.
+    function mark() {
+      for (const dot of root.querySelectorAll<HTMLElement>(".ld-dots i")) {
+        const id = dot.dataset.stop!;
+        dot.hidden = !doc?.states[id];
+        dot.classList.toggle("seen", seen.has(id));
+        dot.classList.toggle("here", id === current);
+      }
+      root.querySelectorAll<HTMLButtonElement>(".ld-chapter").forEach((button, i) => {
+        const here = tour[i].stops.includes(current);
+        if (here) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
+        const have = tour[i].stops.filter((s) => doc?.states[s]);
+        const done = have.filter((s) => seen.has(s)).length;
+        button.classList.toggle("done", have.length > 0 && done === have.length);
+        button.setAttribute("aria-label", `${tour[i].name}: ${done} of ${have.length} screens seen`);
+      });
+      const done = stops.filter((s) => seen.has(s)).length;
+      progress.textContent = stops.length ? (done === stops.length
+        ? "You have seen every screen in the demo."
+        : `${done} of ${stops.length} screens seen`) : "";
+      const at = stops.indexOf(current);
+      nextButton.disabled = !stops.length || at === stops.length - 1;
+    }
+
+    // Jumping to a screen keeps Back working: the trail is the way there.
+    function jump(id: string) {
+      const way: string[] = [];
+      for (let s = doc.states[id]?.back; s; s = doc.states[s]?.back ?? null) {
+        if (way.includes(s)) break;
+        way.unshift(s);
+      }
+      trail = way;
+      show(id, false);
+    }
+
+    // Places that lead somewhere: outlined on request, or after a while.
+    function hintLater() {
+      clearTimeout(idleTimer);
+      layer.classList.remove("ld-nudge");
+      idleTimer = window.setTimeout(() => layer.classList.add("ld-nudge"), 4000);
+    }
+
     function draw(state: State) {
       layer.textContent = "";
+      hintLater();
       chips.textContent = "";
       for (const spot of state.spots.filter((s) => s.to)) {
         const chip = document.createElement("button");
@@ -129,6 +218,24 @@ import { u } from "../lib/url";
 
     backButton.addEventListener("click", back);
     restart.addEventListener("click", () => { trail = []; show(doc.start, false); });
+    nextButton.addEventListener("click", () => {
+      const at = stops.indexOf(current);
+      const after = at >= 0 ? stops[at + 1] : stops.find((s) => !seen.has(s)) ?? stops[0];
+      if (after) jump(after);
+    });
+    reveal.addEventListener("click", () => {
+      const on = reveal.getAttribute("aria-pressed") !== "true";
+      reveal.setAttribute("aria-pressed", String(on));
+      layer.classList.toggle("ld-show", on);
+    });
+    root.querySelectorAll<HTMLButtonElement>(".ld-chapter").forEach((button, i) => {
+      button.addEventListener("click", () => {
+        const have = tour[i].stops.filter((s) => doc.states[s]);
+        const first = have.find((s) => !seen.has(s)) ?? have[0];
+        if (first) jump(first);
+      });
+    });
+    layer.addEventListener("pointermove", hintLater, { passive: true });
     root.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { e.preventDefault(); back(); }
     });
@@ -138,6 +245,7 @@ import { u } from "../lib/url";
 
     fetch(`${base}demo.json`).then((r) => r.json()).then((d: Doc) => {
       doc = d;
+      stops = tour.flatMap((c) => c.stops).filter((s) => d.states[s]);
       img.width = d.width; img.height = d.height;
       img.alt = "Steward's window";
       show(d.start, false);
