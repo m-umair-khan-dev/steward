@@ -283,24 +283,56 @@ kbd {
   box-shadow: 0 1px 2px rgba(38, 25, 31, 0.1), 0 4px 14px -4px rgba(119, 33, 111, 0.28);
 }
 
-/* Narrow desktop windows: the labels stay, the icons go, before the tray
-   would wrap. */
-@media (min-width: 721px) and (max-width: 1120px) {
+/* A very short window (a laptop zoomed in, a phone on its side): the
+   header scrolls away with the page instead of taking a fifth of the
+   screen for good (P14-T83). */
+@media (max-height: 500px) {
   .top {
+    position: relative;
+  }
+}
+
+/* Before the tray would wrap: the labels stay, the icons go (nav-snug),
+   then everything tightens (nav-tight). Base.astro picks the first step
+   that fits on one row, on every resize and zoom (P14-T83); without
+   script, the widths below do it. */
+.top.nav-snug {
+  gap: 1rem;
+}
+
+.top.nav-snug nav .ni {
+  display: none;
+}
+
+.top.nav-snug nav a {
+  padding: 0.42rem 0.72rem;
+}
+
+.top.nav-tight {
+  padding-inline: 1.2rem;
+}
+
+.top.nav-tight nav a {
+  padding: 0.4rem 0.55rem;
+  font-size: 0.9rem;
+}
+
+@media (min-width: 721px) and (max-width: 1120px) {
+  html:not(.js) .top {
     gap: 1rem;
   }
 
-  .top nav .ni {
+  html:not(.js) .top nav .ni {
     display: none;
   }
 
-  .top nav a {
+  html:not(.js) .top nav a {
     padding: 0.42rem 0.72rem;
   }
 }
 
 @media (min-width: 721px) and (max-width: 900px) {
-  .top nav a {
+  html:not(.js) .top nav a {
     padding: 0.4rem 0.55rem;
     font-size: 0.9rem;
   }
@@ -366,8 +398,42 @@ kbd {
   display: none;
 }
 
-/* Phones: brand and buttons on one row, the links on a second row that
-   spreads across the width (it scrolls sideways only if it must). */
+/* Phones, and any window too narrow for the links on one row even
+   tightened (nav-stack, Base.astro): brand and buttons on one row, the
+   links on a second row that spreads across the width (it scrolls
+   sideways only if it must). */
+.top.nav-stack {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.5rem 0.6rem;
+  padding: 0.55rem 1rem 0;
+}
+
+.has-bell .top.nav-stack {
+  grid-template-columns: 1fr auto auto auto;
+}
+
+.top.nav-stack nav {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 0.1rem;
+  margin: 0 0 0.45rem;
+  padding: 0.2rem;
+  scrollbar-width: none;
+  justify-content: space-between;
+}
+
+.top.nav-stack nav::-webkit-scrollbar {
+  display: none;
+}
+
+.top.nav-stack nav a {
+  padding: 0.34rem 0.7rem;
+  font-size: 0.9rem;
+}
+
 @media (max-width: 720px) {
   .top {
     display: grid;
@@ -4037,6 +4103,85 @@ pre.cmd .copy.done {
     var(--sunken);
 }
 
+/* The window fits the screen (P14-T83): LiveDemo.astro works out the
+   widest window the height allows (--fit-w) on every resize and zoom. */
+.ld-frame {
+  width: min(100%, var(--fit-w, 100%));
+  margin-inline: auto;
+}
+
+.live-demo {
+  scroll-margin-top: calc(var(--header-h, 4.5rem) + 0.5rem);
+}
+
+/* A wide but short screen: the tour and the buttons in a column beside the
+   window, so the window has the whole height. */
+.live-demo.ld-rail {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 1rem;
+  align-items: start;
+}
+
+.ld-rail .ld-tour {
+  grid-column: 1;
+  grid-row: 1;
+  flex-direction: column;
+  align-items: stretch;
+  margin-bottom: 0.8rem;
+}
+
+.ld-rail .ld-tour ol {
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.35rem;
+  border-radius: 18px;
+  overflow: visible;
+}
+
+.ld-rail .ld-chapter {
+  width: 100%;
+  min-height: 36px;
+}
+
+.ld-rail .ld-dots {
+  margin-left: auto;
+}
+
+.ld-rail .ld-guide {
+  order: -1;
+  margin-left: 0;
+}
+
+.ld-rail .ld-bar {
+  grid-column: 1;
+  grid-row: 2;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ld-rail .ld-tools {
+  flex-wrap: wrap;
+}
+
+.ld-rail .ld-tools button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.92rem;
+}
+
+.ld-rail .ld-stage {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.ld-rail :is(.ld-chips, .ld-coach-say) {
+  grid-column: 1;
+}
+
 .ld-bar {
   display: flex;
   flex-wrap: wrap;
@@ -5201,7 +5346,7 @@ pre.cmd .copy.done {
 .promises,
 .scifi#optional,
 .duo {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: calc(var(--header-h, 4.5rem) + 0.5rem);
 }
 
 main .section-head {
@@ -5534,7 +5679,7 @@ main .section-head {
 /* How to install: one tab per kind of file. */
 .install {
   margin-top: 2.6rem;
-  scroll-margin-top: 5rem;
+  scroll-margin-top: calc(var(--header-h, 4.5rem) + 0.5rem);
 }
 
 .install-head {
@@ -5557,7 +5702,7 @@ main .section-head {
 .install-panel h3 {
   margin: 0.2rem 0 0.4rem;
   font-size: 1.2rem;
-  scroll-margin-top: 6rem;
+  scroll-margin-top: calc(var(--header-h, 4.5rem) + 1.5rem);
 }
 
 .install:not(.tabs-on) .install-panel+.install-panel {
@@ -6465,8 +6610,8 @@ main .section-head {
 .g-nav,
 .g-toc {
   position: sticky;
-  top: 5rem;
-  max-height: calc(100vh - 6rem);
+  top: calc(var(--header-h, 4.5rem) + 0.5rem);
+  max-height: calc(100vh - var(--header-h, 4.5rem) - 1.5rem);
   overflow-y: auto;
   scrollbar-width: thin;
 }
@@ -6594,13 +6739,13 @@ main .section-head {
   margin: 2.4rem 0 0.7rem;
   padding-top: 1.4rem;
   border-top: 1px solid var(--line);
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: calc(var(--header-h, 4.5rem) + 1rem);
 }
 
 .prose h3 {
   font-size: 1.15rem;
   margin: 1.8rem 0 0.5rem;
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: calc(var(--header-h, 4.5rem) + 1rem);
 }
 
 .g-anchor {
@@ -6938,7 +7083,7 @@ main .section-head {
 
 .cl-rail {
   position: sticky;
-  top: 5rem;
+  top: calc(var(--header-h, 4.5rem) + 0.5rem);
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
@@ -7003,7 +7148,7 @@ main .section-head {
   grid-template-columns: 8rem minmax(0, 1fr);
   gap: 1.4rem;
   margin-bottom: 1.6rem;
-  scroll-margin-top: 5rem;
+  scroll-margin-top: calc(var(--header-h, 4.5rem) + 0.5rem);
 }
 
 .cl-when {
@@ -10567,7 +10712,7 @@ html.steward-chase body {
 
 .ix-rail {
   position: sticky;
-  top: calc(var(--ix-top, 4.4rem) + 1rem);
+  top: calc(var(--header-h, 4.4rem) + 1rem);
   align-self: start;
 }
 
@@ -10636,7 +10781,7 @@ html.steward-chase body {
 }
 
 .ix-chapter {
-  scroll-margin-top: calc(var(--ix-top, 4.4rem) + 1.2rem);
+  scroll-margin-top: calc(var(--header-h, 4.4rem) + 1.2rem);
   padding-bottom: 3.5rem;
 }
 
@@ -11820,7 +11965,7 @@ html.steward-chase body {
 
   .ix-rail {
     position: sticky;
-    top: calc(var(--ix-top, 4.4rem) + 0.4rem);
+    top: calc(var(--header-h, 4.4rem) + 0.4rem);
     z-index: 5;
   }
 
@@ -11849,7 +11994,7 @@ html.steward-chase body {
   }
 
   .ix-chapter {
-    scroll-margin-top: calc(var(--ix-top, 4.4rem) + 4.4rem);
+    scroll-margin-top: calc(var(--header-h, 4.4rem) + 4.4rem);
   }
 }
 

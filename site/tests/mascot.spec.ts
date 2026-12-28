@@ -397,8 +397,10 @@ test("on the Try page the Steward guides the tour: beside the window, a reaction
   await expect(art).toHaveAttribute("data-act", "", { timeout: 4000 });
   // Above the window, never over it, and hidden from screen readers: the
   // count of screens beside it says what it means.
+  // (Above it, or beside it on a short screen since P14-T83: never over it.)
   const guide = (await art.boundingBox())!, frame = (await demo.locator(".ld-frame").boundingBox())!;
-  expect(guide.y + guide.height).toBeLessThanOrEqual(frame.y);
+  const apart = guide.y + guide.height <= frame.y || guide.x + guide.width <= frame.x;
+  expect(apart, "the guide never covers the window").toBe(true);
   await expect(art.locator("svg")).toHaveAttribute("aria-hidden", "true");
   await expect(demo.locator(".ld-guide .ld-progress")).toHaveText(/^1 of \d+ screens seen$/);
   // A new screen: a small hop.

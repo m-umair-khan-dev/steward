@@ -400,12 +400,8 @@ const commands = [
       var say = steward && steward.querySelector(".ix-say");
       var links = Array.prototype.slice.call(document.querySelectorAll(".ix-chapters a"));
 
-      // The rail sits just under the sticky header, whose height changes
-      // with the screen (two rows on a phone).
-      var header = document.querySelector("header.top"), layout = document.querySelector(".ix-layout");
-      var fitTop = function () { if (header && layout) layout.style.setProperty("--ix-top", header.offsetHeight + "px"); };
-      fitTop();
-      if (window.ResizeObserver && header) new ResizeObserver(fitTop).observe(header);
+      // The rail sits just under the sticky header: its height is
+      // --header-h, kept up to date by Base.astro (P14-T83).
 
       // The chapter in the middle of the screen: the rail marks it, and the
       // inspector swaps to its tool with a small hop.

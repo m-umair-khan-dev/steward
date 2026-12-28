@@ -20,6 +20,12 @@
 // The Steward walks the tour with you (P14-T82, docs/MASCOT.md §5.9): it
 // stands at the end of the tour bar, beside the count of screens seen, and
 // reacts to what you do in the window. Its eyes stay on the window.
+//
+// The window always fits the screen it is on (P14-T83): as large as the
+// height below the site's header allows, worked out again on every resize
+// and zoom. On a wide but short screen (a 14-inch laptop at 150%, or zoomed
+// in) the tour and the buttons go in a column beside the window, so the
+// window has the whole height.
 import { u } from "../lib/url";
 import Mascot from "./Mascot.astro";
 
@@ -152,12 +158,67 @@ const chapters = [
     // the frames' width (1280 px) the sidebar rows are shorter than 24 px
     // (WCAG 2.5.8).
     const touch = matchMedia("(pointer: coarse)");
-    const FRAME_W = 1280;
-    const fit = () => root.classList.toggle("ld-compact", root.clientWidth < (touch.matches ? FRAME_W * 0.9 : 700));
-    fit();
-    new ResizeObserver(fit).observe(root);
-    addEventListener("resize", fit);
-    touch.addEventListener("change", fit);
+    const FRAME_W = 1280, RATIO = 1280 / 800;
+    const tourEl = root.querySelector<HTMLElement>(".ld-tour")!;
+    const barEl = root.querySelector<HTMLElement>(".ld-bar")!;
+    const stageEl = root.querySelector<HTMLElement>(".ld-stage")!;
+    // fit() changes the demo's own size, which calls fit() again: a call
+    // made while one runs is put off to the next frame (or 100 ms, where no
+    // frame is drawn, as in a hidden tab), not lost: the data or a zoom can
+    // arrive in that time.
+    let fitting = false, again = false, round = 0;
+    // The widest window that fits the height left below the header, in the
+    // layout given: "stack" (tour and buttons above) or "rail" (beside).
+    function widest(mode: "stack" | "rail") {
+      root.classList.toggle("ld-rail", mode === "rail");
+      root.style.removeProperty("--fit-w");
+      // The header covers the top only while it stays put (not on very short screens).
+      const top = document.querySelector<HTMLElement>("header.top");
+      const header = top && getComputedStyle(top).position === "sticky" ? top.offsetHeight : 0;
+      const pad = parseFloat(getComputedStyle(stageEl).paddingTop) * 2;
+      const room = innerHeight - header - 16 - pad;
+      const above = mode === "stack" ? tourEl.offsetHeight + barEl.offsetHeight + 24 : 0;
+      return Math.min(FRAME_W, stageEl.clientWidth - pad, (room - above) * RATIO);
+    }
+    function fit() {
+      if (fitting) { again = true; return; }
+      fitting = true;
+      const compact = root.clientWidth < (touch.matches ? FRAME_W * 0.9 : 700);
+      root.classList.toggle("ld-compact", compact);
+      if (!compact) {
+        let width = widest("stack");
+        // Too small stacked on a wide screen: the column beside gives more.
+        if (width < root.clientWidth * 0.72 && root.clientWidth >= 900) {
+          const beside = widest("rail");
+          if (beside > width) width = beside; else widest("stack");
+        }
+        // Never so small the controls cannot be hit: below that, scroll.
+        root.style.setProperty("--fit-w", `${Math.max(Math.floor(width), 600)}px`);
+      } else {
+        root.classList.remove("ld-rail");
+        root.style.removeProperty("--fit-w");
+      }
+      // Zooming changes the pixels per point: the sharper pictures, or not.
+      if (doc && current && !img.src.endsWith(src(current))) img.src = src(current);
+      if (coaching) coach();
+      const mine = ++round;
+      const release = () => {
+        if (!fitting || mine !== round) return;
+        fitting = false;
+        if (again) { again = false; fit(); }
+      };
+      requestAnimationFrame(release);
+      setTimeout(release, 100);
+    }
+    // The size a picture is drawn at is known once it has loaded: the
+    // sharper set if it turns out to need it (where no frame is drawn, as in
+    // a hidden tab, the ResizeObserver does not report it).
+    img.addEventListener("load", () => {
+      if (doc && current && !img.src.endsWith(src(current))) img.src = src(current);
+    });
+    new ResizeObserver(() => fit()).observe(root);
+    addEventListener("resize", () => fit());
+    touch.addEventListener("change", () => fit());
 
     const theme = () => demoTheme ?? (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     // The @2x pictures when the demo is drawn with more pixels than the
@@ -386,7 +447,8 @@ const chapters = [
       // The buttons are drawn in the order of the screen's controls.
       layer.children[doc.states[current].spots.indexOf(way.spot)]?.classList.add("next");
       [...chips.querySelectorAll<HTMLElement>(".ld-chip")].find((chip) => chip.textContent === way.spot.name)?.classList.add("next");
-      play("point", 1800);
+      // A cheer for a finished chapter is not cut short by pointing on.
+      if (!["joy", "wave"].includes(guide?.now())) play("point", 1800);
     }
 
     backButton.addEventListener("click", back);
@@ -404,7 +466,6 @@ const chapters = [
       coach();
       if (!on) guide?.settle();
     });
-    addEventListener("resize", () => { if (coaching) coach(); });
     root.querySelectorAll<HTMLButtonElement>(".ld-chapter").forEach((button, i) => {
       button.addEventListener("click", () => {
         const have = tour[i].stops.filter((s) => doc.states[s]);
@@ -439,6 +500,7 @@ const chapters = [
       img.width = d.width; img.height = d.height;
       img.alt = "Steward's window";
       show(d.start, false);
+      fit();
     }).catch(() => { title.textContent = "The demo could not be loaded."; });
   }
 </script>

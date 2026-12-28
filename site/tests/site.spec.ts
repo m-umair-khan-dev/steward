@@ -183,6 +183,66 @@ test.describe("the Try page, end to end", () => {
     await expect(title(page)).toHaveText("Appearance");
   });
 
+  test("every place that leads on can be seen whole in its picture", async ({ page }) => {
+    // A link cut off by the window's edge (Tidy Downloads… under the status
+    // bar, until P14-T82) would have Show me where point at a sliver.
+    const doc = await (await page.request.get("demo/demo.json")).json();
+    const cut: string[] = [];
+    for (const [id, state] of Object.entries<any>(doc.states)) {
+      for (const spot of state.spots) {
+        const [x, y, w, h] = spot.box;
+        if (spot.to && (x + w >= doc.width - 1 || y + h >= doc.height - 1 || h < 12)) cut.push(`${id}: ${spot.name}`);
+      }
+    }
+    expect(cut).toEqual([]);
+  });
+
+  test("the window fits the screen, on laptops at any scale and after a zoom", async ({ browser }) => {
+    // P14-T83: the owner's Latitude 7420 at 150 % (1280 x 585 in the
+    // browser) had the window run off the bottom.
+    const context = await browser.newContext({ viewport: { width: 1920, height: 947 } });
+    const page = await context.newPage();
+    await page.goto("try/");
+    await expect(title(page)).toHaveText("Your home folder");
+    const demo = page.locator(".live-demo");
+    // Measured without checking, so a wait can try again until the window
+    // has been fitted to the new size.
+    const measure = async () => {
+      // At once: the site scrolls smoothly otherwise.
+      await demo.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+      return page.evaluate(() => {
+        const frame = document.querySelector(".ld-frame")!.getBoundingClientRect();
+        const header = document.querySelector("header.top")!.getBoundingClientRect();
+        return { top: frame.top, bottom: frame.bottom, width: frame.width, below: header.bottom, height: innerHeight,
+          rail: document.querySelector(".live-demo")!.classList.contains("ld-rail") };
+      });
+    };
+    const fits = async () => {
+      const r = await measure();
+      expect(r.top, "the window starts below the header").toBeGreaterThanOrEqual(r.below - 1);
+      expect(r.bottom, "the whole window is on screen").toBeLessThanOrEqual(r.height + 1);
+      return r;
+    };
+    // A 1080p window: above the window, as before, and large.
+    let r = await fits();
+    expect(r.rail).toBe(false);
+    expect(r.width).toBeGreaterThan(1000);
+    // The same page, now a 14" laptop at 150 % (or zoomed in): the tour
+    // goes beside the window and the window still fits.
+    for (const [w, h] of [[1280, 585], [1366, 633], [1536, 730]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await expect.poll(async () => (await measure()).bottom).toBeLessThanOrEqual(h + 1);
+      r = await fits();
+      expect(r.width, `${w} x ${h}: still a usable window`).toBeGreaterThanOrEqual(600);
+    }
+    expect(r.rail || r.width > 1000).toBe(true);
+    // And back: wide and tall again, above it again.
+    await page.setViewportSize({ width: 1920, height: 947 });
+    await expect(demo).not.toHaveClass(/ld-rail/);
+    await fits();
+    await context.close();
+  });
+
   test("on a phone, the next place to go is the highlighted button", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await context.newPage();
@@ -346,7 +406,7 @@ test("scrolling keeps its work small: no page-wide restyle, no live blur on card
   await expect.poll(() => page.locator(".ambient .layer").first().evaluate((e) => e.style.transform)).toMatch(/translate3d\(0(px)?, -[0-9.]+px/);
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--scroll"))).toBe("");
   // Live blur only on the header: under the moving background, every blurred card was redrawn each frame.
-  const blurred = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => getComputedStyle(e).backdropFilter !== "none").map((e) => e.tagName.toLowerCase() + "." + e.className));
+  const blurred = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => getComputedStyle(e).backdropFilter !== "none").map((e) => e.matches("header.top") ? "header.top" : e.tagName.toLowerCase() + "." + e.className));
   expect(blurred).toEqual(["header.top"]);
   // Each animated scene keeps its layout to itself.
   for (const contain of await page.locator(".mini, .sf-scene").evaluateAll((els) => els.map((e) => getComputedStyle(e).contain))) {
