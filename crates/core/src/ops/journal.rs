@@ -124,6 +124,13 @@ impl Store {
     /// Starts a batch in state `running` and drops batches beyond the limit.
     pub fn begin_batch(&self, kind: &str, summary: &str) -> rusqlite::Result<i64> {
         let conn = self.conn();
+        // A new action ends the redo chain for good. Without this, undoing
+        // the new action as well made the older undone batches look like the
+        // chain again, and Redo repeated one of them instead of the new one.
+        conn.execute(
+            "UPDATE op_batch SET undoable = 0 WHERE state = 'undone'",
+            [],
+        )?;
         conn.execute(
             "INSERT INTO op_batch (kind, summary, created_at, state) VALUES (?1, ?2, ?3, 'running')",
             params![kind, summary, now()],

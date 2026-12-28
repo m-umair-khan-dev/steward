@@ -662,7 +662,7 @@ def test_E14_56_folder_sizes_are_a_choice_and_start_off(app, home, tmp_path):
     from harness.settings import steward
 
     assert steward(app, "get", "folder-sizes") == "false"
-    app.open_folder(home)
+    app.open_folder(home.path)
     app.wait_index_idle()
     app.wait_idle()
 
@@ -685,6 +685,11 @@ def test_E14_56_folder_sizes_are_a_choice_and_start_off(app, home, tmp_path):
     app.wait_idle()
 
     def drawn():
+        # Count the pixels that clearly changed: a short label like "1.1 GB"
+        # is too small a part of the crop to move its average much.
         on = front_of("Documents", "on.png")
-        return off.size == on.size and ImageStat.Stat(ImageChops.difference(off, on)).mean[0] > 1.0
+        if off.size != on.size:
+            return False
+        changed = ImageChops.difference(off, on).point(lambda v: 255 if v > 48 else 0)
+        return ImageStat.Stat(changed).sum[0] / 255 >= 30
     wait_for(drawn, "the size drawn on the folder")
