@@ -959,3 +959,50 @@ def test_PV6_10_organize_a_pdfs_pages_in_a_grid(app, home):
     # Page 4 moved before page 3 (with removed page 2 still between them in the grid).
     assert pages == ["Page 1", "Page 4", "Page 3"], pages
     assert pdf_turns(out) == [0, 0, 90]
+
+
+def pixel(picture, x, y) -> list:
+    out = subprocess.run(["vips", "getpoint", str(picture), str(x), str(y)],
+                         capture_output=True, text=True, check=True)
+    return [float(v) for v in out.stdout.split()]
+
+
+def open_tool(app, label):
+    """A tool from the tools wheel, from its More list when the petals are full."""
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    if not app.locate(label, role="menu item", within=TOOLS):
+        app.a11y_click("More choices", role="menu item", within=TOOLS)
+        wait_for(lambda: app.locate(label, role="menu item"), f"{label} in the list")
+        app.a11y_click(label, role="menu item")
+    else:
+        app.a11y_click(label, role="menu item", within=TOOLS)
+
+
+def test_PV7_01_redact_covers_a_part_added_by_button_and_one_drawn_by_mouse(app, home):
+    folder = picture(home)
+    width, height = size_of(folder / "holiday.jpg")
+    open_with_selection(app, folder, "holiday.jpg")
+    open_tool(app, "Redact")
+    frame = wait_for(lambda: app.locate("Picture to redact"), "the picture", timeout=20)
+    # Nothing marked: nothing to run, and no blur anywhere in the window.
+    assert not app.locate("Redact", role="button", within="Redact")["enabled"]
+    assert not [n for n in app.a11y_names() if "blur" in n.lower() and "not offered" not in n.lower()]
+    app.a11y_click("Add Part", role="button")
+    wait_for(lambda: app.locate("Part 1 to cover"), "the first part")
+    # The second part, drawn across the picture's top left.
+    x, y, w, h = frame["extents"]
+    app.drag_at(x + w * 0.05, y + h * 0.05, x + w * 0.25, y + h * 0.3)
+    wait_for(lambda: app.locate("Part 2 to cover"), "the drawn part")
+    app.a11y_click("Redact", role="button", within="Redact")
+    out = folder / "holiday (redacted).jpg"
+    wait_for(lambda: out.exists(), "the redacted copy", timeout=30)
+    assert size_of(out) == (width, height)
+    # Both parts black (JPEG keeps black within a step or two).
+    for fx, fy in [(0.5, 0.5), (0.36, 0.36), (0.64, 0.64), (0.15, 0.17)]:
+        px = pixel(out, int(width * fx), int(height * fy))
+        assert max(px) <= 6, ((fx, fy), px)
+    # Outside them, the picture as it was.
+    before = pixel(folder / "holiday.jpg", int(width * 0.9), int(height * 0.9))
+    after = pixel(out, int(width * 0.9), int(height * 0.9))
+    assert all(abs(a - b) <= 12 for a, b in zip(before, after)), (before, after)

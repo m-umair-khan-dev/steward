@@ -32,6 +32,12 @@
 // A tool that combines its files (Join Videos) lists them in order, each
 // with Move Up and Move Down; the first comes first and sets the size.
 //
+// A tool with a "covers" option (Redact) gets the picture: drag across it
+// to cover a part, drag a part to move it or its corner to size it; each
+// part is listed with Remove, and Add Part puts one in the middle. A part
+// focused by Tab moves with the arrow keys, sizes with Shift and the arrow
+// keys, and goes with Delete. Parts are shown in the colour they will be.
+//
 // A tool with a "pages" option (Organize Pages) gets the PDF's pages as pictures,
 // each with Turn Left, Turn Right, Remove (or Restore), Move Earlier and
 // Move Later, and Turn All, Reverse Order and Undo All Changes above them.
@@ -143,6 +149,13 @@ Item {
     property string pagesState: ""  // reading, ready or failed
     property string pagesError: ""
     readonly property int keptPages: pageList.filter(p => !p.removed).length
+    // Parts to cover, for Redact: each {x, y, w, h} in fractions.
+    readonly property bool hasCovers: options.some(o => o.type === "covers")
+    readonly property var covers: values.covers || []
+    readonly property var coverColours: ({ black: "#000000", white: "#ffffff", red: "#e03131",
+                                           orange: "#f76707", yellow: "#facc15", green: "#2f9e44",
+                                           blue: "#1c7ed6", purple: "#845ef7" })
+    readonly property color coverColour: coverColours[values.color] || "#000000"
 
     // Edit Metadata, Crop, Trim and Save Frames need something to change; other tools always can run.
     readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
@@ -151,6 +164,7 @@ Item {
                                    && (!hasTimes || times.length > 0)
                                    && (!hasBleeps || bleeps.length > 0)
                                    && (!hasPages || (values.order || []).length > 0)
+                                   && (!hasCovers || covers.length > 0)
                                    && (!hasCuts || (cuts.length > 0 && keptParts > 0
                                                     && (values.result !== "join" || removed.length > 0)))
     // "remove_all" is the editor's own button when there are fields; turning
@@ -204,7 +218,7 @@ Item {
             timelineState = "reading"
             host.readTimeline(files[0].uri)
         }
-        if (hasArea && files.length > 0) {
+        if ((hasArea || hasCovers) && files.length > 0) {
             previewState = "reading"
             host.readPreview(files[0].uri)
         }
@@ -333,6 +347,21 @@ Item {
     }
     function removeBleep(index) {
         setValue("bleeps", bleeps.filter((_, i) => i !== index))
+    }
+    // A part inside the picture, at least a few pixels.
+    function placeCover(index, x, y, w, h, least) {
+        w = Math.max(least, Math.min(1, w))
+        h = Math.max(least, Math.min(1, h))
+        const c = { x: Math.max(0, Math.min(1 - w, x)), y: Math.max(0, Math.min(1 - h, y)), w: w, h: h }
+        const list = covers.slice()
+        if (index < 0)
+            list.push(c)
+        else
+            list[index] = c
+        setValue("covers", list)
+    }
+    function removeCover(index) {
+        setValue("covers", covers.filter((_, i) => i !== index))
     }
     // The new pages: only a change is sent, so "as it is" stays empty.
     function setPages(list) {
@@ -795,6 +824,14 @@ Item {
                         active: tool.hasCuts && tool.phase === "ready" && tool.files.length > 0
                         visible: active
                         sourceComponent: cutsEditor
+                    }
+
+                    // The picture and the parts to cover (Redact).
+                    Loader {
+                        width: parent.width
+                        active: tool.hasCovers && tool.phase === "ready" && tool.files.length > 0
+                        visible: active
+                        sourceComponent: coversEditor
                     }
 
                     // The pages (Organize Pages).
@@ -1828,6 +1865,195 @@ Item {
 
     // The waveform with the marked parts over it and a position; Add Bleep;
     // the marks, each removable.
+    Component {
+        id: coversEditor
+        Column {
+            id: redact
+            spacing: 10
+            readonly property real pixelsW: Math.max(1, coverPicture.implicitWidth)
+            readonly property real pixelsH: Math.max(1, coverPicture.implicitHeight)
+            readonly property real fit: Math.min(width / pixelsW, 340 * tool.theme.textScale / pixelsH)
+            // At least eight pixels of the picture, as a fraction.
+            readonly property real least: 8 / Math.min(pixelsW, pixelsH)
+
+            Text {
+                objectName: "pivotRedactStatus"
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: tool.previewState === "failed" ? tool.previewError
+                    : tool.previewState === "reading" || coverPicture.status === Image.Loading ? qsTr("Getting the picture…")
+                    : coverPicture.status === Image.Error ? qsTr("This picture cannot be shown here.")
+                    : tool.covers.length === 0
+                      ? qsTr("Drag across the picture to cover a part. A solid colour cannot be undone, which is why blur is not offered.")
+                      : qsTr("%n part(s) will be covered.", "", tool.covers.length)
+                color: tool.previewState === "failed" || coverPicture.status === Image.Error ? tool.theme.danger : tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+            Item {
+                width: parent.width
+                height: coverFrame.height
+                visible: coverPicture.status === Image.Ready
+                Item {
+                    id: coverFrame
+                    objectName: "pivotRedactPicture"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    Accessible.role: Accessible.Graphic
+                    Accessible.name: qsTr("Picture to redact")
+                    Accessible.description: qsTr("Drag across it to cover a part.")
+                    width: redact.pixelsW * redact.fit
+                    height: redact.pixelsH * redact.fit
+                    clip: true
+                    Image {
+                        id: coverPicture
+                        anchors.fill: parent
+                        source: tool.previewSource
+                        autoTransform: true
+                        asynchronous: true
+                        cache: false
+                        smooth: true
+                        Accessible.ignored: true
+                    }
+                    // Drag across the picture: a new part.
+                    MouseArea {
+                        id: drawArea
+                        anchors.fill: parent
+                        cursorShape: Qt.CrossCursor
+                        property point from
+                        property bool drawing: false
+                        onPressed: mouse => { from = Qt.point(mouse.x, mouse.y); drawing = true }
+                        onPositionChanged: mouse => {
+                            sketch.x = Math.max(0, Math.min(from.x, mouse.x))
+                            sketch.y = Math.max(0, Math.min(from.y, mouse.y))
+                            sketch.width = Math.min(width, Math.max(from.x, mouse.x)) - sketch.x
+                            sketch.height = Math.min(height, Math.max(from.y, mouse.y)) - sketch.y
+                        }
+                        onReleased: {
+                            drawing = false
+                            if (sketch.width >= 6 && sketch.height >= 6)
+                                tool.placeCover(-1, sketch.x / width, sketch.y / height,
+                                                sketch.width / width, sketch.height / height, redact.least)
+                            sketch.width = 0
+                            sketch.height = 0
+                        }
+                    }
+                    Rectangle {
+                        id: sketch
+                        visible: drawArea.drawing && width > 0
+                        color: tool.coverColour
+                        opacity: 0.8
+                        border.color: tool.theme.focus
+                        border.width: 2
+                    }
+                    Repeater {
+                        model: tool.covers
+                        Rectangle {
+                            id: part
+                            required property var modelData
+                            required property int index
+                            objectName: "pivotRedactPart" + index
+                            x: modelData.x * coverFrame.width
+                            y: modelData.y * coverFrame.height
+                            width: modelData.w * coverFrame.width
+                            height: modelData.h * coverFrame.height
+                            color: tool.coverColour
+                            border.color: activeFocus ? tool.theme.focus : ((tool.values.color || "black") === "black" ? "white" : "black")
+                            border.width: activeFocus ? 3 : 1
+                            activeFocusOnTab: true
+                            Accessible.role: Accessible.Graphic
+                            Accessible.name: qsTr("Part %1 to cover").arg(index + 1)
+                            Accessible.description: qsTr("Arrow keys move it; Shift and arrow keys change its size; Delete removes it.")
+                            Keys.onPressed: event => {
+                                if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
+                                    tool.removeCover(index)
+                                    event.accepted = true
+                                    return
+                                }
+                                const dx = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0
+                                const dy = event.key === Qt.Key_Up ? -1 : event.key === Qt.Key_Down ? 1 : 0
+                                if (dx === 0 && dy === 0)
+                                    return
+                                const c = modelData, step = 0.01
+                                if (event.modifiers & Qt.ShiftModifier)
+                                    tool.placeCover(index, c.x, c.y, c.w + dx * step, c.h + dy * step, redact.least)
+                                else
+                                    tool.placeCover(index, c.x + dx * step, c.y + dy * step, c.w, c.h, redact.least)
+                                event.accepted = true
+                            }
+                            // Drag the part to move it.
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.SizeAllCursor
+                                property point grab
+                                property var start
+                                onPressed: mouse => {
+                                    part.forceActiveFocus()
+                                    grab = mapToItem(coverFrame, mouse.x, mouse.y)
+                                    start = part.modelData
+                                }
+                                onPositionChanged: mouse => {
+                                    const p = mapToItem(coverFrame, mouse.x, mouse.y)
+                                    tool.placeCover(part.index, start.x + (p.x - grab.x) / coverFrame.width,
+                                                    start.y + (p.y - grab.y) / coverFrame.height,
+                                                    start.w, start.h, redact.least)
+                                }
+                            }
+                            // Drag the corner to size it.
+                            Rectangle {
+                                width: 14
+                                height: 14
+                                radius: 7
+                                x: parent.width - 7
+                                y: parent.height - 7
+                                color: "white"
+                                border.color: "black"
+                                Accessible.ignored: true
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -6
+                                    cursorShape: Qt.SizeFDiagCursor
+                                    property point grab
+                                    property var start
+                                    onPressed: mouse => {
+                                        grab = mapToItem(coverFrame, mouse.x, mouse.y)
+                                        start = part.modelData
+                                    }
+                                    onPositionChanged: mouse => {
+                                        const p = mapToItem(coverFrame, mouse.x, mouse.y)
+                                        tool.placeCover(part.index, start.x, start.y,
+                                                        start.w + (p.x - grab.x) / coverFrame.width,
+                                                        start.h + (p.y - grab.y) / coverFrame.height, redact.least)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Flow {
+                width: parent.width
+                spacing: 6
+                PivotButton {
+                    theme: tool.theme
+                    text: qsTr("Add Part")
+                    enabled: coverPicture.status === Image.Ready
+                    onClicked: if (enabled) tool.placeCover(-1, 0.35, 0.35, 0.3, 0.3, redact.least)
+                }
+                Repeater {
+                    model: tool.covers
+                    PivotButton {
+                        required property int index
+                        theme: tool.theme
+                        text: qsTr("Remove Part %1").arg(index + 1)
+                        onClicked: tool.removeCover(index)
+                    }
+                }
+            }
+        }
+    }
+
     Component {
         id: pagesEditor
         Column {

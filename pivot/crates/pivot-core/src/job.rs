@@ -307,7 +307,9 @@ impl Runner {
         let mut facts = tool::Facts::default();
         if let What::Tool(tool, _) = what {
             if tool.needs_size(from) {
-                facts.size = Some(self.picture_size(&input, from)?);
+                let (size, alpha) = self.picture_size(&input, from)?;
+                facts.size = Some(size);
+                facts.alpha = alpha;
             }
             if tool.needs_media(from) {
                 for (file, format) in &files {
@@ -873,8 +875,9 @@ impl Runner {
     }
 
     /// A picture's width and height as it is shown, turned upright (EXIF
-    /// orientation 5 to 8 swaps them), read by vipsheader in the sandbox.
-    fn picture_size(&self, input: &Path, from: Format) -> Result<(u32, u32), Failure> {
+    /// orientation 5 to 8 swaps them), and whether it has an alpha band,
+    /// read by vipsheader in the sandbox.
+    fn picture_size(&self, input: &Path, from: Format) -> Result<((u32, u32), bool), Failure> {
         let program = crate::engine::find_program("vipsheader").ok_or_else(|| {
             fail(
                 ErrorCode::EngineMissing,
@@ -893,10 +896,21 @@ impl Runner {
                 format!("Could not read the size of {}", display_name(input)),
             ));
         };
-        Ok(match field("orientation") {
+        let cmyk = text
+            .lines()
+            .any(|l| l.starts_with("interpretation:") && l.contains("cmyk"));
+        // Grey or colour plus one band more is alpha; CMYK has four of its own.
+        let alpha = match field("bands") {
+            Some(2) => true,
+            Some(4) => !cmyk,
+            Some(5) => true,
+            _ => false,
+        };
+        let size = match field("orientation") {
             Some(5..=8) => (height, width),
             _ => (width, height),
-        })
+        };
+        Ok((size, alpha))
     }
 
     /// Runs `program args… <input>` in the sandbox and returns what it

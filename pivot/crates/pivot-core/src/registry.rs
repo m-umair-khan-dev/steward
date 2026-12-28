@@ -406,7 +406,8 @@ mod tests {
                 "tool:compress",
                 "tool:resize",
                 "tool:crop",
-                "tool:create-pdf"
+                "tool:create-pdf",
+                "tool:redact"
             ],
             "vips' tools, in wheel order"
         );

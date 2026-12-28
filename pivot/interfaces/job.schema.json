@@ -326,6 +326,65 @@
           "maximum": 1000,
           "description": "tool:split-pdf. Pages in each part when splitting every few pages."
         },
+        "covers": {
+          "type": "array",
+          "description": "tool:redact. Parts painted over in one solid colour, each a box in fractions of the upright picture; rounded outward to whole pixels. Blur is not offered.",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "required": [
+              "x",
+              "y",
+              "w",
+              "h"
+            ],
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "w": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "h": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1
+              },
+              "start": {
+                "type": "number",
+                "minimum": 0,
+                "description": "On a video: from this second (default: the start)."
+              },
+              "end": {
+                "type": "number",
+                "minimum": 0,
+                "description": "On a video: to this second (default: the end)."
+              }
+            }
+          }
+        },
+        "color": {
+          "enum": [
+            "black",
+            "white",
+            "red",
+            "orange",
+            "yellow",
+            "green",
+            "blue",
+            "purple"
+          ],
+          "description": "tool:redact. The colour of the covered parts (default black)."
+        },
         "order": {
           "type": "array",
           "description": "tool:organize-pdf. The pages kept, in their new order, each maybe turned clockwise by 90, 180 or 270 degrees on top of any turn it has; a page may come more than once. Empty leaves the PDF as it is. Text such as \"3, 1:90, 2\" is also read.",

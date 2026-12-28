@@ -1546,3 +1546,91 @@ fn pv6_09_recognize_text_in_a_picture_and_a_scanned_pdf() {
     let found = String::from_utf8_lossy(&out.stdout);
     assert_eq!(found.matches("4521").count(), 2, "{found:?}");
 }
+
+/// The pixel at (x, y), as vips reads it.
+fn pixel(picture: &Path, x: u32, y: u32) -> Vec<f64> {
+    let out = Command::new("vips")
+        .arg("getpoint")
+        .arg(picture)
+        .args([x.to_string(), y.to_string()])
+        .output()
+        .expect("vips runs");
+    String::from_utf8_lossy(&out.stdout)
+        .split_whitespace()
+        .map(|v| v.parse().unwrap())
+        .collect()
+}
+
+#[test]
+fn pv7_01_redact_covers_marked_parts_in_solid_colour_and_keeps_the_rest() {
+    let Some(r) = runner_with("vips") else { return };
+    let d = temp("redact");
+    // A see-through PNG: grey everywhere, half transparent.
+    let grey = d.join("grey.v");
+    vips(&[
+        "black",
+        grey.to_str().unwrap(),
+        "200",
+        "100",
+        "--bands",
+        "3",
+    ]);
+    let lit = d.join("lit.v");
+    vips(&[
+        "linear",
+        grey.to_str().unwrap(),
+        lit.to_str().unwrap(),
+        "1",
+        "150",
+    ]);
+    let card = d.join("card.png");
+    vips(&[
+        "bandjoin_const",
+        lit.to_str().unwrap(),
+        card.to_str().unwrap(),
+        "128",
+    ]);
+    let covers = r#"[{"x":0.1,"y":0.2,"w":0.25,"h":0.5},{"x":0.6,"y":0.0,"w":0.4,"h":0.3}]"#;
+    let done = tool(&r, "redact", &card, &[("covers", covers)]);
+    assert_eq!(done.state, State::Done, "{:?}", done.error);
+    let made = d.join("card (redacted).png");
+    assert_eq!(dimensions(&made), (200, 100));
+    // Inside each box: black and opaque, to the box's very edges.
+    for (x, y) in [(20, 20), (69, 69), (40, 50), (120, 0), (199, 29)] {
+        assert_eq!(pixel(&made, x, y), [0.0, 0.0, 0.0, 255.0], "({x}, {y})");
+    }
+    // Outside: as it was.
+    for (x, y) in [(19, 50), (70, 50), (150, 60), (5, 95)] {
+        assert_eq!(
+            pixel(&made, x, y),
+            [150.0, 150.0, 150.0, 128.0],
+            "({x}, {y})"
+        );
+    }
+
+    // A JPEG, in white.
+    let photo = d.join("photo.jpg");
+    vips(&["copy", lit.to_str().unwrap(), photo.to_str().unwrap()]);
+    let done = tool(
+        &r,
+        "redact",
+        &photo,
+        &[
+            ("covers", r#"[{"x":0.0,"y":0.0,"w":0.5,"h":1.0}]"#),
+            ("color", "white"),
+        ],
+    );
+    assert_eq!(done.state, State::Done, "{:?}", done.error);
+    let made = d.join("photo (redacted).jpg");
+    let inside = pixel(&made, 50, 50);
+    assert!(inside.iter().all(|v| *v > 250.0), "{inside:?}");
+    let outside = pixel(&made, 150, 50);
+    assert!(
+        outside.iter().all(|v| (*v - 150.0).abs() < 4.0),
+        "{outside:?}"
+    );
+
+    // Nothing marked: nothing to do.
+    let none = tool(&r, "redact", &photo, &[("covers", "[]")]);
+    assert_eq!(none.state, State::Failed);
+}

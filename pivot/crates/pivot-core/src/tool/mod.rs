@@ -24,6 +24,7 @@ pub mod mute;
 pub mod normalize;
 pub mod ocr;
 pub mod organize_pdf;
+pub mod redact;
 pub mod resize;
 pub mod snapshots;
 pub mod speed;
@@ -50,6 +51,9 @@ pub enum OptionValue {
     // too, so `[0, 1]` would otherwise become a Span.
     /// Moments, in seconds from the start.
     Times(Vec<f64>),
+    /// Boxes to cover, each maybe for a stretch of time. Before Spans: a
+    /// cover with a time also has a `start`, and would read as a Span.
+    Covers(Vec<Cover>),
     /// Stretches of time, each with an end.
     Spans(Vec<Span>),
     /// Pages of a document in a new order, each maybe turned.
@@ -70,6 +74,46 @@ pub struct Span {
     #[serde(default)]
     pub end: Option<f64>,
 }
+
+/// A box to cover (Redact), as fractions like [`Area`]; on a video, from
+/// `start` to `end` seconds (no start: from the beginning; no end: to the
+/// end).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Cover {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end: Option<f64>,
+}
+
+impl Cover {
+    pub fn area(&self) -> Area {
+        Area {
+            x: self.x,
+            y: self.y,
+            w: self.w,
+            h: self.h,
+        }
+    }
+
+    fn fits(&self) -> bool {
+        let time = |t: Option<f64>| t.is_none_or(|t| t.is_finite() && t >= 0.0);
+        self.area().fits()
+            && time(self.start)
+            && time(self.end)
+            && match (self.start, self.end) {
+                (Some(a), Some(b)) => b > a,
+                _ => true,
+            }
+    }
+}
+
+/// Most boxes one request may cover.
+const MOST_COVERS: usize = 500;
 
 /// One page of a document as it will be: which page (from 1), and how far
 /// it is turned clockwise (0, 90, 180 or 270).
@@ -277,6 +321,12 @@ impl OptionValue {
             _ => None,
         }
     }
+    pub fn as_covers(&self) -> Option<&[Cover]> {
+        match self {
+            OptionValue::Covers(c) => Some(c),
+            _ => None,
+        }
+    }
     pub fn as_pages(&self) -> Option<&[PageChoice]> {
         match self {
             OptionValue::Pages(p) => Some(p),
@@ -342,6 +392,9 @@ pub enum OptionKind {
     /// A document's pages in order, each maybe turned; the default (none)
     /// leaves the document as it is.
     Pages,
+    /// Boxes to cover on a picture or video, each maybe with a time; the
+    /// default is none.
+    Covers,
 }
 
 /// One option a tool reads, as windows and the command line show it.
@@ -433,6 +486,16 @@ impl OptionSpec {
         }
     }
 
+    pub fn covers(key: &str, label: &str) -> Self {
+        OptionSpec {
+            key: key.into(),
+            label: label.into(),
+            kind: OptionKind::Covers,
+            default: OptionValue::Covers(Vec::new()),
+            when: None,
+        }
+    }
+
     pub fn pages(key: &str, label: &str) -> Self {
         OptionSpec {
             key: key.into(),
@@ -491,7 +554,7 @@ impl OptionSpec {
                     OptionValue::Text(t) => t.clone(),
                     OptionValue::Number(n) => n.to_string(),
                     OptionValue::Bool(b) => b.to_string(),
-                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Fields(_) => String::new(),
+                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Covers(_) | OptionValue::Fields(_) => String::new(),
                 };
                 if choices.iter().any(|c| c.value == text) {
                     Ok(OptionValue::Text(text))
@@ -504,7 +567,7 @@ impl OptionSpec {
                 let n = match given {
                     OptionValue::Number(n) => Some(*n),
                     OptionValue::Text(t) => t.trim().parse::<f64>().ok(),
-                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Covers(_) | OptionValue::Fields(_) => None,
                 };
                 match n {
                     Some(n) if n.is_finite() && n >= *min && n <= *max => {
@@ -522,7 +585,7 @@ impl OptionSpec {
                         "false" | "no" | "off" => Some(false),
                         _ => None,
                     },
-                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Covers(_) | OptionValue::Fields(_) => None,
                 };
                 b.map(OptionValue::Bool)
                     .ok_or_else(|| format!("{} must be yes or no", self.key))
@@ -578,6 +641,20 @@ impl OptionSpec {
                 times.dedup_by(|a, b| (*a - *b).abs() < 0.001);
                 Ok(OptionValue::Times(times))
             }
+            OptionKind::Covers => match given {
+                OptionValue::Covers(c) => Some(c.clone()),
+                OptionValue::Times(t) if t.is_empty() => Some(Vec::new()),
+                OptionValue::Text(t) => serde_json::from_str(t).ok(),
+                _ => None,
+            }
+            .filter(|c| c.len() <= MOST_COVERS && c.iter().all(Cover::fits))
+            .map(OptionValue::Covers)
+            .ok_or_else(|| {
+                format!(
+                    "{} must be boxes inside the picture, each {{x, y, w, h}} in fractions, with start and end seconds on a video",
+                    self.key
+                )
+            }),
             OptionKind::Pages => {
                 let pages = match given {
                     OptionValue::Pages(p) => Some(p.clone()),
@@ -703,6 +780,8 @@ pub struct Facts {
     pub inputs: Vec<std::path::PathBuf>,
     /// For each of `inputs`, what FFprobe found, when the tool asks.
     pub media: Vec<Media>,
+    /// Whether the picture has an alpha band, read with its size.
+    pub alpha: bool,
 }
 
 /// A video's or recording's shape, as FFprobe reads it.
@@ -807,6 +886,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &collage::Collage,
         &merge_pdfs::MergePdfs,
         &organize_pdf::OrganizePdf,
+        &redact::Redact,
         &split_pdf::SplitPdf,
         &archive_pdf::ArchivePdf,
         &ocr::Ocr,

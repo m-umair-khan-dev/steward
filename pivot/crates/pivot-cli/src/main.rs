@@ -216,6 +216,7 @@ fn option_lines(op: &Operation) -> Vec<String> {
                 OptionKind::Times => "time,time,…".into(),
                 OptionKind::Spans => "start-end,start-end,…".into(),
                 OptionKind::Pages => "page[:turn],page[:turn],…".into(),
+                OptionKind::Covers => "JSON".into(),
             };
             let default = match &o.default {
                 OptionValue::Bool(b) => (if *b { "yes" } else { "no" }).to_string(),
@@ -230,6 +231,8 @@ fn option_lines(op: &Operation) -> Vec<String> {
                     .map(|s| format!("{}-{}", s.start, s.end.unwrap_or(s.start)))
                     .collect::<Vec<_>>()
                     .join(","),
+                OptionValue::Covers(c) if c.is_empty() => "none".into(),
+                OptionValue::Covers(c) => serde_json::to_string(c).unwrap_or_default(),
                 OptionValue::Pages(p) if p.is_empty() => "as is".into(),
                 OptionValue::Pages(p) => p
                     .iter()

@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P5 are done; P6 (documents and PDF) has started with Merge PDFs, Split PDF, PDF to text, Save as PDF/A, documents through Pandoc, and office files through LibreOffice. P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
+## Status: P1 to P5 are done; P6 (documents and PDF) has Merge PDFs, Split PDF, Organize Pages, PDF to text, Markdown, Word, OpenDocument, EPUB, HTML and SVG, Save as PDF/A, Recognize Text, documents through Pandoc and office files through LibreOffice, and a quality review on real documents (make quality). P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -45,6 +45,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Make Collage (P5): pictures (JPEG, PNG, WebP, HEIC, AVIF, TIFF, GIF) in an even grid as one JPEG, in an order set in the window; each fills its square or is shown whole, with no, thin or wide gaps on white or black; vips does the work | Done, with engine and Steward e2e tests |
 | Camera RAW input (P5): DNG, NEF, CR2, CR3, ARW, RAF, ORF, RW2 and other raw pictures convert to JPEG, PNG, TIFF, WebP, HEIC and AVIF; vips reads them itself where built with LibRaw, otherwise LibRaw's `dcraw_emu` (libraw-bin, which the deb recommends) decodes them first with the camera's white balance | Done, with engine and Steward e2e tests |
 | Merge PDFs (P6): two or more PDFs as one, in an order set in the window; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
+| Redact (P7): parts of a picture painted over in one solid colour, drawn on the picture; the copy keeps no stored details. Blur is not offered | Done, with engine and Steward e2e tests |
 | Organize Pages (P6): a PDF's pages turned, reordered or removed in a grid of the pages; qpdf moves the pages unchanged | Done, with engine and Steward e2e tests |
 | Split PDF (P6): a PDF cut into a PDF per page or every few pages, in a folder beside it; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
 | PDF to text (P6): a PDF's text as a UTF-8 text file, laid out as on the page, pages apart by form feeds; Poppler's pdftotext | Done, with engine and Steward e2e tests |
