@@ -63,9 +63,10 @@ pub struct Field {
     pub removable: bool,
 }
 
-/// Groups that describe the file on disk or ExifTool itself, not details
-/// stored inside it. They are not shown.
-const NOT_IN_THE_FILE: [&str; 2] = ["ExifTool", "System"];
+/// Groups that are not details stored inside the file: the file on disk,
+/// ExifTool itself, and values ExifTool works out from others (Composite:
+/// a second GPSLatitude, ImageSize). They are not shown.
+const NOT_IN_THE_FILE: [&str; 3] = ["ExifTool", "System", "Composite"];
 
 /// Groups ExifTool writes. Others (File, Composite, QuickTime's track
 /// details, maker notes) are shown as they are.
@@ -162,9 +163,15 @@ pub fn parse_fields(json: &str) -> Result<Vec<Field>, String> {
             })
         })
         .collect();
-    // Grouped, and by name within each group (the JSON object is read in
-    // key order).
-    fields.sort_by(|a, b| a.group.cmp(&b.group).then_with(|| a.name.cmp(&b.name)));
+    // Groups that can be changed first, then the file's own facts; by name
+    // within each group.
+    fields.sort_by(|a, b| {
+        (!writable_group(&a.group), &a.group, &a.name).cmp(&(
+            !writable_group(&b.group),
+            &b.group,
+            &b.name,
+        ))
+    });
     Ok(fields)
 }
 
@@ -182,7 +189,8 @@ mod tests {
         "ExifIFD:ISO": 200,
         "GPS:GPSLatitude": "51 deg 30' 0.00\" N",
         "XMP-dc:Subject": ["sea", "trip"],
-        "IFD1:ThumbnailImage": "(Binary data 5120 bytes, use -b option to extract)"
+        "IFD1:ThumbnailImage": "(Binary data 5120 bytes, use -b option to extract)",
+        "Composite:ImageSize": "4000x3000"
     }]"#;
 
     #[test]
@@ -193,14 +201,14 @@ mod tests {
             keys,
             [
                 "ExifIFD:ISO",
-                "File:FileType",
                 "GPS:GPSLatitude",
                 "IFD0:ImageWidth",
                 "IFD0:Make",
                 "IFD1:ThumbnailImage",
-                "XMP-dc:Subject"
+                "XMP-dc:Subject",
+                "File:FileType"
             ],
-            "no ExifTool, System or SourceFile; grouped"
+            "no ExifTool, System, Composite or SourceFile; changeable groups first"
         );
         let by = |k: &str| fields.iter().find(|f| f.key == k).unwrap();
         assert!(by("IFD0:Make").editable && by("IFD0:Make").removable);

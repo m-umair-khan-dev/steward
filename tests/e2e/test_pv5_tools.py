@@ -159,11 +159,16 @@ def test_PV5_04_edit_metadata_changes_one_field_removes_another_and_undo(app, ho
     save = app.locate("Save", role="button", within="Edit Metadata")
     assert not save["enabled"], "nothing to save yet"
 
-    # Remove the location by screen reader; find the title and type a new
-    # one by keyboard.
-    app.a11y_click("Remove GPSLatitude", role="button")
+    # Find the location with the search box and remove it by screen reader;
+    # then find the title and type a new one by keyboard.
+    app.a11y_focus("Search details")
+    app.type_text("GPSLatitude")
+    wait_for(lambda: app.locate("Remove GPSLatitude", role="button", within="Details"),
+             "the latitude found")
+    app.a11y_click("Remove GPSLatitude", role="button", within="Details")
     wait_for(lambda: "Keep GPSLatitude" in app.a11y_names(), "the latitude marked for removal")
     app.a11y_focus("Search details")
+    app.press("ctrl+a")
     app.type_text("Title")
     wait_for(lambda: app.locate("Title", role="text", within="Details"), "the title found")
     app.a11y_focus("Title", role="text", within="Details")
