@@ -33,9 +33,11 @@ fn export(to: Format) -> Option<&'static str> {
         Txt => "txt:Text (encoded):UTF8",
         Xlsx => "xlsx:Calc MS Excel 2007 XML",
         Ods => "ods",
-        // Comma or tab, double quotes, UTF-8 (76), first sheet.
-        Csv => "csv:Text - txt - csv (StarCalc):44,34,76,1",
-        Tsv => "csv:Text - txt - csv (StarCalc):9,34,76,1",
+        // Comma or tab, double quotes, UTF-8 (76), first line; quotes only
+        // where a cell needs them (newer LibreOffice quotes every text cell
+        // unless told not to), numbers as shown.
+        Csv => "csv:Text - txt - csv (StarCalc):44,34,76,1,,0,false,true,true",
+        Tsv => "csv:Text - txt - csv (StarCalc):9,34,76,1,,0,false,true,true",
         Pptx => "pptx:Impress MS PowerPoint 2007 XML",
         Odp => "odp",
         _ => return None,
