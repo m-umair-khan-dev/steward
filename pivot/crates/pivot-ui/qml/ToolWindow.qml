@@ -822,6 +822,7 @@ Item {
                                 font.pixelSize: tool.theme.bodyPx
                                 font.family: tool.theme.family
                                 Accessible.name: field.modelData.name
+                                Accessible.ignored: !box.visible
                                 // Not bound: the text box owns its text while
                                 // it is typed in; the change is kept in values.
                                 Component.onCompleted: text = field.changed && tool.changes[field.modelData.key] !== null
@@ -844,6 +845,7 @@ Item {
                             font.pixelSize: tool.theme.bodyPx
                             font.family: tool.theme.family
                             Accessible.role: Accessible.StaticText
+                            Accessible.ignored: !visible
                             Accessible.name: field.removed ? qsTr("%1: %2, will be removed").arg(field.modelData.name).arg(text)
                                                            : qsTr("%1: %2").arg(field.modelData.name).arg(text)
                         }
@@ -867,6 +869,7 @@ Item {
                                     tool.setField(field.modelData.key, null)
                             }
                             Accessible.role: Accessible.Button
+                            Accessible.ignored: !shown
                             Accessible.name: field.removed ? qsTr("Keep %1").arg(field.modelData.name)
                                                            : qsTr("Remove %1").arg(field.modelData.name)
                             Accessible.onPressAction: press()
