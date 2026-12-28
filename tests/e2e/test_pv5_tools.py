@@ -152,16 +152,23 @@ def test_PV5_04_edit_metadata_changes_one_field_removes_another_and_undo(app, ho
     before = photo.read_bytes()
     open_with_selection(app, folder, "holiday.jpg")
     open_metadata(app)
-    # The details, read from the file: the file's own facts as plain text,
-    # text fields in a box. The list makes only the rows in view, so the
-    # title further down is found with the search box, as a person would.
-    wait_for(lambda: "FileType: JPEG" in app.a11y_names(), "the details read")
+    # The details, read from the file. Remove All is offered once they are
+    # in. The list makes only the rows in view, so fields further down are
+    # found with the search box, as a person would.
+    wait_for(lambda: (app.locate("Remove All", role="button", within="Edit Metadata")
+                      or {}).get("enabled"), "the details read")
     save = app.locate("Save", role="button", within="Edit Metadata")
     assert not save["enabled"], "nothing to save yet"
+    # The file's own facts are plain text, not a box.
+    app.a11y_focus("Search details")
+    app.type_text("FileType")
+    wait_for(lambda: "FileType: JPEG" in app.a11y_names(), "the file type, read only")
+    assert not app.locate("FileType", role="text", within="Details")
 
     # Find the location with the search box and remove it by screen reader;
     # then find the title and type a new one by keyboard.
     app.a11y_focus("Search details")
+    app.press("ctrl+a")
     app.type_text("GPSLatitude")
     wait_for(lambda: app.locate("Remove GPSLatitude", role="button", within="Details"),
              "the latitude found")
