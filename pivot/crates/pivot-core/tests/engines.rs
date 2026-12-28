@@ -878,3 +878,33 @@ fn pv6_08_a_pdf_becomes_markdown_and_through_it_word_and_epub() {
     }
     no_work_left(&d);
 }
+
+#[test]
+fn pv6_10_pdf_pages_become_svg_drawings() {
+    let r = runner();
+    if !have(&r, &["poppler"]) {
+        return;
+    }
+    let d = temp("pdf-svg");
+    let one = d.join("one.pdf");
+    std::fs::write(&one, text_pdf(1)).unwrap();
+    let result = convert(&r, &one, Format::Svg);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    assert_eq!(sniff(&d.join("one.svg")).unwrap(), Some(Format::Svg));
+
+    let three = d.join("three.pdf");
+    std::fs::write(&three, text_pdf(3)).unwrap();
+    let result = convert(&r, &three, Format::Svg);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let folder = d.join("three");
+    let mut pages: Vec<_> = std::fs::read_dir(&folder)
+        .unwrap()
+        .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+        .collect();
+    pages.sort();
+    assert_eq!(pages, ["page-0001.svg", "page-0002.svg", "page-0003.svg"]);
+    for p in &pages {
+        assert_eq!(sniff(&folder.join(p)).unwrap(), Some(Format::Svg));
+    }
+    no_work_left(&d);
+}

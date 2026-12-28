@@ -35,7 +35,7 @@ pub fn targets(from: Format) -> Vec<Format> {
             t
         }
         Mp3 | M4a | Wav | Flac | Ogg | Opus | Aiff | Wma => others(&AUDIO),
-        Pdf => vec![Jpeg, Png, Txt, Md, Docx, Odt, Epub, Html],
+        Pdf => vec![Jpeg, Png, Svg, Txt, Md, Docx, Odt, Epub, Html],
         Xlsx | Xls | Ods | Csv | Tsv => others(&SHEETS),
         Pptx | Ppt | Odp => others(&SLIDES),
         Docx | Odt | Rtf | Epub | Md | Html | Doc => {
@@ -63,9 +63,11 @@ mod tests {
 
     #[test]
     fn wheels_stay_within_eight_petals_or_need_more() {
-        // Above eight targets the wheel shows a More petal; none needs it yet.
+        // Above eight targets the wheel shows seven and a More petal; only
+        // a PDF needs it, and its list stays short.
         for f in Format::ALL {
-            assert!(targets(f).len() <= 8, "{f:?} has {}", targets(f).len());
+            let n = targets(f).len();
+            assert!(n <= 8 || (f == Pdf && n <= 10), "{f:?} has {n}");
         }
     }
 

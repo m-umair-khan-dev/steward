@@ -898,3 +898,28 @@ def test_PV6_08_recognize_the_text_in_a_scan(app, home):
     out = folder / "receipt (text).txt"
     wait_for(lambda: out.exists(), "the text", timeout=60)
     assert "Invoice number 4521" in out.read_text()
+
+
+def test_PV6_09_a_pdf_to_svg_drawings_and_to_html_from_more(app, home):
+    """A PDF has more targets than the wheel's eight petals: the last opens
+    a list of the rest."""
+    folder = home / "Documents" / "drawings"
+    folder.mkdir(parents=True, exist_ok=True)
+    text_pdf(folder / "plan.pdf", 2)
+    open_with_selection(app, folder, "plan.pdf")
+    app.action("win.pivot-convert")
+    wait_for(lambda: "Convert to SVG" in app.a11y_names(), "the wheel for a PDF", timeout=15)
+    app.a11y_click("Convert to SVG", role="menu item", within="Convert and edit")
+    pages = folder / "plan"
+    wait_for(lambda: pages.is_dir() and len(list(pages.iterdir())) == 2, "two drawings",
+             timeout=30)
+    assert all(p.read_text().lstrip().startswith("<?xml") for p in pages.iterdir())
+
+    app.action("win.pivot-convert")
+    wait_for(lambda: "More choices" in app.a11y_names(), "the More petal", timeout=15)
+    app.a11y_click("More choices", role="menu item", within="Convert and edit")
+    wait_for(lambda: app.locate("Convert to HTML", role="menu item"), "the rest, in a list")
+    app.a11y_click("Convert to HTML", role="menu item")
+    out = folder / "plan.html"
+    wait_for(lambda: out.exists(), "the HTML", timeout=60)
+    assert "Page 2" in out.read_text()

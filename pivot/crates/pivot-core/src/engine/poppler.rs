@@ -23,6 +23,42 @@ const RESULT_DIR: &str = "pages";
 /// Poppler's text extractor, found beside `pdftoppm`.
 const TEXT: &str = "pdftotext";
 
+/// Poppler's cairo renderer, for SVG, and its page counter.
+const CAIRO: &str = "pdftocairo";
+const INFO: &str = "pdfinfo";
+
+/// A PDF's pages as SVG drawings, one each. SVG holds one page, and how
+/// many there are is known only once the file is read, so a fixed script
+/// (the files are its arguments, never part of it) asks pdfinfo and draws
+/// each page with pdftocairo, inside the sandbox like any engine.
+fn svg_plan(info: &EngineInfo, paths: &Paths) -> Plan {
+    const SCRIPT: &str = r#"set -eu
+pages=$("$1" "$3" | sed -n 's/^Pages: *//p')
+i=1
+while [ "$i" -le "${pages:-0}" ]; do
+  "$2" -svg -f "$i" -l "$i" "$3" "$4/page-$(printf %04d "$i").svg"
+  i=$((i + 1))
+done"#;
+    Plan {
+        steps: vec![
+            Step::MakeDir(RESULT_DIR),
+            Step::Run {
+                program: "/usr/bin/sh".into(),
+                args: vec![
+                    "-c".into(),
+                    SCRIPT.into(),
+                    "pages".into(),
+                    info.program.with_file_name(INFO).into_os_string(),
+                    info.program.with_file_name(CAIRO).into_os_string(),
+                    paths.input.as_os_str().to_owned(),
+                    paths.out_dir.join(RESULT_DIR).into_os_string(),
+                ],
+            },
+        ],
+        output: Output::Collect(RESULT_DIR.to_string()),
+    }
+}
+
 /// Poppler's converter whose XML gives text with its place and size.
 pub(crate) const HTML: &str = "pdftohtml";
 
@@ -71,7 +107,7 @@ impl Engine for Poppler {
             .trim()
             .to_string();
         let mut features = BTreeSet::new();
-        for tool in [TEXT, HTML] {
+        for tool in [TEXT, HTML, CAIRO, INFO] {
             if program.with_file_name(tool).is_file() {
                 features.insert(tool.to_string());
             }
@@ -91,6 +127,9 @@ impl Engine for Poppler {
         }
         if info.features.contains(HTML) {
             pairs.push((Format::Pdf, Format::Md));
+        }
+        if info.features.contains(CAIRO) && info.features.contains(INFO) {
+            pairs.push((Format::Pdf, Format::Svg));
         }
         pairs
     }
@@ -123,6 +162,12 @@ impl Engine for Poppler {
                 steps: markdown_steps(info.program.with_file_name(HTML), paths),
                 output: Output::File(MARKDOWN.into()),
             });
+        }
+        if (from, to) == (Format::Pdf, Format::Svg)
+            && info.features.contains(CAIRO)
+            && info.features.contains(INFO)
+        {
+            return Ok(svg_plan(info, paths));
         }
         let kind = match (from, to) {
             (Format::Pdf, Format::Jpeg) => "-jpeg",
