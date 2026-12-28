@@ -10,6 +10,7 @@
 //! the capabilities document. A tool's result keeps the input's name with a
 //! word added: `photo (compressed).jpg`.
 
+pub mod bleep;
 pub mod channels;
 pub mod compress;
 pub mod crop;
@@ -43,6 +44,8 @@ pub enum OptionValue {
     Span(Span),
     /// Moments, in seconds from the start.
     Times(Vec<f64>),
+    /// Stretches of time, each with an end.
+    Spans(Vec<Span>),
     /// Named fields to change (`Some`) or remove (`None`).
     Fields(Fields),
 }
@@ -227,6 +230,12 @@ impl OptionValue {
             _ => None,
         }
     }
+    pub fn as_spans(&self) -> Option<&[Span]> {
+        match self {
+            OptionValue::Spans(s) => Some(s),
+            _ => None,
+        }
+    }
     pub fn as_fields(&self) -> Option<&Fields> {
         match self {
             OptionValue::Fields(f) => Some(f),
@@ -281,6 +290,8 @@ pub enum OptionKind {
     Span,
     /// Moments in time; the default is none.
     Times,
+    /// Stretches of time, each with an end; the default is none.
+    Spans,
 }
 
 /// One option a tool reads, as windows and the command line show it.
@@ -372,6 +383,16 @@ impl OptionSpec {
         }
     }
 
+    pub fn spans(key: &str, label: &str) -> Self {
+        OptionSpec {
+            key: key.into(),
+            label: label.into(),
+            kind: OptionKind::Spans,
+            default: OptionValue::Spans(Vec::new()),
+            when: None,
+        }
+    }
+
     pub fn number(
         key: &str,
         label: &str,
@@ -410,7 +431,7 @@ impl OptionSpec {
                     OptionValue::Text(t) => t.clone(),
                     OptionValue::Number(n) => n.to_string(),
                     OptionValue::Bool(b) => b.to_string(),
-                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Fields(_) => String::new(),
+                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Fields(_) => String::new(),
                 };
                 if choices.iter().any(|c| c.value == text) {
                     Ok(OptionValue::Text(text))
@@ -423,7 +444,7 @@ impl OptionSpec {
                 let n = match given {
                     OptionValue::Number(n) => Some(*n),
                     OptionValue::Text(t) => t.trim().parse::<f64>().ok(),
-                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Fields(_) => None,
                 };
                 match n {
                     Some(n) if n.is_finite() && n >= *min && n <= *max => {
@@ -441,7 +462,7 @@ impl OptionSpec {
                         "false" | "no" | "off" => Some(false),
                         _ => None,
                     },
-                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Fields(_) => None,
                 };
                 b.map(OptionValue::Bool)
                     .ok_or_else(|| format!("{} must be yes or no", self.key))
@@ -496,6 +517,29 @@ impl OptionSpec {
                 times.sort_by(f64::total_cmp);
                 times.dedup_by(|a, b| (*a - *b).abs() < 0.001);
                 Ok(OptionValue::Times(times))
+            }
+            OptionKind::Spans => {
+                let mut spans = match given {
+                    OptionValue::Spans(s) => Some(s.clone()),
+                    OptionValue::Text(t) => serde_json::from_str::<Vec<Span>>(t).ok().or_else(|| {
+                        t.split(',')
+                            .filter(|p| !p.trim().is_empty())
+                            .map(Span::from_text)
+                            .collect()
+                    }),
+                    _ => None,
+                }
+                .filter(|s| {
+                    s.len() <= MOST_TIMES && s.iter().all(|s| s.fits() && s.end.is_some())
+                })
+                .ok_or_else(|| {
+                    format!(
+                        "{} must be at most {MOST_TIMES} start-end pairs in seconds, each with an end, separated by commas",
+                        self.key
+                    )
+                })?;
+                spans.sort_by(|a, b| a.start.total_cmp(&b.start));
+                Ok(OptionValue::Spans(spans))
             }
             OptionKind::Span => match given {
                 OptionValue::Span(a) => Some(*a),
@@ -666,6 +710,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &join::Join,
         &normalize::Normalize,
         &channels::Channels,
+        &bleep::Bleep,
     ]
 }
 

@@ -1200,3 +1200,42 @@ fn pv5_19_channels_mono_and_back_to_stereo() {
     assert_eq!(result.state, State::Done, "{:?}", result.error);
     assert_eq!(channel_count(&d.join("talk (mono) (stereo).mp3")), 2);
 }
+
+/// Loudest sample of a stretch, in dBFS, as volumedetect reads it.
+fn peak_between(sound: &Path, start: f64, end: f64) -> f64 {
+    let out = Command::new("ffmpeg")
+        .args(["-nostdin", "-hide_banner", "-nostats"])
+        .args(["-ss", &start.to_string(), "-to", &end.to_string(), "-i"])
+        .arg(sound)
+        .args(["-af", "volumedetect", "-f", "null", "-"])
+        .output()
+        .expect("ffmpeg runs");
+    let text = String::from_utf8_lossy(&out.stderr);
+    text.lines()
+        .find_map(|l| l.split("max_volume:").nth(1))
+        .and_then(|v| v.split_whitespace().next()?.parse().ok())
+        .unwrap_or(-91.0)
+}
+
+#[test]
+fn pv5_20_bleep_replaces_marked_parts_with_a_tone() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("bleep");
+    let quiet = d.join("talk.wav");
+    // Silence, so a bleep is easy to hear.
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=r=44100:cl=mono:d=4",
+        quiet.to_str().unwrap(),
+    ]);
+    let result = tool(&r, "bleep", &quiet, &[("bleeps", "1-2")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("talk (bleeped).wav");
+    assert!(peak_between(&made, 1.2, 1.8) > -15.0, "a tone inside");
+    assert!(peak_between(&made, 2.5, 3.5) < -80.0, "silence after");
+    assert!((duration(&made) - 4.0).abs() < 0.05, "the same length");
+}

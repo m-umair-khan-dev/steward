@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume and Audio Channels
+## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels and Bleep Audio
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -39,6 +39,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Join Videos (P5): two or more videos (MP4, MOV, MKV and WebM mixed) one after another in an order set in the window; the first sets the size and frame rate, the others fit inside it, silent ones get silence, through FFmpeg. Tools can now combine their files into one result | Done, with engine and Steward e2e tests |
 | Normalize Volume (P5): recordings (MP3, M4A, WAV, FLAC, OGG, Opus) at a target loudness, loudness range and true peak (EBU R128, loudnorm), sample rate kept, through FFmpeg | Done, with engine and Steward e2e tests |
 | Audio Channels (P5): a recording as mono (both sides mixed) or stereo (mono on both sides), with a volume for each side, sample rate kept, through FFmpeg | Done, with engine and Steward e2e tests |
+| Bleep Audio (P5): parts of a recording marked on its waveform (drag across, or Add Bleep at the position) replaced by a 1 kHz tone, the rest untouched, through FFmpeg | Done, with engine and Steward e2e tests |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it

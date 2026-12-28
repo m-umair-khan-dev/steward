@@ -32,6 +32,10 @@
 // A tool that combines its files (Join Videos) lists them in order, each
 // with Move Up and Move Down; the first comes first and sets the size.
 //
+// A tool with "bleeps" (Bleep Audio) gets a waveform with a bleep lane:
+// drag across it, or Add Bleep at the position, to mark a part; each mark
+// can be removed.
+//
 // Keyboard: Tab moves through the options and buttons, Up and Down change a
 // choice, Space toggles, Enter runs the main action, Escape closes. A job
 // still running when the window closes keeps going in the job list.
@@ -119,13 +123,17 @@ Item {
         }))
     }
     readonly property int keptParts: parts.filter(p => !p.removed).length
-    readonly property bool needsTimeline: hasSpan || hasTimes || hasCuts
+    // Parts to bleep, for Bleep Audio.
+    readonly property bool hasBleeps: options.some(o => o.key === "bleeps")
+    readonly property var bleeps: values.bleeps || []
+    readonly property bool needsTimeline: hasSpan || hasTimes || hasCuts || hasBleeps
 
     // Edit Metadata, Crop, Trim and Save Frames need something to change; other tools always can run.
     readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
                                    && (!hasArea || !wholeArea || turned !== 0 || flipped !== "none")
                                    && (!hasSpan || span.start > 0.0005 || span.end !== null || values.silence === true)
                                    && (!hasTimes || times.length > 0)
+                                   && (!hasBleeps || bleeps.length > 0)
                                    && (!hasCuts || (cuts.length > 0 && keptParts > 0
                                                     && (values.result !== "join" || removed.length > 0)))
     // "remove_all" is the editor's own button when there are fields; turning
@@ -272,6 +280,21 @@ Item {
         v.cuts = c
         v.removed = []
         values = v
+    }
+    // A bleep from a to b (either way round), at least a tenth of a second.
+    function addBleep(a, b) {
+        let start = Math.max(0, Math.min(a, b))
+        let end = Math.min(duration, Math.max(a, b))
+        if (end - start < 0.1)
+            end = Math.min(duration, start + 0.1)
+        if (end - start < 0.05)
+            return
+        const list = bleeps.concat([{ start: Math.round(start * 1000) / 1000,
+                                      end: Math.round(end * 1000) / 1000 }])
+        setValue("bleeps", list.sort((x, y) => x.start - y.start))
+    }
+    function removeBleep(index) {
+        setValue("bleeps", bleeps.filter((_, i) => i !== index))
     }
     function removeFrame(t) {
         setValue("times", times.filter(x => x !== t))
@@ -637,6 +660,14 @@ Item {
                     active: tool.hasCuts && tool.phase === "ready" && tool.files.length > 0
                     visible: active
                     sourceComponent: cutsEditor
+                }
+
+                // The bleep lane (Bleep Audio).
+                Loader {
+                    width: parent.width
+                    active: tool.hasBleeps && tool.phase === "ready" && tool.files.length > 0
+                    visible: active
+                    sourceComponent: bleepsEditor
                 }
 
                 // The picture and the box (Crop).
@@ -1646,6 +1677,151 @@ Item {
                 font.family: tool.theme.family
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
+            }
+        }
+    }
+
+    // The waveform with the marked parts over it and a position; Add Bleep;
+    // the marks, each removable.
+    Component {
+        id: bleepsEditor
+        Column {
+            id: bleep
+            spacing: 10
+            readonly property bool ready: tool.timelineState === "ready" && tool.duration > 0
+
+            Text {
+                width: parent.width
+                visible: text !== ""
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: tool.timelineState === "failed" ? tool.timelineError
+                    : tool.timelineState === "reading" ? qsTr("Reading the timeline…") : ""
+                color: tool.timelineState === "failed" ? tool.theme.danger : tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            Item {
+                id: bleepLane
+                visible: bleep.ready
+                width: parent.width
+                height: 96 * tool.theme.textScale
+                readonly property real scale: width / Math.max(tool.duration, 0.001)
+                property real dragFrom: -1
+                property real dragTo: -1
+                Rectangle {
+                    anchors.fill: parent
+                    radius: tool.theme.radiusSmall
+                    color: tool.theme.surface
+                    border.color: tool.theme.outline
+                }
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    source: tool.strip
+                    fillMode: Image.Stretch
+                    asynchronous: true
+                    cache: false
+                    Accessible.ignored: true
+                }
+                Repeater {
+                    model: tool.bleeps
+                    Rectangle {
+                        required property var modelData
+                        x: modelData.start * bleepLane.scale
+                        width: Math.max(2, (modelData.end - modelData.start) * bleepLane.scale)
+                        height: parent.height
+                        color: Qt.rgba(tool.theme.danger.r, tool.theme.danger.g, tool.theme.danger.b, 0.35)
+                        border.color: tool.theme.danger
+                    }
+                }
+                // The part being drawn.
+                Rectangle {
+                    visible: bleepLane.dragFrom >= 0
+                    x: Math.min(bleepLane.dragFrom, bleepLane.dragTo) * bleepLane.scale
+                    width: Math.abs(bleepLane.dragTo - bleepLane.dragFrom) * bleepLane.scale
+                    height: parent.height
+                    color: Qt.rgba(tool.theme.danger.r, tool.theme.danger.g, tool.theme.danger.b, 0.2)
+                    border.color: tool.theme.danger
+                }
+                // Drag across to mark; a click moves the position.
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: mouse => {
+                        bleepLane.dragFrom = mouse.x / bleepLane.scale
+                        bleepLane.dragTo = bleepLane.dragFrom
+                        tool.scrubTo(bleepLane.dragFrom)
+                        bleepHead.forceActiveFocus()
+                    }
+                    onPositionChanged: mouse => bleepLane.dragTo = Math.max(0, Math.min(tool.duration, mouse.x / bleepLane.scale))
+                    onReleased: {
+                        if (Math.abs(bleepLane.dragTo - bleepLane.dragFrom) * bleepLane.scale > 4)
+                            tool.addBleep(bleepLane.dragFrom, bleepLane.dragTo)
+                        bleepLane.dragFrom = -1
+                        bleepLane.dragTo = -1
+                    }
+                }
+                Rectangle {
+                    id: bleepHead
+                    x: tool.scrub * bleepLane.scale - width / 2
+                    y: -4
+                    width: 6
+                    height: parent.height + 8
+                    radius: 3
+                    color: "white"
+                    border.color: activeFocus ? tool.theme.focus : tool.theme.ink
+                    border.width: 2
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: qsTr("Position")
+                    Accessible.description: tool.clock(tool.scrub)
+                    Keys.onLeftPressed: event => tool.scrubTo(tool.scrub - ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                    Keys.onRightPressed: event => tool.scrubTo(tool.scrub + ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
+                    Keys.onSpacePressed: tool.addBleep(tool.scrub, tool.scrub + 1)
+                }
+            }
+
+            PivotButton {
+                visible: bleep.ready
+                anchors.horizontalCenter: parent.horizontalCenter
+                objectName: "pivotAddBleep"
+                theme: tool.theme
+                text: qsTr("Add Bleep")
+                accessibleName: qsTr("Add a one-second bleep at the position")
+                onClicked: tool.addBleep(tool.scrub, tool.scrub + 1)
+            }
+            Text {
+                visible: bleep.ready
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: tool.bleeps.length === 0 ? qsTr("No bleeps yet. Drag across the sound to add one.")
+                    : tool.bleeps.length === 1 ? qsTr("1 bleep.")
+                    : qsTr("%1 bleeps.").arg(tool.bleeps.length)
+                color: tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+            Flow {
+                visible: bleep.ready && tool.bleeps.length > 0
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: tool.bleeps
+                    PivotButton {
+                        required property var modelData
+                        required property int index
+                        theme: tool.theme
+                        text: qsTr("× %1–%2").arg(tool.clock(modelData.start)).arg(tool.clock(modelData.end))
+                        accessibleName: qsTr("Remove bleep %1–%2").arg(tool.clock(modelData.start)).arg(tool.clock(modelData.end))
+                        onClicked: tool.removeBleep(index)
+                    }
+                }
             }
         }
     }

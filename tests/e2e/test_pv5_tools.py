@@ -528,3 +528,36 @@ def test_PV5_16_make_a_stereo_recording_mono(app, home):
     out = folder / "talk (mono).mp3"
     wait_for(lambda: out.exists(), "the mono copy", timeout=30)
     assert channel_count(out) == 1
+
+
+def peak_between(sound, start, end) -> float:
+    out = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-ss", str(start),
+                          "-to", str(end), "-i", str(sound), "-af", "volumedetect", "-f", "null", "-"],
+                         capture_output=True, text=True)
+    for line in out.stderr.splitlines():
+        if "max_volume:" in line:
+            return float(line.split("max_volume:")[1].split()[0])
+    return -91.0
+
+
+def test_PV5_17_bleep_the_first_second(app, home):
+    folder = home / "Music" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    talk = folder / "call.wav"
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi",
+                    "-i", "anullsrc=r=44100:cl=mono:d=3", str(talk)], check=True)
+    open_with_selection(app, folder, "call.wav")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Bleep Audio", role="menu item", within=TOOLS)
+    wait_for(lambda: "No bleeps yet. Drag across the sound to add one." in app.a11y_names(),
+             "the bleep lane", timeout=30)
+    assert not app.locate("Bleep", role="button", within="Bleep Audio")["enabled"]
+    app.a11y_click("Add a one-second bleep at the position", role="button")
+    wait_for(lambda: "1 bleep." in app.a11y_names(), "one bleep")
+    assert app.locate("Remove bleep 0:00.00–0:01.00", role="button")
+    app.a11y_click("Bleep", role="button", within="Bleep Audio")
+    out = folder / "call (bleeped).wav"
+    wait_for(lambda: out.exists(), "the bleeped copy", timeout=30)
+    assert peak_between(out, 0.2, 0.8) > -15, "a tone in the first second"
+    assert peak_between(out, 1.5, 2.5) < -80, "silence after"

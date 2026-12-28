@@ -231,6 +231,29 @@
           "maximum": 200,
           "description": "tool:channels. Right volume in per cent."
         },
+        "bleeps": {
+          "type": "array",
+          "description": "tool:bleep. Parts replaced by a tone, each {start, end} in seconds.",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "required": [
+              "start",
+              "end"
+            ],
+            "properties": {
+              "start": {
+                "type": "number",
+                "minimum": 0
+              },
+              "end": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

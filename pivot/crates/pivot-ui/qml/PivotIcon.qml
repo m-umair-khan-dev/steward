@@ -52,6 +52,8 @@ Item {
         "tool:normalize": "M4 18V9 M8 18V5 M12 18v-7 M16 18V7 M20 18v-5 M3 8h18",
         // Two speakers: left and right.
         "tool:channels": "M3 9h3l4-3v12l-4-3H3z M21 9h-3l-4-3v12l4-3h3z",
+        // A speech bubble with a bar over it: bleep.
+        "tool:bleep": "M4 5h16v10H9l-5 4z M8 10h8",
         "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
         "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
         "flip-horizontal": "M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z",
