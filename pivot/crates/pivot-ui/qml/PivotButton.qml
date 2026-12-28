@@ -35,7 +35,7 @@ Rectangle {
         id: label
         anchors.centerIn: parent
         text: button.text
-        color: button.primary ? button.theme.onAccent : button.theme.onSurface
+        color: button.primary ? button.theme.accentInk : button.theme.ink
         font.pixelSize: button.theme.bodyPx
         font.weight: Font.Medium
         font.family: button.theme.family

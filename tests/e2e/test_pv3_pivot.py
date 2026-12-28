@@ -6,10 +6,13 @@ Shift tap during a drag opens it under the drag, the result is put in place
 by the ops engine (so Undo sends it to the Trash), the wheel follows
 Appearance, and Steward serves Pivot1 at …/steward/Pivot.
 
-The dev image has no ffmpeg or vips, so these convert subtitles (SRT to
-VTT), which Pivot does itself: the same path as a photo, minus the engine."""
+Most of these convert subtitles (SRT to VTT), which Pivot does itself: the
+same path as a photo, minus the engine. PV3-08 converts a picture with vips,
+which the dev image has for it; it has no ffmpeg."""
 
 import json
+import shutil
+from pathlib import Path
 
 from gi.repository import Gio, GLib
 
@@ -17,6 +20,9 @@ from harness.settings import steward
 from harness.wait import wait_for
 
 WHEEL = "Convert and edit"
+MEDIA = Path(__file__).resolve().parents[1] / "fixtures" / "media"
+# Pictures of the open wheel, kept to compare with the reference by eye.
+OUT = Path(__file__).resolve().parents[2] / "artifacts" / "pivot"
 BUS = "io.github.m_umair_khan_dev.steward"
 PIVOT = "/io/github/m_umair_khan_dev/steward/Pivot"
 PIVOT1 = "io.github.m_umair_khan_dev.Pivot1"
@@ -234,3 +240,38 @@ def test_PV3_07_right_to_left_large_text_motion_off_and_strict_contrast(app_fact
     app.press("Return")
     wait_for(lambda: (folder / "talk.vtt").exists(), "Enter to convert in RTL", timeout=15)
     wait_for(lambda: not wheel_showing(app), "the wheel to close")
+
+
+def test_PV3_08_the_wheel_on_a_picture_and_a_wedge_converts(app, home):
+    """A picture opens a wheel of picture formats. Its centre pill reads the
+    file's size until a wedge is picked, then that choice. A click anywhere
+    in a wedge, not only on its label, picks it. Pictures of the open wheel,
+    light and dark, go to artifacts/pivot/."""
+    folder = home / "Pictures" / "convert"
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(MEDIA / "mountains.jpg", folder / "mountains.jpg")
+    OUT.mkdir(parents=True, exist_ok=True)
+    open_with_selection(app, folder, "mountains.jpg")
+    for scheme in ("light", "dark"):
+        app.action("app.color-scheme", GLib.Variant("s", scheme))
+        app.action("win.pivot-convert")
+        wait_for(lambda: any(p["name"] == "Convert to PNG" for p in petals(app)),
+                 "the wheel of picture formats", timeout=15)
+        assert len(petals(app)) >= 3, [p["name"] for p in petals(app)]
+        wait_for(lambda: "53 kB" in app.a11y_names(), "the pill to read the size")
+        app.press("Right")
+        second = petals(app)[1]["name"]
+        wait_for(lambda: second in app.a11y_names() and "53 kB" not in app.a11y_names(),
+                 "the pill to name the choice")
+        app.screenshot(OUT / f"wheel-{scheme}.png")
+        if scheme == "light":
+            app.press("Escape")
+            wait_for(lambda: not wheel_showing(app), "Escape to close the wheel")
+    # Pick PNG by its wedge, outside its label: the labels sit evenly round
+    # the centre, so their mean is the centre; go 1.2 times as far out.
+    marks = [centre(p) for p in petals(app)]
+    cx = sum(x for x, _ in marks) / len(marks)
+    cy = sum(y for _, y in marks) / len(marks)
+    px, py = centre(next(p for p in petals(app) if p["name"] == "Convert to PNG"))
+    app.click_at(cx + (px - cx) * 1.2, cy + (py - cy) * 1.2)
+    wait_for(lambda: (folder / "mountains.png").exists(), "a click on the wedge to convert", timeout=30)

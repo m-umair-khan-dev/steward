@@ -94,6 +94,10 @@ ARG WATCHEXEC_SHA256
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends gdb sqlite3 wl-clipboard
+# Pivot's picture engine (PV3), so tests open the wheel on a real picture.
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends libvips-tools
 # Prebuilt, checksum-verified tools (versions in docker/versions.env).
 RUN set -eux; \
     curl -sSfL -o /tmp/nextest.tar.gz \

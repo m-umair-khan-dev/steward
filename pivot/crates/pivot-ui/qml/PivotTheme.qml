@@ -17,12 +17,14 @@ QtObject {
     property bool highContrast: false
 
     property color accent: dark ? "#6cc4d4" : "#1f6f7d"
-    property color onAccent: dark ? "#0b2328" : "#ffffff"
+    // Not onAccent or onSurface: QML reads on + capital as a signal handler,
+    // so such a property reads as nothing and text falls back to black.
+    property color accentInk: dark ? "#0b2328" : "#ffffff"
     property color surface: dark ? "#1d1b20" : "#faf7f2"
     property color surfaceRaised: dark ? "#29262d" : "#ffffff"
-    property color onSurface: dark ? "#f3eff6" : "#1c1a1f"
-    property color muted: highContrast ? onSurface : (dark ? "#bdb6c4" : "#57515c")
-    property color outline: highContrast ? onSurface : (dark ? "#4a4550" : "#d6cfc7")
+    property color ink: dark ? "#f3eff6" : "#1c1a1f"
+    property color muted: highContrast ? ink : (dark ? "#bdb6c4" : "#57515c")
+    property color outline: highContrast ? ink : (dark ? "#4a4550" : "#d6cfc7")
     property color focus: accent
     property color danger: dark ? "#ff9b91" : "#b3261e"
     property color scrim: dark ? "#99000000" : "#59000000"
@@ -47,8 +49,8 @@ QtObject {
         dark = !!s.dark
         highContrast = !!s.high_contrast
         const c = s.colors || {}
-        const names = { accent: "accent", on_accent: "onAccent", surface: "surface",
-                        surface_raised: "surfaceRaised", on_surface: "onSurface",
+        const names = { accent: "accent", on_accent: "accentInk", surface: "surface",
+                        surface_raised: "surfaceRaised", on_surface: "ink",
                         muted: "muted", outline: "outline", focus: "focus",
                         danger: "danger", scrim: "scrim" }
         for (const key in names)

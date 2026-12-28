@@ -119,7 +119,7 @@ Window {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 text: qsTr("Drop files here")
-                color: theme.onSurface
+                color: theme.ink
                 font.pixelSize: theme.bodyPx * 1.5
                 font.weight: Font.DemiBold
                 font.family: theme.family
@@ -234,7 +234,7 @@ Window {
                     width: parent.width
                     wrapMode: Text.Wrap
                     text: qsTr("Allow “%1” to convert files without asking?").arg(win.allowApp)
-                    color: theme.onSurface
+                    color: theme.ink
                     font.pixelSize: theme.bodyPx * 1.15
                     font.weight: Font.DemiBold
                     font.family: theme.family

@@ -77,7 +77,7 @@ ListView {
                 text: (row.job.inputs.length > 1
                        ? qsTr("%1 files").arg(row.job.inputs.length)
                        : view.fileName(row.job.inputs[0] || "")) + "  →  " + view.target(row.job.operation)
-                color: view.theme.onSurface
+                color: view.theme.ink
                 font.pixelSize: view.theme.bodyPx
                 font.weight: Font.Medium
                 font.family: view.theme.family

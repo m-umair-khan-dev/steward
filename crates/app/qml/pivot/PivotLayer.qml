@@ -33,10 +33,10 @@ Item {
         property bool dark: Theme.dark
         property bool highContrast: Theme.strictContrast
         property color accent: Theme.accentFill
-        property color onAccent: Theme.accentInk
+        property color accentInk: Theme.accentInk
         property color surface: Theme.sunken
         property color surfaceRaised: Theme.card
-        property color onSurface: Theme.ink
+        property color ink: Theme.ink
         property color muted: Theme.muted
         property color outline: Theme.controlEdge
         property color focus: Theme.focusRing
@@ -62,9 +62,9 @@ Item {
         schema: "pivot.appearance/1", source: "steward",
         dark: stewardTheme.dark, high_contrast: stewardTheme.highContrast,
         colors: {
-            accent: hex(stewardTheme.accent), on_accent: hex(stewardTheme.onAccent),
+            accent: hex(stewardTheme.accent), on_accent: hex(stewardTheme.accentInk),
             surface: hex(stewardTheme.surface), surface_raised: hex(stewardTheme.surfaceRaised),
-            on_surface: hex(stewardTheme.onSurface), muted: hex(stewardTheme.muted),
+            on_surface: hex(stewardTheme.ink), muted: hex(stewardTheme.muted),
             outline: hex(stewardTheme.outline), focus: hex(stewardTheme.focus),
             danger: hex(stewardTheme.danger), scrim: hex(stewardTheme.scrim)
         },
