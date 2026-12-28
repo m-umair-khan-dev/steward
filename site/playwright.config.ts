@@ -12,13 +12,15 @@ export default defineConfig({
   outputDir: "test-results",
   use: { baseURL: `http://127.0.0.1:4321${base}`, trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: "display.spec.ts" },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: ["display.spec.ts", "try-crawl.spec.ts"] },
     // E6-14, every page on every screen: a pass of its own (`--project=display
     // --project=display-webkit`), so its two thousand pages do not share the
     // machine with the timing tests above. WebKit is Safari's engine, for the
     // iPhone and iPad screens.
     { name: "display", use: { ...devices["Desktop Chrome"] }, testMatch: "display.spec.ts" },
     { name: "display-webkit", use: { ...devices["Desktop Safari"] }, testMatch: "display.spec.ts" },
+    // E6-18's crawl over the Try page's 46 screens: also in the second pass.
+    { name: "crawl", use: { ...devices["Desktop Chrome"] }, testMatch: "try-crawl.spec.ts" },
   ],
   webServer: {
     command: "npx astro preview --host 127.0.0.1 --port 4321",
