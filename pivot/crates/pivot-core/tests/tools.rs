@@ -912,3 +912,36 @@ fn pv5_13_speed_makes_a_shorter_or_longer_copy_with_or_without_sound() {
     assert!((duration(&made) - 4.0).abs() < 0.15, "{}", duration(&made));
     assert!(!video_shape(&made).2);
 }
+
+#[test]
+fn pv5_14_mute_makes_a_silent_copy_without_encoding_again() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("mute");
+    let film = d.join("trip.mp4");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=25:duration=1",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=1",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        film.to_str().unwrap(),
+    ]);
+    let result = tool(&r, "mute", &film, &[]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("trip (muted).mp4");
+    assert_eq!(video_shape(&made), (320, 240, false), "no sound");
+    assert!(video_shape(&film).2, "the original keeps its sound");
+}

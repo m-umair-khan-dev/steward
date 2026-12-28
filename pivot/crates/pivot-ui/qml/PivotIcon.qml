@@ -35,6 +35,8 @@ Item {
                      + "M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0z",
         // Two arrowheads forward: faster or slower.
         "tool:speed": "M4 6l7 6-7 6z M13 6l7 6-7 6z",
+        // A speaker, crossed out.
+        "tool:mute": "M4 9.5h3.5L12 5.5v13l-4.5-4H4z M16 9.5l5 5 M21 9.5l-5 5",
         "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
         "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
         "flip-horizontal": "M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z",

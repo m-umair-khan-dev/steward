@@ -362,3 +362,33 @@ def test_PV5_10_speed_makes_a_slower_copy_named_for_its_speed(app, home):
     out = folder / "trip (speed 0.5x).mp4"
     wait_for(lambda: out.exists(), "the slower copy", timeout=60)
     assert abs(media_length(out) - 2 * length) < 0.2, media_length(out)
+
+
+def has_sound(video) -> bool:
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a",
+                          "-show_entries", "stream=codec_type", "-of", "csv=p=0", str(video)],
+                         capture_output=True, text=True, check=True)
+    return out.stdout.strip() != ""
+
+
+def test_PV5_11_remove_sound_in_one_step(app, home):
+    folder = home / "Videos" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    film = folder / "talk.mp4"
+    # The fixture videos are silent; this one has a tone.
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25:duration=1",
+                    "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
+                    "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", str(film)], check=True)
+    assert has_sound(film)
+    open_with_selection(app, folder, "talk.mp4")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Remove Sound", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Mute", role="button", within="Remove Sound"), "the Remove Sound window")
+    app.a11y_click("Mute", role="button", within="Remove Sound")
+    out = folder / "talk (muted).mp4"
+    wait_for(lambda: out.exists(), "the silent copy", timeout=30)
+    assert not has_sound(out)
+    assert has_sound(film), "the original keeps its sound"

@@ -13,6 +13,7 @@
 pub mod compress;
 pub mod crop;
 pub mod metadata;
+pub mod mute;
 pub mod resize;
 pub mod speed;
 pub mod trim;
@@ -564,6 +565,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &crop::Crop,
         &trim::Trim,
         &speed::Speed,
+        &mute::Mute,
     ]
 }
 

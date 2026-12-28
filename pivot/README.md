@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim and Change Speed
+## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed and Remove Sound
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -33,6 +33,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Crop (P5): a part of a picture or video, chosen with a box (free, original, square, 4:3, 3:2, 16:9) on the picture or a frame of the video, after turning and flipping; pictures through vips, videos (MP4, MOV, MKV, WebM) through FFmpeg with their sound copied; the box is fractions of the picture, so several files share it | Done, with engine and Steward e2e tests |
 | Trim (P5): one stretch of a video (MP4, MOV, MKV, WebM) or recording (MP3, M4A, WAV, FLAC, OGG, Opus), to the frame, through FFmpeg; a timeline of frames or the waveform with two handles, exact Start and End to type; recordings can lose their silent ends | Done, with engine and Steward e2e tests |
 | Change Speed (P5): a video at 0.25× to 4×, its sound keeping its pitch (atempo), silent videos too, named for the speed, through FFmpeg | Done, with engine and Steward e2e tests |
+| Remove Sound (P5): a silent copy of a video, its pictures and subtitles copied without encoding again, through FFmpeg | Done, with engine and Steward e2e tests |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it
