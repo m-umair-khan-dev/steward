@@ -13,6 +13,8 @@ const VIDEOS: [Format; 6] = [Mp4, Mov, Mkv, Webm, Avi, Wmv];
 const AUDIO: [Format; 8] = [Mp3, M4a, Wav, Flac, Ogg, Opus, Aiff, Wma];
 const ARCHIVES: [Format; 3] = [Zip, Tar, TarGz];
 const DOCUMENTS: [Format; 7] = [Pdf, Docx, Odt, Md, Html, Epub, Rtf];
+const SHEETS: [Format; 5] = [Pdf, Xlsx, Ods, Csv, Tsv];
+const SLIDES: [Format; 3] = [Pdf, Pptx, Odp];
 
 /// Targets for `from`, in the order the wheel shows them. Never `from` itself.
 pub fn targets(from: Format) -> Vec<Format> {
@@ -34,7 +36,9 @@ pub fn targets(from: Format) -> Vec<Format> {
         }
         Mp3 | M4a | Wav | Flac | Ogg | Opus | Aiff | Wma => others(&AUDIO),
         Pdf => vec![Jpeg, Png, Txt],
-        Docx | Odt | Rtf | Epub | Md | Html => {
+        Xlsx | Xls | Ods | Csv | Tsv => others(&SHEETS),
+        Pptx | Ppt | Odp => others(&SLIDES),
+        Docx | Odt | Rtf | Epub | Md | Html | Doc => {
             let mut t = others(&DOCUMENTS);
             t.push(Txt);
             t

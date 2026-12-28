@@ -797,3 +797,58 @@ fn pv6_05_documents_convert_between_word_opendocument_epub_markdown_html_and_rtf
     let html = std::fs::read_to_string(d.join("notes.html")).unwrap();
     assert!(html.contains("<table") && html.contains("<h1"), "{html}");
 }
+
+#[test]
+fn pv6_06_office_files_go_to_pdf_and_between_office_formats() {
+    let r = runner();
+    if !have(&r, &["libreoffice", "poppler"]) {
+        return;
+    }
+    let d = temp("office");
+    let letter = d.join("letter.rtf");
+    std::fs::write(
+        &letter,
+        "{\\rtf1\\ansi{\\fonttbl{\\f0 Helvetica;}}\\f0\\fs24 Quarterly report\\par Sales rose.\\par}",
+    )
+    .unwrap();
+    every_target(&r, &letter, Format::Rtf);
+    let text = Command::new("pdftotext")
+        .arg(d.join("letter.pdf"))
+        .arg("-")
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&text.stdout);
+    assert!(
+        text.contains("Quarterly report") && text.contains("Sales rose."),
+        "{text}"
+    );
+
+    let sheet = d.join("cities.csv");
+    std::fs::write(&sheet, "city,people\nParis,2102650\nLyon,522250\n").unwrap();
+    every_target(&r, &sheet, Format::Csv);
+    // Back from Excel to CSV: the same rows.
+    let back = temp("office-back");
+    std::fs::copy(d.join("cities.xlsx"), back.join("cities.xlsx")).unwrap();
+    let result = convert(&r, &back.join("cities.xlsx"), Format::Csv);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let rows = std::fs::read_to_string(back.join("cities.csv")).unwrap();
+    assert_eq!(
+        rows.lines().collect::<Vec<_>>(),
+        ["city,people", "Paris,2102650", "Lyon,522250"]
+    );
+    no_work_left(&d);
+}
+
+#[test]
+fn pv6_07_csv_and_tsv_convert_inside_pivot() {
+    let r = runner();
+    let d = temp("tables");
+    let sheet = d.join("cities.csv");
+    std::fs::write(&sheet, "city,note\n\"Paris, FR\",\"big\"\n").unwrap();
+    let result = convert(&r, &sheet, Format::Tsv);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    assert_eq!(
+        std::fs::read_to_string(d.join("cities.tsv")).unwrap(),
+        "city\tnote\nParis, FR\tbig\n"
+    );
+}

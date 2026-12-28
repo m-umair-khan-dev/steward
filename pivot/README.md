@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P5 are done; P6 (documents and PDF) has started with Merge PDFs, Split PDF, PDF to text, Save as PDF/A and documents through Pandoc. P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
+## Status: P1 to P5 are done; P6 (documents and PDF) has started with Merge PDFs, Split PDF, PDF to text, Save as PDF/A, documents through Pandoc, and office files through LibreOffice. P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -48,7 +48,8 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Split PDF (P6): a PDF cut into a PDF per page or every few pages, in a folder beside it; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
 | PDF to text (P6): a PDF's text as a UTF-8 text file, laid out as on the page, pages apart by form feeds; Poppler's pdftotext | Done, with engine and Steward e2e tests |
 | Save as PDF/A (P6): a PDF/A-2b copy for archives: Ghostscript embeds the fonts, turns colours to sRGB and names its bundled sRGB profile as the output intent | Done, with engine and Steward e2e tests; not yet checked by a PDF/A validator (veraPDF is not packaged for Ubuntu) |
-| Documents (P6): Word (DOCX), OpenDocument (ODT), RTF, EPUB, Markdown and HTML convert to one another and to plain text, keeping headings, lists, tables, links and pictures where the target holds them; Pandoc (its own `--sandbox` where the build allows it, always inside Pivot's sandbox) | Done, with engine and Steward e2e tests. To PDF waits for LibreOffice |
+| Documents (P6): Word (DOCX), OpenDocument (ODT), RTF, EPUB, Markdown and HTML convert to one another and to plain text, keeping headings, lists, tables, links and pictures where the target holds them; Pandoc (its own `--sandbox` where the build allows it, always inside Pivot's sandbox) | Done, with engine and Steward e2e tests |
+| Office files (P6): Word (DOCX, DOC), OpenDocument, RTF, Excel (XLSX, XLS), ODS, CSV, TSV, PowerPoint (PPTX, PPT) and ODP to PDF and between formats of their kind, keeping layout; LibreOffice without a window, with its own profile for each run. CSV and TSV convert inside Pivot (RFC 4180 quoting, semicolon files read as such) | Done, with engine and Steward e2e tests (slides only by the unit test so far) |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it

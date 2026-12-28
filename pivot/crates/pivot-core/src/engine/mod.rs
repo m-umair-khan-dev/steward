@@ -9,10 +9,12 @@ pub mod archive;
 pub mod exiftool;
 pub mod ffmpeg;
 pub mod ghostscript;
+pub mod libreoffice;
 pub mod pandoc;
 pub mod poppler;
 pub mod qpdf;
 pub mod subtitle;
+pub mod tables;
 pub mod vips;
 
 use std::collections::BTreeSet;
@@ -114,8 +116,12 @@ pub fn all() -> Vec<Box<dyn Engine>> {
         Box::new(poppler::Poppler),
         Box::new(archive::Bsdtar),
         Box::new(subtitle::Subtitles),
+        Box::new(tables::Tables),
         Box::new(ghostscript::Ghostscript),
         Box::new(qpdf::Qpdf),
+        // LibreOffice before Pandoc: between office formats it keeps the
+        // layout, where Pandoc keeps only the structure.
+        Box::new(libreoffice::LibreOffice),
         Box::new(pandoc::Pandoc),
         Box::new(exiftool::Exiftool),
     ]

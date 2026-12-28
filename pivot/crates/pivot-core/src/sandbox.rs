@@ -133,8 +133,14 @@ impl Sandbox {
         }
         // Only what programs need from /etc: the linker cache, alternatives
         // (shared libraries are found through them on Debian and Ubuntu),
-        // fonts for rendering.
-        for etc in ["/etc/ld.so.cache", "/etc/alternatives", "/etc/fonts"] {
+        // fonts for rendering, and LibreOffice's settings, which Debian and
+        // Ubuntu keep there.
+        for etc in [
+            "/etc/ld.so.cache",
+            "/etc/alternatives",
+            "/etc/fonts",
+            "/etc/libreoffice",
+        ] {
             c.arg("--ro-bind-try").arg(etc).arg(etc);
         }
         for (real, name) in inputs {

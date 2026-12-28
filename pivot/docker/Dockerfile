@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get update && \
     apt-get install -y --no-install-recommends \
       ffmpeg libvips-tools libraw-bin libheif-plugin-x265 libheif-plugin-aomenc libheif-plugin-libde265 libheif-plugin-dav1d \
-      poppler-utils qpdf ghostscript pandoc libimage-exiftool-perl libarchive-tools bubblewrap libglib2.0-bin \
+      poppler-utils qpdf ghostscript pandoc libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui libimage-exiftool-perl libarchive-tools bubblewrap libglib2.0-bin \
       shellcheck python3-pyflakes desktop-file-utils nodejs
 
 USER dev

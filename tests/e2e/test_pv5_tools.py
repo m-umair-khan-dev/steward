@@ -826,3 +826,30 @@ def test_PV6_05_markdown_converts_to_a_word_document(app, home):
     with zipfile.ZipFile(out) as z:
         body = z.read("word/document.xml").decode()
     assert "Packing" in body and "Stove" in body and "Heading1" in body
+
+
+def test_PV6_06_an_office_document_converts_to_pdf_and_a_sheet_to_excel(app, home):
+    folder = home / "Documents" / "office"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "letter.rtf").write_text(
+        "{\\rtf1\\ansi{\\fonttbl{\\f0 Helvetica;}}\\f0\\fs24 Quarterly report\\par Sales rose.\\par}")
+    (folder / "cities.csv").write_text("city,people\nParis,2102650\nLyon,522250\n")
+    open_with_selection(app, folder, "letter.rtf")
+    app.action("win.pivot-convert")
+    wait_for(lambda: "Convert to PDF" in app.a11y_names(), "the wheel for a letter", timeout=15)
+    app.a11y_click("Convert to PDF", role="menu item", within="Convert and edit")
+    out = folder / "letter.pdf"
+    wait_for(lambda: out.exists(), "the PDF", timeout=90)
+    assert "Quarterly report" in pdf_text(out)
+
+    app.select("cities.csv")
+    wait_for(lambda: app.folder()["selection"] == ["cities.csv"], "the sheet selected")
+    app.action("win.pivot-convert")
+    wait_for(lambda: "Convert to XLSX" in app.a11y_names(), "the wheel for a sheet", timeout=15)
+    assert "Convert to TSV" in app.a11y_names()
+    app.a11y_click("Convert to XLSX", role="menu item", within="Convert and edit")
+    sheet = folder / "cities.xlsx"
+    wait_for(lambda: sheet.exists(), "the Excel file", timeout=90)
+    import zipfile
+    with zipfile.ZipFile(sheet) as z:
+        assert any(n.startswith("xl/worksheets/") for n in z.namelist())

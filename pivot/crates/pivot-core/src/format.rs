@@ -45,6 +45,15 @@ pub enum Format {
     Epub,
     Md,
     Html,
+    Doc,
+    Xlsx,
+    Xls,
+    Ods,
+    Csv,
+    Tsv,
+    Pptx,
+    Ppt,
+    Odp,
     Zip,
     Tar,
     TarGz,
@@ -66,7 +75,7 @@ pub enum Family {
 }
 
 impl Format {
-    pub const ALL: [Format; 38] = [
+    pub const ALL: [Format; 47] = [
         Format::Jpeg,
         Format::Png,
         Format::Webp,
@@ -98,6 +107,15 @@ impl Format {
         Format::Epub,
         Format::Md,
         Format::Html,
+        Format::Doc,
+        Format::Xlsx,
+        Format::Xls,
+        Format::Ods,
+        Format::Csv,
+        Format::Tsv,
+        Format::Pptx,
+        Format::Ppt,
+        Format::Odp,
         Format::Zip,
         Format::Tar,
         Format::TarGz,
@@ -141,6 +159,15 @@ impl Format {
             Format::Epub => "epub",
             Format::Md => "md",
             Format::Html => "html",
+            Format::Doc => "doc",
+            Format::Xlsx => "xlsx",
+            Format::Xls => "xls",
+            Format::Ods => "ods",
+            Format::Csv => "csv",
+            Format::Tsv => "tsv",
+            Format::Pptx => "pptx",
+            Format::Ppt => "ppt",
+            Format::Odp => "odp",
             Format::Zip => "zip",
             Format::Tar => "tar",
             Format::TarGz => "tar.gz",
@@ -188,6 +215,17 @@ impl Format {
             Format::Epub => "application/epub+zip",
             Format::Md => "text/markdown",
             Format::Html => "text/html",
+            Format::Doc => "application/msword",
+            Format::Xlsx => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            Format::Xls => "application/vnd.ms-excel",
+            Format::Ods => "application/vnd.oasis.opendocument.spreadsheet",
+            Format::Csv => "text/csv",
+            Format::Tsv => "text/tab-separated-values",
+            Format::Pptx => {
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+            }
+            Format::Ppt => "application/vnd.ms-powerpoint",
+            Format::Odp => "application/vnd.oasis.opendocument.presentation",
             Format::Zip => "application/zip",
             Format::Tar => "application/x-tar",
             Format::TarGz => "application/x-compressed-tar",
@@ -208,7 +246,7 @@ impl Format {
             Format::Txt => "Text",
             other => {
                 // Every other label is the extension in capitals.
-                const UPPER: [(Format, &str); 33] = [
+                const UPPER: [(Format, &str); 42] = [
                     (Format::Png, "PNG"),
                     (Format::Webp, "WebP"),
                     (Format::Heic, "HEIC"),
@@ -237,6 +275,15 @@ impl Format {
                     (Format::Rtf, "RTF"),
                     (Format::Epub, "EPUB"),
                     (Format::Html, "HTML"),
+                    (Format::Doc, "DOC"),
+                    (Format::Xlsx, "XLSX"),
+                    (Format::Xls, "XLS"),
+                    (Format::Ods, "ODS"),
+                    (Format::Csv, "CSV"),
+                    (Format::Tsv, "TSV"),
+                    (Format::Pptx, "PPTX"),
+                    (Format::Ppt, "PPT"),
+                    (Format::Odp, "ODP"),
                     (Format::Zip, "ZIP"),
                     (Format::Tar, "TAR"),
                     (Format::Rar, "RAR"),
@@ -258,7 +305,8 @@ impl Format {
             Jpeg | Png | Webp | Heic | Avif | Tiff | Bmp | Svg | Gif | Raw => Family::Image,
             Mp4 | Mov | Mkv | Webm | Avi | Wmv => Family::Video,
             Mp3 | M4a | Wav | Flac | Ogg | Opus | Aiff | Wma => Family::Audio,
-            Pdf | Docx | Odt | Rtf | Epub | Md | Html => Family::Document,
+            Pdf | Docx | Odt | Rtf | Epub | Md | Html | Doc => Family::Document,
+            Xlsx | Xls | Ods | Csv | Tsv | Pptx | Ppt | Odp => Family::Document,
             Zip | Tar | TarGz | Rar => Family::Archive,
             Srt | Vtt => Family::Subtitle,
             Txt => Family::Text,
@@ -411,15 +459,37 @@ pub fn sniff_bytes(head: &[u8], name: &str) -> Option<Format> {
             if at(38, b"application/epub+zip") {
                 return Some(Format::Epub);
             }
-            if at(38, b"application/vnd.oasis.opendocument.text")
-                && !at(38, b"application/vnd.oasis.opendocument.text-")
-            {
-                return Some(Format::Odt);
+            for (kind, format) in [
+                (&b"text"[..], Format::Odt),
+                (b"spreadsheet", Format::Ods),
+                (b"presentation", Format::Odp),
+            ] {
+                let mut name = b"application/vnd.oasis.opendocument.".to_vec();
+                name.extend_from_slice(kind);
+                if at(38, &name) && head.get(38 + name.len()) != Some(&b'-') {
+                    return Some(format);
+                }
             }
         }
-        if ext == "docx" || (contains(head, b"[Content_Types].xml") && contains(head, b"word/")) {
-            return Some(Format::Docx);
+        let parts = contains(head, b"[Content_Types].xml");
+        for (folder, name, format) in [
+            (&b"word/"[..], "docx", Format::Docx),
+            (b"xl/", "xlsx", Format::Xlsx),
+            (b"ppt/", "pptx", Format::Pptx),
+        ] {
+            if ext == name || (parts && contains(head, folder)) {
+                return Some(format);
+            }
         }
+    }
+    if at(0, &[0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1]) {
+        // Office 97–2003 files share one container; the name tells which.
+        return match ext {
+            "doc" => Some(Format::Doc),
+            "xls" => Some(Format::Xls),
+            "ppt" => Some(Format::Ppt),
+            _ => None,
+        };
     }
     if at(0, b"PK\x03\x04") || at(0, b"PK\x05\x06") {
         // Other office documents and Java archives are zips too, but they
@@ -512,7 +582,9 @@ fn text(head: &[u8], ext: &str) -> Option<Format> {
     match ext {
         "md" | "markdown" => Some(Format::Md),
         "html" | "htm" => Some(Format::Html),
-        "txt" | "text" | "log" | "csv" => Some(Format::Txt),
+        "csv" => Some(Format::Csv),
+        "tsv" | "tab" => Some(Format::Tsv),
+        "txt" | "text" | "log" => Some(Format::Txt),
         _ => None,
     }
 }
@@ -675,7 +747,31 @@ mod tests {
             sniff_bytes(b"PK\x03\x04....", "letter.docx"),
             Some(Format::Docx)
         );
-        assert_eq!(sniff_bytes(b"PK\x03\x04....", "sheet.xlsx"), None);
+        assert_eq!(
+            sniff_bytes(b"PK\x03\x04....", "sheet.xlsx"),
+            Some(Format::Xlsx)
+        );
+        assert_eq!(sniff_bytes(b"PK\x03\x04....", "app.jar"), None);
+        assert_eq!(
+            sniff_bytes(
+                &zip_named(b"application/vnd.oasis.opendocument.spreadsheet"),
+                "x"
+            ),
+            Some(Format::Ods)
+        );
+        assert_eq!(
+            sniff_bytes(
+                &zip_named(b"application/vnd.oasis.opendocument.presentation"),
+                "x"
+            ),
+            Some(Format::Odp)
+        );
+        let ole = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, 0, 0];
+        assert_eq!(sniff_bytes(&ole, "old.doc"), Some(Format::Doc));
+        assert_eq!(sniff_bytes(&ole, "old.xls"), Some(Format::Xls));
+        assert_eq!(sniff_bytes(&ole, "old.msg"), None);
+        assert_eq!(sniff_bytes(b"a,b\n1,2\n", "t.csv"), Some(Format::Csv));
+        assert_eq!(sniff_bytes(b"a\tb\n1\t2\n", "t.tsv"), Some(Format::Tsv));
         assert_eq!(sniff_bytes(b"{\\rtf1\\ansi", "x"), Some(Format::Rtf));
         assert_eq!(
             sniff_bytes(b"<!DOCTYPE html>\n<html>", "x"),
@@ -712,7 +808,7 @@ mod tests {
         assert_eq!(Format::from_name("JPEG"), Some(Format::Jpeg));
         assert_eq!(Format::from_name(".mp3"), Some(Format::Mp3));
         assert_eq!(Format::from_name("tgz"), Some(Format::TarGz));
-        assert_eq!(Format::from_name("xlsx"), None);
+        assert_eq!(Format::from_name("xlsb"), None);
         assert_eq!(Format::from_name("docx"), Some(Format::Docx));
         for f in Format::ALL {
             assert_eq!(Format::from_mime(f.mime()), Some(f));
