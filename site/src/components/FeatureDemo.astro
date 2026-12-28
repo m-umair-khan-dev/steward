@@ -48,7 +48,7 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
           <span class="tb-plus"><Glyph name="plus" size={14} /></span>
         </div>
         {home.map(([n, c, s, g], i) => (
-          <Folder name={n} count={c} size={s} symbol={g} class="m-fold" style={`left:${34 + i * 148}px; top:118px`} />
+          <Folder name={n} count={c} symbol={g} class="m-fold" style={`left:${34 + i * 148}px; top:118px`} />
         ))}
         <div class="m-menu tb-menu1"><span class="hl">Pin Tab</span><span>Move Tab to New Window</span><span>Close Tab</span></div>
         <div class="m-menu tb-menu2"><span>Pin Tab</span><span class="hl">Move Tab to New Window</span><span>Close Tab</span></div>
@@ -112,7 +112,7 @@ const home = [["Desktop", 2, "40 kB", "desktop"], ["Documents", 14, "6 MB", "doc
       <>
         <MiniHead title="Home" />
         {home.map(([n, c, s, g], i) => (
-          <Folder name={n} count={c} size={s} symbol={g} class="m-fold" style={`left:${34 + i * 148}px; top:84px`} />
+          <Folder name={n} count={c} symbol={g} class="m-fold" style={`left:${34 + i * 148}px; top:84px`} />
         ))}
         <i class="m-dim fd-dim"></i>
         <div class="fd-box">

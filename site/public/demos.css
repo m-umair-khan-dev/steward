@@ -41,7 +41,6 @@
 .fold-front { position: absolute; left: 0; right: 0; bottom: 0; height: 8.6em; border-radius: 1.4em; color: #fff;
   background: linear-gradient(180deg, rgba(160, 70, 150, 0.95), #77216f 70%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 .fold-front b { position: absolute; left: 1.1em; top: 0.9em; font-size: 1.15em; font-weight: 600; }
-.fold-info { position: absolute; right: 1em; top: 0.9em; width: 1.3em; height: 1.3em; opacity: 0.8; }
 .fold-sym { position: absolute; left: 50%; top: 50%; translate: -50% -40%; width: 2.4em; height: 2.4em; opacity: 0.9; }
 .fold-front small { position: absolute; left: 1.1em; bottom: 0.8em; font-size: 1.05em; opacity: 0.85; }
 .fold-name { font-size: 1.4em; font-weight: 600; color: var(--ink); white-space: nowrap; }
@@ -123,7 +122,7 @@
 .h-round { top: 12px; width: 34px; height: 34px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; color: var(--muted); }
 .h-filter { left: 957px; width: 148px; gap: 8px; padding: 0 12px; color: var(--faint); font-size: 14px; }
 .h-wbtn { top: 17px; width: 26px; height: 26px; border-radius: 50%; background: var(--sunken); display: grid; place-items: center; color: var(--ink); }
-.h-path { left: 300px; top: 69px; font-size: 14px; color: var(--muted); }
+.h-path { left: 298px; top: 69px; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .h-path i { font-style: normal; color: var(--faint); margin: 0 3px; }
 .h-path b { color: var(--ink); }
 .h-pathhint { right: 18px; top: 70px; font-size: 13px; color: var(--faint); }
@@ -148,21 +147,37 @@
 .h-keys { left: 682px; top: 686px; z-index: 7; }
 .h-dim { left: 0; top: 0; width: 1280px; height: 800px; background: rgba(20, 10, 18, 0.3); opacity: 0; z-index: 5; }
 /* The Tidy sheet as the app draws it (docs/screenshots/tidy-light.png):
-   558 wide, centred, the title on the left, each group a coloured square,
-   its name, the count and "new folder", then its files one to a line. */
-.h-dialog { z-index: 6; left: 361px; top: 161px; width: 558px; height: 477px; border-radius: 18px; background: var(--pane); padding: 20px 21px;
-  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line); opacity: 0; }
-.h-dtitle { display: block; font-size: 19px; line-height: 1.2; }
-.h-dialog .h-dclose { position: absolute; top: 13px; right: 13px; left: auto; width: 30px; height: 30px; }
-.h-dialog p { margin: 18px 0 10px; font-size: 15px; line-height: 1.3; color: var(--ink); }
-.h-caps { display: block; font-weight: 700; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
-.h-group { display: flex; flex-direction: column; margin-bottom: 8px; }
-.h-group b { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 19px; }
-.h-group b i { width: 12px; height: 12px; border-radius: 2px; margin-right: 2px; }
-.h-group b em { font-weight: 700; }
-.h-group b span { color: var(--accent-text); font-size: 13px; font-weight: 500; }
-.h-group > span { padding-left: 20px; font-size: 14px; line-height: 19px; color: var(--muted); }
-.h-buttons { position: absolute; right: 21px; bottom: 21px; display: flex; gap: 9px; }
+   658 wide, centred; a folder and the summary; "Will move into" and a tile
+   per new folder in its kind's colour, ticked, the first one chosen; the
+   chosen folder's files; the safety check; Cancel and Tidy N Files. */
+.h-dialog { z-index: 6; left: 311px; top: 160px; width: 658px; height: 480px; box-sizing: border-box; border-radius: 18px; background: var(--pane);
+  padding: 22px 23px; box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--line); opacity: 0; }
+.h-dtitle { display: block; font-size: 19px; line-height: 24px; }
+.h-dialog .h-dclose { position: absolute; top: 12px; right: 12px; left: auto; width: 30px; height: 30px; }
+.h-dlead { display: flex; gap: 14px; align-items: flex-start; margin-top: 16px; }
+.h-dlead .h-kf { flex: none; width: 40px; height: 34px; margin-top: 2px; }
+.h-dlead p { margin: 0; font-size: 15px; line-height: 20px; color: var(--ink); }
+.h-caps { display: block; font-weight: 700; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 18px 0 8px; }
+/* A kind folder: tab, back and a lighter front, in the kind's colour. */
+.h-kf { position: relative; display: block; width: 34px; height: 28px; }
+.h-kf::before { content: ""; position: absolute; left: 0; top: 0; width: 42%; height: 30%; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--kf) 80%, #000); }
+.h-kf::after { content: ""; position: absolute; left: 0; right: 0; top: 18%; bottom: 0; border-radius: 3px 4px 4px 4px;
+  background: linear-gradient(color-mix(in srgb, var(--kf) 70%, #fff), var(--kf)); box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.55); }
+.h-tiles { display: grid; grid-template-columns: repeat(4, 142px); gap: 10px; }
+.h-tile { position: relative; height: 118px; box-sizing: border-box; border-radius: 12px; background: var(--sunken); padding: 13px; border: 2px solid transparent; }
+.h-tile.on { border-color: #3f9b5b; background: color-mix(in srgb, #3f9b5b 10%, var(--pane)); }
+.h-tick { position: absolute; top: 11px; right: 11px; width: 22px; height: 22px; border-radius: 6px; background: var(--button); color: #fff; display: grid; place-items: center; }
+.h-new { display: inline-block; margin-top: 12px; padding: 1px 7px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-text); font-size: 12px; font-weight: 700; }
+.h-tile b { display: block; margin-top: 4px; font-size: 16px; line-height: 20px; }
+.h-tile small { display: block; font-size: 13px; color: var(--muted); }
+.h-detail { margin-top: 14px; height: 70px; box-sizing: border-box; border-radius: 12px; background: var(--sunken); padding: 11px 14px; }
+.h-detail b { display: block; font-size: 15px; }
+.h-detail span { display: flex; gap: 6px; margin-top: 8px; }
+.h-detail i { font-style: normal; font-size: 13px; padding: 2px 9px; border-radius: 12px; background: var(--pane); border: 1px solid var(--line); }
+.h-checked { margin-top: 14px; height: 36px; box-sizing: border-box; border-radius: 10px; display: flex; align-items: center; gap: 9px; padding: 0 13px; font-size: 14px;
+  background: color-mix(in srgb, #3f9b5b 12%, var(--pane)); border: 1px solid color-mix(in srgb, #3f9b5b 35%, transparent); color: var(--ink); }
+.h-checked .glyph { color: #2e7d4a; }
+.h-buttons { position: absolute; right: 23px; bottom: 22px; display: flex; gap: 9px; }
 .h-btn { height: 36px; padding: 0 22px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); font-weight: 700; display: grid; place-items: center; }
 .h-btn.primary { background: var(--button); border-color: transparent; color: #fff; }
 .h-toast { z-index: 6; left: 600px; top: 718px; width: 350px; height: 40px; border-radius: 20px; background: #2b2026; color: #f3ede8; opacity: 0;
@@ -197,9 +212,9 @@
 @keyframes h-toast { 0%, 44% { opacity: 0; translate: 0 20px; } 48%, 74% { opacity: 1; translate: 0 0; } 78%, 100% { opacity: 0; translate: 0 20px; } }
 @keyframes h-cursor {
   0%, 8% { translate: 700px 520px; scale: 1; }
-  19%, 21% { translate: 858px 598px; scale: 1; }
-  22.5% { translate: 858px 598px; scale: 0.8; }
-  24% { translate: 858px 598px; scale: 1; }
+  19%, 21% { translate: 872px 596px; scale: 1; }
+  22.5% { translate: 872px 596px; scale: 0.8; }
+  24% { translate: 872px 596px; scale: 1; }
   36%, 58% { translate: 760px 460px; scale: 1; }
   68%, 70% { translate: 906px 735px; scale: 1; }
   71.5% { translate: 906px 735px; scale: 0.8; }
