@@ -31,6 +31,8 @@ Rectangle {
     Accessible.role: Accessible.Button
     Accessible.name: accessibleName
     Accessible.onPressAction: if (enabled) clicked()
+    // Space is this button's, not a host's shortcut (Steward's Peek).
+    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
     Keys.onSpacePressed: clicked()
     Keys.onReturnPressed: clicked()
     Keys.onEnterPressed: clicked()

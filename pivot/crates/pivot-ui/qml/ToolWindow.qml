@@ -487,6 +487,7 @@ Item {
                     Accessible.role: Accessible.Button
                     Accessible.name: qsTr("Close")
                     Accessible.onPressAction: tool.close()
+                    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
                     Keys.onSpacePressed: tool.close()
                     PivotIcon {
                         anchors.centerIn: parent
@@ -833,6 +834,7 @@ Item {
                     Accessible.checkable: true
                     Accessible.checked: checked
                     Accessible.onPressAction: pick(index)
+                    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
                     Keys.onSpacePressed: pick(index)
                     Keys.onUpPressed: pick(index - 1)
                     Keys.onDownPressed: pick(index + 1)
@@ -894,6 +896,7 @@ Item {
             Accessible.checkable: true
             Accessible.checked: checked
             Accessible.onPressAction: flip()
+            Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
             Keys.onSpacePressed: flip()
             Rectangle {
                 id: box
@@ -1298,6 +1301,7 @@ Item {
                     Accessible.description: tool.clock(tool.scrub)
                     Keys.onLeftPressed: event => tool.scrubTo(tool.scrub - ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
                     Keys.onRightPressed: event => tool.scrubTo(tool.scrub + ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
                     Keys.onSpacePressed: tool.addFrame()
                 }
             }
@@ -1377,6 +1381,7 @@ Item {
                                 Accessible.role: Accessible.Button
                                 Accessible.name: qsTr("Remove frame at %1").arg(tool.clock(chip.modelData))
                                 Accessible.onPressAction: tool.removeFrame(chip.modelData)
+                                Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
                                 Keys.onSpacePressed: tool.removeFrame(chip.modelData)
                                 PivotIcon {
                                     anchors.centerIn: parent
@@ -1519,6 +1524,7 @@ Item {
                     Accessible.description: tool.clock(tool.scrub)
                     Keys.onLeftPressed: event => tool.scrubTo(tool.scrub - ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
                     Keys.onRightPressed: event => tool.scrubTo(tool.scrub + ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
                     Keys.onSpacePressed: tool.addCut()
                 }
             }
@@ -2116,6 +2122,7 @@ Item {
                             Accessible.name: field.removed ? qsTr("Keep %1").arg(field.modelData.name)
                                                            : qsTr("Remove %1").arg(field.modelData.name)
                             Accessible.onPressAction: press()
+                            Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Space
                             Keys.onSpacePressed: press()
                             PivotIcon {
                                 anchors.centerIn: parent
