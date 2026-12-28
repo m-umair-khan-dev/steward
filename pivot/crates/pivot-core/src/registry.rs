@@ -172,12 +172,12 @@ impl Registry {
                     short_label: t.short_label(),
                     icon: t.icon().to_string(),
                     order: t.order(),
-                    has_options: !t.options().is_empty(),
+                    has_options: !t.options(formats).is_empty(),
                     engine: engine.id().to_string(),
                     output_mime: output.mime().to_string(),
                     destructive: false,
                     description: t.description(),
-                    options: t.options(),
+                    options: t.options(formats),
                 })
             })
             .collect()

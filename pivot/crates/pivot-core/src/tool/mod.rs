@@ -221,7 +221,9 @@ pub trait Tool: Send + Sync {
     fn engines(&self, from: Format) -> &'static [&'static str];
     /// Whether this engine, with what its probe found, can do it.
     fn supports(&self, from: Format, info: &EngineInfo) -> bool;
-    fn options(&self) -> Vec<OptionSpec>;
+    /// The options for these formats, shown together in one window. A
+    /// plan reads only the keys that matter for its own format.
+    fn options(&self, formats: &[Format]) -> Vec<OptionSpec>;
     /// The result's format.
     fn output(&self, from: Format) -> Format {
         from

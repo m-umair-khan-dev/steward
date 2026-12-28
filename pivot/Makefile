@@ -32,7 +32,7 @@ build: image volumes ## Build the pivot command
 
 test: image volumes ## Unit and engine tests, sandbox on and forced off
 	$(RUN) cargo test --workspace
-	$(RUN) env PIVOT_NO_SANDBOX=1 cargo test --workspace --test engines
+	$(RUN) env PIVOT_NO_SANDBOX=1 cargo test --workspace --test engines --test tools
 
 dbus-test: build ## The Pivot1 D-Bus contract against a real pivot-app, on a private bus
 	$(RUN) dbus-run-session -- python3 -m pytest -q -p no:cacheprovider tests/dbus

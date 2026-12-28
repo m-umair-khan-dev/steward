@@ -1,15 +1,21 @@
 // SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Compress: a smaller file in the same format. Pictures go through vips,
-//! turned upright first so removing the details never leaves a photo on its
-//! side, and keeping the colour profile so colours do not shift.
+//! Compress: a smaller file in the same format.
+//!
+//! - Pictures go through vips, turned upright first so removing the details
+//!   never leaves a photo on its side, and keeping the colour profile so
+//!   colours do not shift.
+//! - Video goes through FFmpeg: H.264 (or VP9 for WebM) at a quality per
+//!   level, optionally no taller than a chosen height, sound re-encoded.
+//! - Audio goes through FFmpeg at a lower bitrate in the same codec.
 
 use std::ffi::OsString;
 
-use super::{OptionSpec, Options, Tool};
+use super::{OptionSpec, OptionValue, Options, Tool};
+use crate::engine::ffmpeg::file_url;
 use crate::engine::{EngineInfo, Output, Paths, Plan, PlanError, Step, vips};
-use crate::format::Format;
+use crate::format::{Family, Format};
 
 pub struct Compress;
 
@@ -22,6 +28,26 @@ const PICTURES: [Format; 5] = [
     Format::Heic,
     Format::Avif,
 ];
+
+/// Video in containers that keep H.264 or VP9 as they are.
+const VIDEOS: [Format; 4] = [Format::Mp4, Format::Mov, Format::Mkv, Format::Webm];
+
+/// Audio with a lossy codec, where a lower bitrate is smaller. Lossless
+/// audio (FLAC, WAV) has nothing to give up in its own format.
+const SOUNDS: [Format; 4] = [Format::Mp3, Format::M4a, Format::Ogg, Format::Opus];
+
+/// The encoders a format needs, from what the FFmpeg probe found.
+fn encoders(from: Format) -> &'static [&'static str] {
+    match from {
+        Format::Mp4 | Format::Mov | Format::Mkv => &["libx264", "aac"],
+        Format::Webm => &["libvpx-vp9", "libopus"],
+        Format::Mp3 => &["libmp3lame"],
+        Format::M4a => &["aac"],
+        Format::Ogg => &["libvorbis"],
+        Format::Opus => &["libopus"],
+        _ => &[],
+    }
+}
 
 impl Tool for Compress {
     fn name(&self) -> &'static str {
@@ -49,39 +75,61 @@ impl Tool for Compress {
     fn engines(&self, from: Format) -> &'static [&'static str] {
         if PICTURES.contains(&from) {
             &["vips"]
+        } else if VIDEOS.contains(&from) || SOUNDS.contains(&from) {
+            &["ffmpeg"]
         } else {
             &[]
         }
     }
 
     fn supports(&self, from: Format, info: &EngineInfo) -> bool {
-        let has = |op: Option<&str>| op.is_some_and(|o| info.features.contains(o));
-        info.id == "vips"
-            && PICTURES.contains(&from)
-            && has(vips::loader(from))
-            && has(vips::saver(from))
-            && (!matches!(from, Format::Heic | Format::Avif)
-                || info.features.contains(&format!("encode:{}", from.ext())))
+        match info.id {
+            "vips" => {
+                let has = |op: Option<&str>| op.is_some_and(|o| info.features.contains(o));
+                PICTURES.contains(&from)
+                    && has(vips::loader(from))
+                    && has(vips::saver(from))
+                    && (!matches!(from, Format::Heic | Format::Avif)
+                        || info.features.contains(&format!("encode:{}", from.ext())))
+            }
+            "ffmpeg" => {
+                (VIDEOS.contains(&from) || SOUNDS.contains(&from))
+                    && encoders(from).iter().all(|e| info.features.contains(*e))
+            }
+            _ => false,
+        }
     }
 
-    fn options(&self) -> Vec<OptionSpec> {
-        vec![
-            OptionSpec::choice(
-                "level",
-                "How much",
+    fn options(&self, formats: &[Format]) -> Vec<OptionSpec> {
+        let mut options = vec![OptionSpec::choice(
+            "level",
+            "How much",
+            &[
+                ("light", "A little, best quality"),
+                ("balanced", "Balanced"),
+                ("strong", "As small as possible"),
+            ],
+            "balanced",
+        )];
+        if formats.iter().any(|f| f.family() == Family::Video) {
+            options.push(OptionSpec::choice(
+                "height",
+                "Picture size",
                 &[
-                    ("light", "A little, best quality"),
-                    ("balanced", "Balanced"),
-                    ("strong", "As small as possible"),
+                    ("original", "As it is"),
+                    ("1080", "Full HD (1080p) at most"),
+                    ("720", "HD (720p) at most"),
+                    ("480", "480p at most"),
                 ],
-                "balanced",
-            ),
-            OptionSpec::toggle(
-                "strip_metadata",
-                "Remove hidden details such as location and camera",
-                true,
-            ),
-        ]
+                "original",
+            ));
+        }
+        options.push(OptionSpec::toggle(
+            "strip_metadata",
+            "Remove hidden details such as location and camera",
+            true,
+        ));
+        options
     }
 
     fn plan(
@@ -94,56 +142,153 @@ impl Tool for Compress {
         if !self.supports(from, info) {
             return Err(PlanError::Unsupported);
         }
-        let level = match options.get("level").and_then(|v| v.as_text()) {
+        let level = match options.get("level").and_then(OptionValue::as_text) {
             Some("light") => 0,
             Some("strong") => 2,
             _ => 1,
         };
         let strip = options
             .get("strip_metadata")
-            .and_then(|v| v.as_bool())
+            .and_then(OptionValue::as_bool)
             .unwrap_or(true);
-        let mut saver: Vec<String> = match from {
-            Format::Jpeg => vec![
-                format!("Q={}", [85, 72, 55][level]),
-                "optimize_coding".into(),
-                "interlace".into(),
-            ],
-            Format::Webp => vec![format!("Q={}", [85, 72, 55][level]), "effort=6".into()],
-            Format::Heic | Format::Avif => vec![format!("Q={}", [60, 45, 30][level])],
-            // Lossless at "light"; a palette after that, where vips has one.
-            Format::Png if level > 0 && info.features.contains("palette") => vec![
-                "compression=9".into(),
-                "palette".into(),
-                format!("Q={}", [100, 90, 70][level]),
-            ],
-            Format::Png => vec!["compression=9".into()],
-            _ => return Err(PlanError::Unsupported),
-        };
-        if strip {
-            // keep= arrived in vips 8.15 and keeps the colour profile; older
-            // versions only have strip, which removes it too.
-            saver.push(if vips::at_least(info, 8, 15) {
-                "keep=icc".into()
-            } else {
-                "strip".into()
-            });
-        }
+        let height = options
+            .get("height")
+            .and_then(OptionValue::as_text)
+            .and_then(|h| h.parse::<u32>().ok());
         let name = format!("out.{}", from.ext());
-        let mut target = paths.out_dir.join(&name).into_os_string();
-        target.push(format!("[{}]", saver.join(",")));
+        let args = match info.id {
+            "vips" => picture_args(from, info, level, strip, paths, &name)?,
+            _ => ffmpeg_args(from, level, strip, height, paths, &name)?,
+        };
         Ok(Plan {
             steps: vec![Step::Run {
                 program: info.program.clone(),
-                args: vec![
-                    OsString::from("autorot"),
-                    paths.input.as_os_str().to_owned(),
-                    target,
-                ],
+                args,
             }],
             output: Output::File(name),
         })
     }
+}
+
+fn picture_args(
+    from: Format,
+    info: &EngineInfo,
+    level: usize,
+    strip: bool,
+    paths: &Paths,
+    name: &str,
+) -> Result<Vec<OsString>, PlanError> {
+    let mut saver: Vec<String> = match from {
+        Format::Jpeg => vec![
+            format!("Q={}", [85, 72, 55][level]),
+            "optimize_coding".into(),
+            "interlace".into(),
+        ],
+        Format::Webp => vec![format!("Q={}", [85, 72, 55][level]), "effort=6".into()],
+        Format::Heic | Format::Avif => vec![format!("Q={}", [60, 45, 30][level])],
+        // Lossless at "light"; a palette after that, where vips has one.
+        Format::Png if level > 0 && info.features.contains("palette") => vec![
+            "compression=9".into(),
+            "palette".into(),
+            format!("Q={}", [100, 90, 70][level]),
+        ],
+        Format::Png => vec!["compression=9".into()],
+        _ => return Err(PlanError::Unsupported),
+    };
+    if strip {
+        // keep= arrived in vips 8.15 and keeps the colour profile; older
+        // versions only have strip, which removes it too.
+        saver.push(if vips::at_least(info, 8, 15) {
+            "keep=icc".into()
+        } else {
+            "strip".into()
+        });
+    }
+    let mut target = paths.out_dir.join(name).into_os_string();
+    target.push(format!("[{}]", saver.join(",")));
+    Ok(vec![
+        OsString::from("autorot"),
+        paths.input.as_os_str().to_owned(),
+        target,
+    ])
+}
+
+fn ffmpeg_args(
+    from: Format,
+    level: usize,
+    strip: bool,
+    height: Option<u32>,
+    paths: &Paths,
+    name: &str,
+) -> Result<Vec<OsString>, PlanError> {
+    // Codec arguments; the paths are added around them as they are, so a
+    // folder name that is not UTF-8 still works.
+    let mut a: Vec<String> = Vec::new();
+    let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+    match from.family() {
+        Family::Video => {
+            // The first picture and sound only; sizes stay even.
+            a.extend(s(&["-map", "0:v:0", "-map", "0:a:0?"]));
+            let scale = match height {
+                Some(h) => format!("scale=-2:'trunc(min(ih,{h})/2)*2'"),
+                None => "scale=trunc(iw/2)*2:trunc(ih/2)*2".into(),
+            };
+            if from == Format::Webm {
+                let crf = [34, 38, 44][level].to_string();
+                let audio = ["128k", "96k", "64k"][level];
+                a.extend(s(&[
+                    "-c:v",
+                    "libvpx-vp9",
+                    "-crf",
+                    &crf,
+                    "-b:v",
+                    "0",
+                    "-row-mt",
+                    "1",
+                ]));
+                a.extend(s(&["-c:a", "libopus", "-b:a", audio]));
+            } else {
+                let crf = [23, 28, 32][level].to_string();
+                let audio = ["160k", "128k", "96k"][level];
+                a.extend(s(&["-c:v", "libx264", "-preset", "medium", "-crf", &crf]));
+                a.extend(s(&["-c:a", "aac", "-b:a", audio]));
+            }
+            a.extend(s(&["-pix_fmt", "yuv420p", "-vf", &scale]));
+            if matches!(from, Format::Mp4 | Format::Mov) {
+                a.extend(s(&["-movflags", "+faststart"]));
+            }
+        }
+        Family::Audio => {
+            // The sound only: cover art would need re-muxing per container.
+            a.extend(s(&["-map", "0:a:0"]));
+            a.extend(match from {
+                Format::Mp3 => s(&["-c:a", "libmp3lame", "-q:a", ["4", "6", "8"][level]]),
+                Format::M4a => s(&["-c:a", "aac", "-b:a", ["160k", "128k", "96k"][level]]),
+                Format::Ogg => s(&["-c:a", "libvorbis", "-q:a", ["4", "3", "1"][level]]),
+                Format::Opus => s(&["-c:a", "libopus", "-b:a", ["128k", "96k", "64k"][level]]),
+                _ => return Err(PlanError::Unsupported),
+            });
+        }
+        _ => return Err(PlanError::Unsupported),
+    }
+    a.extend(s(&["-map_metadata", if strip { "-1" } else { "0" }]));
+    let mut out: Vec<OsString> = [
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-progress",
+        "pipe:2",
+        "-n",
+        "-i",
+    ]
+    .map(OsString::from)
+    .to_vec();
+    out.push(file_url(paths.input));
+    out.extend(a.into_iter().map(OsString::from));
+    let mut target = OsString::from("file:");
+    target.push(paths.out_dir.join(name));
+    out.push(target);
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -185,7 +330,7 @@ mod tests {
             .iter()
             .map(|(k, v)| (k.to_string(), OptionValue::parse(v)))
             .collect();
-        let options = resolve(&Compress.options(), &given).unwrap();
+        let options = resolve(&Compress.options(&[from]), &given).unwrap();
         let plan = Compress
             .plan(
                 from,
@@ -250,6 +395,79 @@ mod tests {
         assert!(Compress.supports(Format::Avif, &i));
         assert!(!Compress.supports(Format::Heic, &i), "no encode:heic");
         assert!(!Compress.supports(Format::Gif, &i));
-        assert!(Compress.engines(Format::Mp3).is_empty());
+        assert_eq!(Compress.engines(Format::Mp3), ["ffmpeg"]);
+        assert!(Compress.engines(Format::Flac).is_empty(), "lossless audio");
+    }
+
+    fn ffmpeg(features: &[&str]) -> EngineInfo {
+        EngineInfo {
+            id: "ffmpeg",
+            program: "/usr/bin/ffmpeg".into(),
+            version: "8".into(),
+            features: features.iter().map(|s| s.to_string()).collect(),
+        }
+    }
+
+    fn after<'a>(args: &'a [String], flag: &str) -> &'a str {
+        let i = args.iter().position(|a| a == flag).expect(flag);
+        &args[i + 1]
+    }
+
+    #[test]
+    fn video_gets_a_quality_a_height_and_its_own_container() {
+        let f = ffmpeg(&["libx264", "aac", "libvpx-vp9", "libopus"]);
+        let a = args(Format::Mp4, &f, &[("level", "strong"), ("height", "720")]);
+        assert_eq!(after(&a, "-crf"), "32");
+        assert_eq!(after(&a, "-c:a"), "aac");
+        assert_eq!(after(&a, "-vf"), "scale=-2:'trunc(min(ih,720)/2)*2'");
+        assert_eq!(after(&a, "-movflags"), "+faststart");
+        assert_eq!(after(&a, "-map_metadata"), "-1");
+        assert_eq!(a.last().unwrap(), "file:/out/out.mp4");
+        assert_eq!(after(&a, "-i"), "file:/in/input.x");
+
+        let a = args(Format::Webm, &f, &[("strip_metadata", "no")]);
+        assert_eq!(after(&a, "-c:v"), "libvpx-vp9");
+        assert_eq!(after(&a, "-crf"), "38");
+        assert_eq!(after(&a, "-vf"), "scale=trunc(iw/2)*2:trunc(ih/2)*2");
+        assert_eq!(after(&a, "-map_metadata"), "0");
+        assert!(!a.contains(&"-movflags".to_string()));
+    }
+
+    #[test]
+    fn audio_keeps_its_codec_at_a_lower_rate() {
+        let f = ffmpeg(&["libmp3lame", "aac", "libvorbis", "libopus"]);
+        assert_eq!(after(&args(Format::Mp3, &f, &[]), "-q:a"), "6");
+        assert_eq!(
+            after(&args(Format::M4a, &f, &[("level", "light")]), "-b:a"),
+            "160k"
+        );
+        assert_eq!(
+            after(&args(Format::Opus, &f, &[("level", "strong")]), "-b:a"),
+            "64k"
+        );
+        assert!(!args(Format::Ogg, &f, &[]).contains(&"-vf".to_string()));
+    }
+
+    #[test]
+    fn missing_encoders_and_options_per_format() {
+        assert!(
+            !Compress.supports(Format::Mp4, &ffmpeg(&["libx264"])),
+            "no aac"
+        );
+        assert!(!Compress.supports(Format::Webm, &ffmpeg(&["libx264", "aac"])));
+        assert!(Compress.supports(Format::Mp3, &ffmpeg(&["libmp3lame"])));
+        let keys = |formats: &[Format]| -> Vec<String> {
+            Compress
+                .options(formats)
+                .into_iter()
+                .map(|o| o.key)
+                .collect()
+        };
+        assert_eq!(keys(&[Format::Jpeg]), ["level", "strip_metadata"]);
+        assert_eq!(keys(&[Format::Mp4]), ["level", "height", "strip_metadata"]);
+        assert_eq!(
+            keys(&[Format::Mp3, Format::Mov]),
+            ["level", "height", "strip_metadata"]
+        );
     }
 }

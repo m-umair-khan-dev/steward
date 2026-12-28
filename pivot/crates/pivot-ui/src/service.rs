@@ -622,7 +622,7 @@ fn prepare(
                 )
             });
         }
-        pivot_core::tool::resolve(&tool.options(), &options)
+        pivot_core::tool::resolve(&tool.options(&formats), &options)
             .map_err(|e| Refusal::new("InvalidArgs", e))?;
     } else if !registry.offers(&formats, &id) {
         let target = id.target().ok_or_else(unknown)?;

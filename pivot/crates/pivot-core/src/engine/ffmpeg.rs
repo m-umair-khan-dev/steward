@@ -142,7 +142,7 @@ impl Engine for Ffmpeg {
 }
 
 /// `file:` in front, so a name with a colon is never read as a protocol.
-fn file_url(path: &std::path::Path) -> OsString {
+pub(crate) fn file_url(path: &std::path::Path) -> OsString {
     let mut s = OsString::from("file:");
     s.push(path);
     s

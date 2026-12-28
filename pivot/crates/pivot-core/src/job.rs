@@ -245,6 +245,14 @@ impl Runner {
             }
         };
 
+        // A tool's options, checked against this file's format before any
+        // work folder exists.
+        let options = match what {
+            What::Tool(tool, given) => tool::resolve(&tool.options(&[from]), given)
+                .map_err(|e| fail(ErrorCode::InvalidOptions, e))?,
+            What::Convert(_) => Options::new(),
+        };
+
         let folder = match &request.output_folder {
             Some(f) => f.clone(),
             None => input
@@ -274,7 +282,7 @@ impl Runner {
         };
         let plan = match what {
             What::Convert(to) => engine.plan(info, from, *to, &paths),
-            What::Tool(tool, options) => tool.plan(from, info, options, &paths),
+            What::Tool(tool, _) => tool.plan(from, info, &options, &paths),
         }
         .map_err(|_| fail(ErrorCode::Internal, "The engine refused the plan".into()))?;
 
@@ -461,8 +469,8 @@ enum What {
     Tool(&'static dyn Tool, Options),
 }
 
-/// The request's operation, with a tool's options checked once for all
-/// inputs.
+/// The request's operation. A tool's options are checked for each input
+/// against that input's format, before anything runs for it.
 fn what(request: &Request) -> Result<What, Failure> {
     if let Some(to) = request.operation.target() {
         return Ok(What::Convert(to));
@@ -473,9 +481,7 @@ fn what(request: &Request) -> Result<What, Failure> {
             format!("Unknown operation {}", request.operation.0),
         )
     })?;
-    let options = tool::resolve(&tool.options(), &request.options)
-        .map_err(|e| fail(ErrorCode::InvalidOptions, e))?;
-    Ok(What::Tool(tool, options))
+    Ok(What::Tool(tool, request.options.clone()))
 }
 
 impl JobResult {
