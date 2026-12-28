@@ -1475,3 +1475,71 @@ fn pv6_04_save_as_pdf_a_names_its_output_intent_and_part() {
     );
     assert_eq!(page_count(&made), 2);
 }
+
+/// A picture of black words on white, as a scan of a page would show them.
+fn words_picture(path: &Path, words: &str) {
+    let dir = path.parent().unwrap();
+    let ink = dir.join("ink.v");
+    vips(&[
+        "text",
+        ink.to_str().unwrap(),
+        words,
+        "--dpi",
+        "300",
+        "--font",
+        "sans 14",
+    ]);
+    let paper = dir.join("paper.v");
+    vips(&["invert", ink.to_str().unwrap(), paper.to_str().unwrap()]);
+    vips(&[
+        "embed",
+        paper.to_str().unwrap(),
+        path.to_str().unwrap(),
+        "60",
+        "60",
+        "1400",
+        "300",
+        "--extend",
+        "white",
+    ]);
+}
+
+#[test]
+fn pv6_09_recognize_text_in_a_picture_and_a_scanned_pdf() {
+    let Some(r) = runner_with("tesseract") else {
+        return;
+    };
+    if runner_with("vips").is_none() {
+        return;
+    }
+    let d = temp("ocr");
+    let scan = d.join("scan.png");
+    words_picture(&scan, "Invoice number 4521");
+    let text = tool(&r, "ocr", &scan, &[("result", "text")]);
+    assert_eq!(text.state, State::Done, "{:?}", text.error);
+    let read = std::fs::read_to_string(d.join("scan (text).txt")).unwrap();
+    assert!(read.contains("Invoice number 4521"), "{read:?}");
+
+    // A scanned PDF: the same picture as its page, no text in it.
+    let jpeg = d.join("page.jpg");
+    // The page is drawn as RGB, so the JPEG is too.
+    vips(&[
+        "colourspace",
+        scan.to_str().unwrap(),
+        jpeg.to_str().unwrap(),
+        "srgb",
+    ]);
+    let pdf = d.join("letter.pdf");
+    pdf_with_photo(&pdf, &std::fs::read(&jpeg).unwrap(), 1400, 300, 2);
+    let made = tool(&r, "ocr", &pdf, &[]);
+    assert_eq!(made.state, State::Done, "{:?}", made.error);
+    let searchable = d.join("letter (searchable).pdf");
+    assert_eq!(page_count(&searchable), 2);
+    let out = Command::new("pdftotext")
+        .arg(&searchable)
+        .arg("-")
+        .output()
+        .unwrap();
+    let found = String::from_utf8_lossy(&out.stdout);
+    assert_eq!(found.matches("4521").count(), 2, "{found:?}");
+}

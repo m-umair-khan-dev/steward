@@ -15,6 +15,7 @@ pub mod poppler;
 pub mod qpdf;
 pub mod subtitle;
 pub mod tables;
+pub mod tesseract;
 pub mod vips;
 
 use std::collections::BTreeSet;
@@ -117,6 +118,7 @@ pub fn all() -> Vec<Box<dyn Engine>> {
         Box::new(archive::Bsdtar),
         Box::new(subtitle::Subtitles),
         Box::new(tables::Tables),
+        Box::new(tesseract::Tesseract),
         Box::new(ghostscript::Ghostscript),
         Box::new(qpdf::Qpdf),
         // LibreOffice before Pandoc: between office formats it keeps the

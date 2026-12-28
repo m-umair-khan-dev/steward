@@ -874,3 +874,27 @@ def test_PV6_07_a_pdf_converts_to_markdown_and_to_word(app, home):
     import zipfile
     with zipfile.ZipFile(word) as z:
         assert "Page 2" in z.read("word/document.xml").decode()
+
+
+def test_PV6_08_recognize_the_text_in_a_scan(app, home):
+    folder = home / "Pictures" / "scans"
+    folder.mkdir(parents=True, exist_ok=True)
+    ink, paper = folder / "ink.v", folder / "paper.v"
+    for args in (["text", str(ink), "Invoice number 4521", "--dpi", "300", "--font", "sans 14"],
+                 ["invert", str(ink), str(paper)],
+                 ["embed", str(paper), str(folder / "receipt.png"), "60", "60", "1400", "300",
+                  "--extend", "white"]):
+        subprocess.run(["vips", *args], check=True)
+    ink.unlink()
+    paper.unlink()
+    open_with_selection(app, folder, "receipt.png")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Recognize Text", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Text only", role="radio button"), "Recognize Text's window")
+    assert app.locate("English", role="radio button")
+    app.a11y_click("Text only", role="radio button")
+    app.a11y_click("Recognize", role="button", within="Recognize Text")
+    out = folder / "receipt (text).txt"
+    wait_for(lambda: out.exists(), "the text", timeout=60)
+    assert "Invoice number 4521" in out.read_text()

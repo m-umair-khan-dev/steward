@@ -44,7 +44,7 @@
         },
         "language": {
           "type": "string",
-          "description": "For text recognition, an ISO 639 code.",
+          "description": "tool:ocr. The language to read, as Tesseract names it (mostly ISO 639-2), one of those installed; GetCapabilities lists them.",
           "examples": [
             "eng",
             "deu"
@@ -187,13 +187,6 @@
             "minimum": 0
           }
         },
-        "result": {
-          "enum": [
-            "clips",
-            "join"
-          ],
-          "description": "tool:split. Separate clips (a folder when several), or one video of the kept parts."
-        },
         "loudness": {
           "type": "number",
           "minimum": -30,
@@ -317,6 +310,15 @@
             "every"
           ],
           "description": "tool:resize: which side the size is for, or a percentage (long, width, height, percent). tool:split-pdf: a PDF for each page, or every few pages (page, every)."
+        },
+        "result": {
+          "enum": [
+            "clips",
+            "join",
+            "pdf",
+            "text"
+          ],
+          "description": "tool:split: separate clips (a folder when several) or one video of the kept parts (clips, join). tool:ocr: a searchable PDF or the text alone (pdf, text)."
         },
         "pages": {
           "type": "number",

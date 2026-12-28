@@ -297,6 +297,12 @@ impl Runner {
                 .map_err(|e| fail(ErrorCode::InvalidOptions, e))?,
             What::Convert(_) => Options::new(),
         };
+        // Some tools write another format by their options (OCR: a PDF or
+        // text).
+        let to = match what {
+            What::Tool(tool, _) => tool.output_for(from, &options),
+            What::Convert(_) => to,
+        };
         // What the tool needs to know first, before any work folder exists.
         let mut facts = tool::Facts::default();
         if let What::Tool(tool, _) = what {

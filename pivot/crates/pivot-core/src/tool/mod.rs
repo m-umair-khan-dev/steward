@@ -22,6 +22,7 @@ pub mod merge_pdfs;
 pub mod metadata;
 pub mod mute;
 pub mod normalize;
+pub mod ocr;
 pub mod resize;
 pub mod snapshots;
 pub mod speed;
@@ -656,6 +657,10 @@ pub trait Tool: Send + Sync {
     fn order(&self) -> i32;
     /// The word added to the result's name: `photo (compressed).jpg`.
     fn suffix(&self) -> &'static str;
+    /// The format this run writes; most tools always write [`Tool::output`].
+    fn output_for(&self, from: Format, _options: &Options) -> Format {
+        self.output(from)
+    }
     /// The word for this run's result; most tools always use [`Tool::suffix`].
     fn suffix_for(&self, _options: &Options) -> &'static str {
         self.suffix()
@@ -725,6 +730,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &merge_pdfs::MergePdfs,
         &split_pdf::SplitPdf,
         &archive_pdf::ArchivePdf,
+        &ocr::Ocr,
     ]
 }
 
