@@ -740,7 +740,9 @@ Item {
                     : tool.fieldList.length === 0 ? qsTr("No details are stored in this file.")
                     : tool.removeAll ? qsTr("Every detail that can be removed will be, except orientation and colour profile.")
                     : editor.shown.length === 0 ? qsTr("No details match “%1”.").arg(tool.fieldQuery)
-                    : tool.changeCount > 0 ? qsTr("%n change(s) to save.", "", tool.changeCount)
+                    // Both forms written out: Qt's %n plural needs a loaded translation.
+                    : tool.changeCount === 1 ? qsTr("1 change to save.")
+                    : tool.changeCount > 1 ? qsTr("%1 changes to save.").arg(tool.changeCount)
                     : ""
                 color: tool.fieldsState === "failed" ? tool.theme.danger : tool.theme.muted
                 font.pixelSize: tool.theme.smallPx
