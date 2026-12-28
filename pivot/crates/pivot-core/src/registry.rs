@@ -410,6 +410,15 @@ mod tests {
             ],
             "vips' tools, in wheel order"
         );
+        let two: Vec<_> = r
+            .tools_for(&[Format::Jpeg, Format::Png])
+            .into_iter()
+            .map(|t| t.id.0)
+            .collect();
+        assert!(
+            two.iter().any(|id| id == "tool:collage"),
+            "a collage needs two pictures: {two:?}"
+        );
         let compress = &tools[0];
         assert_eq!(compress.id.0, "tool:compress");
         assert_eq!(compress.kind, OperationKind::Tool);

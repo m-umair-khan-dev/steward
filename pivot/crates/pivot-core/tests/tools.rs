@@ -1300,3 +1300,43 @@ fn pv5_22_create_pdf_makes_one_page_per_picture_in_order() {
         );
     }
 }
+
+#[test]
+fn pv5_23_collage_puts_pictures_in_an_even_grid() {
+    let Some(r) = runner_with_vips() else { return };
+    let d = temp("collage");
+    let mut inputs = Vec::new();
+    for (i, (w, h, bands)) in [(1200, 800, "3"), (600, 900, "4"), (500, 500, "1")]
+        .iter()
+        .enumerate()
+    {
+        let ext = if *bands == "4" { "png" } else { "jpg" };
+        let p = d.join(format!("p{i}.{ext}"));
+        vips(&[
+            "black",
+            p.to_str().unwrap(),
+            &w.to_string(),
+            &h.to_string(),
+            "--bands",
+            bands,
+        ]);
+        inputs.push(p);
+    }
+    let result = r.run(
+        &Request {
+            operation: OperationId::tool("collage"),
+            inputs,
+            output_folder: None,
+            replace_original: false,
+            options: [("gap".to_string(), OptionValue::Text("wide".into()))].into(),
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    // Three pictures: two across, two down, 800 px squares, 48 px gaps.
+    assert_eq!(
+        dimensions(&d.join("p0 (collage).jpg")),
+        (2 * 800 + 3 * 48, 2 * 800 + 3 * 48)
+    );
+}

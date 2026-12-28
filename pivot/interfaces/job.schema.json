@@ -281,6 +281,28 @@
           "type": "boolean",
           "description": "tool:create-pdf. Leave a margin around each picture."
         },
+        "fit": {
+          "enum": [
+            "fill",
+            "whole"
+          ],
+          "description": "tool:collage. Each picture fills its square, cut at the edges, or is shown whole."
+        },
+        "gap": {
+          "enum": [
+            "none",
+            "thin",
+            "wide"
+          ],
+          "description": "tool:collage. Gaps between the pictures and around them."
+        },
+        "background": {
+          "enum": [
+            "white",
+            "black"
+          ],
+          "description": "tool:collage. Colour of the gaps and of see-through parts."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

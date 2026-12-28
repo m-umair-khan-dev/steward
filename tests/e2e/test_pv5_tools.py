@@ -599,3 +599,22 @@ def test_PV5_19_create_a_pdf_from_two_pictures(app, home):
     wait_for(lambda: out.exists(), "the PDF", timeout=60)
     data = out.read_bytes()
     assert data.startswith(b"%PDF-") and b"/Count 2" in data
+
+
+def test_PV5_20_make_a_collage_of_two_pictures_with_wide_gaps(app, home):
+    folder = picture(home, "a-mountains.jpg")
+    shutil.copy(MEDIA / "logo-final.png", folder / "b-logo.png")
+    app.open_folder(folder)
+    wait_for(lambda: {"a-mountains.jpg", "b-logo.png"} <= set(app.folder()["items"]), "both listed")
+    app.select("a-mountains.jpg", "b-logo.png")
+    wait_for(lambda: len(app.folder()["selection"]) == 2, "both selected")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Make Collage", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Move b-logo.png up", role="button"), "the picture order")
+    app.a11y_click("Wide", role="radio button", within="Make Collage")
+    app.a11y_click("Make", role="button", within="Make Collage")
+    out = folder / "a-mountains (collage).jpg"
+    wait_for(lambda: out.exists(), "the collage", timeout=60)
+    # Two 800-pixel squares side by side, with a 48-pixel gap and border.
+    wait_for(lambda: size_of(out) == (1744, 896), "a two-across grid with wide gaps")
