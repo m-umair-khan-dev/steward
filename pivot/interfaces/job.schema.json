@@ -123,6 +123,31 @@
           ],
           "description": "tool:crop. Mirrored after turning."
         },
+        "span": {
+          "type": "object",
+          "description": "tool:trim. The stretch kept, in seconds from the start; end null or left out for the rest.",
+          "required": [
+            "start"
+          ],
+          "properties": {
+            "start": {
+              "type": "number",
+              "minimum": 0
+            },
+            "end": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "silence": {
+          "type": "boolean",
+          "description": "tool:trim, recordings only. Remove the silence at both ends."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

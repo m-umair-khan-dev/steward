@@ -14,6 +14,7 @@ pub mod compress;
 pub mod crop;
 pub mod metadata;
 pub mod resize;
+pub mod trim;
 
 use std::collections::BTreeMap;
 
@@ -31,8 +32,76 @@ pub enum OptionValue {
     Text(String),
     /// A part of the picture, as fractions of its width and height.
     Area(Area),
+    /// A stretch of time in seconds.
+    Span(Span),
     /// Named fields to change (`Some`) or remove (`None`).
     Fields(Fields),
+}
+
+/// A stretch of a video or recording, in seconds from its start; no end is
+/// "to the end".
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Span {
+    pub start: f64,
+    #[serde(default)]
+    pub end: Option<f64>,
+}
+
+/// Longest time a span may name: a day.
+const LONGEST_SPAN: f64 = 86_400.0;
+
+impl Span {
+    /// All of it.
+    pub const ALL: Span = Span {
+        start: 0.0,
+        end: None,
+    };
+
+    fn fits(&self) -> bool {
+        self.start.is_finite()
+            && self.start >= 0.0
+            && self.start < LONGEST_SPAN
+            && self
+                .end
+                .is_none_or(|e| e.is_finite() && e > self.start && e <= LONGEST_SPAN)
+    }
+
+    pub fn is_all(&self) -> bool {
+        self.start < 0.001 && self.end.is_none()
+    }
+
+    /// `start-end` as typed after `--set span=`: seconds or clock times
+    /// (`1:05.5`), the end left out for "to the end"; or JSON.
+    fn from_text(text: &str) -> Option<Span> {
+        if let Ok(span) = serde_json::from_str(text) {
+            return Some(span);
+        }
+        let (a, b) = text.split_once('-')?;
+        let start = if a.trim().is_empty() { 0.0 } else { clock(a)? };
+        let end = if b.trim().is_empty() {
+            None
+        } else {
+            Some(clock(b)?)
+        };
+        Some(Span { start, end })
+    }
+}
+
+/// `75`, `1:15`, `0:01:15.5` → seconds.
+pub fn clock(text: &str) -> Option<f64> {
+    let mut seconds = 0.0;
+    let parts: Vec<&str> = text.trim().split(':').collect();
+    if parts.len() > 3 {
+        return None;
+    }
+    for (i, part) in parts.iter().enumerate() {
+        let n: f64 = part.trim().parse().ok()?;
+        if !n.is_finite() || n < 0.0 || (i > 0 && n >= 60.0) {
+            return None;
+        }
+        seconds = seconds * 60.0 + n;
+    }
+    Some(seconds)
 }
 
 /// A box on a picture: left, top, width and height, each a fraction of the
@@ -123,6 +192,12 @@ impl OptionValue {
             _ => None,
         }
     }
+    pub fn as_span(&self) -> Option<Span> {
+        match self {
+            OptionValue::Span(a) => Some(*a),
+            _ => None,
+        }
+    }
     pub fn as_fields(&self) -> Option<&Fields> {
         match self {
             OptionValue::Fields(f) => Some(f),
@@ -173,6 +248,8 @@ pub enum OptionKind {
     Fields,
     /// A part of the picture; the default is all of it.
     Area,
+    /// A stretch of time; the default is all of it.
+    Span,
 }
 
 /// One option a tool reads, as windows and the command line show it.
@@ -244,6 +321,16 @@ impl OptionSpec {
         }
     }
 
+    pub fn span(key: &str, label: &str) -> Self {
+        OptionSpec {
+            key: key.into(),
+            label: label.into(),
+            kind: OptionKind::Span,
+            default: OptionValue::Span(Span::ALL),
+            when: None,
+        }
+    }
+
     pub fn number(
         key: &str,
         label: &str,
@@ -282,7 +369,7 @@ impl OptionSpec {
                     OptionValue::Text(t) => t.clone(),
                     OptionValue::Number(n) => n.to_string(),
                     OptionValue::Bool(b) => b.to_string(),
-                    OptionValue::Area(_) | OptionValue::Fields(_) => String::new(),
+                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Fields(_) => String::new(),
                 };
                 if choices.iter().any(|c| c.value == text) {
                     Ok(OptionValue::Text(text))
@@ -295,7 +382,7 @@ impl OptionSpec {
                 let n = match given {
                     OptionValue::Number(n) => Some(*n),
                     OptionValue::Text(t) => t.trim().parse::<f64>().ok(),
-                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Fields(_) => None,
                 };
                 match n {
                     Some(n) if n.is_finite() && n >= *min && n <= *max => {
@@ -313,7 +400,7 @@ impl OptionSpec {
                         "false" | "no" | "off" => Some(false),
                         _ => None,
                     },
-                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Fields(_) => None,
                 };
                 b.map(OptionValue::Bool)
                     .ok_or_else(|| format!("{} must be yes or no", self.key))
@@ -348,6 +435,24 @@ impl OptionSpec {
                 }
                 Ok(OptionValue::Fields(fields))
             }
+            OptionKind::Span => match given {
+                OptionValue::Span(a) => Some(*a),
+                OptionValue::Text(t) => Span::from_text(t),
+                // `--set span=-3` reads as a number: up to 3 seconds.
+                OptionValue::Number(n) if *n < 0.0 => Some(Span {
+                    start: 0.0,
+                    end: Some(-n),
+                }),
+                _ => None,
+            }
+            .filter(Span::fits)
+            .map(OptionValue::Span)
+            .ok_or_else(|| {
+                format!(
+                    "{} must be start-end in seconds or as 1:05.5, the end after the start; leave out the end for the rest",
+                    self.key
+                )
+            }),
             OptionKind::Area => match given {
                 OptionValue::Area(a) => Some(*a),
                 OptionValue::Text(t) => Area::from_text(t),
@@ -456,6 +561,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &metadata::Metadata,
         &resize::Resize,
         &crop::Crop,
+        &trim::Trim,
     ]
 }
 

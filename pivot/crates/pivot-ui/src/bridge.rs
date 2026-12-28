@@ -98,6 +98,12 @@ pub mod qobject {
         #[cxx_name = "previewRead"]
         fn preview_read(self: Pin<&mut PivotHost>, uri: QString, result: QString);
 
+        /// What `readTimeline(uri)` found: `{"duration": seconds, "strip":
+        /// "file:///..." or null, "video": bool}`, or `{"error": "..."}`.
+        #[qsignal]
+        #[cxx_name = "timelineRead"]
+        fn timeline_read(self: Pin<&mut PivotHost>, uri: QString, result: QString);
+
         /// A program asked to run jobs without showing a window. Answer
         /// with `allowAnswered(token, allowed)`.
         #[qsignal]
@@ -128,6 +134,13 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "readPreview"]
         fn read_preview(self: &PivotHost, uri: &QString);
+
+        /// Reads how long a video or recording lasts and draws a strip of
+        /// it, away from the window's thread; the answer comes as
+        /// `timelineRead(uri, result)`.
+        #[qinvokable]
+        #[cxx_name = "readTimeline"]
+        fn read_timeline(self: &PivotHost, uri: &QString);
 
         /// Starts a tool with its options (a JSON object, as
         /// job.schema.json `#/$defs/options`); returns the job id, or -1.
@@ -362,6 +375,24 @@ impl qobject::PivotHost {
                 Err(e) => serde_json::json!({ "error": e.message }),
             };
             let _ = qt.queue(move |this| this.preview_read(q(&uri), q(&result.to_string())));
+        });
+    }
+
+    fn read_timeline(&self, uri: &QString) {
+        let uri = uri.to_string();
+        let qt = self.qt_thread();
+        let queue = host::queue();
+        std::thread::spawn(move || {
+            let path = host::to_path(&uri);
+            let result = match queue.runner().timeline(&path) {
+                Ok(line) => serde_json::json!({
+                    "duration": line.duration,
+                    "strip": line.strip.as_deref().map(pivot_core::uri::from_path),
+                    "video": line.video,
+                }),
+                Err(e) => serde_json::json!({ "error": e.message }),
+            };
+            let _ = qt.queue(move |this| this.timeline_read(q(&uri), q(&result.to_string())));
         });
     }
 

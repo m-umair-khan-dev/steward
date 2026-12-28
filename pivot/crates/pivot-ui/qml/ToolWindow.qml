@@ -17,6 +17,10 @@
 // drag the box or its corners, pick a shape, turn or flip the picture. The
 // box is kept as fractions of the turned picture, so it fits every file.
 //
+// A tool with a "span" option (Trim) gets a timeline: frames across a
+// video or a recording's waveform, with a handle at each end, the length
+// kept, and exact Start and End times to type.
+//
 // Keyboard: Tab moves through the options and buttons, Up and Down change a
 // choice, Space toggles, Enter runs the main action, Escape closes. A job
 // still running when the window closes keeps going in the job list.
@@ -73,9 +77,19 @@ Item {
     property string previewState: ""  // reading, ready or failed
     property string previewError: ""
 
-    // Edit Metadata and Crop need something to change; other tools always can run.
+    // The stretch kept, for a tool with a "span" option.
+    readonly property bool hasSpan: options.some(o => o.type === "span")
+    readonly property var span: values.span || ({ start: 0, end: null })
+    property real duration: 0
+    property string strip: ""
+    property bool stripIsVideo: false
+    property string timelineState: ""  // reading, ready or failed
+    property string timelineError: ""
+
+    // Edit Metadata, Crop and Trim need something to change; other tools always can run.
     readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
                                    && (!hasArea || !wholeArea || turned !== 0 || flipped !== "none")
+                                   && (!hasSpan || span.start > 0.0005 || span.end !== null || values.silence === true)
     // "remove_all" is the editor's own button when there are fields; turning
     // and flipping are the area editor's buttons.
     readonly property var shownOptions: options.filter(o => !(hasFields && o.key === "remove_all")
@@ -104,6 +118,14 @@ Item {
         previewSource = ""
         previewError = ""
         previewState = ""
+        duration = 0
+        strip = ""
+        timelineError = ""
+        timelineState = ""
+        if (hasSpan && files.length > 0) {
+            timelineState = "reading"
+            host.readTimeline(files[0].uri)
+        }
         if (hasArea && files.length > 0) {
             previewState = "reading"
             host.readPreview(files[0].uri)
@@ -171,6 +193,30 @@ Item {
         }
         values = v
     }
+    // 75.5 → "1:15.50"; an hour or more shows hours.
+    function clock(t) {
+        t = Math.max(0, t)
+        const h = Math.floor(t / 3600)
+        const m = Math.floor(t % 3600 / 60)
+        const sec = (t % 60).toFixed(2)
+        const ss = (sec < 10 ? "0" : "") + sec
+        return h > 0 ? h + ":" + (m < 10 ? "0" : "") + m + ":" + ss : m + ":" + ss
+    }
+    // "1:15.5", "75.5" → seconds, or NaN.
+    function seconds(text) {
+        const parts = String(text).trim().split(":")
+        if (parts.length > 3 || parts.some(p => p.trim() === "" || isNaN(Number(p))))
+            return NaN
+        return parts.reduce((total, p) => total * 60 + Number(p), 0)
+    }
+    // At least a tenth of a second kept; the end at the very end is "to the end".
+    function setSpan(start, end) {
+        const least = Math.min(0.1, duration)
+        end = Math.max(least, Math.min(duration, end))
+        start = Math.max(0, Math.min(end - least, start))
+        setValue("span", { start: Math.round(start * 1000) / 1000,
+                           end: end >= duration - 0.0005 ? null : Math.round(end * 1000) / 1000 })
+    }
     function setValue(key, value) {
         const v = Object.assign({}, values)
         v[key] = value
@@ -216,6 +262,21 @@ Item {
 
     Connections {
         target: tool.host
+        function onTimelineRead(uri, result) {
+            if (!tool.visible || tool.timelineState !== "reading" || !tool.files.length
+                    || uri !== tool.files[0].uri)
+                return
+            const answer = JSON.parse(result)
+            if (answer.error) {
+                tool.timelineError = answer.error
+                tool.timelineState = "failed"
+            } else {
+                tool.duration = answer.duration
+                tool.strip = answer.strip || ""
+                tool.stripIsVideo = answer.video
+                tool.timelineState = "ready"
+            }
+        }
         function onPreviewRead(uri, result) {
             if (!tool.visible || tool.previewState !== "reading" || !tool.files.length
                     || uri !== tool.files[0].uri)
@@ -258,7 +319,7 @@ Item {
         id: card
         objectName: "pivotToolWindow"
         anchors.centerIn: parent
-        width: Math.min(parent.width - 32, (tool.hasFields || tool.hasArea ? 580 : 460) * tool.theme.textScale)
+        width: Math.min(parent.width - 32, (tool.hasFields || tool.hasArea || tool.hasSpan ? 580 : 460) * tool.theme.textScale)
         height: Math.min(parent.height - 32, column.implicitHeight)
         focus: tool.visible
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
@@ -389,6 +450,14 @@ Item {
                     active: tool.hasFields && tool.phase === "ready"
                     visible: active
                     sourceComponent: tool.files.length === 1 ? fieldsEditor : fieldsBatch
+                }
+
+                // The timeline (Trim).
+                Loader {
+                    width: parent.width
+                    active: tool.hasSpan && tool.phase === "ready" && tool.files.length > 0
+                    visible: active
+                    sourceComponent: spanEditor
                 }
 
                 // The picture and the box (Crop).
@@ -737,6 +806,210 @@ Item {
                     accessibleName: qsTr("More")
                     activeFocusOnTab: false
                     onClicked: number.nudge(1)
+                }
+            }
+        }
+    }
+
+    // The timeline: the strip, the kept stretch between two handles, its
+    // length, then Start and End to type.
+    Component {
+        id: spanEditor
+        Column {
+            id: trim
+            spacing: 10
+            readonly property real endTime: tool.span.end === null ? tool.duration : tool.span.end
+            readonly property bool ready: tool.timelineState === "ready" && tool.duration > 0
+
+            Text {
+                objectName: "pivotTrimStatus"
+                width: parent.width
+                visible: text !== ""
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: tool.timelineState === "failed" ? tool.timelineError
+                    : tool.timelineState === "reading" ? qsTr("Reading the timeline…") : ""
+                color: tool.timelineState === "failed" ? tool.theme.danger : tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            Item {
+                id: lane
+                objectName: "pivotTrimTimeline"
+                visible: trim.ready
+                width: parent.width
+                height: 64 * tool.theme.textScale
+                readonly property real startX: tool.span.start / Math.max(tool.duration, 0.001) * width
+                readonly property real endX: trim.endTime / Math.max(tool.duration, 0.001) * width
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: tool.theme.radiusSmall
+                    color: tool.theme.surface
+                    border.color: tool.theme.outline
+                }
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    source: tool.strip
+                    fillMode: Image.Stretch
+                    asynchronous: true
+                    cache: false
+                    smooth: true
+                    Accessible.ignored: true
+                }
+                // Outside the kept stretch is dimmed.
+                Rectangle { x: 0; width: lane.startX; height: parent.height; color: tool.theme.scrim }
+                Rectangle { x: lane.endX; width: parent.width - x; height: parent.height; color: tool.theme.scrim }
+                Rectangle {
+                    x: lane.startX
+                    width: lane.endX - lane.startX
+                    height: parent.height
+                    color: "transparent"
+                    border.color: tool.theme.accent
+                    border.width: 2
+                }
+                // A click on the strip moves the nearer end there.
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: mouse => {
+                        const t = mouse.x / width * tool.duration
+                        if (Math.abs(mouse.x - lane.startX) < Math.abs(mouse.x - lane.endX))
+                            tool.setSpan(t, trim.endTime)
+                        else
+                            tool.setSpan(tool.span.start, t)
+                    }
+                }
+                Repeater {
+                    model: [
+                        { name: qsTr("Start"), end: false },
+                        { name: qsTr("End"), end: true }
+                    ]
+                    Rectangle {
+                        id: handle
+                        required property var modelData
+                        readonly property real time: modelData.end ? trim.endTime : tool.span.start
+                        function move(t) {
+                            if (modelData.end)
+                                tool.setSpan(tool.span.start, t)
+                            else
+                                tool.setSpan(t, trim.endTime)
+                        }
+                        x: (modelData.end ? lane.endX : lane.startX) - width / 2
+                        y: -4
+                        width: 14
+                        height: parent.height + 8
+                        radius: 4
+                        color: tool.theme.accent
+                        border.color: activeFocus ? tool.theme.focus : tool.theme.accentInk
+                        border.width: 2
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Slider
+                        Accessible.name: qsTr("%1 handle").arg(modelData.name)
+                        Accessible.description: tool.clock(time)
+                        Keys.onLeftPressed: event => move(time - ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                        Keys.onRightPressed: event => move(time + ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 2
+                            height: parent.height / 3
+                            radius: 1
+                            color: tool.theme.accentInk
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -8
+                            cursorShape: Qt.SizeHorCursor
+                            onPressed: handle.forceActiveFocus()
+                            onPositionChanged: mouse => {
+                                const p = mapToItem(lane, mouse.x, mouse.y)
+                                handle.move(p.x / lane.width * tool.duration)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                objectName: "pivotTrimLength"
+                visible: trim.ready
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("%1 selected").arg(tool.clock(trim.endTime - tool.span.start))
+                color: tool.theme.ink
+                font.pixelSize: tool.theme.bodyPx
+                font.weight: Font.Medium
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            // Start and End, typed exactly.
+            Row {
+                visible: trim.ready
+                spacing: 12
+                anchors.horizontalCenter: parent.horizontalCenter
+                Repeater {
+                    model: [
+                        { name: qsTr("Start"), end: false },
+                        { name: qsTr("End"), end: true }
+                    ]
+                    Row {
+                        id: timeField
+                        required property var modelData
+                        readonly property real time: modelData.end ? trim.endTime : tool.span.start
+                        spacing: 6
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: timeField.modelData.name
+                            color: tool.theme.muted
+                            font.pixelSize: tool.theme.smallPx
+                            font.family: tool.theme.family
+                            Accessible.ignored: true
+                        }
+                        Rectangle {
+                            width: 110 * tool.theme.textScale
+                            height: 44
+                            radius: tool.theme.radiusSmall
+                            color: tool.theme.surface
+                            border.color: timeInput.activeFocus ? tool.theme.focus : tool.theme.outline
+                            border.width: timeInput.activeFocus ? 2 : 1
+                            TextInput {
+                                id: timeInput
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                verticalAlignment: TextInput.AlignVCenter
+                                horizontalAlignment: TextInput.AlignHCenter
+                                clip: true
+                                activeFocusOnTab: true
+                                selectByMouse: true
+                                color: tool.theme.ink
+                                selectionColor: tool.theme.accent
+                                selectedTextColor: tool.theme.accentInk
+                                font.pixelSize: tool.theme.bodyPx
+                                font.family: tool.theme.family
+                                Accessible.role: Accessible.EditableText
+                                Accessible.name: timeField.modelData.name
+                                text: tool.clock(timeField.time)
+                                // Typed times apply on Enter or leaving; a bad one goes back.
+                                function apply() {
+                                    const t = tool.seconds(text)
+                                    if (!isNaN(t)) {
+                                        if (timeField.modelData.end)
+                                            tool.setSpan(tool.span.start, t)
+                                        else
+                                            tool.setSpan(t, trim.endTime)
+                                    }
+                                    text = Qt.binding(() => tool.clock(timeField.time))
+                                }
+                                onEditingFinished: apply()
+                                Keys.onReturnPressed: event => { apply(); event.accepted = true }
+                                Keys.onEnterPressed: event => { apply(); event.accepted = true }
+                            }
+                        }
+                    }
                 }
             }
         }

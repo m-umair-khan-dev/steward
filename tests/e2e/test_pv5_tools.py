@@ -307,3 +307,41 @@ def test_PV5_08_crop_a_video_on_its_frame(app, home):
     wait_for(lambda: out.exists(), "the cropped video", timeout=60)
     assert video_size(out) == (540, 540)
     assert video_size(folder / "trip.mp4") == (960, 540), "the original stays"
+
+
+def media_length(media) -> float:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                          "-of", "csv=p=0", str(media)], capture_output=True, text=True, check=True)
+    return float(out.stdout.strip())
+
+
+def test_PV5_09_trim_a_video_to_typed_times(app, home):
+    folder = home / "Videos" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(MEDIA / "holiday-video.mp4", folder / "trip.mp4")
+    length = media_length(folder / "trip.mp4")
+    assert length > 2.5, "the fixture this counts on"
+    open_with_selection(app, folder, "trip.mp4")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Trim", role="menu item", within=TOOLS)
+    # The timeline reads how long the video is; all of it is kept to start.
+    wait_for(lambda: app.locate("Start handle"), "the timeline", timeout=30)
+    trim = app.locate("Trim", role="button", within="Trim")
+    assert not trim["enabled"], "nothing cut yet"
+    # Exact times, typed.
+    app.a11y_focus("Start", role="text")
+    app.press("ctrl+a")
+    app.type_text("0:00.5")
+    app.press("Tab")
+    app.a11y_focus("End", role="text")
+    app.press("ctrl+a")
+    app.type_text("2")
+    app.press("Tab")
+    wait_for(lambda: "0:01.50 selected" in app.a11y_names(), "a second and a half kept")
+    app.screenshot(OUT / "trim-light.png")
+    app.a11y_click("Trim", role="button", within="Trim")
+    out = folder / "trip (trimmed).mp4"
+    wait_for(lambda: out.exists(), "the trimmed video", timeout=60)
+    assert abs(media_length(out) - 1.5) < 0.15, media_length(out)
+    assert abs(media_length(folder / "trip.mp4") - length) < 0.01, "the original stays"

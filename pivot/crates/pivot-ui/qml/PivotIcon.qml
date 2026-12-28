@@ -30,6 +30,9 @@ Item {
                        + "M14 4h4a2 2 0 0 1 2 2v4 M10 20H6a2 2 0 0 1-2-2v-4",
         // Two crossing corners: cut a part out.
         "tool:crop": "M7 3v14h14 M3 7h14v14",
+        // Scissors: keep one stretch.
+        "tool:trim": "M8.5 8.5L20 18 M8.5 15.5L20 6 M9 6a3 3 0 1 1-6 0a3 3 0 1 1 6 0z "
+                     + "M9 18a3 3 0 1 1-6 0a3 3 0 1 1 6 0z",
         "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
         "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
         "flip-horizontal": "M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z",

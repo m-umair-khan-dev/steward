@@ -510,7 +510,133 @@ impl Runner {
                 format!("Could not take a frame from {}", display_name(&input)),
             )));
         }
-        save_preview(&input, &png).map_err(|e| error(io_failure(e, "Cannot save the frame")))
+        save_preview(&input, "frame", &png)
+            .map_err(|e| error(io_failure(e, "Cannot save the frame")))
+    }
+
+    /// How long a video or recording lasts, and a strip to draw a timeline
+    /// on: frames across a video, or the waveform of a recording. FFprobe
+    /// and FFmpeg read it in the sandbox.
+    pub fn timeline(&self, input: &Path) -> Result<Timeline, JobError> {
+        let error = |f: Failure| match f {
+            Failure::Error(e) => e,
+            Failure::Cancelled => JobError {
+                code: ErrorCode::Internal,
+                message: "Reading was stopped".into(),
+                input: None,
+            },
+        };
+        let input = input.canonicalize().map_err(|e| {
+            error(io_failure(
+                e,
+                &format!("Cannot read {}", display_name(input)),
+            ))
+        })?;
+        let from = sniff(&input)
+            .ok()
+            .flatten()
+            .filter(|_| input.is_file())
+            .filter(|f| {
+                matches!(
+                    f.family(),
+                    crate::format::Family::Video | crate::format::Family::Audio
+                )
+            })
+            .ok_or_else(|| {
+                error(fail(
+                    ErrorCode::UnsupportedInput,
+                    format!("{} is not a video or a recording", display_name(&input)),
+                ))
+            })?;
+        let missing = || {
+            error(fail(
+                ErrorCode::EngineMissing,
+                "Reading a video or recording needs FFmpeg, which is not installed".into(),
+            ))
+        };
+        let ffmpeg = self
+            .registry
+            .engines
+            .iter()
+            .find(|(e, _)| e.id() == "ffmpeg")
+            .map(|(_, i)| i.program.clone())
+            .ok_or_else(missing)?;
+        let ffprobe = ffmpeg
+            .parent()
+            .map(|d| d.join("ffprobe"))
+            .filter(|p| p.is_file())
+            .or_else(|| crate::engine::find_program("ffprobe"))
+            .ok_or_else(missing)?;
+        let text = self
+            .capture(
+                &ffprobe,
+                &[
+                    "-v",
+                    "error",
+                    "-show_entries",
+                    "format=duration",
+                    "-of",
+                    "csv=p=0",
+                ],
+                &input,
+                from,
+                "FFprobe",
+            )
+            .map_err(error)?;
+        let duration = text
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|d| d.is_finite() && *d > 0.0)
+            .ok_or_else(|| {
+                error(fail(
+                    ErrorCode::EngineFailed,
+                    format!("Could not read how long {} lasts", display_name(&input)),
+                ))
+            })?;
+        let video = from.family() == crate::format::Family::Video;
+        let filter = if video {
+            // Ten frames, spread over the whole video, side by side.
+            format!(
+                "fps={:.6},scale=-2:90,tile={STRIP_FRAMES}x1",
+                STRIP_FRAMES as f64 / duration
+            )
+        } else {
+            "aformat=channel_layouts=mono,showwavespic=s=1200x120:colors=0x8a8a8a".into()
+        };
+        let png = self
+            .capture_bytes(
+                &ffmpeg,
+                &["-nostdin", "-hide_banner", "-loglevel", "error", "-i"],
+                &[
+                    if video { "-vf" } else { "-filter_complex" },
+                    &filter,
+                    "-frames:v",
+                    "1",
+                    "-f",
+                    "image2pipe",
+                    "-c:v",
+                    "png",
+                    "pipe:1",
+                ],
+                &input,
+                from,
+                "FFmpeg",
+            )
+            .map_err(error)?;
+        let strip = if png.starts_with(b"\x89PNG") {
+            Some(
+                save_preview(&input, "strip", &png)
+                    .map_err(|e| error(io_failure(e, "Cannot save the strip")))?,
+            )
+        } else {
+            None
+        };
+        Ok(Timeline {
+            duration,
+            strip,
+            video,
+        })
     }
 
     /// A picture's width and height as it is shown, turned upright (EXIF
@@ -791,13 +917,26 @@ fn io_failure(e: io::Error, what: &str) -> Failure {
     fail(code, format!("{what}: {e}"))
 }
 
+/// Frames across a video's timeline strip.
+const STRIP_FRAMES: u32 = 10;
+
+/// What a timeline is drawn from: see [`Runner::timeline`].
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Timeline {
+    /// In seconds.
+    pub duration: f64,
+    /// Frames or a waveform, when FFmpeg could draw them.
+    pub strip: Option<PathBuf>,
+    pub video: bool,
+}
+
 /// Most frames kept in the preview cache; older ones are removed.
 const PREVIEWS_KEPT: usize = 16;
 
 /// Saves a video's frame under `~/.cache/pivot/previews`, named for the
 /// file, its size and when it changed, so a changed video gets a new frame
 /// and the window never shows a stale one.
-fn save_preview(input: &Path, png: &[u8]) -> io::Result<PathBuf> {
+fn save_preview(input: &Path, kind: &str, png: &[u8]) -> io::Result<PathBuf> {
     use std::hash::{Hash, Hasher};
     let base = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
@@ -809,6 +948,7 @@ fn save_preview(input: &Path, png: &[u8]) -> io::Result<PathBuf> {
     let meta = std::fs::metadata(input)?;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     input.hash(&mut hasher);
+    kind.hash(&mut hasher);
     meta.len().hash(&mut hasher);
     meta.modified().ok().hash(&mut hasher);
     let path = dir.join(format!("{:016x}.png", hasher.finish()));

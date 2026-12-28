@@ -764,3 +764,97 @@ fn pv5_11_crop_a_video_after_turning_keeps_its_sound() {
     );
     assert_eq!(video_shape(&film), (320, 240, true), "the original stays");
 }
+
+/// How long a video or recording lasts, in seconds.
+fn duration(media: &Path) -> f64 {
+    let out = Command::new("ffprobe")
+        .args([
+            "-v",
+            "error",
+            "-show_entries",
+            "format=duration",
+            "-of",
+            "csv=p=0",
+        ])
+        .arg(media)
+        .output()
+        .expect("ffprobe runs");
+    String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .parse()
+        .expect("a duration")
+}
+
+#[test]
+fn pv5_12_trim_keeps_one_stretch_and_can_drop_silent_ends() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("trim");
+    let film = d.join("trip.mp4");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=25:duration=6",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=6",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        film.to_str().unwrap(),
+    ]);
+    // The timeline: how long, and frames to draw it on.
+    let line = r.timeline(&film).expect("a timeline");
+    assert!((line.duration - 6.0).abs() < 0.1, "{}", line.duration);
+    assert!(line.video);
+    let strip = line.strip.expect("a strip of frames");
+    let (w, h) = dimensions(&strip);
+    assert_eq!(h, 90);
+    assert!(w >= 10 * 100, "ten frames side by side: {w}");
+
+    let result = tool(&r, "trim", &film, &[("span", "1.5-4")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("trip (trimmed).mp4");
+    assert!((duration(&made) - 2.5).abs() < 0.1, "{}", duration(&made));
+    assert_eq!(video_shape(&made), (320, 240, true));
+
+    // Silence, a tone, silence: silent ends go.
+    let sound = d.join("talk.flac");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=r=44100:cl=mono:d=1,aformat=sample_fmts=s16",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=2:sample_rate=44100",
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=r=44100:cl=mono:d=1.5",
+        "-filter_complex",
+        "[0][1][2]concat=n=3:v=0:a=1",
+        sound.to_str().unwrap(),
+    ]);
+    assert!((duration(&sound) - 4.5).abs() < 0.1);
+    let line = r.timeline(&sound).expect("a timeline");
+    assert!(!line.video);
+    assert_eq!(dimensions(&line.strip.expect("a waveform")), (1200, 120));
+    let result = tool(&r, "trim", &sound, &[("silence", "yes")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("talk (trimmed).flac");
+    assert!((duration(&made) - 2.0).abs() < 0.15, "{}", duration(&made));
+
+    // Nothing to cut is refused.
+    assert_eq!(tool(&r, "trim", &film, &[]).state, State::Failed);
+    assert!((duration(&film) - 6.0).abs() < 0.1, "the original stays");
+}
