@@ -120,6 +120,34 @@ const newsData = JSON.stringify({ items: (await news()).map((n) => ({ ...n, href
           });
           nav.addEventListener("pointerleave", rest);
           nav.addEventListener("focusout", function (e) { if (!nav.contains(e.relatedTarget)) rest(); });
+          // The links stay on one row on any screen, at any scale and zoom
+          // (P14-T83): the full header first, then without icons, then
+          // tighter, whichever first fits; if none does, the links get a row
+          // of their own, as on phones (nav-stack). Below 721 px the phone
+          // layout takes over anyway. The header's height goes to --header-h, so a jump
+          // to a section never lands under it.
+          var header = nav.parentElement, root = document.documentElement;
+          var steps = [[], ["nav-snug"], ["nav-snug", "nav-tight"], ["nav-stack"]];
+          var links = nav.querySelectorAll("a");
+          function oneRow() {
+            return links[links.length - 1].offsetTop === links[0].offsetTop && header.scrollWidth <= header.clientWidth + 1;
+          }
+          function fitRow() {
+            var phone = window.matchMedia("(max-width: 720px)").matches;
+            for (var i = 0; i < steps.length; i++) {
+              header.classList.remove("nav-snug", "nav-tight", "nav-stack");
+              steps[i].forEach(function (c) { header.classList.add(c); });
+              if (phone || oneRow()) break;
+            }
+            // What it covers: nothing when it scrolls away (very short screens).
+            var sticky = getComputedStyle(header).position === "sticky";
+            root.style.setProperty("--header-h", (sticky ? header.offsetHeight : 0) + "px");
+            rest();
+          }
+          fitRow();
+          // The buttons after the links are not there yet: again once they are.
+          document.addEventListener("DOMContentLoaded", fitRow);
+          window.addEventListener("resize", fitRow);
           // Fonts, wrapping and phone rows change the links' sizes.
           if (window.ResizeObserver) new ResizeObserver(rest).observe(nav);
           // The pause button (and reduced motion) also stops the slide

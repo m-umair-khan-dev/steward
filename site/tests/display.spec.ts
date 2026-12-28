@@ -29,6 +29,16 @@ const SCREENS: Screen[] = [
   { name: "macbook-air-13", width: 1470, height: 956, dpr: 2 },
   { name: "macbook-pro-14", width: 1512, height: 982, dpr: 2 },
   { name: "macbook-pro-16", width: 1728, height: 1117, dpr: 2 },
+  // What a browser window really gets (P14-T83): the screen less the
+  // taskbar, tabs and address bar. The owner's Latitude 7420 (14", 1080p)
+  // at Windows' 150 % and at 125 %, a 1366 x 768 laptop, a 1080p monitor,
+  // and the 150 % laptop zoomed in to 133 % and out to 67 %.
+  { name: "laptop-1080p-150", width: 1280, height: 585, dpr: 1.5 },
+  { name: "laptop-1080p-125", width: 1536, height: 730, dpr: 1.25 },
+  { name: "laptop-768p", width: 1366, height: 633, dpr: 1 },
+  { name: "1080p-window", width: 1920, height: 947, dpr: 1 },
+  { name: "laptop-150-zoom-133", width: 960, height: 440, dpr: 2 },
+  { name: "laptop-150-zoom-67", width: 1910, height: 875, dpr: 1 },
   // Phones and tablets: touch, and the browser's mobile layout rules.
   ...([
     { name: "iphone-13-pro", width: 390, height: 844, dpr: 3, apple: true },
@@ -171,9 +181,29 @@ for (const screen of SCREENS) {
         // character is a generous average, so this allows a little more.
         expect(m.longest, `lines of text stay a readable length (${m.where})`).toBeLessThanOrEqual(120);
         expect(m.blurry, "every picture has enough pixels for this screen").toEqual([]);
+        // The header's links on one row above phone width, and the page's
+        // jump margin is the header's own height (P14-T83).
+        const head = await page.evaluate(() => {
+          const links = [...document.querySelectorAll<HTMLElement>("header.top nav a")];
+          const top = document.querySelector<HTMLElement>("header.top")!;
+          return { rows: new Set(links.map((a) => a.offsetTop)).size, sticky: getComputedStyle(top).position === "sticky",
+            height: document.querySelector<HTMLElement>("header.top")!.offsetHeight,
+            published: parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) };
+        });
+        // (The narrowest phones, under 360 px, wrap them on purpose.)
+        if (screen.width >= 360) expect(head.rows, "the header's links stay on one row").toBe(1);
+        expect(head.published, "what the header covers is known to the page").toBe(head.sticky ? head.height : 0);
+        // On a very short screen it scrolls away instead of staying put.
+        expect(head.sticky, "the header stays put only where there is room").toBe(screen.height > 500);
         if (screen.touch) expect(m.small, "every control is big enough to tap").toEqual([]);
         if (process.env.DISPLAY_SHOTS) {
-          await page.screenshot({ path: `test-results/display/${screen.name}/${path.replace(/\//g, "_") || "home"}.png` });
+          // Entrance animations are drawn finished: headless WebKit in the
+          // container never runs an animation frame, so they would stay at
+          // their first, see-through frame.
+          await page.screenshot({
+            path: `test-results/display/${screen.name}/${path.replace(/\//g, "_") || "home"}.png`,
+            animations: "disabled",
+          });
         }
       });
     }

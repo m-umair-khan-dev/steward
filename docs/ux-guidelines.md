@@ -197,15 +197,44 @@ The rule for new work:
 4. For a new kind of control: Tab to it, use it with Space or Enter, and
    listen to it with Orca.
 5. For the website: `make site-test` runs E6-14 (`site/tests/display.spec.ts`),
-   every page on 29 screens from a 344 px folded phone to 4K, upright and
-   on their side, iPhones and iPads in WebKit. It fails when a page runs
-   off the side, body text is under 16 px, a line runs past reading length,
+   every page on 35 screens from a 344 px folded phone to 4K, upright and
+   on their side, iPhones and iPads in WebKit, and what a browser window
+   really gets on a laptop (a 14" 1080p screen at 150 % is 1280 × 585;
+   at 125 %, 1366 × 768, zoomed in and out). It fails when a page runs
+   off the side, the header's links wrap, the header's height is not the
+   one in `--header-h`, body text is under 16 px, a line runs past reading length,
    a picture has too few pixels for the screen's density, or a control on a
    touch screen is under 24 px with no room around it (WCAG 2.5.8).
    `DISPLAY_SHOTS=1` saves each page on each screen to look through.
    Screenshots go through `Shot.astro` (WebP at two widths, `srcset`, and a
    `sizes` that says how wide the picture is drawn); a new raster picture
    needs twice the pixels it is drawn at.
+6. Website layout rules (P14-T83). Size things from the space the
+   browser has, not from the screen's name: zoom and Windows' scaling
+   change it, and a laptop is wide but short.
+   - Anything that must be seen whole (the Try page's window) fits the
+     height below the header (`innerHeight` less `--header-h`), worked out
+     again on `resize`, which also fires on zoom.
+   - Sticky parts and jump targets sit below `var(--header-h)`, never a
+     fixed rem. The header publishes it, and 0 when it scrolls away
+     (windows under 500 px tall).
+   - The header measures itself: it drops its icons, then tightens, then
+     gives the links their own row, whichever first fits. Never add a
+     fixed breakpoint for it.
+   - When stacking leaves the window under 72 % of the width (a wide, short
+     laptop), the Try page puts the tour and buttons in a column beside it.
+     Under 700 px with a mouse, or under 1152 px on touch, it shows large
+     buttons in place of hotspots. Below 600 px wide the window scrolls
+     rather than shrink past its controls.
+   - Pictures are picked again after a zoom: the sharper `@2x` set once the
+     window is drawn with more pixels than the 1x capture has.
+   - Layout code must not wait only for an animation frame: hidden tabs,
+     and headless WebKit in the test container, never draw one. Pair
+     `requestAnimationFrame` with a short timer (LiveDemo's `fit()`).
+   - Every place the tour points at is whole in its picture (a test checks
+     it). A capture scrolls a control into view first (`into_view` in
+     `tests/tools/capture_demo.py`), and warns about any link cut off at
+     the window's edge.
 
 ## 11. Still open
 

@@ -102,6 +102,20 @@ def press(name, role=None, within=None):
     return go
 
 
+def into_view(name, x, y, bottom=760):
+    """Turn the wheel over (x, y) until the control named `name` sits wholly
+    above `bottom` (the status bar): a link the page outlines has to be seen."""
+    def go(app, home):
+        for _ in range(15):
+            node = app.locate(name, "button")
+            if node and node["extents"][1] + node["extents"][3] <= bottom:
+                return
+            app.scroll_at(x, y, 1)
+            settle(app, 0.3)
+        raise AssertionError(f"{name} did not scroll into view")
+    return go
+
+
 def prefs(page):
     # Straight to the page: with Preferences already open, it stays on the
     # page it had.
@@ -163,7 +177,8 @@ STATES = {
                        go=then(folder("Pictures/Holiday 2026"), pick("IMG_4101.jpg"), act("win.properties")),
                        links={"Close": "holiday"}),
     "downloads": dict(title="A messy Downloads", hint="The side pane suggests a clean-up. Try Tidy Downloads.",
-                      back="home", go=then(folder("Downloads"), act("win.toggle-preview")),
+                      back="home", go=then(folder("Downloads"), act("win.toggle-preview"),
+                                           into_view("Tidy Downloads…", 1150, 450)),
                       links={**COMMON, "Tidy Downloads…": "tidy", "Kind": "dl-kind", "Date": "dl-date",
                              "beach-sunset.jpg": "peek-beach", "Boarding-pass.pdf": "peek-pass"}),
     "tidy": dict(title="Tidy: the plan first", hint="Nothing moves until you say so.", back="downloads",
@@ -296,7 +311,7 @@ def hotspots(tree: dict, width: int, height: int) -> list[dict]:
             # A control running off an edge is clipped to what shows.
             w, h = min(box[2], width - box[0]), min(box[3], height - box[1])
             into.append({"name": node["name"], "role": node["role"], "box": [box[0], box[1], w, h],
-                         "enabled": node["enabled"]})
+                         "enabled": node["enabled"], "cut": w < box[2] * 0.8 or h < box[3] * 0.8})
         for child in node["children"]:
             walk(child, into)
 
@@ -397,6 +412,13 @@ def main() -> None:
                 doc["states"][sid] = {"title": spec["title"], "hint": spec["hint"],
                                       "back": spec.get("back"), "spots": spots}
                 missing = sorted(set(links) - linked)
+                # A link mostly off the edge cannot be seen in the picture:
+                # Show me where would point at nothing (P14-T82).
+                cut = sorted({sp["name"] for sp in spots if sp.get("to") and sp["cut"]})
+                if cut:
+                    print(f"{sid}: WARNING links cut off at the window's edge: {cut}", flush=True)
+                for spot in spots:
+                    spot.pop("cut", None)
                 print(f"{sid}: {len(spots)} controls, linked {sorted(linked)}; not on screen: {missing}",
                       flush=True)
         finally:
