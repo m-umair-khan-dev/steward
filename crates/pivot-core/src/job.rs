@@ -414,6 +414,18 @@ impl Runner {
 
 const SCHEMA: &str = "pivot.result/1";
 
+impl JobResult {
+    /// A job stopped before it made anything.
+    pub fn cancelled() -> Self {
+        JobResult {
+            schema: SCHEMA.into(),
+            state: State::Cancelled,
+            outputs: Vec::new(),
+            error: None,
+        }
+    }
+}
+
 enum Failure {
     Cancelled,
     Error(JobError),

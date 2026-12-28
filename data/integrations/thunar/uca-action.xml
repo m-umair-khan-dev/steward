@@ -1,0 +1,18 @@
+<!-- SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+     SPDX-License-Identifier: GPL-3.0-or-later
+
+     Thunar keeps custom actions in one file, ~/.config/Thunar/uca.xml, which
+     Pivot does not edit. Add this <action> inside its <actions> element (or
+     in Thunar: Edit › Configure custom actions › +, with the same values). -->
+<action>
+  <icon>applications-utilities</icon>
+  <name>Convert with Pivot</name>
+  <unique-id>pivot-convert</unique-id>
+  <command>pivot-app %U</command>
+  <description>Open Pivot's wheel for the selected files</description>
+  <patterns>*</patterns>
+  <audio-files/>
+  <image-files/>
+  <video-files/>
+  <other-files/>
+</action>

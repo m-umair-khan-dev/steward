@@ -1,0 +1,28 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+[package]
+name = "pivot-ui"
+description = "Pivot's QML module (Pivot.Ui) and its presenter: the wheel, the job list and the drop area, for the standalone app and for apps that embed Pivot."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+# The QML module is exported to the crates that link it (cxx-qt-build).
+links = "pivot-ui"
+
+[dependencies]
+pivot-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+cxx.workspace = true
+cxx-qt.workspace = true
+cxx-qt-lib.workspace = true
+gio.workspace = true
+
+[build-dependencies]
+cxx-qt-build.workspace = true
+
+[lints]
+workspace = true

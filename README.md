@@ -9,16 +9,35 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: phase P1 is done (the core and the command)
+## Status: P1 and P2 are done (the core, the command, the app and its D-Bus API)
+
+Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
 | Part | State |
 |---|---|
-| `pivot-core`: formats, sniffing, engine registry, sandbox, safe placement, jobs | Done and tested |
+| `pivot-core`: formats, sniffing, engine registry, sandbox, safe placement, jobs, the job queue | Done and tested |
 | `pivot` command (`list`, `ops`, `run`, `engines`, `--json`) | Done and tested, installed with `make install` |
 | Engines: ffmpeg, libvips, Poppler (`pdftoppm`), libarchive (`bsdtar`), subtitles (built in) | Done. An engine that is not installed is skipped, and its formats are not offered |
-| Published interfaces: D-Bus XML, JSON schemas, Rust client sketch | Written, in [`interfaces/`](interfaces/) |
-| The Pivot window and wheel (P2), D-Bus service (P3), Steward menu (P4), GNOME Shell drag (P5) | Not started |
+| `pivot-app`: the window (drop or choose files), the wheel, the job list | Done (P2). Loads on the host's Qt |
+| Pivot1 D-Bus service: `Run`, `RunFds`, `ShowWheel`, `OperationsFor`, `GetCapabilities`, `GetAppearance`, job objects | Done (P2), with 11 contract tests on a private bus |
+| D-Bus activation, one instance per session, ends by itself when idle | Done (P2) |
+| Desktop entry and file-manager entries (Files, Dolphin, Nemo; Thunar by hand) | Done (P2), installed with `make install` |
+| `pivot-client`: the Rust crate other apps use | Done (P2), with 4 tests against a real Pivot |
+| `Pivot.Ui`: the QML module an app embeds (wheel, job list, theme contract) | Done; Steward uses it in P3 |
+| Inside Steward (P3), GNOME Shell drag wheel (P4), compact tools (P5) | Not started |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
+
+## Using it
+
+- **The app:** "Pivot" in the app grid, or `pivot-app [FILE…]`. Drop files on the window (or Choose Files…) and pick a format on the wheel. Arrow keys move round the wheel, Enter picks, Escape closes it. Started again with files, it hands them to the Pivot that is already open.
+- **From a file manager:** right-click › Scripts › Convert with Pivot in Files; Convert with Pivot in Dolphin and Nemo. Thunar keeps its actions in one file Pivot does not edit, so add [`data/integrations/thunar/uca-action.xml`](data/integrations/thunar/uca-action.xml) by hand.
+- **From another program:** call the Pivot1 interface on `io.github.m_umair_khan_dev.pivot` ([`interfaces/io.github.m_umair_khan_dev.Pivot1.xml`](interfaces/io.github.m_umair_khan_dev.Pivot1.xml)), or use the `pivot-client` crate from Rust. Pivot starts on demand. A program that wants to run jobs without showing Pivot's window (`interactive: false`) is asked about once, in the window; the answers are kept in `~/.config/pivot/allowed-apps.json`.
+
+  ```sh
+  gdbus call --session --dest io.github.m_umair_khan_dev.pivot \
+    --object-path /io/github/m_umair_khan_dev/pivot \
+    --method io.github.m_umair_khan_dev.Pivot1.Run convert:image/jpeg "['file:///home/me/a.png']" "{}"
+  ```
 
 ## What a conversion does
 
@@ -34,11 +53,23 @@ Exit codes: 0 done, 1 failed, 2 wrong usage, 3 a file Pivot cannot read, 4 engin
 Everything runs in Docker, as in Steward. Nothing is installed on the host except the finished binary.
 
 ```sh
-make test       # 31 unit, 5 command and 10 engine tests; the engine tests run sandboxed, then again with the sandbox off
-make lint       # rustfmt and clippy -D warnings
-make install    # optimised build into dist/, copied to ~/.local/bin/pivot (PREFIX=… to change)
+make test       # unit, command and engine tests; the engine tests run sandboxed, then again with the sandbox off
+make dbus-test  # the Pivot1 contract (Python) and pivot-client (Rust) against a real pivot-app on a private bus
+make lint       # rustfmt, clippy -D warnings, desktop-file-validate, shellcheck, pyflakes
+make install    # optimised build into dist/; pivot, pivot-app, the desktop entry, D-Bus activation and
+                # file-manager entries under ~/.local (PREFIX=… to change). No sudo.
 make uninstall
 ```
+
+`pivot-app` needs Qt 6 with Qt Quick and Qt Quick Dialogs (on Ubuntu: `qml6-module-qtquick`, `qml6-module-qtquick-dialogs`), which Steward already installs.
+
+### Decisions made while building
+
+- **Embedding through a theme object.** `Pivot.Ui` components take a `theme` object with the token names in `interfaces/appearance.schema.json`. An app that embeds Pivot passes its own (Steward will pass one made from its theme), instead of both apps sharing a component library first.
+- **The UI crate must be linked by name.** With cxx-qt 0.10, an app that uses `Pivot.Ui` needs `extern crate pivot_ui;`, or the link fails on `cxx_qt_init_crate_pivot_ui`. This answers a [verify] item in the plan.
+- **The app's binary is `pivot-app`**, beside the `pivot` command, until the name is decided (HUMAN).
+- **The Job interface gained a `Result` property**, so a client that looks after `Finished` was sent can still read the result.
+- **The build image is Steward's `steward-dev:26.10`** with the engines added, so Pivot builds with the same Rust and Qt as Steward.
 
 The installed command uses the engines installed on the computer, so the formats it offers depend on them. For picture formats (HEIC, AVIF, WebP, TIFF), install `libvips-tools`; ffmpeg alone does JPEG, PNG, WebP, TIFF and BMP.
 

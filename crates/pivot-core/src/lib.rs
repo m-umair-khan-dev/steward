@@ -15,11 +15,14 @@
 //! - [`place`]: putting a finished file in place under a free name.
 //! - [`job`]: running one request from start to finish.
 
+#![forbid(unsafe_code)]
+
 pub mod engine;
 pub mod format;
 pub mod job;
 pub mod matrix;
 pub mod place;
+pub mod queue;
 pub mod registry;
 pub mod sandbox;
 pub mod subtitles;
@@ -27,4 +30,5 @@ pub mod uri;
 
 pub use format::Format;
 pub use job::{Cancel, JobResult, Request, Runner};
+pub use queue::{JobId, JobInfo, JobState, Queue};
 pub use registry::{Capabilities, Operation, OperationId};

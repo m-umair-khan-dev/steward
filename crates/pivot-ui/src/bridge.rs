@@ -1,0 +1,320 @@
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! The presenter: `PivotHost`, the one QObject in `Pivot.Ui`. It publishes
+//! the job list as JSON, answers what fits a set of files, and passes the
+//! QML's choices to the job queue. Logic stays in plain Rust (`host`,
+//! `wheel`); this file only crosses into Qt (Steward's ADR 0009 pattern).
+
+#![allow(unsafe_code)] // cxx-qt bridges need `unsafe extern "C++"`.
+
+use std::pin::Pin;
+use std::sync::Arc;
+
+use cxx_qt::{CxxQtThread, CxxQtType, Threading};
+use cxx_qt_lib::QString;
+use pivot_core::queue::Event;
+use pivot_core::{JobInfo, OperationId, Request};
+
+use crate::host::{self, UiSink};
+use crate::wheel;
+
+#[cxx_qt::bridge]
+pub mod qobject {
+    unsafe extern "C++" {
+        include!("cxx-qt-lib/qstring.h");
+        type QString = cxx_qt_lib::QString;
+    }
+
+    extern "RustQt" {
+        #[qobject]
+        #[qml_element]
+        /// The jobs, oldest first, as JSON (`pivot_core::JobInfo` objects).
+        #[qproperty(QString, jobs)]
+        /// How many jobs are waiting or running.
+        #[qproperty(i32, busy)]
+        type PivotHost = super::PivotHostRust;
+
+        /// A job finished; `result` follows interfaces/job.schema.json.
+        #[qsignal]
+        #[cxx_name = "jobFinished"]
+        fn job_finished(self: Pin<&mut PivotHost>, id: i64, result: QString);
+
+        /// Another program asked for the wheel (D-Bus ShowWheel). Answer
+        /// with `wheelClosed(token, job)`.
+        #[qsignal]
+        #[cxx_name = "wheelRequested"]
+        fn wheel_requested(
+            self: Pin<&mut PivotHost>,
+            token: i64,
+            uris: QString,
+            x: i32,
+            y: i32,
+            output_folder: QString,
+        );
+
+        /// Another program started a job and the person should see it.
+        #[qsignal]
+        #[cxx_name = "presentRequested"]
+        fn present_requested(self: Pin<&mut PivotHost>);
+
+        /// A program asked to run jobs without showing a window. Answer
+        /// with `allowAnswered(token, allowed)`.
+        #[qsignal]
+        #[cxx_name = "allowRequested"]
+        fn allow_requested(self: Pin<&mut PivotHost>, token: i64, app: QString);
+
+        /// The wheel for these files (a JSON list of URIs): petals, the
+        /// "More" list, the centre text, or `error` naming a file Pivot
+        /// cannot work with.
+        #[qinvokable]
+        fn wheel(self: &PivotHost, uris: &QString, rtl: bool) -> QString;
+
+        /// Starts an operation; returns the job id, or -1 if it did not start.
+        /// `output_folder` is a folder URI, or empty for beside each file.
+        #[qinvokable]
+        fn run(
+            self: Pin<&mut PivotHost>,
+            operation: &QString,
+            uris: &QString,
+            output_folder: &QString,
+        ) -> i64;
+
+        #[qinvokable]
+        fn cancel(self: &PivotHost, id: i64) -> bool;
+
+        /// Drops finished jobs from the list.
+        #[qinvokable]
+        #[cxx_name = "clearFinished"]
+        fn clear_finished(self: Pin<&mut PivotHost>);
+
+        #[qinvokable]
+        #[cxx_name = "wheelClosed"]
+        fn wheel_closed(self: &PivotHost, token: i64, job: i64);
+
+        #[qinvokable]
+        #[cxx_name = "allowAnswered"]
+        fn allow_answered(self: &PivotHost, token: i64, allowed: bool);
+
+        /// The window tells whether it is on screen.
+        #[qinvokable]
+        #[cxx_name = "windowVisible"]
+        fn window_visible(self: &PivotHost, visible: bool);
+
+        /// Whether the window should stay hidden at start (D-Bus activation).
+        #[qinvokable]
+        #[cxx_name = "startsHidden"]
+        fn starts_hidden(self: &PivotHost) -> bool;
+
+        /// The appearance JSON the D-Bus service would send now.
+        #[qinvokable]
+        fn appearance(self: &PivotHost) -> QString;
+
+        /// A file size the way the wheel's centre shows it.
+        #[qinvokable]
+        #[cxx_name = "sizeText"]
+        fn size_text(self: &PivotHost, bytes: f64) -> QString;
+    }
+
+    impl cxx_qt::Threading for PivotHost {}
+    impl cxx_qt::Initialize for PivotHost {}
+}
+
+#[derive(Default)]
+pub struct PivotHostRust {
+    jobs: QString,
+    busy: i32,
+    list: Vec<JobInfo>,
+    /// Finished jobs the person cleared; they stay in the queue for others.
+    hidden: Vec<u64>,
+}
+
+fn q(text: &str) -> QString {
+    QString::from(text)
+}
+
+fn uris_of(json: &QString) -> Vec<String> {
+    serde_json::from_str(&json.to_string()).unwrap_or_default()
+}
+
+impl cxx_qt::Initialize for qobject::PivotHost {
+    fn initialize(mut self: Pin<&mut Self>) {
+        let queue = host::queue();
+        let known: Vec<JobInfo> = queue.jobs();
+        self.as_mut().rust_mut().get_mut().list = known;
+        self.as_mut().publish();
+        let qt = self.qt_thread();
+        let events = qt.clone();
+        queue.subscribe(move |event| {
+            let event = event.clone();
+            // The object may be gone; then there is nothing to update.
+            let _ = events.queue(move |mut this| this.as_mut().apply(event));
+        });
+        host::add_sink(Arc::new(Sink(qt)));
+    }
+}
+
+impl qobject::PivotHost {
+    fn apply(mut self: Pin<&mut Self>, event: Event) {
+        let finished = match &event {
+            Event::Finished(info) => Some(info.clone()),
+            _ => None,
+        };
+        let info = match event {
+            Event::Added(i) | Event::Changed(i) | Event::Finished(i) => i,
+        };
+        {
+            let this = self.as_mut().rust_mut();
+            let list = &mut this.get_mut().list;
+            match list.iter_mut().find(|j| j.id == info.id) {
+                Some(j) => *j = info,
+                None => list.push(info),
+            }
+        }
+        self.as_mut().publish();
+        if let Some(info) = finished {
+            let result = info
+                .result
+                .as_ref()
+                .and_then(|r| serde_json::to_string(r).ok())
+                .unwrap_or_default();
+            self.job_finished(info.id as i64, q(&result));
+        }
+    }
+
+    fn publish(mut self: Pin<&mut Self>) {
+        let (json, busy) = {
+            let this = self.as_ref();
+            let shown: Vec<&JobInfo> = this
+                .list
+                .iter()
+                .filter(|j| !this.hidden.contains(&j.id))
+                .collect();
+            let busy = this.list.iter().filter(|j| !j.state.is_finished()).count();
+            (
+                serde_json::to_string(&shown).unwrap_or_else(|_| "[]".into()),
+                busy as i32,
+            )
+        };
+        self.as_mut().set_jobs(q(&json));
+        self.set_busy(busy);
+    }
+
+    fn wheel(&self, uris: &QString, rtl: bool) -> QString {
+        let uris = uris_of(uris);
+        let value = match host::fit(&uris) {
+            Ok(fit) => {
+                let w = wheel::wheel(&fit.operations, rtl);
+                serde_json::json!({
+                    "petals": w.petals,
+                    "more": w.more,
+                    "centre": wheel::centre(fit.count, fit.bytes),
+                    "count": fit.count,
+                })
+            }
+            Err(file) => serde_json::json!({ "error": file }),
+        };
+        q(&value.to_string())
+    }
+
+    fn run(
+        self: Pin<&mut Self>,
+        operation: &QString,
+        uris: &QString,
+        output_folder: &QString,
+    ) -> i64 {
+        let Some(operation) = OperationId::parse(&operation.to_string()) else {
+            return -1;
+        };
+        let inputs: Vec<_> = uris_of(uris).iter().map(|u| host::to_path(u)).collect();
+        if inputs.is_empty() {
+            return -1;
+        }
+        let folder = output_folder.to_string();
+        let request = Request {
+            operation,
+            inputs,
+            output_folder: (!folder.is_empty()).then(|| host::to_path(&folder)),
+            replace_original: false,
+        };
+        host::queue().start(request) as i64
+    }
+
+    fn cancel(&self, id: i64) -> bool {
+        u64::try_from(id).is_ok_and(|id| host::queue().cancel(id))
+    }
+
+    fn clear_finished(mut self: Pin<&mut Self>) {
+        {
+            let this = self.as_mut().rust_mut();
+            let this = this.get_mut();
+            let done: Vec<u64> = this
+                .list
+                .iter()
+                .filter(|j| j.state.is_finished())
+                .map(|j| j.id)
+                .collect();
+            this.hidden.extend(done);
+        }
+        self.publish();
+    }
+
+    fn wheel_closed(&self, token: i64, job: i64) {
+        if let Ok(token) = u64::try_from(token) {
+            host::answer_wheel(token, u64::try_from(job).ok());
+        }
+    }
+
+    fn allow_answered(&self, token: i64, allowed: bool) {
+        if let Ok(token) = u64::try_from(token) {
+            host::answer_allow(token, allowed);
+        }
+    }
+
+    fn window_visible(&self, visible: bool) {
+        host::set_window_visible(visible);
+    }
+
+    fn starts_hidden(&self) -> bool {
+        host::start_hidden()
+    }
+
+    fn appearance(&self) -> QString {
+        q(&crate::appearance::current().to_string())
+    }
+
+    fn size_text(&self, bytes: f64) -> QString {
+        q(&wheel::size(bytes.max(0.0) as u64))
+    }
+}
+
+/// Requests from D-Bus, sent to this window on the Qt thread.
+struct Sink(CxxQtThread<qobject::PivotHost>);
+
+impl UiSink for Sink {
+    fn show_wheel(
+        &self,
+        token: u64,
+        uris: &[String],
+        point: Option<(i32, i32)>,
+        output_folder: &str,
+    ) -> bool {
+        let uris = serde_json::to_string(uris).unwrap_or_else(|_| "[]".into());
+        let (x, y) = point.unwrap_or((-1, -1));
+        let folder = output_folder.to_string();
+        self.0
+            .queue(move |this| this.wheel_requested(token as i64, q(&uris), x, y, q(&folder)))
+            .is_ok()
+    }
+
+    fn present(&self) -> bool {
+        self.0.queue(|this| this.present_requested()).is_ok()
+    }
+
+    fn ask_allow(&self, token: u64, app: &str) -> bool {
+        let app = app.to_string();
+        self.0
+            .queue(move |this| this.allow_requested(token as i64, q(&app)))
+            .is_ok()
+    }
+}

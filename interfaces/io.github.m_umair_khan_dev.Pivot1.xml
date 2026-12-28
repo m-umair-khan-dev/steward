@@ -3,8 +3,8 @@
 <!--
   Pivot1: the public integration API of Pivot (working name).
 
-  STATUS: draft specification, part of the planning in
-  docs/tangerine-integration/. Nothing implements it yet.
+  STATUS: draft, version 1. The standalone app (pivot-app) serves it;
+  its contract tests are in pivot/tests/dbus/.
 
   Served at:
     bus name  io.github.m_umair_khan_dev.pivot      (standalone; D-Bus activated)
@@ -143,6 +143,9 @@
     <!-- 0.0 to 1.0, or -1.0 when the engine cannot tell -->
     <property name="Progress" type="d" access="read"/>
     <property name="Operation" type="s" access="read"/>
+    <!-- The result once finished (JSON, job.schema.json #/$defs/result),
+         "" before; for a client that looks after Finished was sent. -->
+    <property name="Result" type="s" access="read"/>
 
     <signal name="Progress">
       <arg name="fraction" type="d"/>

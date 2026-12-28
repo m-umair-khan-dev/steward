@@ -1,13 +1,18 @@
 # SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Pivot's development image: the Rust toolchain and the engines, so tests
-# convert real files. Used through the Makefile (`make test`, `make shell`).
+# Pivot's development image. It starts from Steward's development image,
+# which has the Rust toolchain, Qt 6 and cxx-qt's needs, mutter, dbus and the
+# accessibility test tools (Pivot's window is tested the way Steward's is),
+# and adds the conversion engines so tests convert real files.
+#
+# Build Steward's image first (`make init` in the Steward checkout).
 
-ARG UBUNTU_IMAGE=ubuntu:26.10
-FROM ${UBUNTU_IMAGE}
+ARG BASE_IMAGE=steward-dev:26.10
+FROM ${BASE_IMAGE}
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+USER root
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8
 
@@ -18,21 +23,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
-      ca-certificates curl build-essential pkg-config \
       ffmpeg libvips-tools libheif-plugin-x265 libheif-plugin-aomenc libheif-plugin-libde265 libheif-plugin-dav1d \
-      poppler-utils libarchive-tools bubblewrap libglib2.0-bin
+      poppler-utils libarchive-tools bubblewrap libglib2.0-bin \
+      shellcheck python3-pyflakes desktop-file-utils
 
-ENV RUSTUP_HOME=/usr/local/rustup \
-    CARGO_HOME=/usr/local/cargo \
-    PATH=/usr/local/cargo/bin:$PATH \
-    CARGO_TARGET_DIR=/var/cache/cargo-target
-WORKDIR /tmp/toolchain
-COPY rust-toolchain.toml ./
-RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
-      | sh -s -- -y --no-modify-path --profile minimal --default-toolchain none && \
-    rustup toolchain install && \
-    rustup default "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" && \
-    rustc --version && \
-    chmod -R a+rwX "$RUSTUP_HOME" "$CARGO_HOME"
-
+USER dev
 WORKDIR /workspace
