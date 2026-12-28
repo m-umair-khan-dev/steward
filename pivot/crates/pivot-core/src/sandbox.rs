@@ -17,12 +17,48 @@
 //! [`Sandbox::kind`] says so, so the user can be told. `PIVOT_NO_SANDBOX=1`
 //! forces that fallback, so it stays tested.
 //!
-//! `/proc` is not mounted: Docker refuses a fresh proc mount (Steward's ADR
-//! 0005 found the same), and the engines here do not need it.
+//! `/proc` is not mounted, except for LibreOffice, which will not start
+//! without it. LibreOffice gets a fresh `/proc` of the sandbox's own
+//! processes where bubblewrap can mount one (a desktop); where it cannot
+//! (Docker refuses it, as Steward's ADR 0005 found), the `/proc` the
+//! container already shows is bound read-only, as that ADR measured works.
 
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+
+/// Programs that need `/proc` (by file name).
+const NEEDS_PROC: [&str; 3] = ["soffice", "soffice.bin", "libreoffice"];
+
+/// How `/proc` is given to a program that needs it: a fresh mount, or the
+/// one already there, read-only. Found once, by trying.
+fn proc_args(bwrap: &Path) -> &'static [&'static str] {
+    static FOUND: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    let fresh = *FOUND.get_or_init(|| {
+        Command::new(bwrap)
+            .args([
+                "--unshare-all",
+                "--die-with-parent",
+                "--ro-bind",
+                "/usr",
+                "/usr",
+                "--proc",
+                "/proc",
+                "--",
+                "/usr/bin/true",
+            ])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_ok_and(|s| s.success())
+    });
+    if fresh {
+        &["--proc", "/proc"]
+    } else {
+        &["--ro-bind", "/proc", "/proc"]
+    }
+}
 
 /// Where the input and output folder appear inside the sandbox.
 pub const IN_DIR: &str = "/tmp/in";
@@ -147,6 +183,12 @@ impl Sandbox {
             c.arg("--ro-bind")
                 .arg(real)
                 .arg(Path::new(IN_DIR).join(name));
+        }
+        if program
+            .file_name()
+            .is_some_and(|n| NEEDS_PROC.iter().any(|p| n == *p))
+        {
+            c.args(proc_args(bwrap));
         }
         c.arg("--bind").arg(out_dir).arg(OUT_DIR);
         c.arg("--chdir").arg(OUT_DIR);
