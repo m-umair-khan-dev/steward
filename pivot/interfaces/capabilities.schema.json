@@ -159,8 +159,10 @@
           "enum": [
             "choice",
             "number",
-            "toggle"
-          ]
+            "toggle",
+            "fields"
+          ],
+          "description": "fields: named fields to change or remove, given as an object; its default is {}."
         },
         "choices": {
           "type": "array",
@@ -198,7 +200,8 @@
           "type": [
             "string",
             "number",
-            "boolean"
+            "boolean",
+            "object"
           ]
         }
       }

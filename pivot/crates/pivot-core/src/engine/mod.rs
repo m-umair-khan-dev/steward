@@ -6,6 +6,7 @@
 //! untrusted files. An engine only *plans* commands; [`crate::job`] runs them.
 
 pub mod archive;
+pub mod exiftool;
 pub mod ffmpeg;
 pub mod ghostscript;
 pub mod poppler;
@@ -109,6 +110,7 @@ pub fn all() -> Vec<Box<dyn Engine>> {
         Box::new(archive::Bsdtar),
         Box::new(subtitle::Subtitles),
         Box::new(ghostscript::Ghostscript),
+        Box::new(exiftool::Exiftool),
     ]
 }
 

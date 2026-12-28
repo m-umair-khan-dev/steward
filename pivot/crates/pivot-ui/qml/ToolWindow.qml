@@ -237,9 +237,11 @@ Item {
                     delegate: Loader {
                         required property var modelData
                         width: parent ? parent.width : 0
+                        // Types drawn elsewhere (fields: the metadata window) show nothing.
                         sourceComponent: modelData.type === "choice" ? choiceOption
                                        : modelData.type === "toggle" ? toggleOption
-                                       : numberOption
+                                       : modelData.type === "number" ? numberOption
+                                       : null
                         onLoaded: item.spec = modelData
                     }
                 }

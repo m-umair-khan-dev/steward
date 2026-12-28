@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Tools with real engines (P5 scenarios PV5-01 to PV5-03 and PV5-05 to
-//! PV5-07; PV5-04 is the D-Bus test). As in `engines.rs`, the engines make
+//! PV5-08; PV5-04 is the D-Bus test). As in `engines.rs`, the engines make
 //! their own samples, `PIVOT_REQUIRE_ENGINES=1` turns a missing engine into
 //! a failure, and `PIVOT_NO_SANDBOX=1` runs the same tests unsandboxed.
 
@@ -398,4 +398,138 @@ fn pv5_07_compress_makes_a_pdf_smaller_page_by_page() {
     let options = r.registry.tools(Format::Pdf);
     let keys: Vec<_> = options[0].options.iter().map(|o| o.key.as_str()).collect();
     assert_eq!(keys, ["level"]);
+}
+
+fn exiftool(args: &[&str]) {
+    let out = Command::new("exiftool")
+        .args(args)
+        .output()
+        .expect("exiftool runs");
+    assert!(
+        out.status.success(),
+        "exiftool {args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+}
+
+fn edit(r: &Runner, input: &Path, options: Options) -> JobResult {
+    r.run(
+        &Request {
+            operation: OperationId::tool("metadata"),
+            inputs: vec![input.to_path_buf()],
+            output_folder: None,
+            replace_original: false,
+            options,
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    )
+}
+
+fn value_of(fields: &[pivot_core::engine::exiftool::Field], key: &str) -> Option<String> {
+    fields
+        .iter()
+        .find(|f| f.key == key)
+        .map(|f| f.value.clone())
+}
+
+#[test]
+fn pv5_08_metadata_is_read_changed_and_removed_in_a_copy() {
+    let Some(r) = runner_with("exiftool") else {
+        return;
+    };
+    if runner_with("vips").is_none() {
+        return;
+    }
+    let d = temp("metadata");
+    let photo = d.join("beach.jpg");
+    vips(&["black", photo.to_str().unwrap(), "64", "48"]);
+    exiftool(&[
+        "-q",
+        "-overwrite_original",
+        "-IFD0:Make=Example Camera",
+        "-GPSLatitude=51.5",
+        "-GPSLatitudeRef=N",
+        "-XMP-dc:Title=Old title",
+        "-IFD0:Orientation#=6",
+        photo.to_str().unwrap(),
+    ]);
+    let before = std::fs::read(&photo).unwrap();
+
+    // Reading: grouped, and marked.
+    let fields = r.read_metadata(&photo).expect("read");
+    assert_eq!(
+        value_of(&fields, "IFD0:Make").as_deref(),
+        Some("Example Camera")
+    );
+    assert_eq!(
+        value_of(&fields, "XMP-dc:Title").as_deref(),
+        Some("Old title")
+    );
+    let title = fields.iter().find(|f| f.key == "XMP-dc:Title").unwrap();
+    assert!(title.editable && title.removable);
+    assert!(fields.iter().any(|f| f.group == "GPS"), "{fields:?}");
+    assert!(
+        fields.iter().all(|f| f.group != "System"),
+        "the file on disk is not a stored detail"
+    );
+    let file_type = fields.iter().find(|f| f.key == "File:FileType").unwrap();
+    assert!(!file_type.removable);
+
+    // Changing one field and removing others, in a copy.
+    let changes =
+        r#"{"XMP-dc:Title": "Summer", "GPS:GPSLatitude": null, "GPS:GPSLatitudeRef": null}"#;
+    let result = edit(
+        &r,
+        &photo,
+        [("fields".to_string(), OptionValue::Text(changes.into()))].into(),
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let edited = d.join("beach (edited).jpg");
+    let after = r.read_metadata(&edited).unwrap();
+    assert_eq!(value_of(&after, "XMP-dc:Title").as_deref(), Some("Summer"));
+    assert_eq!(value_of(&after, "GPS:GPSLatitude"), None);
+    assert_eq!(
+        value_of(&after, "IFD0:Make").as_deref(),
+        Some("Example Camera")
+    );
+    assert_eq!(
+        std::fs::read(&photo).unwrap(),
+        before,
+        "the original is untouched"
+    );
+
+    // Removing everything keeps the photo upright.
+    let result = edit(
+        &r,
+        &photo,
+        [("remove_all".to_string(), OptionValue::Bool(true))].into(),
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let bare = d.join("beach (no metadata).jpg");
+    let left = r.read_metadata(&bare).unwrap();
+    assert_eq!(value_of(&left, "IFD0:Make"), None, "{left:?}");
+    assert_eq!(value_of(&left, "XMP-dc:Title"), None);
+    assert!(left.iter().all(|f| f.group != "GPS"));
+    assert_eq!(
+        value_of(&left, "IFD0:Orientation").as_deref(),
+        Some("Rotate 90 CW"),
+        "orientation kept"
+    );
+
+    // Nothing to change is refused before anything is written.
+    let result = edit(&r, &photo, Options::new());
+    assert_eq!(result.error.unwrap().code, ErrorCode::InvalidOptions);
+    assert_eq!(
+        names(&d),
+        ["beach (edited).jpg", "beach (no metadata).jpg", "beach.jpg"]
+    );
+
+    // Formats ExifTool only reads are not offered.
+    assert!(
+        !r.registry
+            .tools(Format::Mp3)
+            .iter()
+            .any(|o| o.id == OperationId::tool("metadata"))
+    );
 }

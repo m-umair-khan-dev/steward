@@ -49,6 +49,33 @@
             "eng",
             "deu"
           ]
+        },
+        "height": {
+          "enum": [
+            "original",
+            "1080",
+            "720",
+            "480"
+          ],
+          "description": "tool:compress, video. No taller than this."
+        },
+        "fields": {
+          "type": "object",
+          "description": "tool:metadata. \"Group:Name\" (letters, digits, - or _ in each part) to new text, or null to remove the field. At most 500.",
+          "propertyNames": {
+            "pattern": "^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}:[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$"
+          },
+          "additionalProperties": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 65536
+          }
+        },
+        "remove_all": {
+          "type": "boolean",
+          "description": "tool:metadata. Remove every stored detail except orientation and colour profile."
         }
       },
       "additionalProperties": true

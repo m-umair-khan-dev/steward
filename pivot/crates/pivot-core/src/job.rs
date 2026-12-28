@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
+use crate::engine::exiftool::Field;
 use crate::engine::{Output, Paths, ProgressState, Step};
 use crate::format::{Format, sniff};
 use crate::matrix;
@@ -249,6 +250,7 @@ impl Runner {
         // work folder exists.
         let options = match what {
             What::Tool(tool, given) => tool::resolve(&tool.options(&[from]), given)
+                .and_then(|options| tool.check(&options).map(|()| options))
                 .map_err(|e| fail(ErrorCode::InvalidOptions, e))?,
             What::Convert(_) => Options::new(),
         };
@@ -319,7 +321,7 @@ impl Runner {
         let (stem, _) = split_name(&display_name(&input)).to_owned_pair();
         // A tool's result keeps the name with a word added.
         let stem = match what {
-            What::Tool(tool, _) => format!("{stem} ({})", tool.suffix()),
+            What::Tool(tool, _) => format!("{stem} ({})", tool.suffix_for(&options)),
             What::Convert(_) => stem,
         };
         let (staged, wanted) = match &plan.output {
@@ -373,6 +375,127 @@ impl Runner {
             output: uri::from_path(&placed),
             bytes,
         })
+    }
+
+    /// The details stored inside `input` (camera, location, title…), read
+    /// by ExifTool in the sandbox, grouped, each marked editable or not. The
+    /// Metadata tool's window shows them; `pivot metadata` prints them.
+    pub fn read_metadata(&self, input: &Path) -> Result<Vec<Field>, JobError> {
+        let error = |f: Failure| match f {
+            Failure::Error(e) => e,
+            Failure::Cancelled => JobError {
+                code: ErrorCode::Internal,
+                message: "Reading was stopped".into(),
+                input: None,
+            },
+        };
+        let input = input.canonicalize().map_err(|e| {
+            error(io_failure(
+                e,
+                &format!("Cannot read {}", display_name(input)),
+            ))
+        })?;
+        let from = sniff(&input)
+            .map_err(|e| {
+                error(io_failure(
+                    e,
+                    &format!("Cannot read {}", display_name(&input)),
+                ))
+            })?
+            .filter(|_| input.is_file())
+            .ok_or_else(|| {
+                error(fail(
+                    ErrorCode::UnsupportedInput,
+                    format!("Pivot cannot work with {}", display_name(&input)),
+                ))
+            })?;
+        let Some((_, info)) = self
+            .registry
+            .engines
+            .iter()
+            .find(|(e, _)| e.id() == "exiftool")
+        else {
+            return Err(error(fail(
+                ErrorCode::EngineMissing,
+                "Reading details needs ExifTool, which is not installed".into(),
+            )));
+        };
+        let dir = crate::engine::probe_dir("metadata").ok_or_else(|| {
+            error(fail(
+                ErrorCode::Internal,
+                "Cannot make a work folder".into(),
+            ))
+        })?;
+        let result = self.read_in(&input, from, info, &dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        result.map_err(error)
+    }
+
+    fn read_in(
+        &self,
+        input: &Path,
+        from: Format,
+        info: &crate::engine::EngineInfo,
+        dir: &Path,
+    ) -> Result<Vec<Field>, Failure> {
+        let input_name = format!("input.{}", from.ext());
+        let seen = if self.sandbox.is_on() {
+            Path::new(crate::sandbox::IN_DIR).join(&input_name)
+        } else {
+            let link = dir.join(&input_name);
+            std::os::unix::fs::symlink(input, &link)
+                .map_err(|e| io_failure(e, "Cannot prepare the work folder"))?;
+            link
+        };
+        let mut args: Vec<std::ffi::OsString> =
+            ["-json", "-G1", "-a", "-s", "-api", "LargeFileSupport=1"]
+                .map(Into::into)
+                .to_vec();
+        args.push(seen.into_os_string());
+        let mut child = self
+            .sandbox
+            .command(&info.program, &args, Some((input, &input_name)), dir)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| {
+                fail(
+                    ErrorCode::EngineMissing,
+                    format!("Could not start ExifTool: {e}"),
+                )
+            })?;
+        let mut stdout = child.stdout.take().expect("stdout is piped");
+        let reader = std::thread::spawn(move || {
+            let mut text = String::new();
+            let _ = io::Read::read_to_string(&mut stdout, &mut text);
+            text
+        });
+        let limit = self.timeout.min(Duration::from_secs(60));
+        let started = Instant::now();
+        let status = loop {
+            match child.try_wait() {
+                Ok(Some(status)) => break status,
+                Ok(None) if started.elapsed() > limit => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return Err(fail(
+                        ErrorCode::Timeout,
+                        "ExifTool took too long and was stopped".into(),
+                    ));
+                }
+                Ok(None) => std::thread::sleep(Duration::from_millis(20)),
+                Err(e) => return Err(fail(ErrorCode::Internal, e.to_string())),
+            }
+        };
+        let text = reader.join().unwrap_or_default();
+        // ExifTool says nothing useful on stdout when it fails.
+        if !status.success() && text.trim().is_empty() {
+            return Err(fail(
+                ErrorCode::EngineFailed,
+                format!("ExifTool could not read {}", display_name(input)),
+            ));
+        }
+        crate::engine::exiftool::parse_fields(&text).map_err(|e| fail(ErrorCode::EngineFailed, e))
     }
 
     /// Runs one engine command. `Ok(None)` on success, `Ok(Some(message))`

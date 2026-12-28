@@ -21,6 +21,7 @@ Usage:
   pivot ops FILE... [--json]              operations that fit these files
   pivot run OPERATION FILE... [options]   run one
   pivot engines [--json]                  engines found, and the sandbox
+  pivot metadata FILE [--json]            the details stored inside a file
 
 Options for run:
   --to DIR      put results in DIR (default: beside each file)
@@ -28,6 +29,10 @@ Options for run:
   --set KEY=VALUE
                 a tool's option, such as --set level=strong; pivot ops
                 lists each tool's options
+  --field GROUP:NAME=TEXT
+                for metadata: set a field, such as --field XMP-dc:Title=Trip
+  --remove-field GROUP:NAME
+                for metadata: remove a field; pivot metadata lists them
   --json        print the result as JSON (interfaces/job.schema.json)
 
 OPERATION is an id such as convert:audio/mpeg or tool:compress, or a short
@@ -84,6 +89,25 @@ fn flags(args: &[String]) -> Result<Flags, String> {
                     .ok_or_else(|| format!("--set needs KEY=VALUE, not {pair}"))?;
                 f.options.insert(key.to_string(), OptionValue::parse(value));
             }
+            "--field" | "--remove-field" => {
+                let given = it.next().ok_or_else(|| format!("{a} needs GROUP:NAME"))?;
+                let (name, text) = if a == "--field" {
+                    let (name, text) = given
+                        .split_once('=')
+                        .ok_or_else(|| format!("--field needs GROUP:NAME=TEXT, not {given}"))?;
+                    (name, Some(text.to_string()))
+                } else {
+                    (given.as_str(), None)
+                };
+                let entry = f
+                    .options
+                    .entry("fields".to_string())
+                    .or_insert_with(|| OptionValue::Fields(Default::default()));
+                let OptionValue::Fields(fields) = entry else {
+                    return Err("--field cannot be used with --set fields=".into());
+                };
+                fields.insert(name.to_string(), text);
+            }
             s if s.starts_with("--") => return Err(format!("unknown option {s}")),
             _ => f.rest.push(a.clone()),
         }
@@ -101,6 +125,7 @@ fn run(args: &[String]) -> Result<u8, String> {
         "ops" => ops(&f),
         "run" => run_operation(&f),
         "engines" => engines(&f),
+        "metadata" => metadata(&f),
         "help" | "--help" | "-h" => {
             print!("{USAGE}");
             Ok(0)
@@ -185,11 +210,13 @@ fn option_lines(op: &Operation) -> Vec<String> {
                     .join("|"),
                 OptionKind::Number { min, max, unit, .. } => format!("{min}-{max}{unit}"),
                 OptionKind::Toggle => "yes|no".into(),
+                OptionKind::Fields => "JSON".into(),
             };
             let default = match &o.default {
                 OptionValue::Bool(b) => (if *b { "yes" } else { "no" }).to_string(),
                 OptionValue::Number(n) => n.to_string(),
                 OptionValue::Text(t) => t.clone(),
+                OptionValue::Fields(_) => "none".into(),
             };
             format!("--set {}={values} ({default})  {}", o.key, o.label)
         })
@@ -250,6 +277,40 @@ fn run_operation(f: &Flags) -> Result<u8, String> {
             (State::Failed, _) => 1,
         },
     )
+}
+
+fn metadata(f: &Flags) -> Result<u8, String> {
+    let [file] = f.rest.as_slice() else {
+        return Err("metadata needs one FILE".into());
+    };
+    match Runner::detect().read_metadata(std::path::Path::new(file)) {
+        Ok(fields) if f.json => {
+            print_json(&serde_json::json!({ "fields": fields }));
+            Ok(0)
+        }
+        Ok(fields) => {
+            let width = fields.iter().map(|x| x.key.len()).max().unwrap_or(0);
+            for x in &fields {
+                let mark = if x.editable {
+                    ""
+                } else if x.removable {
+                    "  (remove only)"
+                } else {
+                    "  (read only)"
+                };
+                println!("{:<width$}  {}{mark}", x.key, x.value);
+            }
+            Ok(0)
+        }
+        Err(e) => {
+            eprintln!("pivot: {}", e.message);
+            Ok(match e.code {
+                ErrorCode::UnsupportedInput => 3,
+                ErrorCode::EngineMissing => 4,
+                _ => 1,
+            })
+        }
+    }
 }
 
 fn engines(f: &Flags) -> Result<u8, String> {

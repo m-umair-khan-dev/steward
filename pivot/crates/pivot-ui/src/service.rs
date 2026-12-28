@@ -623,6 +623,7 @@ fn prepare(
             });
         }
         pivot_core::tool::resolve(&tool.options(&formats), &options)
+            .and_then(|resolved| tool.check(&resolved))
             .map_err(|e| Refusal::new("InvalidArgs", e))?;
     } else if !registry.offers(&formats, &id) {
         let target = id.target().ok_or_else(unknown)?;
