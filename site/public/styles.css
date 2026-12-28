@@ -3641,6 +3641,204 @@ pre.cmd .copy.done {
   max-width: 46rem;
 }
 
+/* After the demo (P14-T82): a card that says what the demo leaves out and
+   leads on. The app icon on a glow of its own three colours, the words,
+   two buttons and three facts. */
+.try-outro {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.4rem, 4vw, 3.2rem);
+  max-width: 1020px;
+  margin: clamp(2.2rem, 5vw, 3.6rem) auto clamp(2.6rem, 6vw, 4.4rem);
+  padding: clamp(1.5rem, 4vw, 2.8rem) clamp(1.3rem, 4.5vw, 3.2rem);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 6px);
+  background:
+    radial-gradient(70% 120% at 0% 0%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
+    radial-gradient(55% 110% at 100% 100%, rgb(233 84 32 / 0.1), transparent 70%),
+    var(--card);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* The three layers of the icon, as a thin band along the top. */
+.try-outro::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent) 0 33.3%, var(--orange) 33.3% 66.6%, var(--amber) 66.6%);
+}
+
+.to-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(132px, 16vw, 188px);
+  aspect-ratio: 1;
+}
+
+.to-glow {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 30%, color-mix(in srgb, var(--amber) 55%, transparent), transparent 60%),
+    radial-gradient(circle at 72% 40%, color-mix(in srgb, var(--orange) 45%, transparent), transparent 60%),
+    radial-gradient(circle at 50% 78%, color-mix(in srgb, var(--accent) 60%, transparent), transparent 62%);
+  filter: blur(18px);
+  opacity: 0.55;
+  z-index: -1;
+}
+
+.to-icon {
+  width: 70%;
+  height: auto;
+  filter: drop-shadow(0 14px 22px rgb(80 20 70 / 0.28));
+}
+
+.to-version {
+  position: absolute;
+  bottom: 2%;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--pane);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+}
+
+.to-kicker {
+  margin: 0 0 0.45rem;
+  color: var(--accent-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.try-outro h2 {
+  margin: 0 0 0.7rem;
+  font-size: clamp(1.45rem, 1.05rem + 1.5vw, 2.15rem);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.to-text {
+  max-width: 60ch;
+  margin: 0 0 1.35rem;
+  color: var(--muted);
+  font-size: 1.04rem;
+  line-height: 1.6;
+}
+
+.to-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-bottom: 1.4rem;
+}
+
+.to-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin: 0;
+  padding: 1.05rem 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.to-facts li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.to-facts svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  fill: none;
+  stroke: var(--accent-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 680px) {
+  .try-outro {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+
+  .to-text {
+    margin-inline: auto;
+  }
+
+  .to-actions,
+  .to-facts {
+    justify-content: center;
+  }
+
+  .to-actions .button {
+    flex: 1 1 14rem;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* The icon floats a little, slowly; still with motion off. */
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .to-icon {
+    animation: to-float 6s ease-in-out infinite;
+  }
+
+  .js[data-motion="on"] .to-glow {
+    animation: to-breathe 6s ease-in-out infinite;
+  }
+}
+
+@keyframes to-float {
+
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+
+  50% {
+    transform: translateY(-6px) rotate(-1.5deg);
+  }
+}
+
+@keyframes to-breathe {
+
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+
+  50% {
+    opacity: 0.65;
+    transform: scale(1.04);
+  }
+}
+
 .live-demo {
   max-width: 1280px;
   margin: 0 auto;
@@ -3751,6 +3949,84 @@ pre.cmd .copy.done {
   font-size: 0.92rem;
 }
 
+/* The Steward as the tour's guide (P14-T82, docs/MASCOT.md §5.9): at the
+   end of the tour bar, the count of screens in a bubble beside it. It
+   uses the homepage's acts ([data-act]) at a smaller size and a smaller
+   hop, and never covers the window. */
+.ld-guide {
+  --hs-size: 60px;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.ld-guide-art {
+  display: block;
+  flex: none;
+}
+
+.ld-guide .hs-mascot {
+  filter: drop-shadow(0 4px 6px rgba(38, 25, 31, 0.14));
+}
+
+.ld-guide .ld-progress {
+  position: relative;
+  padding: 0.42rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
+}
+
+.ld-guide .ld-progress:empty {
+  display: none;
+}
+
+/* The bubble's tail, toward the Steward. */
+.ld-guide .ld-progress::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.ld-compact .ld-guide {
+  --hs-size: 52px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .ld-guide .hs-hop.hopping {
+    animation: ld-hop 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+}
+
+@keyframes ld-hop {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  35% {
+    transform: translateY(-9px);
+  }
+
+  65% {
+    transform: translateY(0);
+  }
+
+  82% {
+    transform: translateY(-3px);
+  }
+}
+
 /* The window on a soft wash of Steward's colours, like a desktop. */
 .ld-stage {
   padding: clamp(0.6rem, 2.4vw, 1.8rem);
@@ -3840,6 +4116,227 @@ pre.cmd .copy.done {
 .ld-spot.go:focus-visible {
   outline-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Show me where, step by step (P14-T82): the window dims around the next
+   control to press, a pointer glides to it, and a note says what it is and
+   where it leads. Nothing here takes clicks: the control under it does. */
+.ld-coach {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  --glide: 0.55s cubic-bezier(0.3, 0.8, 0.3, 1);
+}
+
+.ld-coach[hidden] {
+  display: none;
+}
+
+.ld-ring {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: var(--h);
+  min-width: 18px;
+  min-height: 18px;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent), 0 0 0 200vmax rgb(20 10 18 / 0.42);
+  transition: left var(--glide), top var(--glide), width var(--glide), height var(--glide);
+}
+
+/* A wave going out from the control, now and then. */
+.ld-ring::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 12px;
+  border: 2px solid var(--accent);
+  opacity: 0;
+}
+
+.ld-pointer {
+  position: absolute;
+  left: calc(var(--x) + var(--w) - 10px);
+  top: calc(var(--y) + var(--h) - 10px);
+  width: 26px;
+  height: 26px;
+  fill: #fff;
+  stroke: #26191f;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35));
+  transition: left var(--glide), top var(--glide);
+}
+
+.ld-callout {
+  position: absolute;
+  display: grid;
+  gap: 0.1rem;
+  width: max-content;
+  max-width: min(320px, 70%);
+  margin: 0;
+  padding: 0.6rem 0.85rem 0.65rem 0.95rem;
+  border-radius: 12px;
+  border-left: 4px solid var(--accent);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 12px 30px rgb(0 0 0 / 0.28);
+  font-size: 0.92rem;
+  line-height: 1.35;
+  transition: left var(--glide), top var(--glide), right var(--glide), bottom var(--glide);
+}
+
+.ld-coach[data-below="true"] .ld-callout {
+  top: calc(var(--y) + var(--h) + 18px);
+}
+
+.ld-coach[data-below="false"] .ld-callout {
+  bottom: calc(100% - var(--y) + 14px);
+}
+
+.ld-coach[data-side="right"] .ld-callout {
+  left: max(10px, var(--x));
+}
+
+.ld-coach[data-side="left"] .ld-callout {
+  right: max(10px, calc(100% - var(--x) - var(--w)));
+}
+
+.ld-ckick {
+  color: var(--accent-text);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.ld-cdo {
+  font-weight: 700;
+}
+
+.ld-cwhy {
+  color: var(--muted);
+}
+
+.ld-spot.next {
+  outline: 2px solid transparent;
+}
+
+.ld-chip.next {
+  background: var(--button);
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* In the narrow layout the window is a picture: the note is said under it. */
+.ld-coach-say {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ld-compact .ld-callout,
+.ld-compact .ld-pointer {
+  display: none;
+}
+
+.ld-compact .ld-coach-say {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  margin: 0.6rem 0 0;
+  color: var(--accent-text);
+  font-weight: 600;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] .ld-coach.arrive .ld-ring {
+    animation: ld-dim 0.45s ease-out;
+  }
+
+  .js[data-motion="on"] .ld-coach.arrive .ld-pointer {
+    animation: ld-pointer-in 0.7s cubic-bezier(0.3, 0.8, 0.3, 1) backwards, ld-tap 2.4s 0.9s ease-in-out infinite;
+  }
+
+  .js[data-motion="on"] .ld-coach:not(.arrive) .ld-pointer,
+  .js[data-motion="on"] .ld-coach.move .ld-pointer {
+    animation: ld-tap 2.4s 0.7s ease-in-out infinite;
+  }
+
+  .js[data-motion="on"] .ld-coach .ld-ring::after {
+    animation: ld-wave 2.4s 0.6s ease-out infinite;
+  }
+
+  .js[data-motion="on"] .ld-coach.arrive .ld-callout,
+  .js[data-motion="on"] .ld-coach.move .ld-callout {
+    animation: ld-note-in 0.5s 0.15s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-coach * {
+    transition: none !important;
+  }
+}
+
+[data-motion="off"] .ld-coach * {
+  transition: none;
+}
+
+@keyframes ld-dim {
+  from {
+    box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent), 0 0 0 200vmax rgb(20 10 18 / 0);
+  }
+}
+
+@keyframes ld-pointer-in {
+  from {
+    opacity: 0;
+    transform: translate(70px, 50px) rotate(12deg);
+  }
+}
+
+@keyframes ld-tap {
+
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+
+  80% {
+    transform: translate(-2px, -2px) scale(0.84);
+  }
+}
+
+@keyframes ld-wave {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+@keyframes ld-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
 }
 
 /* Show me where: every place that leads on, outlined. */
@@ -3945,10 +4442,6 @@ pre.cmd .copy.done {
 
 .ld-compact .ld-spots {
   visibility: hidden;
-}
-
-.ld-compact .ld-reveal {
-  display: none;
 }
 
 .ld-compact .ld-stage {

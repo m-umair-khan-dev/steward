@@ -81,7 +81,7 @@ test("the demo's tour: chapters, Next stop, Show me where, and Back after a jump
   await demo.getByRole("button", { name: /^Tidy: 0 of 2 screens seen$/ }).click();
   await expect(demo.locator(".ld-title b")).toHaveText("A messy Downloads");
   await expect(demo.locator(".ld-chapter").nth(2)).toHaveAttribute("aria-current", "step");
-  await demo.getByRole("button", { name: "Back", exact: true }).click();
+  await demo.locator(".ld-tools").getByRole("button", { name: "Back", exact: true }).click();
   await expect(demo.locator(".ld-title b")).toHaveText("Your home folder");
   // Show me where outlines what leads on, and says it is on.
   const reveal = demo.getByRole("button", { name: "Show me where", exact: true });
@@ -91,6 +91,111 @@ test("the demo's tour: chapters, Next stop, Show me where, and Back after a jump
   // What was seen stays seen on the next visit.
   await page.reload();
   await expect(demo.locator(".ld-progress")).toHaveText(/^3 of \d+ screens seen$/);
+});
+
+// E6-18 (P14-T82): the Try page end to end. Show me where leads through
+// the whole tour one control at a time; every photo opens; the window's
+// Back and Forward, its light and dark style and its colours work.
+test.describe("the Try page, end to end", () => {
+  const title = (page) => page.locator(".live-demo .ld-title b");
+  const spot = (page, name: string) => page.locator(`.live-demo .ld-spot[data-name="${name}"]`).first();
+
+  test("Show me where leads through every screen of the tour, one control at a time", async ({ page }) => {
+    await page.goto("try/");
+    const demo = page.locator(".live-demo");
+    await expect(title(page)).toHaveText("Your home folder");
+    await demo.getByRole("button", { name: "Show me where", exact: true }).click();
+    const coach = demo.locator(".ld-coach");
+    await expect(coach).toBeVisible();
+    await expect(demo.locator(".ld-ckick")).toHaveText(/^Browse · 2 of 4$/);
+    await expect(demo.locator(".ld-cdo")).toHaveText("Click “Documents”");
+    await expect(demo.locator(".ld-cwhy")).toHaveText("to see “A folder as cards”");
+    await expect(demo.locator(".ld-coach-say")).toHaveText("Next: Documents, for “A folder as cards”.");
+    // The spotlight sits on the control it names.
+    const next = demo.locator(".ld-spot.next");
+    await expect(next).toHaveCount(1);
+    await expect(next).toHaveAttribute("data-name", "Documents");
+    // Follow it to the end: each press is the one it shows.
+    const over = demo.locator(".ld-coach[hidden]");
+    for (let i = 0; i < 40; i++) {
+      // The next control is marked, or the tour is over.
+      await expect(next.or(over)).toHaveCount(1);
+      if (await over.count()) break;
+      const before = await title(page).textContent();
+      const name = (await demo.locator(".ld-cdo").textContent())!.slice(7, -1);
+      await expect(next).toHaveAttribute("data-name", name);
+      await next.click();
+      await expect(title(page)).not.toHaveText(before!);
+    }
+    await expect(coach).toBeHidden();
+    await expect(demo.locator(".ld-coach-say")).toHaveText("You have seen every screen of the tour.");
+    await expect(demo.locator(".ld-progress")).toHaveText("You have seen every screen in the demo.");
+    await expect(demo.getByRole("button", { name: "Show me where", exact: true })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("every photo opens in Peek, and every ⋮ opens its properties", async ({ page }) => {
+    await page.goto("try/");
+    await expect(title(page)).toHaveText("Your home folder");
+    await spot(page, "Pictures").click();
+    await spot(page, "Holiday 2026").click();
+    await expect(title(page)).toHaveText("Photos as thumbnails");
+    for (const n of [4100, 4101, 4102, 4103, 4104]) {
+      await spot(page, `IMG_${n}.jpg`).click();
+      await expect(title(page)).toHaveText("Peek");
+      await page.keyboard.press("Escape");
+      await expect(title(page)).toHaveText("Photos as thumbnails");
+      await spot(page, `More for IMG_${n}.jpg`).click();
+      await expect(title(page)).toHaveText("Properties");
+      await page.keyboard.press("Escape");
+      await expect(title(page)).toHaveText("Photos as thumbnails");
+    }
+    // None of them says it is not in the demo.
+    await expect(page.locator('.ld-spot[aria-label$="(not in this demo)"][data-name^="IMG_"]')).toHaveCount(0);
+  });
+
+  test("the window's Back and Forward, its light and dark style, and its colours", async ({ page }) => {
+    await page.goto("try/");
+    await expect(title(page)).toHaveText("Your home folder");
+    const shot = page.locator(".live-demo .ld-shot");
+    await spot(page, "Documents").click();
+    await expect(title(page)).toHaveText("A folder as cards");
+    await spot(page, "Back").click();
+    await expect(title(page)).toHaveText("Your home folder");
+    await spot(page, "Forward").click();
+    await expect(title(page)).toHaveText("A folder as cards");
+    // Dark in the main menu: the demo goes dark, the page does not.
+    await spot(page, "Main menu").click();
+    await expect(title(page)).toHaveText("The main menu");
+    await spot(page, "Dark").click();
+    await expect(shot).toHaveAttribute("src", /-dark(@2x)?\.webp$/);
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+    await spot(page, "Light").click();
+    await expect(shot).toHaveAttribute("src", /-light(@2x)?\.webp$/);
+    // A colour in Preferences › Appearance shows the page in that colour.
+    await spot(page, "Preferences").click();
+    await expect(title(page)).toHaveText("Preferences");
+    await spot(page, "Appearance").click();
+    await expect(title(page)).toHaveText("Appearance");
+    await spot(page, "Blue").click();
+    await expect(title(page)).toHaveText("Appearance: Blue");
+    await expect(shot).toHaveAttribute("src", /accent-blue-light(@2x)?\.webp$/);
+    await spot(page, "Aubergine").click();
+    await expect(title(page)).toHaveText("Appearance");
+  });
+
+  test("on a phone, the next place to go is the highlighted button", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto("try/");
+    const demo = page.locator(".live-demo");
+    await expect(title(page)).toHaveText("Your home folder");
+    await demo.getByRole("button", { name: "Show me where", exact: true }).click();
+    await expect(demo.locator(".ld-chip.next")).toHaveText("Documents");
+    await expect(demo.locator(".ld-coach-say")).toBeVisible();
+    await demo.locator(".ld-chip.next").click();
+    await expect(title(page)).toHaveText("A folder as cards");
+    await context.close();
+  });
 });
 
 test("reviews invite one, and the coffee is a plain link with a free alternative", async ({ page }) => {

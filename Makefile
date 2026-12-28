@@ -202,7 +202,7 @@ site: ## Build the website into site/dist and check every link
 
 site-test: site ## E6-08 and E6-14: the website's browser tests, then every page on every screen
 	$(SITE_RUN) -e CI=1 --ipc=host $(PLAYWRIGHT_IMAGE) sh -c '\
-	  npx playwright test --project=chromium && npx playwright test --project=display --project=display-webkit'
+	  npx playwright test --project=chromium && npx playwright test --project=display --project=display-webkit --project=crawl'
 
 store-images: ## The App Center and README images, from the captures of `make shots` (docs/screenshots/)
 	$(SITE_RUN) $(PLAYWRIGHT_IMAGE) sh -c 'npm ci --silent && node scripts/store-images.mjs'
@@ -213,8 +213,8 @@ site-preview: site ## Serve the built website at http://127.0.0.1:4321/steward/ 
 shots: images ## Light and dark screenshots for the site and AppStream (artifacts/shots/; k= for some)
 	$(RUN) -e E2E_MARK=shots -e E2E_K="$(k)" e2e
 
-demo: images ## The site's click-through demo, captured from the app (site/public/demo/)
-	$(RUN) e2e docker/scripts/run-e2e python3 tests/tools/capture_demo.py
+demo: images ## The site's click-through demo, captured from the app (site/public/demo/); only="a b" for some screens
+	$(RUN) e2e docker/scripts/run-e2e python3 tests/tools/capture_demo.py $(only)
 
 readme-gif: images ## The README's animated Tidy demo, from the app (docs/screenshots/tidy-demo-*.gif)
 	$(RUN) e2e docker/scripts/run-e2e python3 tests/tools/capture_readme_gif.py

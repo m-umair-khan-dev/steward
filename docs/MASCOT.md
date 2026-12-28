@@ -15,7 +15,8 @@ These are the owner's decisions. Do not change them without asking.
 2. **Only where it helps.** Each appearance has a job: it points to the
    next step, celebrates something the visitor did, keeps them company
    on the homepage, or (on the Inside page) shows what a section is about
-   by doing it (owner, 2026-12-27). No mascot in the guide, on the reviews
+   by doing it (owner, 2026-12-27), or (on the Try page) guides the
+   demo's tour (owner, 2026-12-28). No mascot in the guide, on the reviews
    page, in menus or as decoration on other pages.
 3. **Never in the way.** It never covers text, buttons or links, and it
    never takes clicks (`pointer-events: none`). On the homepage it is
@@ -54,6 +55,7 @@ It is never loud and never in the way.
 |---|---|
 | `site/src/components/Mascot.astro` | The drawing. One SVG per pose, with shared parts and pose extras |
 | `site/public/styles.css` | All mascot styles and animations. Search for "The Steward", `.hs-`, `.dl-cele`, `.intro-steward`, `.lost`, `.sx-empty` |
+| `site/public/steward-life.js` | What every Steward does alike: still with motion off, blinking, looking at something, replaying an act or hop (`window.StewardLife`) |
 | `site/public/home-steward.js` | The homepage companion's behaviour: places, acts, timing |
 | `site/src/pages/index.astro` | The homepage layer and its list of stations (`data-stations`) |
 | `site/src/components/Intro.astro` | The welcome screen and the Steward's six entrances |
@@ -64,6 +66,7 @@ It is never loud and never in the way.
 | `site/src/pages/404.astro` | The missing page |
 | `site/tests/mascot.spec.ts` | Scenario E6-11: every appearance |
 | `site/src/pages/inside.astro` | The Inside page and its inspector (5.8) |
+| `site/src/components/LiveDemo.astro` | The Try page's demo and its guide (5.9) |
 | `site/tests/inside.spec.ts` | Scenario E6-12: the Inside page and the inspector |
 | `site/tests/news.spec.ts` | The bell and notifications, including the ringing Steward |
 | `docs/WEBSITE-CHECKLIST.md` | What was asked for, and how each item was verified |
@@ -382,6 +385,35 @@ shows what each section is about by doing it.
   numbers, bars, trace and ticks are shown finished.
 - `aria-hidden="true"` and `pointer-events: none`, like every Steward.
 
+### 5.9 The guide on the Try page (`LiveDemo.astro`)
+
+The Try page is a click-through of Steward's real window with a tour of
+five chapters above it. The Steward stands at the end of the tour bar,
+pose `home` at 60 px (52 px in the narrow layout), with the count of
+screens seen in a speech bubble beside it. It is calmer than the homepage
+companion: it does not walk, hide or chase, and it never stands over the
+window. It uses the homepage's acts (`[data-act]` on `.ld-guide-art`) and
+a smaller hop (`ld-hop`).
+
+| What you do | What it does |
+|---|---|
+| The page opens | Waves once, then rests |
+| A new screen | A small hop; its eyes go back to the window |
+| A chapter seen to the end | `joy` |
+| Every screen seen | `joy`, then a wave |
+| A control the demo does not have (the toast) | `think` |
+| Left alone for 4 s on a screen (the places pulse) | `point`, once per screen |
+| Show me where, and each step it leads | `point` |
+| Back, or Esc | `look` |
+| Start again | `wave` |
+| Nothing for 45 s | `sleep`; anything you do wakes it (`look`) |
+| Keyboard focus moves in the demo | Its eyes follow the focus |
+
+- It blinks every 4 to 9 s, never while the tab is hidden.
+- **Motion off:** it rests and nothing changes; the bubble still counts.
+- `aria-hidden="true"`: the bubble beside it (`aria-live`) says what it
+  means.
+
 ## 6. Motion and accessibility
 
 - Every animation sits inside `@media (prefers-reduced-motion:
@@ -443,6 +475,10 @@ Scenario **E6-11** in `site/tests/mascot.spec.ts`:
   away does nothing;
 - the chase never starts from touch or with reduced motion.
 
+Scenario **E6-17** (same file): the Try page's guide, beside the window
+and never over it, its wave, hop, think, point and joy, and stillness with
+reduced motion.
+
 `site/tests/news.spec.ts` covers the bell and the ringing Steward.
 
 Run them with `make site-test`. One file at a time works too:
@@ -494,3 +530,4 @@ motion, then calm.
 | P6-T39 | Six welcome entrances |
 | P6-T40 | Homepage Steward 30% bigger and there from the moment the page loads, with the startled entrance; welcome Steward 30% bigger, and centred under the tagline so it never covers the text |
 | P6-T41 | The chase Easter egg: shake the mouse and it runs after a ghost pointer |
+| P14-T82 | The guide on the Try page; blinking, looking and replaying shared by every Steward (`steward-life.js`) |

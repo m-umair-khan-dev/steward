@@ -395,11 +395,10 @@ const commands = [
     // Without script every section, number and bar is already in place.
     (function () {
       var root = document.documentElement;
-      var still = function () { return root.dataset.motion !== "on" || window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+      var life = window.StewardLife, still = life.still;
       var steward = document.querySelector(".ix-steward");
       var say = steward && steward.querySelector(".ix-say");
       var links = Array.prototype.slice.call(document.querySelectorAll(".ix-chapters a"));
-      var timers = [];
 
       // The rail sits just under the sticky header, whose height changes
       // with the screen (two rows on a phone).
@@ -422,7 +421,7 @@ const commands = [
           if (on && steward && steward.dataset.tool !== a.dataset.tool) {
             steward.dataset.tool = a.dataset.tool;
             if (say) say.textContent = a.dataset.say;
-            if (!still()) { steward.classList.remove("swap"); void steward.offsetWidth; steward.classList.add("swap"); }
+            life.replay(steward, "swap");
           }
         });
       }
@@ -433,26 +432,14 @@ const commands = [
       chapters.forEach(function (c) { watch.observe(c); });
 
       // It blinks now and then, and only then.
-      (function blink() {
-        timers.push(setTimeout(function () {
-          if (steward && !still() && !document.hidden) {
-            steward.classList.add("blink");
-            setTimeout(function () { steward.classList.remove("blink"); }, 220);
-          }
-          blink();
-        }, 4200 + Math.random() * 3800));
-      })();
+      if (steward) life.blinkEvery(steward, 4200, 8000);
 
       // Accessibility: its eyes follow keyboard focus (not clicks), and it
       // nods when focus lands somewhere new.
       var eyesAt = function (el) {
         if (!steward) return;
-        var s = steward.getBoundingClientRect(), r = el.getBoundingClientRect();
-        var dx = (r.left + r.width / 2) - (s.left + s.width * 0.42), dy = (r.top + r.height / 2) - (s.top + s.height * 0.6);
-        var d = Math.max(1, Math.hypot(dx, dy));
-        steward.style.setProperty("--lx", (dx / d * 2.6).toFixed(2) + "px");
-        steward.style.setProperty("--ly", (dy / d * 2).toFixed(2) + "px");
-        if (!still()) { steward.classList.remove("nod"); void steward.offsetWidth; steward.classList.add("nod"); }
+        life.lookAt(steward, el);
+        life.replay(steward, "nod");
       };
       document.addEventListener("focusin", function (e) {
         var el = e.target;
@@ -460,7 +447,7 @@ const commands = [
         if (steward && steward.dataset.tool === "focus") eyesAt(el);
       });
       document.addEventListener("pointerdown", function () {
-        if (steward) { steward.style.removeProperty("--lx"); steward.style.removeProperty("--ly"); }
+        life.lookAt(steward, null);
       });
 
       // The practice toolbar: what each control tells the screen reader.
