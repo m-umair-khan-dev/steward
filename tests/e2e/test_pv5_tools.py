@@ -580,3 +580,22 @@ def test_PV5_18_audio_visualizer_makes_a_portrait_video(app, home):
     wait_for(lambda: out.exists(), "the video", timeout=120)
     assert video_size(out) == (1080, 1920)
     assert has_sound(out)
+
+
+def test_PV5_19_create_a_pdf_from_two_pictures(app, home):
+    folder = picture(home, "a-mountains.jpg")
+    shutil.copy(MEDIA / "logo-final.png", folder / "b-logo.png")
+    app.open_folder(folder)
+    wait_for(lambda: {"a-mountains.jpg", "b-logo.png"} <= set(app.folder()["items"]), "both listed")
+    app.select("a-mountains.jpg", "b-logo.png")
+    wait_for(lambda: len(app.folder()["selection"]) == 2, "both selected")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Create PDF", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Move b-logo.png up", role="button"), "the page order")
+    assert app.locate("A4", role="radio button")
+    app.a11y_click("Create", role="button", within="Create PDF")
+    out = folder / "a-mountains (pictures).pdf"
+    wait_for(lambda: out.exists(), "the PDF", timeout=60)
+    data = out.read_bytes()
+    assert data.startswith(b"%PDF-") and b"/Count 2" in data

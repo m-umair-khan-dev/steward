@@ -402,7 +402,12 @@ mod tests {
         let ids: Vec<_> = tools.iter().map(|t| t.id.0.as_str()).collect();
         assert_eq!(
             ids,
-            ["tool:compress", "tool:resize", "tool:crop"],
+            [
+                "tool:compress",
+                "tool:resize",
+                "tool:crop",
+                "tool:create-pdf"
+            ],
             "vips' tools, in wheel order"
         );
         let compress = &tools[0];

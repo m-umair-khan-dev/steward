@@ -269,6 +269,18 @@
           ],
           "description": "tool:visualizer. 1920×1080, 1080×1920 or 1080×1080."
         },
+        "page": {
+          "enum": [
+            "a4",
+            "letter",
+            "picture"
+          ],
+          "description": "tool:create-pdf. Page size, turned to suit each picture, or each picture's own shape."
+        },
+        "margins": {
+          "type": "boolean",
+          "description": "tool:create-pdf. Leave a margin around each picture."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio and Audio Visualizer
+## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer and Create PDF
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -41,6 +41,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Audio Channels (P5): a recording as mono (both sides mixed) or stereo (mono on both sides), with a volume for each side, sample rate kept, through FFmpeg | Done, with engine and Steward e2e tests |
 | Bleep Audio (P5): parts of a recording marked on its waveform (drag across, or Add Bleep at the position) replaced by a 1 kHz tone, the rest untouched, through FFmpeg | Done, with engine and Steward e2e tests |
 | Audio Visualizer (P5): a recording made into an MP4 that moves with it (waveform or spectrum bars), landscape, portrait or square, through FFmpeg | Done, with engine and Steward e2e tests |
+| Create PDF (P5): pictures (JPEG, PNG, WebP, HEIC, AVIF, TIFF, GIF) as one PDF, a page each in an order set in the window, on A4, US Letter (turned to suit each picture) or each picture's own shape, with or without margins; vips makes upright JPEGs and Pivot writes the PDF itself | Done, with engine and Steward e2e tests |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it

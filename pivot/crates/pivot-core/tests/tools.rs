@@ -1260,3 +1260,43 @@ fn pv5_21_visualizer_makes_a_video_as_long_as_the_sound() {
     assert_eq!(video_shape(&made), (1080, 1080, true));
     assert!((duration(&made) - 2.0).abs() < 0.2, "{}", duration(&made));
 }
+
+#[test]
+fn pv5_22_create_pdf_makes_one_page_per_picture_in_order() {
+    let Some(r) = runner_with_vips() else { return };
+    let d = temp("create-pdf");
+    let wide = d.join("wide.jpg");
+    let tall = d.join("tall.png");
+    vips(&["black", wide.to_str().unwrap(), "1200", "800"]);
+    vips(&[
+        "black",
+        tall.to_str().unwrap(),
+        "400",
+        "600",
+        "--bands",
+        "4",
+    ]);
+    let result = r.run(
+        &Request {
+            operation: OperationId::tool("create-pdf"),
+            inputs: vec![wide.clone(), tall.clone()],
+            output_folder: None,
+            replace_original: false,
+            options: Options::new(),
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("wide (pictures).pdf");
+    assert_eq!(sniff(&made).unwrap(), Some(Format::Pdf));
+    if let Ok(out) = Command::new("pdfinfo").arg(&made).output() {
+        let info = String::from_utf8_lossy(&out.stdout);
+        assert!(out.status.success(), "a PDF poppler reads");
+        assert!(
+            info.lines()
+                .any(|l| l.starts_with("Pages:") && l.ends_with(" 2")),
+            "{info}"
+        );
+    }
+}

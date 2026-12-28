@@ -13,6 +13,7 @@
 pub mod bleep;
 pub mod channels;
 pub mod compress;
+pub mod create_pdf;
 pub mod crop;
 pub mod join;
 pub mod metadata;
@@ -715,6 +716,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &channels::Channels,
         &bleep::Bleep,
         &visualizer::Visualizer,
+        &create_pdf::CreatePdf,
     ]
 }
 

@@ -58,7 +58,7 @@ impl Engine for Subtitles {
             _ => return Err(PlanError::Unsupported),
         };
         Ok(Plan {
-            steps: vec![Step::Native(step)],
+            steps: vec![Step::Native(Box::new(step))],
             output: Output::File(format!("out.{}", to.ext())),
         })
     }

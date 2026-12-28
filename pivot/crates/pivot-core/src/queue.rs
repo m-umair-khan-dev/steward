@@ -360,7 +360,7 @@ mod tests {
         }
         fn plan(&self, _: &EngineInfo, _: Format, _: Format, _: &Paths) -> Result<Plan, PlanError> {
             Ok(Plan {
-                steps: vec![Step::Native(slow_step)],
+                steps: vec![Step::Native(Box::new(slow_step))],
                 output: Output::File("out.txt".into()),
             })
         }

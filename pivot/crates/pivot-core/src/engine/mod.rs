@@ -31,18 +31,21 @@ pub struct EngineInfo {
     pub features: BTreeSet<String>,
 }
 
+/// Work done inside Pivot: (input, output folder), real paths.
+pub type NativeWork = Box<dyn Fn(&Path, &Path) -> std::io::Result<()> + Send + Sync>;
+
 /// One step of a plan.
 pub enum Step {
     /// Run `program` with `args`. Paths in `args` are as the process sees
-    /// them: inside the sandbox, the input is under `/in` and the output
-    /// folder is `/out` (see [`Paths`]).
+    /// them: inside the sandbox, the input is under `/tmp/in` and the output
+    /// folder is `/tmp/out` (see [`Paths`]).
     Run {
         program: PathBuf,
         args: Vec<OsString>,
     },
     /// Work done inside Pivot, in memory-safe Rust: (input, output folder),
     /// real paths.
-    Native(fn(&Path, &Path) -> std::io::Result<()>),
+    Native(NativeWork),
     /// Make a folder inside the output folder.
     MakeDir(&'static str),
 }
