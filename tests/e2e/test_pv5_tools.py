@@ -915,6 +915,9 @@ def test_PV6_09_a_pdf_to_svg_drawings_and_to_html_from_more(app, home):
              timeout=30)
     assert all(p.read_text().lstrip().startswith("<?xml") for p in pages.iterdir())
 
+    # Steward selects the drawings it made; the PDF is chosen again.
+    app.select("plan.pdf")
+    wait_for(lambda: app.folder()["selection"] == ["plan.pdf"], "the PDF selected again")
     app.action("win.pivot-convert")
     wait_for(lambda: "More choices" in app.a11y_names(), "the More petal", timeout=15)
     app.a11y_click("More choices", role="menu item", within="Convert and edit")
