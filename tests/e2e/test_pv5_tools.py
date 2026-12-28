@@ -182,6 +182,7 @@ def test_PV5_04_edit_metadata_changes_one_field_removes_another_and_undo(app, ho
     app.press("ctrl+a")
     app.type_text("Summer")
     wait_for(lambda: "2 changes to save." in app.a11y_names(), "two changes counted")
+    app.screenshot(OUT / "metadata-light.png")
     app.a11y_click("Save", role="button", within="Edit Metadata")
 
     out = folder / "holiday (edited).jpg"

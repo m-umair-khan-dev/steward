@@ -149,7 +149,10 @@ Item {
         if (!from || from.bytes <= 0 || to === undefined)
             return ""
         const percent = Math.round((to - from.bytes) / from.bytes * 100)
-        return percent <= 0 ? qsTr("%1% smaller").arg(-percent) : qsTr("%1% larger").arg(percent)
+        // About the same size (Edit Metadata): nothing worth saying.
+        if (percent === 0)
+            return ""
+        return percent < 0 ? qsTr("%1% smaller").arg(-percent) : qsTr("%1% larger").arg(percent)
     }
 
     Connections {
@@ -363,8 +366,8 @@ Item {
                         radius: tool.theme.radiusSmall
                         color: tool.theme.surface
                         Accessible.role: Accessible.StaticText
-                        Accessible.name: qsTr("Saved %1, %2, %3").arg(tool.fileName(modelData.output))
-                                             .arg(sizes).arg(tool.change(from, modelData.bytes))
+                        Accessible.name: [qsTr("Saved %1").arg(tool.fileName(modelData.output)), sizes,
+                                          tool.change(from, modelData.bytes)].filter(p => p !== "").join(", ")
                         Column {
                             id: resultColumn
                             x: 12
