@@ -3646,6 +3646,121 @@ pre.cmd .copy.done {
   margin: 0 auto;
 }
 
+/* The tour (P14-T81): a chapter per part of Steward, a dot per screen. */
+.ld-tour {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.ld-tour ol {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border-radius: 999px;
+  background: var(--sunken);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ld-chapter {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.3rem 0.9rem 0.3rem 0.35rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s, box-shadow 0.2s;
+}
+
+.ld-chapter:hover {
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+}
+
+.ld-chapter[aria-current] {
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.14);
+}
+
+.ld-chapter:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.ld-num {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid var(--line);
+}
+
+.ld-chapter[aria-current] .ld-num,
+.ld-chapter.done .ld-num {
+  background: var(--button);
+  border-color: transparent;
+  color: #fff;
+}
+
+.ld-cname {
+  font-weight: 600;
+}
+
+.ld-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.ld-dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  box-sizing: border-box;
+  transition: background-color 0.25s, transform 0.25s;
+}
+
+.ld-dots i.seen {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.ld-dots i.here {
+  transform: scale(1.35);
+}
+
+.ld-progress {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* The window on a soft wash of Steward's colours, like a desktop. */
+.ld-stage {
+  padding: clamp(0.6rem, 2.4vw, 1.8rem);
+  border-radius: 22px;
+  background:
+    radial-gradient(60% 80% at 10% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    radial-gradient(60% 80% at 100% 100%, rgb(244 170 120 / 0.28), transparent 70%),
+    var(--sunken);
+}
+
 .ld-bar {
   display: flex;
   flex-wrap: wrap;
@@ -3716,15 +3831,56 @@ pre.cmd .copy.done {
 
 .ld-spot:hover,
 .ld-spot:focus-visible {
-  outline: 2px solid rgb(233 84 32 / 0.55);
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
   outline-offset: -1px;
-  background: rgb(233 84 32 / 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .ld-spot.go:hover,
 .ld-spot.go:focus-visible {
-  outline-color: #e95420;
-  background: rgb(233 84 32 / 0.14);
+  outline-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Show me where: every place that leads on, outlined. */
+.ld-show .ld-spot.go {
+  outline: 2px dashed var(--accent);
+  outline-offset: -1px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+/* Left alone, the places that lead on pulse three times. */
+.ld-nudge .ld-spot.go {
+  animation: ld-nudge 1.6s ease-in-out 3;
+}
+
+@keyframes ld-nudge {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 45%, transparent), inset 0 0 0 2px var(--accent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ld-nudge .ld-spot.go {
+    animation: none;
+    outline: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent);
+    outline-offset: -1px;
+  }
+
+  .ld-chapter,
+  .ld-dots i {
+    transition: none;
+  }
+}
+
+.ld-tools .ld-next {
+  background: var(--button);
+  border-color: transparent;
+  color: #fff;
+}
+
+.ld-tools .ld-reveal[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
 }
 
 .ld-toast {
@@ -3789,6 +3945,15 @@ pre.cmd .copy.done {
 
 .ld-compact .ld-spots {
   visibility: hidden;
+}
+
+.ld-compact .ld-reveal {
+  display: none;
+}
+
+.ld-compact .ld-stage {
+  padding: 0;
+  background: none;
 }
 
 .ld-compact .ld-tools button {
