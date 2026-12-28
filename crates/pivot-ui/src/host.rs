@@ -166,6 +166,42 @@ pub fn window_visible() -> bool {
     WINDOW_VISIBLE.load(Ordering::SeqCst)
 }
 
+/// The host app's look (appearance.schema.json), when Pivot is embedded.
+/// `None` in the standalone app, which reads the desktop instead.
+static HOST_APPEARANCE: Mutex<Option<String>> = Mutex::new(None);
+static APPEARANCE_HOOK: OnceLock<fn(&str)> = OnceLock::new();
+
+/// Called with every new host appearance (Steward writes it to a file for
+/// other programs). Set once, before the window loads.
+pub fn on_appearance(hook: fn(&str)) -> bool {
+    APPEARANCE_HOOK.set(hook).is_ok()
+}
+
+pub fn set_host_appearance(json: &str) {
+    let changed = {
+        let mut slot = HOST_APPEARANCE.lock().unwrap_or_else(|e| e.into_inner());
+        if slot.as_deref() == Some(json) {
+            false
+        } else {
+            *slot = Some(json.to_string());
+            true
+        }
+    };
+    if changed {
+        if let Some(hook) = APPEARANCE_HOOK.get() {
+            hook(json);
+        }
+        crate::service::appearance_changed();
+    }
+}
+
+pub fn host_appearance() -> Option<String> {
+    HOST_APPEARANCE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
 /// Asks in a window whether `app` may run jobs without asking each time.
 /// False when no window can ask.
 pub fn request_allow(app: &str, reply: AllowReply) -> bool {

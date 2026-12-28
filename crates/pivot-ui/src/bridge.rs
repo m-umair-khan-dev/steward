@@ -26,6 +26,19 @@ pub mod qobject {
         type QString = cxx_qt_lib::QString;
     }
 
+    #[namespace = "Qt"]
+    unsafe extern "C++" {
+        include!("cxx-qt-lib/qguiapplication.h");
+        type KeyboardModifiers = cxx_qt_lib::KeyboardModifiers;
+    }
+
+    // Declared again from cxx-qt-lib, which offers it only on an instance.
+    #[namespace = "rust::cxxqtlib1"]
+    unsafe extern "C++" {
+        #[rust_name = "keyboard_modifiers_now"]
+        fn qguiapplicationKeyboardModifiers() -> KeyboardModifiers;
+    }
+
     extern "RustQt" {
         #[qobject]
         #[qml_element]
@@ -105,6 +118,18 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "startsHidden"]
         fn starts_hidden(self: &PivotHost) -> bool;
+
+        /// Whether Shift is held now. During a system drag Qt keeps key
+        /// presses to itself, so a host polls this to see a Shift tap.
+        #[qinvokable]
+        #[cxx_name = "shiftHeld"]
+        fn shift_held(self: &PivotHost) -> bool;
+
+        /// An embedding app hands over its look (appearance.schema.json);
+        /// Pivot1 clients get it from GetAppearance and AppearanceChanged.
+        #[qinvokable]
+        #[cxx_name = "setHostAppearance"]
+        fn set_host_appearance(self: &PivotHost, json: &QString);
 
         /// The appearance JSON the D-Bus service would send now.
         #[qinvokable]
@@ -273,6 +298,15 @@ impl qobject::PivotHost {
 
     fn window_visible(&self, visible: bool) {
         host::set_window_visible(visible);
+    }
+
+    fn shift_held(&self) -> bool {
+        let mods = qobject::keyboard_modifiers_now();
+        mods.test_flag(cxx_qt_lib::KeyboardModifier::ShiftModifier)
+    }
+
+    fn set_host_appearance(&self, json: &QString) {
+        host::set_host_appearance(&json.to_string());
     }
 
     fn starts_hidden(&self) -> bool {
