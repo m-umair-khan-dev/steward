@@ -14,7 +14,7 @@ RUN := docker run --rm -i --security-opt seccomp=unconfined --security-opt appar
 	-v pivot-cargo-registry:/usr/local/cargo/registry \
 	$(IMAGE)
 
-.PHONY: help image test dbus-test lint fmt shell build dist install uninstall shell-install shell-pack shell-uninstall
+.PHONY: help image test dbus-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -40,6 +40,9 @@ dbus-test: build ## The Pivot1 D-Bus contract against a real pivot-app, on a pri
 
 dist: image volumes ## Build optimised pivot and pivot-app into dist/
 	$(RUN) sh -c 'cargo build --release -p pivot-cli -p pivot-app && mkdir -p dist && cp /var/cache/cargo-target/release/pivot /var/cache/cargo-target/release/pivot-app dist/'
+
+deb: dist ## Pivot's own .deb, into dist/ (it brings its engines as Recommends)
+	$(RUN) packaging/build-deb dist
 
 EXT_UUID := pivot@m-umair-khan-dev.github.io
 EXT_DIR := shell/$(EXT_UUID)
@@ -86,7 +89,7 @@ uninstall: ## Remove everything install put in place
 lint: image volumes ## Formatting and clippy
 	$(RUN) cargo fmt --all --check
 	$(RUN) cargo clippy --workspace --all-targets -- -D warnings
-	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck data/integrations/nautilus/*'
+	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck data/integrations/nautilus/* packaging/build-deb'
 	$(RUN) python3 -m pyflakes tests/dbus
 	$(RUN) sh -c 'node --check $(EXT_DIR)/extension.js && python3 -m json.tool $(EXT_DIR)/metadata.json >/dev/null' 
 

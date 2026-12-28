@@ -68,9 +68,7 @@ qml6-module-qtquick-templates, qml6-module-qtquick-layouts, qml6-module-qtquick-
 qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qml6-module-qtquick-dialogs, \
 qml6-module-qtquick-pdf, qml6-module-qtmultimedia, qml6-module-qtcore, qt6-wayland, qt6-svg-plugins, \
 shared-mime-info, bubblewrap, python3, libarchive-tools, dbus-user-session | dbus-x11"""
-# ffmpeg and libvips-tools are the engines Convert… (Pivot) uses for sound,
-# video and pictures (HEIC, AVIF, WebP, TIFF); poppler-utils also does PDFs.
-recommends = "gvfs, xdg-user-dirs, poppler-utils, gnome-keyring, fuse3, ffmpeg, libvips-tools"
+recommends = "gvfs, xdg-user-dirs, poppler-utils, gnome-keyring, fuse3"
 suggests = "nautilus"
 changelog = "../../target/package/changelog"
 maintainer-scripts = "../../packaging/debian/scripts"

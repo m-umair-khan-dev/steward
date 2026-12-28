@@ -27,8 +27,7 @@ python3 -I packaging/make-changelog "$release" > "$stage/changelog"
 # STEWARD_ONEDRIVE_CLIENT_ID (the Microsoft Entra application id, a CI
 # secret) turns OneDrive on; without it the build says OneDrive is not
 # available (ADR 0017).
-# Convert… (Pivot, PV3) is built in; its engines are Recommends of the package.
-cargo build --release --locked -p steward -p steward-indexer -p steward-cloud --features steward/pivot
+cargo build --release --locked -p steward -p steward-indexer -p steward-cloud
 # The update helper (ADR 0024) is root-run through pkexec; only the .deb has it.
 cargo build --release --locked -p steward-cli --bin steward-update-helper
 variant=()
