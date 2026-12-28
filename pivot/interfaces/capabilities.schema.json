@@ -169,9 +169,10 @@
             "area",
             "span",
             "times",
-            "spans"
+            "spans",
+            "pages"
           ],
-          "description": "fields: named fields to change or remove, given as an object; its default is {}. area: a box {x, y, w, h} in fractions of the picture; its default is the whole picture. span: {start, end} in seconds, end null for the rest; its default is all of it. times: a list of seconds; its default is []. spans: a list of {start, end}; its default is []."
+          "description": "fields: named fields to change or remove, given as an object; its default is {}. area: a box {x, y, w, h} in fractions of the picture; its default is the whole picture. span: {start, end} in seconds, end null for the rest; its default is all of it. times: a list of seconds; its default is []. spans: a list of {start, end}; its default is []. pages: a document's pages in a new order, a list of {page, rotate}; its default, [], leaves it as it is."
         },
         "choices": {
           "type": "array",
@@ -210,7 +211,8 @@
             "string",
             "number",
             "boolean",
-            "object"
+            "object",
+            "array"
           ]
         },
         "when": {

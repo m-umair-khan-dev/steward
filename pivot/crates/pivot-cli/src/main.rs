@@ -215,6 +215,7 @@ fn option_lines(op: &Operation) -> Vec<String> {
                 OptionKind::Span => "start-end".into(),
                 OptionKind::Times => "time,time,…".into(),
                 OptionKind::Spans => "start-end,start-end,…".into(),
+                OptionKind::Pages => "page[:turn],page[:turn],…".into(),
             };
             let default = match &o.default {
                 OptionValue::Bool(b) => (if *b { "yes" } else { "no" }).to_string(),
@@ -227,6 +228,12 @@ fn option_lines(op: &Operation) -> Vec<String> {
                 OptionValue::Spans(s) => s
                     .iter()
                     .map(|s| format!("{}-{}", s.start, s.end.unwrap_or(s.start)))
+                    .collect::<Vec<_>>()
+                    .join(","),
+                OptionValue::Pages(p) if p.is_empty() => "as is".into(),
+                OptionValue::Pages(p) => p
+                    .iter()
+                    .map(|c| format!("{}:{}", c.page, c.rotate))
                     .collect::<Vec<_>>()
                     .join(","),
                 OptionValue::Times(t) if t.is_empty() => "none".into(),

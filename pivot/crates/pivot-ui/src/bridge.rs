@@ -125,6 +125,18 @@ pub mod qobject {
         #[cxx_name = "frameRead"]
         fn frame_read(self: Pin<&mut PivotHost>, uri: QString, seconds: f64, result: QString);
 
+        /// What `readPages(uri)` found: `{"count": pages}` or
+        /// `{"error": "..."}`. Each page's picture follows as `pageRead`.
+        #[qsignal]
+        #[cxx_name = "pagesRead"]
+        fn pages_read(self: Pin<&mut PivotHost>, uri: QString, result: QString);
+
+        /// A small picture of one page (from 1) after `readPages(uri)`:
+        /// `{"source": "file:///..."}` or `{"error": "..."}`.
+        #[qsignal]
+        #[cxx_name = "pageRead"]
+        fn page_read(self: Pin<&mut PivotHost>, uri: QString, page: i32, result: QString);
+
         /// A program asked to run jobs without showing a window. Answer
         /// with `allowAnswered(token, allowed)`.
         #[qsignal]
@@ -162,6 +174,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "readTimeline"]
         fn read_timeline(self: &PivotHost, uri: &QString);
+
+        /// Counts a PDF's pages and then draws a small picture of each, in
+        /// order, away from the window's thread; the answers come as
+        /// `pagesRead(uri, result)` and then `pageRead(uri, page, result)`.
+        /// A later call stops the pictures of an earlier one.
+        #[qinvokable]
+        #[cxx_name = "readPages"]
+        fn read_pages(self: &PivotHost, uri: &QString);
 
         /// A video's frame at `seconds`, away from the window's thread; the
         /// answer comes as `frameRead(uri, seconds, result)`.
@@ -418,6 +438,45 @@ impl qobject::PivotHost {
                 Err(e) => serde_json::json!({ "error": e.message }),
             };
             let _ = qt.queue(move |this| this.frame_read(q(&uri), seconds, q(&result.to_string())));
+        });
+    }
+
+    fn read_pages(&self, uri: &QString) {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        /// Which `readPages` call is the latest; older ones stop drawing.
+        static LATEST: AtomicU64 = AtomicU64::new(0);
+        /// Pages drawn at most; later ones show only their number.
+        const MOST_PICTURES: u32 = 300;
+        let call = LATEST.fetch_add(1, Ordering::SeqCst) + 1;
+        let uri = uri.to_string();
+        let qt = self.qt_thread();
+        let queue = host::queue();
+        std::thread::spawn(move || {
+            let path = host::to_path(&uri);
+            let runner = queue.runner();
+            let count = runner.page_count(&path);
+            let result = match &count {
+                Ok(n) => serde_json::json!({ "count": n }),
+                Err(e) => serde_json::json!({ "error": e.message }),
+            };
+            let told = uri.clone();
+            let _ = qt.queue(move |this| this.pages_read(q(&told), q(&result.to_string())));
+            let Ok(count) = count else { return };
+            for page in 1..=count.min(MOST_PICTURES) {
+                if LATEST.load(Ordering::SeqCst) != call {
+                    return;
+                }
+                let result = match runner.page_picture(&path, page) {
+                    Ok(picture) => {
+                        serde_json::json!({ "source": pivot_core::uri::from_path(&picture) })
+                    }
+                    Err(e) => serde_json::json!({ "error": e.message }),
+                };
+                let told = uri.clone();
+                let _ = qt.queue(move |this| {
+                    this.page_read(q(&told), page as i32, q(&result.to_string()))
+                });
+            }
         });
     }
 

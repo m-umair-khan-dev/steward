@@ -32,6 +32,11 @@
 // A tool that combines its files (Join Videos) lists them in order, each
 // with Move Up and Move Down; the first comes first and sets the size.
 //
+// A tool with a "pages" option (Organize Pages) gets the PDF's pages as pictures,
+// each with Turn Left, Turn Right, Remove (or Restore), Move Earlier and
+// Move Later, and Turn All, Reverse Order and Undo All Changes above them.
+// Removed pages stay in place, dimmed, until restored.
+//
 // A tool with "bleeps" (Bleep Audio) gets a waveform with a bleep lane:
 // drag across it, or Add Bleep at the position, to mark a part; each mark
 // can be removed.
@@ -130,6 +135,14 @@ Item {
     readonly property bool hasBleeps: options.some(o => o.key === "bleeps")
     readonly property var bleeps: values.bleeps || []
     readonly property bool needsTimeline: hasSpan || hasTimes || hasCuts || hasBleeps
+    // A PDF's pages as they will be, for Organize Pages: each {page, rotate,
+    // removed}, in the new order.
+    readonly property bool hasPages: options.some(o => o.type === "pages")
+    property var pageList: []
+    property var pagePictures: ({})
+    property string pagesState: ""  // reading, ready or failed
+    property string pagesError: ""
+    readonly property int keptPages: pageList.filter(p => !p.removed).length
 
     // Edit Metadata, Crop, Trim and Save Frames need something to change; other tools always can run.
     readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
@@ -137,6 +150,7 @@ Item {
                                    && (!hasSpan || span.start > 0.0005 || span.end !== null || values.silence === true)
                                    && (!hasTimes || times.length > 0)
                                    && (!hasBleeps || bleeps.length > 0)
+                                   && (!hasPages || (values.order || []).length > 0)
                                    && (!hasCuts || (cuts.length > 0 && keptParts > 0
                                                     && (values.result !== "join" || removed.length > 0)))
     // "remove_all" is the editor's own button when there are fields; turning
@@ -178,6 +192,14 @@ Item {
         scrub = 0
         frameSource = ""
         frameReading = false
+        pageList = []
+        pagePictures = ({})
+        pagesError = ""
+        pagesState = ""
+        if (hasPages && files.length > 0) {
+            pagesState = "reading"
+            host.readPages(files[0].uri)
+        }
         if (needsTimeline && files.length > 0) {
             timelineState = "reading"
             host.readTimeline(files[0].uri)
@@ -312,6 +334,43 @@ Item {
     function removeBleep(index) {
         setValue("bleeps", bleeps.filter((_, i) => i !== index))
     }
+    // The new pages: only a change is sent, so "as it is" stays empty.
+    function setPages(list) {
+        pageList = list
+        const changed = list.some((p, i) => p.page !== i + 1 || p.rotate !== 0 || p.removed)
+        setValue("order", changed ? list.filter(p => !p.removed).map(p => ({ page: p.page, rotate: p.rotate }))
+                                  : [])
+    }
+    function turnPage(index, by) {
+        setPages(pageList.map((p, i) => i !== index ? p
+            : { page: p.page, rotate: ((p.rotate + by) % 360 + 360) % 360, removed: p.removed }))
+    }
+    function turnAllPages(by) {
+        setPages(pageList.map(p => ({ page: p.page, rotate: ((p.rotate + by) % 360 + 360) % 360,
+                                      removed: p.removed })))
+    }
+    function togglePage(index) {
+        setPages(pageList.map((p, i) => i !== index ? p
+            : { page: p.page, rotate: p.rotate, removed: !p.removed }))
+    }
+    function movePage(index, by) {
+        const to = index + by
+        if (to < 0 || to >= pageList.length)
+            return
+        const list = pageList.slice()
+        const item = list.splice(index, 1)[0]
+        list.splice(to, 0, item)
+        setPages(list)
+    }
+    function reversePages() {
+        setPages(pageList.slice().reverse())
+    }
+    function resetPages(count) {
+        const list = []
+        for (let i = 1; i <= count; i++)
+            list.push({ page: i, rotate: 0, removed: false })
+        setPages(list)
+    }
     function removeFrame(t) {
         setValue("times", times.filter(x => x !== t))
     }
@@ -429,6 +488,29 @@ Item {
             const answer = JSON.parse(result)
             if (!answer.error)
                 tool.frameSource = answer.source
+        }
+        function onPagesRead(uri, result) {
+            if (!tool.visible || tool.pagesState !== "reading" || !tool.files.length
+                    || uri !== tool.files[0].uri)
+                return
+            const answer = JSON.parse(result)
+            if (answer.error) {
+                tool.pagesError = answer.error
+                tool.pagesState = "failed"
+            } else {
+                tool.resetPages(answer.count)
+                tool.pagesState = "ready"
+            }
+        }
+        function onPageRead(uri, page, result) {
+            if (!tool.visible || !tool.files.length || uri !== tool.files[0].uri)
+                return
+            const answer = JSON.parse(result)
+            if (!answer.source)
+                return
+            const pictures = Object.assign({}, tool.pagePictures)
+            pictures[page] = answer.source
+            tool.pagePictures = pictures
         }
         function onPreviewRead(uri, result) {
             if (!tool.visible || tool.previewState !== "reading" || !tool.files.length
@@ -713,6 +795,14 @@ Item {
                         active: tool.hasCuts && tool.phase === "ready" && tool.files.length > 0
                         visible: active
                         sourceComponent: cutsEditor
+                    }
+
+                    // The pages (Organize Pages).
+                    Loader {
+                        width: parent.width
+                        active: tool.hasPages && tool.phase === "ready" && tool.files.length > 0
+                        visible: active
+                        sourceComponent: pagesEditor
                     }
 
                     // The bleep lane (Bleep Audio).
@@ -1738,6 +1828,173 @@ Item {
 
     // The waveform with the marked parts over it and a position; Add Bleep;
     // the marks, each removable.
+    Component {
+        id: pagesEditor
+        Column {
+            id: pagesBox
+            spacing: 10
+            readonly property bool rtl: Qt.application.layoutDirection === Qt.RightToLeft
+            Text {
+                objectName: "pivotPagesState"
+                width: parent.width
+                wrapMode: Text.Wrap
+                text: tool.pagesState === "reading" ? qsTr("Reading the pages…")
+                    : tool.pagesState === "failed" ? tool.pagesError
+                    : tool.keptPages === 0 ? qsTr("Keep at least one page.")
+                    : tool.keptPages === tool.pageList.length
+                      ? qsTr("%n page(s)", "", tool.pageList.length)
+                      : qsTr("%1 of %n page(s) kept", "", tool.pageList.length).arg(tool.keptPages)
+                color: tool.pagesState === "failed" || tool.keptPages === 0 && tool.pagesState === "ready"
+                       ? tool.theme.danger : tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+            Flow {
+                visible: tool.pagesState === "ready"
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [
+                        { icon: "turn-left", name: qsTr("Turn all pages left"), act: () => tool.turnAllPages(-90) },
+                        { icon: "turn-right", name: qsTr("Turn all pages right"), act: () => tool.turnAllPages(90) }
+                    ]
+                    PivotButton {
+                        required property var modelData
+                        theme: tool.theme
+                        icon: modelData.icon
+                        accessibleName: modelData.name
+                        onClicked: modelData.act()
+                    }
+                }
+                PivotButton {
+                    theme: tool.theme
+                    text: qsTr("Reverse Order")
+                    enabled: tool.pageList.length > 1
+                    onClicked: if (enabled) tool.reversePages()
+                }
+                PivotButton {
+                    theme: tool.theme
+                    icon: "undo"
+                    accessibleName: qsTr("Undo all changes to the pages")
+                    enabled: (tool.values.order || []).length > 0 || tool.keptPages < tool.pageList.length
+                    onClicked: if (enabled) tool.resetPages(tool.pageList.length)
+                }
+            }
+            Flow {
+                id: pageGrid
+                visible: tool.pagesState === "ready"
+                width: parent.width
+                spacing: 10
+                Repeater {
+                    model: tool.pageList
+                    Rectangle {
+                        id: pageTile
+                        required property var modelData
+                        required property int index
+                        readonly property int page: modelData.page
+                        width: 156
+                        height: tileColumn.implicitHeight + 12
+                        radius: tool.theme.radiusSmall
+                        color: tool.theme.surface
+                        border.color: tool.theme.outline
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: modelData.removed ? qsTr("Page %1, removed").arg(page)
+                                       : modelData.rotate ? qsTr("Page %1, turned %2°").arg(page).arg(modelData.rotate)
+                                       : qsTr("Page %1").arg(page)
+                        Column {
+                            id: tileColumn
+                            x: 6
+                            y: 6
+                            width: parent.width - 12
+                            spacing: 4
+                            Item {
+                                width: parent.width
+                                height: width
+                                opacity: pageTile.modelData.removed ? 0.3 : 1
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: parent.width
+                                    height: parent.height
+                                    fillMode: Image.PreserveAspectFit
+                                    asynchronous: true
+                                    source: tool.pagePictures[pageTile.page] || ""
+                                    rotation: pageTile.modelData.rotate
+                                    Behavior on rotation { enabled: tool.theme.motion; NumberAnimation { duration: 150 } }
+                                    Accessible.ignored: true
+                                }
+                                Text {
+                                    anchors.centerIn: parent
+                                    visible: !tool.pagePictures[pageTile.page]
+                                    text: pageTile.page
+                                    color: tool.theme.muted
+                                    font.pixelSize: tool.theme.bodyPx * 2
+                                    font.family: tool.theme.family
+                                    Accessible.ignored: true
+                                }
+                            }
+                            Text {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                text: pageTile.modelData.removed ? qsTr("%1 · removed").arg(pageTile.page)
+                                                                 : String(pageTile.page)
+                                color: tool.theme.ink
+                                font.pixelSize: tool.theme.smallPx
+                                font.family: tool.theme.family
+                                Accessible.ignored: true
+                            }
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 0
+                                PivotButton {
+                                    theme: tool.theme
+                                    icon: "turn-left"
+                                    enabled: !pageTile.modelData.removed
+                                    accessibleName: qsTr("Turn page %1 left").arg(pageTile.page)
+                                    onClicked: if (enabled) tool.turnPage(pageTile.index, -90)
+                                }
+                                PivotButton {
+                                    theme: tool.theme
+                                    icon: "turn-right"
+                                    enabled: !pageTile.modelData.removed
+                                    accessibleName: qsTr("Turn page %1 right").arg(pageTile.page)
+                                    onClicked: if (enabled) tool.turnPage(pageTile.index, 90)
+                                }
+                                PivotButton {
+                                    theme: tool.theme
+                                    icon: pageTile.modelData.removed ? "undo" : "close"
+                                    accessibleName: pageTile.modelData.removed
+                                                    ? qsTr("Restore page %1").arg(pageTile.page)
+                                                    : qsTr("Remove page %1").arg(pageTile.page)
+                                    onClicked: tool.togglePage(pageTile.index)
+                                }
+                            }
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 0
+                                PivotButton {
+                                    theme: tool.theme
+                                    icon: pagesBox.rtl ? "step-forward" : "step-back"
+                                    enabled: pageTile.index > 0
+                                    accessibleName: qsTr("Move page %1 earlier").arg(pageTile.page)
+                                    onClicked: if (enabled) tool.movePage(pageTile.index, -1)
+                                }
+                                PivotButton {
+                                    theme: tool.theme
+                                    icon: pagesBox.rtl ? "step-back" : "step-forward"
+                                    enabled: pageTile.index < tool.pageList.length - 1
+                                    accessibleName: qsTr("Move page %1 later").arg(pageTile.page)
+                                    onClicked: if (enabled) tool.movePage(pageTile.index, 1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Component {
         id: bleepsEditor
         Column {

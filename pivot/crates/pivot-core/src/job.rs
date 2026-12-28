@@ -721,6 +721,82 @@ impl Runner {
         })
     }
 
+    /// A PDF and the Poppler program that reads it, or why not.
+    fn pdf_reader(&self, input: &Path) -> Result<(PathBuf, PathBuf), JobError> {
+        let input = input.canonicalize().map_err(|e| {
+            stopped(io_failure(
+                e,
+                &format!("Cannot read {}", display_name(input)),
+            ))
+        })?;
+        if !(input.is_file() && matches!(sniff(&input), Ok(Some(Format::Pdf)))) {
+            return Err(stopped(fail(
+                ErrorCode::UnsupportedInput,
+                format!("{} is not a PDF", display_name(&input)),
+            )));
+        }
+        let program = self
+            .registry
+            .engines
+            .iter()
+            .find(|(e, _)| e.id() == "poppler")
+            .map(|(_, i)| i.program.clone())
+            .ok_or_else(|| {
+                stopped(fail(
+                    ErrorCode::EngineMissing,
+                    "Showing a PDF's pages needs Poppler, which is not installed".into(),
+                ))
+            })?;
+        Ok((input, program))
+    }
+
+    /// How many pages a PDF has, as pdfinfo reads it in the sandbox.
+    pub fn page_count(&self, input: &Path) -> Result<u32, JobError> {
+        let (input, pdftoppm) = self.pdf_reader(input)?;
+        let pdfinfo = pdftoppm.with_file_name("pdfinfo");
+        let text = self
+            .capture(&pdfinfo, &[], &input, Format::Pdf, "pdfinfo")
+            .map_err(stopped)?;
+        text.lines()
+            .find_map(|l| l.strip_prefix("Pages:"))
+            .and_then(|n| n.trim().parse().ok())
+            .ok_or_else(|| {
+                stopped(fail(
+                    ErrorCode::EngineFailed,
+                    format!("Could not count the pages of {}", display_name(&input)),
+                ))
+            })
+    }
+
+    /// A small picture of a PDF's page (from 1), turned as the page is,
+    /// drawn by pdftoppm in the sandbox and kept in Pivot's cache.
+    pub fn page_picture(&self, input: &Path, page: u32) -> Result<PathBuf, JobError> {
+        let (input, pdftoppm) = self.pdf_reader(input)?;
+        let kind = format!("page@{page}");
+        if let Some(kept) = kept_preview(&input, &kind) {
+            return Ok(kept);
+        }
+        let page = page.to_string();
+        let png = self
+            .capture_bytes(
+                &pdftoppm,
+                &["-f", &page, "-l", &page, "-scale-to", "240", "-png"],
+                &[],
+                &input,
+                Format::Pdf,
+                "pdftoppm",
+            )
+            .map_err(stopped)?;
+        if !png.starts_with(b"\x89PNG") {
+            return Err(stopped(fail(
+                ErrorCode::EngineFailed,
+                format!("Could not show page {page} of {}", display_name(&input)),
+            )));
+        }
+        save_preview(&input, &kind, &png)
+            .map_err(|e| stopped(io_failure(e, "Cannot save the page")))
+    }
+
     /// A video's or recording's shape (size as shown, sound or not), read
     /// by FFprobe in the sandbox.
     fn media(&self, input: &Path, from: Format) -> Result<tool::Media, Failure> {
@@ -1093,7 +1169,21 @@ const PREVIEWS_KEPT: usize = 16;
 /// Saves a video's frame under `~/.cache/pivot/previews`, named for the
 /// file, its size and when it changed, so a changed video gets a new frame
 /// and the window never shows a stale one.
-fn save_preview(input: &Path, kind: &str, png: &[u8]) -> io::Result<PathBuf> {
+/// A failure while only reading a file, as an error (reading is not stopped
+/// by anyone, so a stop is an internal one).
+fn stopped(f: Failure) -> JobError {
+    match f {
+        Failure::Error(e) => e,
+        Failure::Cancelled => JobError {
+            code: ErrorCode::Internal,
+            message: "Reading was stopped".into(),
+            input: None,
+        },
+    }
+}
+
+/// Where a preview of `input` (of this kind, as the file is now) is kept.
+fn preview_path(input: &Path, kind: &str) -> io::Result<PathBuf> {
     use std::hash::{Hash, Hasher};
     let base = std::env::var_os("XDG_CACHE_HOME")
         .map(PathBuf::from)
@@ -1101,19 +1191,29 @@ fn save_preview(input: &Path, kind: &str, png: &[u8]) -> io::Result<PathBuf> {
         .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
         .ok_or_else(|| io::Error::other("no cache folder"))?;
     let dir = base.join("pivot").join("previews");
-    std::fs::create_dir_all(&dir)?;
     let meta = std::fs::metadata(input)?;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     input.hash(&mut hasher);
     kind.hash(&mut hasher);
     meta.len().hash(&mut hasher);
     meta.modified().ok().hash(&mut hasher);
-    let path = dir.join(format!("{:016x}.png", hasher.finish()));
+    Ok(dir.join(format!("{:016x}.png", hasher.finish())))
+}
+
+/// A preview made before and still right for the file as it is.
+fn kept_preview(input: &Path, kind: &str) -> Option<PathBuf> {
+    preview_path(input, kind).ok().filter(|p| p.is_file())
+}
+
+fn save_preview(input: &Path, kind: &str, png: &[u8]) -> io::Result<PathBuf> {
+    let path = preview_path(input, kind)?;
+    let dir = path.parent().expect("previews have a folder");
+    std::fs::create_dir_all(dir)?;
     let part = path.with_extension("part");
     std::fs::write(&part, png)?;
     std::fs::rename(&part, &path)?;
     // The oldest go once there are too many.
-    if let Ok(entries) = std::fs::read_dir(&dir) {
+    if let Ok(entries) = std::fs::read_dir(dir) {
         let mut files: Vec<_> = entries
             .flatten()
             .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))

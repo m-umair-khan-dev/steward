@@ -923,3 +923,36 @@ def test_PV6_09_a_pdf_to_svg_drawings_and_to_html_from_more(app, home):
     out = folder / "plan.html"
     wait_for(lambda: out.exists(), "the HTML", timeout=60)
     assert "Page 2" in out.read_text()
+
+
+def pdf_turns(path) -> list:
+    info = subprocess.run(["pdfinfo", "-f", "1", "-l", "100", str(path)], capture_output=True,
+                          text=True, check=True)
+    return [int(l.rsplit("rot:", 1)[1]) for l in info.stdout.splitlines()
+            if l.startswith("Page ") and "rot:" in l]
+
+
+def test_PV6_10_organize_a_pdfs_pages_in_a_grid(app, home):
+    folder = home / "Documents" / "organize"
+    folder.mkdir(parents=True, exist_ok=True)
+    text_pdf(folder / "scan.pdf", 4)
+    open_with_selection(app, folder, "scan.pdf")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Organize Pages", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Page 4", role="list item"), "the pages", timeout=30)
+    # Nothing changed yet: nothing to run.
+    assert not app.locate("Organize", role="button", within="Organize Pages")["enabled"]
+    app.a11y_click("Remove page 2", role="button")
+    wait_for(lambda: app.locate("Page 2, removed", role="list item"), "page 2 removed")
+    app.a11y_click("Turn page 3 right", role="button")
+    wait_for(lambda: app.locate("Page 3, turned 90°", role="list item"), "page 3 turned")
+    app.a11y_click("Move page 4 earlier", role="button")
+    app.a11y_click("Organize", role="button", within="Organize Pages")
+    out = folder / "scan (organized).pdf"
+    wait_for(lambda: out.exists(), "the organized PDF", timeout=60)
+    assert pdf_pages(out) == 3
+    pages = [p.strip() for p in pdf_text(out).split("\f") if p.strip()]
+    # Page 4 moved before page 3 (with removed page 2 still between them in the grid).
+    assert pages == ["Page 1", "Page 4", "Page 3"], pages
+    assert pdf_turns(out) == [0, 0, 90]

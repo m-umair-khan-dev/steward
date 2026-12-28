@@ -23,6 +23,7 @@ pub mod metadata;
 pub mod mute;
 pub mod normalize;
 pub mod ocr;
+pub mod organize_pdf;
 pub mod resize;
 pub mod snapshots;
 pub mod speed;
@@ -51,6 +52,8 @@ pub enum OptionValue {
     Times(Vec<f64>),
     /// Stretches of time, each with an end.
     Spans(Vec<Span>),
+    /// Pages of a document in a new order, each maybe turned.
+    Pages(Vec<PageChoice>),
     /// A part of the picture, as fractions of its width and height.
     Area(Area),
     /// A stretch of time in seconds.
@@ -66,6 +69,35 @@ pub struct Span {
     pub start: f64,
     #[serde(default)]
     pub end: Option<f64>,
+}
+
+/// One page of a document as it will be: which page (from 1), and how far
+/// it is turned clockwise (0, 90, 180 or 270).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PageChoice {
+    pub page: u32,
+    #[serde(default)]
+    pub rotate: u32,
+}
+
+/// Most pages one request may name.
+const MOST_PAGES: usize = 10_000;
+
+/// `3, 1:90, 2` → page 3, page 1 turned a quarter, page 2; or JSON.
+fn pages_from_text(text: &str) -> Option<Vec<PageChoice>> {
+    if let Ok(pages) = serde_json::from_str(text) {
+        return Some(pages);
+    }
+    text.split(',')
+        .filter(|p| !p.trim().is_empty())
+        .map(|p| {
+            let (page, rotate) = p.split_once(':').unwrap_or((p, "0"));
+            Some(PageChoice {
+                page: page.trim().parse().ok()?,
+                rotate: rotate.trim().parse().ok()?,
+            })
+        })
+        .collect()
 }
 
 /// Most moments one request may name.
@@ -245,6 +277,12 @@ impl OptionValue {
             _ => None,
         }
     }
+    pub fn as_pages(&self) -> Option<&[PageChoice]> {
+        match self {
+            OptionValue::Pages(p) => Some(p),
+            _ => None,
+        }
+    }
     pub fn as_fields(&self) -> Option<&Fields> {
         match self {
             OptionValue::Fields(f) => Some(f),
@@ -301,6 +339,9 @@ pub enum OptionKind {
     Times,
     /// Stretches of time, each with an end; the default is none.
     Spans,
+    /// A document's pages in order, each maybe turned; the default (none)
+    /// leaves the document as it is.
+    Pages,
 }
 
 /// One option a tool reads, as windows and the command line show it.
@@ -392,6 +433,16 @@ impl OptionSpec {
         }
     }
 
+    pub fn pages(key: &str, label: &str) -> Self {
+        OptionSpec {
+            key: key.into(),
+            label: label.into(),
+            kind: OptionKind::Pages,
+            default: OptionValue::Pages(Vec::new()),
+            when: None,
+        }
+    }
+
     pub fn spans(key: &str, label: &str) -> Self {
         OptionSpec {
             key: key.into(),
@@ -440,7 +491,7 @@ impl OptionSpec {
                     OptionValue::Text(t) => t.clone(),
                     OptionValue::Number(n) => n.to_string(),
                     OptionValue::Bool(b) => b.to_string(),
-                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Fields(_) => String::new(),
+                    OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Fields(_) => String::new(),
                 };
                 if choices.iter().any(|c| c.value == text) {
                     Ok(OptionValue::Text(text))
@@ -453,7 +504,7 @@ impl OptionSpec {
                 let n = match given {
                     OptionValue::Number(n) => Some(*n),
                     OptionValue::Text(t) => t.trim().parse::<f64>().ok(),
-                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Fields(_) => None,
                 };
                 match n {
                     Some(n) if n.is_finite() && n >= *min && n <= *max => {
@@ -471,7 +522,7 @@ impl OptionSpec {
                         "false" | "no" | "off" => Some(false),
                         _ => None,
                     },
-                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Span(_) | OptionValue::Times(_) | OptionValue::Spans(_) | OptionValue::Pages(_) | OptionValue::Fields(_) => None,
                 };
                 b.map(OptionValue::Bool)
                     .ok_or_else(|| format!("{} must be yes or no", self.key))
@@ -526,6 +577,33 @@ impl OptionSpec {
                 times.sort_by(f64::total_cmp);
                 times.dedup_by(|a, b| (*a - *b).abs() < 0.001);
                 Ok(OptionValue::Times(times))
+            }
+            OptionKind::Pages => {
+                let pages = match given {
+                    OptionValue::Pages(p) => Some(p.clone()),
+                    // An empty JSON list reads as no times.
+                    OptionValue::Times(t) if t.is_empty() => Some(Vec::new()),
+                    OptionValue::Number(n) if n.fract() == 0.0 && *n >= 1.0 => {
+                        Some(vec![PageChoice {
+                            page: *n as u32,
+                            rotate: 0,
+                        }])
+                    }
+                    OptionValue::Text(t) => pages_from_text(t),
+                    _ => None,
+                }
+                .filter(|p| {
+                    p.len() <= MOST_PAGES
+                        && p.iter()
+                            .all(|c| c.page >= 1 && matches!(c.rotate, 0 | 90 | 180 | 270))
+                })
+                .ok_or_else(|| {
+                    format!(
+                        "{} must be pages from 1, each maybe turned by 90, 180 or 270, such as 3, 1:90, 2",
+                        self.key
+                    )
+                })?;
+                Ok(OptionValue::Pages(pages))
             }
             OptionKind::Spans => {
                 let mut spans = match given {
@@ -728,6 +806,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &create_pdf::CreatePdf,
         &collage::Collage,
         &merge_pdfs::MergePdfs,
+        &organize_pdf::OrganizePdf,
         &split_pdf::SplitPdf,
         &archive_pdf::ArchivePdf,
         &ocr::Ocr,
@@ -741,6 +820,36 @@ pub fn by_name(name: &str) -> Option<&'static dyn Tool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pages_read_from_text_json_or_a_number_and_turns_are_quarters() {
+        let spec = OptionSpec::pages("pages", "Pages");
+        let page = |page, rotate| PageChoice { page, rotate };
+        let read = |v: OptionValue| spec.check(&v);
+        assert_eq!(
+            read(OptionValue::parse("3, 1:90,2")),
+            Ok(OptionValue::Pages(vec![
+                page(3, 0),
+                page(1, 90),
+                page(2, 0)
+            ]))
+        );
+        let json: OptionValue =
+            serde_json::from_str(r#"[{"page":2,"rotate":270},{"page":1}]"#).unwrap();
+        assert_eq!(
+            read(json),
+            Ok(OptionValue::Pages(vec![page(2, 270), page(1, 0)]))
+        );
+        let empty: OptionValue = serde_json::from_str("[]").unwrap();
+        assert_eq!(read(empty), Ok(OptionValue::Pages(Vec::new())));
+        assert_eq!(
+            read(OptionValue::Number(4.0)),
+            Ok(OptionValue::Pages(vec![page(4, 0)]))
+        );
+        assert!(read(OptionValue::parse("1:45")).is_err());
+        assert!(read(OptionValue::parse("0")).is_err());
+        assert!(read(OptionValue::parse("two")).is_err());
+    }
 
     fn specs() -> Vec<OptionSpec> {
         vec![

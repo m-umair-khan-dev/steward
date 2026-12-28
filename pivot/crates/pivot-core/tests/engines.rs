@@ -908,3 +908,106 @@ fn pv6_10_pdf_pages_become_svg_drawings() {
     }
     no_work_left(&d);
 }
+
+/// Each page's text and turn, in order, as Poppler reads them.
+fn pages_of(pdf: &Path) -> Vec<(String, u32)> {
+    let info = Command::new("pdfinfo")
+        .args(["-f", "1", "-l", "100"])
+        .arg(pdf)
+        .output()
+        .expect("pdfinfo runs");
+    let turns: Vec<u32> = String::from_utf8_lossy(&info.stdout)
+        .lines()
+        .filter(|l| l.starts_with("Page ") && l.contains("rot:"))
+        .map(|l| l.rsplit("rot:").next().unwrap().trim().parse().unwrap())
+        .collect();
+    turns
+        .iter()
+        .enumerate()
+        .map(|(i, turn)| {
+            let n = (i + 1).to_string();
+            let text = Command::new("pdftotext")
+                .args(["-f", &n, "-l", &n])
+                .arg(pdf)
+                .arg("-")
+                .output()
+                .expect("pdftotext runs");
+            let text = String::from_utf8_lossy(&text.stdout).trim().to_string();
+            (text, *turn)
+        })
+        .collect()
+}
+
+#[test]
+fn pv6_11_organize_pages_turns_reorders_and_removes_pages() {
+    let r = runner();
+    if !have(&r, &["qpdf", "poppler"]) {
+        return;
+    }
+    let d = temp("organize");
+    let report = d.join("report.pdf");
+    std::fs::write(&report, text_pdf(4)).unwrap();
+    let mut options = pivot_core::tool::Options::new();
+    options.insert(
+        "order".into(),
+        pivot_core::tool::OptionValue::parse("3, 1:90, 4:180"),
+    );
+    let result = r.run(
+        &Request {
+            operation: OperationId::tool("organize-pdf"),
+            inputs: vec![report.clone()],
+            output_folder: None,
+            replace_original: false,
+            options,
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = pages_of(&d.join("report (organized).pdf"));
+    assert_eq!(
+        made,
+        [
+            ("Page 3".to_string(), 0),
+            ("Page 1".to_string(), 90),
+            ("Page 4".to_string(), 180)
+        ]
+    );
+    // A page the PDF does not have is an error, not a shorter PDF.
+    let mut options = pivot_core::tool::Options::new();
+    options.insert("order".into(), pivot_core::tool::OptionValue::parse("9"));
+    let wrong = r.run(
+        &Request {
+            operation: OperationId::tool("organize-pdf"),
+            inputs: vec![report.clone()],
+            output_folder: None,
+            replace_original: false,
+            options,
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    );
+    assert_eq!(wrong.state, State::Failed);
+    no_work_left(&d);
+}
+
+#[test]
+fn pv6_12_a_pdfs_pages_are_counted_and_pictured_for_organizing() {
+    let r = runner();
+    if !have(&r, &["poppler"]) {
+        return;
+    }
+    let d = temp("pages");
+    let report = d.join("report.pdf");
+    std::fs::write(&report, text_pdf(3)).unwrap();
+    assert_eq!(r.page_count(&report).unwrap(), 3);
+    let picture = r.page_picture(&report, 2).unwrap();
+    assert_eq!(sniff(&picture).unwrap(), Some(Format::Png));
+    // Asked again, the same picture without drawing it again.
+    assert_eq!(r.page_picture(&report, 2).unwrap(), picture);
+    assert!(r.page_picture(&report, 9).is_err());
+    let not_pdf = d.join("notes.txt");
+    std::fs::write(&not_pdf, "notes").unwrap();
+    assert!(r.page_count(&not_pdf).is_err());
+    no_work_left(&d);
+}

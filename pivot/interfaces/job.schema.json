@@ -326,6 +326,31 @@
           "maximum": 1000,
           "description": "tool:split-pdf. Pages in each part when splitting every few pages."
         },
+        "order": {
+          "type": "array",
+          "description": "tool:organize-pdf. The pages kept, in their new order, each maybe turned clockwise by 90, 180 or 270 degrees on top of any turn it has; a page may come more than once. Empty leaves the PDF as it is. Text such as \"3, 1:90, 2\" is also read.",
+          "maxItems": 10000,
+          "items": {
+            "type": "object",
+            "required": [
+              "page"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rotate": {
+                "enum": [
+                  0,
+                  90,
+                  180,
+                  270
+                ]
+              }
+            }
+          }
+        },
         "size": {
           "enum": [
             "3840",

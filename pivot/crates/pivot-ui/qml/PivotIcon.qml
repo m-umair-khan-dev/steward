@@ -62,6 +62,7 @@ Item {
         "tool:merge-pdfs": "M4 3h7l3 3v9H4z M10 9h7l3 3v9H10z",
         "tool:ocr": "M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M8 9h8 M8 12h8 M8 15h5",
         "tool:archive-pdf": "M4 4h16v4H4z M5 8h14v12H5z M10 12h4",
+        "tool:organize-pdf": "M4 4h7v9H4z M13 4h7v9h-7z M7 17h10 M14 14.5l3 2.5-3 2.5",
         "tool:split-pdf": "M5 3h8l4 4v5H5z M5 15h12v6H5z M3 13.5h18",
         "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
         "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
