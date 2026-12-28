@@ -225,3 +225,32 @@ def test_PV5_05_several_files_lose_all_their_details_at_once(app, home):
         left = details(out)
         assert "IFD0:Make" not in left and "XMP-dc:Title" not in left, left
         assert not any(k.startswith("GPS:") for k in left), left
+
+
+def size_of(picture) -> tuple[int, int]:
+    def field(name):
+        out = subprocess.run(["vipsheader", "-f", name, str(picture)],
+                             capture_output=True, text=True, check=True)
+        return int(out.stdout.strip())
+    return field("width"), field("height")
+
+
+def test_PV5_06_resize_by_percentage_shows_only_what_applies(app, home):
+    folder = picture(home)
+    width, height = size_of(folder / "holiday.jpg")
+    open_with_selection(app, folder, "holiday.jpg")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Resize", role="menu item", within=TOOLS)
+    wait_for(lambda: "Longest side" in app.a11y_names(), "the Resize window")
+    # Sizes in pixels show for a side; a percentage only when asked for.
+    assert app.locate("1920 px (Full HD)", role="radio button")
+    assert not app.locate("Percentage", role="spin button")
+    app.a11y_click("Percentage", role="radio button")
+    wait_for(lambda: app.locate("Percentage", role="spin button"), "the percentage")
+    assert not app.locate("1920 px (Full HD)", role="radio button"), "pixel sizes hidden"
+    app.a11y_click("Resize", role="button", within="Resize")
+    out = folder / "holiday (resized).jpg"
+    wait_for(lambda: out.exists(), "the resized copy", timeout=30)
+    assert size_of(out) == (round(width / 2), round(height / 2))
+    assert size_of(folder / "holiday.jpg") == (width, height), "the original stays"

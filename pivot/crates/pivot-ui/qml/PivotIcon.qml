@@ -25,6 +25,9 @@ Item {
         // A tag with its hole: details attached to a file.
         "tool:metadata": "M3.5 4.5v6.3l9.7 9.7 7.3-7.3-9.7-9.7H4.5a1 1 0 0 0-1 1z "
                          + "M8 7.5a.5.5 0 1 0 0 .01",
+        // Arrows out to two corners of a frame: the same picture, a new size.
+        "tool:resize": "M4 10V4h6 M4 4l6.5 6.5 M20 14v6h-6 M20 20l-6.5-6.5 "
+                       + "M14 4h4a2 2 0 0 1 2 2v4 M10 20H6a2 2 0 0 1-2-2v-4",
         "close": "M6 6l12 12 M18 6L6 18",
         "check": "M5 12.5l4.5 4.5L19 7",
         // A curved arrow back: keep what was going to be removed.

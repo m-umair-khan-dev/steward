@@ -112,6 +112,16 @@ Item {
         visible = false
         closed()
     }
+    // An option with "when" shows only while that other option (itself
+    // shown) has one of the listed values.
+    function shows(spec) {
+        if (!spec || !spec.when)
+            return true
+        const parent = options.find(o => o.key === spec.when.key)
+        if (parent && !shows(parent))
+            return false
+        return spec.when.values.indexOf(String(values[spec.when.key])) >= 0
+    }
     function setValue(key, value) {
         const v = Object.assign({}, values)
         v[key] = value
@@ -300,6 +310,8 @@ Item {
                     delegate: Loader {
                         required property var modelData
                         width: parent ? parent.width : 0
+                        // Hidden, not removed, so the focused row survives.
+                        visible: tool.shows(modelData)
                         // Types drawn elsewhere (fields: the metadata window) show nothing.
                         sourceComponent: modelData.type === "choice" ? choiceOption
                                        : modelData.type === "toggle" ? toggleOption

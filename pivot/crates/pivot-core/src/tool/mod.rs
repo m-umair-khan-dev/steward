@@ -12,6 +12,7 @@
 
 pub mod compress;
 pub mod metadata;
+pub mod resize;
 
 use std::collections::BTreeMap;
 
@@ -116,6 +117,16 @@ pub struct OptionSpec {
     #[serde(flatten)]
     pub kind: OptionKind,
     pub default: OptionValue,
+    /// Shown only while another option has one of these values; hidden,
+    /// it still has its default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<When>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct When {
+    pub key: String,
+    pub values: Vec<String>,
 }
 
 impl OptionSpec {
@@ -133,6 +144,7 @@ impl OptionSpec {
                     .collect(),
             },
             default: OptionValue::Text(default.into()),
+            when: None,
         }
     }
 
@@ -142,6 +154,7 @@ impl OptionSpec {
             label: label.into(),
             kind: OptionKind::Toggle,
             default: OptionValue::Bool(default),
+            when: None,
         }
     }
 
@@ -151,6 +164,7 @@ impl OptionSpec {
             label: label.into(),
             kind: OptionKind::Fields,
             default: OptionValue::Fields(Fields::new()),
+            when: None,
         }
     }
 
@@ -171,10 +185,20 @@ impl OptionSpec {
                 unit: unit.into(),
             },
             default: OptionValue::Number(default),
+            when: None,
         }
     }
 
     /// The given value in this option's own type, or why not.
+    /// Shown only while `key` has one of `values`.
+    pub fn when(mut self, key: &str, values: &[&str]) -> Self {
+        self.when = Some(When {
+            key: key.into(),
+            values: values.iter().map(|v| (*v).into()).collect(),
+        });
+        self
+    }
+
     fn check(&self, given: &OptionValue) -> Result<OptionValue, String> {
         match &self.kind {
             OptionKind::Choice { choices } => {
@@ -325,7 +349,7 @@ pub trait Tool: Send + Sync {
 
 /// Every tool Pivot knows, in wheel order.
 pub fn all() -> &'static [&'static dyn Tool] {
-    &[&compress::Compress, &metadata::Metadata]
+    &[&compress::Compress, &metadata::Metadata, &resize::Resize]
 }
 
 pub fn by_name(name: &str) -> Option<&'static dyn Tool> {

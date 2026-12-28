@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Tools with real engines (P5 scenarios PV5-01 to PV5-03 and PV5-05 to
-//! PV5-08; PV5-04 is the D-Bus test). As in `engines.rs`, the engines make
+//! PV5-09; PV5-04 is the D-Bus test). As in `engines.rs`, the engines make
 //! their own samples, `PIVOT_REQUIRE_ENGINES=1` turns a missing engine into
 //! a failure, and `PIVOT_NO_SANDBOX=1` runs the same tests unsandboxed.
 
@@ -531,5 +531,107 @@ fn pv5_08_metadata_is_read_changed_and_removed_in_a_copy() {
             .tools(Format::Mp3)
             .iter()
             .any(|o| o.id == OperationId::tool("metadata"))
+    );
+}
+
+fn tool(r: &Runner, name: &str, input: &Path, set: &[(&str, &str)]) -> JobResult {
+    let options: Options = set
+        .iter()
+        .map(|(k, v)| (k.to_string(), OptionValue::parse(v)))
+        .collect();
+    r.run(
+        &Request {
+            operation: OperationId::tool(name),
+            inputs: vec![input.to_path_buf()],
+            output_folder: None,
+            replace_original: false,
+            options,
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    )
+}
+
+/// A picture's width and height, as vips reads them.
+fn dimensions(picture: &Path) -> (u32, u32) {
+    let field = |f: &str| -> u32 {
+        let out = Command::new("vipsheader")
+            .args(["-f", f])
+            .arg(picture)
+            .output()
+            .expect("vipsheader runs");
+        String::from_utf8_lossy(&out.stdout)
+            .trim()
+            .parse()
+            .expect("a number")
+    };
+    (field("width"), field("height"))
+}
+
+#[test]
+fn pv5_09_resize_keeps_proportions_by_side_or_percentage() {
+    let Some(r) = runner_with_vips() else { return };
+    let d = temp("resize");
+    let photo = d.join("wide.jpg");
+    vips(&["black", photo.to_str().unwrap(), "1600", "1200"]);
+
+    let result = tool(&r, "resize", &photo, &[("size", "800")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("wide (resized).jpg");
+    assert_eq!(
+        dimensions(&made),
+        (800, 600),
+        "the longest side, proportions kept"
+    );
+    std::fs::remove_file(&made).unwrap();
+
+    assert_eq!(
+        tool(
+            &r,
+            "resize",
+            &photo,
+            &[("by", "percent"), ("percent", "25")]
+        )
+        .state,
+        State::Done
+    );
+    assert_eq!(dimensions(&made), (400, 300));
+    std::fs::remove_file(&made).unwrap();
+
+    assert_eq!(
+        tool(
+            &r,
+            "resize",
+            &photo,
+            &[("by", "height"), ("size", "custom"), ("pixels", "300")]
+        )
+        .state,
+        State::Done
+    );
+    assert_eq!(dimensions(&made), (400, 300));
+    std::fs::remove_file(&made).unwrap();
+
+    // Never larger, unless asked.
+    assert_eq!(
+        tool(&r, "resize", &photo, &[("by", "width"), ("size", "3840")]).state,
+        State::Done
+    );
+    assert_eq!(dimensions(&made), (1600, 1200));
+    std::fs::remove_file(&made).unwrap();
+    assert_eq!(
+        tool(
+            &r,
+            "resize",
+            &photo,
+            &[("by", "width"), ("size", "3840"), ("no_enlarge", "no")]
+        )
+        .state,
+        State::Done
+    );
+    assert_eq!(dimensions(&made), (3840, 2880));
+    assert_eq!(
+        dimensions(&photo),
+        (1600, 1200),
+        "the original is untouched"
     );
 }

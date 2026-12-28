@@ -203,6 +203,25 @@
             "boolean",
             "object"
           ]
+        },
+        "when": {
+          "type": "object",
+          "description": "Shown only while the option named by key (itself shown) has one of these values; hidden, it keeps its default.",
+          "required": [
+            "key",
+            "values"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     }

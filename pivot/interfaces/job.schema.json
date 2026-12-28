@@ -76,6 +76,42 @@
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."
+        },
+        "by": {
+          "enum": [
+            "long",
+            "width",
+            "height",
+            "percent"
+          ],
+          "description": "tool:resize. Which side the size is for, or a percentage."
+        },
+        "size": {
+          "enum": [
+            "3840",
+            "2560",
+            "1920",
+            "1280",
+            "800",
+            "custom"
+          ],
+          "description": "tool:resize. The side in pixels, or custom for pixels."
+        },
+        "pixels": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 16384,
+          "description": "tool:resize, with size custom."
+        },
+        "percent": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 400,
+          "description": "tool:resize, with by percent."
+        },
+        "no_enlarge": {
+          "type": "boolean",
+          "description": "tool:resize. Never make a picture larger (default true)."
         }
       },
       "additionalProperties": true
