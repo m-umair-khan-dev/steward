@@ -537,6 +537,7 @@ impl Controller {
             "appearance",
             "shortcuts",
             "shelf",
+            "search",
             "optional",
             "cloud",
             "news",

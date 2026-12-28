@@ -272,7 +272,7 @@ impl Thumbnailer {
             .extension()
             .map(|e| format!(".{}", e.to_string_lossy()))
             .unwrap_or_default();
-        let inner_input = format!("/tmp/input{ext}");
+        let inner_input = format!("{INNER_INPUT}{ext}");
         let own_proc = self.own_proc(bwrap).await;
         let argv = sandbox_argv(
             bwrap,
@@ -302,7 +302,7 @@ impl Thumbnailer {
             return Err(format!("thumbnailer exited with {}", process.exit_status()));
         }
 
-        let produced = work.join("thumb.png");
+        let produced = work.join(INNER_OUTPUT.trim_start_matches("/tmp/"));
         let png = std::fs::read(&produced).map_err(|e| e.to_string())?;
         let mtime = data.modified.to_string();
         let tagged = add_png_text(
@@ -331,8 +331,17 @@ fn version(entry: &FileEntry) -> String {
     format!("{}\n{}:{}", data.uri(), data.size, data.modified)
 }
 
-/// The sandbox: read-only /usr, a private /tmp, the input bound read-only, one
-/// writable output folder, every namespace unshared (so no network), and,
+/// Where the sandbox shows the input and where the thumbnailer writes, both
+/// in its /tmp: the names GNOME's own thumbnail sandbox uses. Ubuntu's
+/// AppArmor profiles for the Papers and Evince thumbnailers let them read and
+/// write only `/tmp/gnome-desktop-*` there, so with any other name every PDF
+/// thumbnail was refused.
+const INNER_INPUT: &str = "/tmp/gnome-desktop-file-to-thumbnail";
+const INNER_OUTPUT: &str = "/tmp/gnome-desktop-thumbnailer.png";
+
+/// The sandbox: read-only /usr, a private writable /tmp (the work folder),
+/// the input bound read-only inside it, every namespace unshared (so no
+/// network), and,
 /// where bwrap can make one (`own_proc`), a /proc of its own that shows only
 /// the sandbox's processes.
 ///
@@ -376,13 +385,12 @@ fn sandbox_argv(
     if own_proc {
         add(&["--proc", "/proc"]);
     }
-    add(&["--tmpfs", "/tmp"]);
+    argv.push("--bind".into());
+    argv.push(work.into());
+    argv.push("/tmp".into());
     argv.push("--ro-bind".into());
     argv.push(input.into());
     argv.push(inner_input.into());
-    argv.push("--bind".into());
-    argv.push(work.into());
-    argv.push("/tmp/out".into());
     let mut add = |items: &[&str]| argv.extend(items.iter().map(OsString::from));
     add(&[
         "--unshare-all",
@@ -406,7 +414,7 @@ fn sandbox_argv(
             .to_string_lossy()
             .replace("%u", &input_uri)
             .replace("%i", inner_input)
-            .replace("%o", "/tmp/out/thumb.png")
+            .replace("%o", INNER_OUTPUT)
             .replace("%s", &size);
         argv.push(replaced.into());
     }
@@ -532,7 +540,7 @@ mod tests {
             sandbox_argv(
                 Path::new("/usr/bin/bwrap"),
                 Path::new("/home/a/v.mp4"),
-                "/tmp/input.mp4",
+                "/tmp/gnome-desktop-file-to-thumbnail.mp4",
                 Path::new("/home/a/.cache/w"),
                 &exec,
                 512,
@@ -552,12 +560,21 @@ mod tests {
             "glycin needs it to see it can't nest"
         );
         assert!(text.contains(&"--unshare-all".to_string()));
+        // The work folder is the sandbox's /tmp, and the input is bound into
+        // it afterwards (the other way round, /tmp would cover it), under the
+        // names Ubuntu's AppArmor profiles allow thumbnailers.
+        let at = |a: &str, b: &str| text.windows(2).position(|w| w[0] == a && w[1] == b);
+        let tmp = at("/home/a/.cache/w", "/tmp").expect("the work folder is /tmp");
+        let input =
+            at("/home/a/v.mp4", "/tmp/gnome-desktop-file-to-thumbnail.mp4").expect("the input");
+        assert!(tmp < input, "the input is bound after /tmp");
+        assert!(!text.contains(&"--tmpfs".to_string()));
         assert!(text.ends_with(&[
             "gst-video-thumbnailer".into(),
             "--input-uri".into(),
-            "file:///tmp/input.mp4".into(),
+            "file:///tmp/gnome-desktop-file-to-thumbnail.mp4".into(),
             "--output".into(),
-            "/tmp/out/thumb.png".into(),
+            "/tmp/gnome-desktop-thumbnailer.png".into(),
             "--size".into(),
             "512".into(),
         ]));

@@ -65,6 +65,203 @@ test("the click-through demo is the real window and its controls lead somewhere"
   expect(errors).toEqual([]);
 });
 
+test("the demo's tour: chapters, Next stop, Show me where, and Back after a jump", async ({ page }) => {
+  // E6-16 (P14-T81).
+  await page.goto("try/");
+  const demo = page.locator(".live-demo");
+  await expect(demo.locator(".ld-title b")).toHaveText("Your home folder");
+  await expect(demo.locator(".ld-progress")).toHaveText(/^1 of \d+ screens seen$/);
+  const browse = demo.locator(".ld-chapter").first();
+  await expect(browse).toHaveAttribute("aria-current", "step");
+  // Next stop walks the tour in order.
+  await demo.getByRole("button", { name: "Next stop", exact: true }).click();
+  await expect(demo.locator(".ld-title b")).toHaveText("A folder as cards");
+  await expect(demo.locator(".ld-progress")).toHaveText(/^2 of \d+ screens seen$/);
+  // A chapter jumps to its first screen not seen yet, and Back still works.
+  await demo.getByRole("button", { name: /^Tidy: 0 of 2 screens seen$/ }).click();
+  await expect(demo.locator(".ld-title b")).toHaveText("A messy Downloads");
+  await expect(demo.locator(".ld-chapter").nth(2)).toHaveAttribute("aria-current", "step");
+  await demo.locator(".ld-tools").getByRole("button", { name: "Back", exact: true }).click();
+  await expect(demo.locator(".ld-title b")).toHaveText("Your home folder");
+  // Show me where outlines what leads on, and says it is on.
+  const reveal = demo.getByRole("button", { name: "Show me where", exact: true });
+  await reveal.click();
+  await expect(reveal).toHaveAttribute("aria-pressed", "true");
+  await expect(demo.locator(".ld-spots")).toHaveClass(/ld-show/);
+  // What was seen stays seen on the next visit.
+  await page.reload();
+  await expect(demo.locator(".ld-progress")).toHaveText(/^3 of \d+ screens seen$/);
+});
+
+// E6-18 (P14-T82): the Try page end to end. Show me where leads through
+// the whole tour one control at a time; every photo opens; the window's
+// Back and Forward, its light and dark style and its colours work.
+test.describe("the Try page, end to end", () => {
+  const title = (page) => page.locator(".live-demo .ld-title b");
+  const spot = (page, name: string) => page.locator(`.live-demo .ld-spot[data-name="${name}"]`).first();
+
+  test("Show me where leads through every screen of the tour, one control at a time", async ({ page }) => {
+    await page.goto("try/");
+    const demo = page.locator(".live-demo");
+    await expect(title(page)).toHaveText("Your home folder");
+    await demo.getByRole("button", { name: "Show me where", exact: true }).click();
+    const coach = demo.locator(".ld-coach");
+    await expect(coach).toBeVisible();
+    await expect(demo.locator(".ld-ckick")).toHaveText(/^Browse · 2 of 4$/);
+    await expect(demo.locator(".ld-cdo")).toHaveText("Click “Documents”");
+    await expect(demo.locator(".ld-cwhy")).toHaveText("to see “A folder as cards”");
+    await expect(demo.locator(".ld-coach-say")).toHaveText("Next: Documents, for “A folder as cards”.");
+    // The spotlight sits on the control it names.
+    const next = demo.locator(".ld-spot.next");
+    await expect(next).toHaveCount(1);
+    await expect(next).toHaveAttribute("data-name", "Documents");
+    // Follow it to the end: each press is the one it shows.
+    const over = demo.locator(".ld-coach[hidden]");
+    for (let i = 0; i < 40; i++) {
+      // The next control is marked, or the tour is over.
+      await expect(next.or(over)).toHaveCount(1);
+      if (await over.count()) break;
+      const before = await title(page).textContent();
+      const name = (await demo.locator(".ld-cdo").textContent())!.slice(7, -1);
+      await expect(next).toHaveAttribute("data-name", name);
+      await next.click();
+      await expect(title(page)).not.toHaveText(before!);
+    }
+    await expect(coach).toBeHidden();
+    await expect(demo.locator(".ld-coach-say")).toHaveText("You have seen every screen of the tour.");
+    await expect(demo.locator(".ld-progress")).toHaveText("You have seen every screen in the demo.");
+    await expect(demo.getByRole("button", { name: "Show me where", exact: true })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("every photo opens in Peek, and every ⋮ opens its properties", async ({ page }) => {
+    await page.goto("try/");
+    await expect(title(page)).toHaveText("Your home folder");
+    await spot(page, "Pictures").click();
+    await spot(page, "Holiday 2026").click();
+    await expect(title(page)).toHaveText("Photos as thumbnails");
+    for (const n of [4100, 4101, 4102, 4103, 4104]) {
+      await spot(page, `IMG_${n}.jpg`).click();
+      await expect(title(page)).toHaveText("Peek");
+      await page.keyboard.press("Escape");
+      await expect(title(page)).toHaveText("Photos as thumbnails");
+      await spot(page, `More for IMG_${n}.jpg`).click();
+      await expect(title(page)).toHaveText("Properties");
+      await page.keyboard.press("Escape");
+      await expect(title(page)).toHaveText("Photos as thumbnails");
+    }
+    // None of them says it is not in the demo.
+    await expect(page.locator('.ld-spot[aria-label$="(not in this demo)"][data-name^="IMG_"]')).toHaveCount(0);
+  });
+
+  test("the window's Back and Forward, its light and dark style, and its colours", async ({ page }) => {
+    await page.goto("try/");
+    await expect(title(page)).toHaveText("Your home folder");
+    const shot = page.locator(".live-demo .ld-shot");
+    await spot(page, "Documents").click();
+    await expect(title(page)).toHaveText("A folder as cards");
+    await spot(page, "Back").click();
+    await expect(title(page)).toHaveText("Your home folder");
+    await spot(page, "Forward").click();
+    await expect(title(page)).toHaveText("A folder as cards");
+    // Dark in the main menu: the demo goes dark, the page does not.
+    await spot(page, "Main menu").click();
+    await expect(title(page)).toHaveText("The main menu");
+    await spot(page, "Dark").click();
+    await expect(shot).toHaveAttribute("src", /-dark(@2x)?\.webp$/);
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+    await spot(page, "Light").click();
+    await expect(shot).toHaveAttribute("src", /-light(@2x)?\.webp$/);
+    // A colour in Preferences › Appearance shows the page in that colour.
+    await spot(page, "Preferences").click();
+    await expect(title(page)).toHaveText("Preferences");
+    await spot(page, "Appearance").click();
+    await expect(title(page)).toHaveText("Appearance");
+    await spot(page, "Blue").click();
+    await expect(title(page)).toHaveText("Appearance: Blue");
+    await expect(shot).toHaveAttribute("src", /accent-blue-light(@2x)?\.webp$/);
+    await spot(page, "Aubergine").click();
+    await expect(title(page)).toHaveText("Appearance");
+  });
+
+  test("every place that leads on can be seen whole in its picture", async ({ page }) => {
+    // A link cut off by the window's edge (Tidy Downloads… under the status
+    // bar, until P14-T82) would have Show me where point at a sliver.
+    const doc = await (await page.request.get("demo/demo.json")).json();
+    const cut: string[] = [];
+    for (const [id, state] of Object.entries<any>(doc.states)) {
+      for (const spot of state.spots) {
+        const [x, y, w, h] = spot.box;
+        if (spot.to && (x + w >= doc.width - 1 || y + h >= doc.height - 1 || h < 12)) cut.push(`${id}: ${spot.name}`);
+      }
+    }
+    expect(cut).toEqual([]);
+  });
+
+  test("the window fits the screen, on laptops at any scale and after a zoom", async ({ browser }) => {
+    // P14-T83: the owner's Latitude 7420 at 150 % (1280 x 585 in the
+    // browser) had the window run off the bottom.
+    const context = await browser.newContext({ viewport: { width: 1920, height: 947 } });
+    const page = await context.newPage();
+    await page.goto("try/");
+    await expect(title(page)).toHaveText("Your home folder");
+    const demo = page.locator(".live-demo");
+    // Measured without checking, so a wait can try again until the window
+    // has been fitted to the new size.
+    const measure = async () => {
+      // At once: the site scrolls smoothly otherwise.
+      await demo.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+      return page.evaluate(() => {
+        const frame = document.querySelector(".ld-frame")!.getBoundingClientRect();
+        const header = document.querySelector("header.top")!.getBoundingClientRect();
+        const demo = document.querySelector<HTMLElement>(".live-demo")!;
+        return { top: frame.top, bottom: frame.bottom, width: frame.width, below: header.bottom, height: innerHeight,
+          rail: demo.classList.contains("ld-rail"), room: demo.clientWidth };
+      });
+    };
+    const fits = async () => {
+      const r = await measure();
+      expect(r.top, "the window starts below the header").toBeGreaterThanOrEqual(r.below - 1);
+      expect(r.bottom, "the whole window is on screen").toBeLessThanOrEqual(r.height + 1);
+      return r;
+    };
+    // A 1080p window: the tour above the window, as before, and the window
+    // large: at least the 72 % of the demo's width below which the tour goes
+    // beside it (the width itself depends on the fonts' heights).
+    let r = await fits();
+    expect(r.rail).toBe(false);
+    expect(r.width).toBeGreaterThanOrEqual(r.room * 0.72 - 1);
+    // The same page, now a 14" laptop at 150 % (or zoomed in): the tour
+    // goes beside the window and the window still fits.
+    for (const [w, h] of [[1280, 585], [1366, 633], [1536, 730]]) {
+      await page.setViewportSize({ width: w, height: h });
+      await expect.poll(async () => (await measure()).bottom).toBeLessThanOrEqual(h + 1);
+      r = await fits();
+      expect(r.width, `${w} x ${h}: still a usable window`).toBeGreaterThanOrEqual(600);
+    }
+    // Short: beside the tour, or above it and still that large.
+    expect(r.rail || r.width >= r.room * 0.72 - 1).toBe(true);
+    // And back: wide and tall again, above it again.
+    await page.setViewportSize({ width: 1920, height: 947 });
+    await expect(demo).not.toHaveClass(/ld-rail/);
+    await fits();
+    await context.close();
+  });
+
+  test("on a phone, the next place to go is the highlighted button", async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await context.newPage();
+    await page.goto("try/");
+    const demo = page.locator(".live-demo");
+    await expect(title(page)).toHaveText("Your home folder");
+    await demo.getByRole("button", { name: "Show me where", exact: true }).click();
+    await expect(demo.locator(".ld-chip.next")).toHaveText("Documents");
+    await expect(demo.locator(".ld-coach-say")).toBeVisible();
+    await demo.locator(".ld-chip.next").click();
+    await expect(title(page)).toHaveText("A folder as cards");
+    await context.close();
+  });
+});
+
 test("reviews invite one, and the coffee is a plain link with a free alternative", async ({ page }) => {
   await page.goto("./");
   const reviews = page.locator("#reviews");
@@ -213,7 +410,7 @@ test("scrolling keeps its work small: no page-wide restyle, no live blur on card
   await expect.poll(() => page.locator(".ambient .layer").first().evaluate((e) => e.style.transform)).toMatch(/translate3d\(0(px)?, -[0-9.]+px/);
   expect(await page.evaluate(() => document.documentElement.style.getPropertyValue("--scroll"))).toBe("");
   // Live blur only on the header: under the moving background, every blurred card was redrawn each frame.
-  const blurred = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => getComputedStyle(e).backdropFilter !== "none").map((e) => e.tagName.toLowerCase() + "." + e.className));
+  const blurred = await page.evaluate(() => [...document.querySelectorAll("body *")].filter((e) => getComputedStyle(e).backdropFilter !== "none").map((e) => e.matches("header.top") ? "header.top" : e.tagName.toLowerCase() + "." + e.className));
   expect(blurred).toEqual(["header.top"]);
   // Each animated scene keeps its layout to itself.
   for (const contain of await page.locator(".mini, .sf-scene").evaluateAll((els) => els.map((e) => getComputedStyle(e).contain))) {

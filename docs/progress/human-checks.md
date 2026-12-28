@@ -9,6 +9,12 @@
   use; change it on both sides and check the version history. Once more with
   a personal account.
 
+- **P14-T80, a brand decision:** approve or change the mascot drafted in the
+  fixture's `wallpaper-4.png` (Steward's folder icon with a face, its three sheets
+  as a crest, holding a lantern; drawn by `mascot()` in
+  `tests/tools/make_fixture_media.py`). Until then it appears only in that one
+  wallpaper, never in the app or its icon.
+
 - **P6-T17, done by the owner (2026-12-15):** the Reviews category exists and Sponsorships is ticked, so reviews and the Sponsor button work.
 
 - Optional (ADR 0022's caveat): time the int8 model on a 2020 laptop

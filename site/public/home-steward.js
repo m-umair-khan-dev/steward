@@ -21,7 +21,7 @@
   document.body.insertBefore(box, main);
   var move = box.querySelector(".hs-move"), hop = box.querySelector(".hs-hop"), art = box.querySelector(".steward-mascot");
   var stations = JSON.parse(box.dataset.stations).map(function (s) { s.el = document.querySelector(s.at); return s; }).filter(function (s) { return s.el; });
-  var still = function () { return root.dataset.motion !== "on" || window.matchMedia("(prefers-reduced-motion: reduce)").matches; };
+  var life = window.StewardLife, still = life.still;
 
   var current = null, act = "rest", state = "out", along = 0, busy = false, asleep = false;
   var timers = [], idleTimer, sleepTimer;
@@ -169,8 +169,7 @@
           along = (Math.random() - 0.5) * 0.3;
           peekaboo(current);
         } else if (roll < 0.7) {
-          art.classList.add("blink");
-          setTimeout(function () { art.classList.remove("blink"); }, 180);
+          life.blink(art, 180);
         } else if (act !== "sit") {
           var base = act;
           setAct("wave");

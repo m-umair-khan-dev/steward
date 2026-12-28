@@ -11,11 +11,34 @@ The raw numbers are in `artifacts/perf/app.json` and `artifacts/perf/E3-10.json`
 
 | Target (DESIGN.md §8.4) | Goal | Measured | Status |
 |---|---|---|---|
-| Launch to usable window, warm | under 0.5 s | 0.63 s (cold 1.4 s) | Missed |
+| Launch to usable window, warm | under 0.5 s | 0.41 s (cold 1.1 s), 2026-12-28 (P14-T84; 0.51 s before) | **Met** |
 | Open a folder of 10,000 items: first cards | under 150 ms | 1.0 s (listing done at 0.64 s) | Missed |
 | Search as you type, 1 million entries | under 50 ms per keystroke | p95 27 ms, max 33 ms | **Met** |
 | First full index of a 500 GB home | background, idle priority, app usable | Runs at nice 19 with idle I/O; not timed here | HUMAN |
 | Memory, idle, one window | under 150 MB | 277 MB idle at the fixture home; 361 MB after the 10,000-item folder. With Qt's software renderer instead of llvmpipe: 112 MB | Unknown on real hardware |
+
+## Start-up, 2026-12-28 (P14-T84)
+
+Measured back to back on a quiet machine with `make perf`, main and then the
+change, two runs each. Warm launch 503–514 ms to 406–410 ms, cold 1.20 s to
+1.11 s, idle memory 412–421 MB to 390–396 MB, first cards in the
+10,000-item folder 80–91 ms to 46–49 ms. Found with the traced run
+(`make observe`, `STEWARD_OTLP`) and `make qml-profile`: Steward's own work
+before the first frame is under 2 ms; the rest is Qt making the window.
+
+- Hidden parts are made the first time they are opened (`LazyPage`): the
+  list and columns views, the tool and workspace pages, the dual pane,
+  Search, Peek, the sliding sidebar and both right-click menus.
+- The style is given to Theme before the window's children are made. Set by
+  `Binding`s alone, it arrived after the window was made, and every icon and
+  colour was made twice.
+- An icon makes its second image (for a colour change, Qt 6.4) only when it
+  needs one, the icon tint is one shared component, and recoloured icons are
+  remembered on Qt 6.4.
+
+Still possible, not done: show the window first and make what is off to
+the side just after. The window would look ready sooner, but things would
+appear in a new order and the tests need care.
 
 ## Fixed in this pass
 

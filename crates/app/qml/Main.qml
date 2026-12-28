@@ -77,9 +77,9 @@ Window {
                 pathBar.field.selectAll()
                 pathBar.field.forceActiveFocus()
             } else if (target === "search") {
-                searchOverlay.focusField()
+                searchOverlay.ensure().focusField()
             } else if (target === "peek") {
-                peekOverlay.forceActiveFocus()
+                peekOverlay.ensure().forceActiveFocus()
             } else if (target === "content") {
                 content.forceActiveFocus()
             } else if (target === "filter") {
@@ -152,29 +152,65 @@ Window {
             return false
         }
     }
-    Binding { target: Theme; property: "effects"; value: win.effectsAvailable && !win.prefs.legacyFx }
-    Binding {
-        target: Theme; property: "dark"
-        value: win.prefs.colorScheme === "dark" || (win.prefs.colorScheme !== "light" && win.systemDark)
+    // The style from Preferences. Each value is worked out once here; the
+    // Bindings below keep Theme up to date as it changes, and primeTheme()
+    // gives Theme the same values before the rest of the window is made: a
+    // Binding takes effect only once the whole window exists, so every icon
+    // and colour was first made for the default style and then made again
+    // (on Qt 6.5+ every icon first recoloured its SVG for Qt 6.4, P14-T84).
+    readonly property var style: ({
+        effects: win.effectsAvailable && !win.prefs.legacyFx,
+        dark: win.prefs.colorScheme === "dark" || (win.prefs.colorScheme !== "light" && win.systemDark),
+        // Style "System" takes Ubuntu's accent colour too; Light and Dark use
+        // the colour chosen in Preferences.
+        systemAccent: (win.prefs.colorScheme || "system") === "system" || win.prefs.accent === "system",
+        accentName: win.prefs.accent && win.prefs.accent !== "system" ? win.prefs.accent : "steward",
+        // Aqua Splash (P11-T10) wins over the colour above and over Ubuntu's accent.
+        featured: win.prefs.featured || "",
+        palette: win.prefs.featuredPalette || "surf-turf",
+        motion: win.prefs.motion === true,
+        textScale: win.prefs.textScale || 1.0,
+        popovers: win.prefs.uiPopovers !== false,
+        wrapNames: win.prefs.uiWrapNames !== false,
+        quietFolders: win.prefs.uiQuietFolders !== false,
+        homeInPath: win.prefs.uiHomeInPath !== false,
+        shortStatus: win.prefs.uiShortStatus !== false,
+        groupLabel: win.prefs.uiGroupLabel === true,
+        assistive: win.prefs.assistive === true,
+        folderSizes: win.prefs.folderSizes === true,
+        strictContrast: win.prefs.uiStrictContrast === true || win.prefs.systemContrast === true,
+        // Ubuntu's own accent setting first; the platform palette where it has none.
+        systemAccentColor: win.prefs.systemAccentColor || platform.highlight
+    })
+    // Read as the window is made, before its children (like effectsAvailable).
+    // Once only: later changes are the Bindings' (an object's field changes
+    // without telling anyone, so this is not worked out again).
+    readonly property var themeOnce: ({ done: false })
+    readonly property bool themePrimed: primeTheme()
+    function primeTheme() {
+        if (win.themeOnce.done) return true
+        win.themeOnce.done = true
+        const s = win.style
+        for (const key in s) Theme[key] = s[key]
+        return true
     }
-    // Style "System" takes Ubuntu's accent colour too; Light and Dark use the
-    // colour chosen in Preferences.
-    Binding { target: Theme; property: "systemAccent"; value: (win.prefs.colorScheme || "system") === "system" || win.prefs.accent === "system" }
-    Binding { target: Theme; property: "accentName"; value: win.prefs.accent && win.prefs.accent !== "system" ? win.prefs.accent : "steward" }
-    // Aqua Splash (P11-T10) wins over the colour above and over Ubuntu's accent.
-    Binding { target: Theme; property: "featured"; value: win.prefs.featured || "" }
-    Binding { target: Theme; property: "palette"; value: win.prefs.featuredPalette || "surf-turf" }
-    Binding { target: Theme; property: "motion"; value: win.prefs.motion === true }
-    Binding { target: Theme; property: "textScale"; value: win.prefs.textScale || 1.0 }
-    Binding { target: Theme; property: "popovers"; value: win.prefs.uiPopovers !== false }
-    Binding { target: Theme; property: "wrapNames"; value: win.prefs.uiWrapNames !== false }
-    Binding { target: Theme; property: "quietFolders"; value: win.prefs.uiQuietFolders !== false }
-    Binding { target: Theme; property: "homeInPath"; value: win.prefs.uiHomeInPath !== false }
-    Binding { target: Theme; property: "shortStatus"; value: win.prefs.uiShortStatus !== false }
-    Binding { target: Theme; property: "groupLabel"; value: win.prefs.uiGroupLabel === true }
-    Binding { target: Theme; property: "assistive"; value: win.prefs.assistive === true }
-    Binding { target: Theme; property: "folderSizes"; value: win.prefs.folderSizes === true }
-    Binding { target: Theme; property: "strictContrast"; value: win.prefs.uiStrictContrast === true || win.prefs.systemContrast === true }
+    Binding { target: Theme; property: "effects"; value: win.style.effects }
+    Binding { target: Theme; property: "dark"; value: win.style.dark }
+    Binding { target: Theme; property: "systemAccent"; value: win.style.systemAccent }
+    Binding { target: Theme; property: "accentName"; value: win.style.accentName }
+    Binding { target: Theme; property: "featured"; value: win.style.featured }
+    Binding { target: Theme; property: "palette"; value: win.style.palette }
+    Binding { target: Theme; property: "motion"; value: win.style.motion }
+    Binding { target: Theme; property: "textScale"; value: win.style.textScale }
+    Binding { target: Theme; property: "popovers"; value: win.style.popovers }
+    Binding { target: Theme; property: "wrapNames"; value: win.style.wrapNames }
+    Binding { target: Theme; property: "quietFolders"; value: win.style.quietFolders }
+    Binding { target: Theme; property: "homeInPath"; value: win.style.homeInPath }
+    Binding { target: Theme; property: "shortStatus"; value: win.style.shortStatus }
+    Binding { target: Theme; property: "groupLabel"; value: win.style.groupLabel }
+    Binding { target: Theme; property: "assistive"; value: win.style.assistive }
+    Binding { target: Theme; property: "folderSizes"; value: win.style.folderSizes }
+    Binding { target: Theme; property: "strictContrast"; value: win.style.strictContrast }
     // Right-to-left languages mirror the whole layout (T31). Text keeps its
     // own direction; only placement is mirrored.
     LayoutMirroring.enabled: win.prefs.rtl === true
@@ -183,8 +219,7 @@ Window {
     // sliding sidebar) use this to start from the other edge.
     readonly property bool rtl: win.prefs.rtl === true
     LayoutMirroring.childrenInherit: true
-    // Ubuntu's own accent setting first; the platform palette where it has none.
-    Binding { target: Theme; property: "systemAccentColor"; value: win.prefs.systemAccentColor || platform.highlight }
+    Binding { target: Theme; property: "systemAccentColor"; value: win.style.systemAccentColor }
     Connections {
         target: Theme
         function onDarkChanged() { p.darkmode(Theme.dark) }
@@ -391,12 +426,17 @@ Window {
         Accessible.ignored: !open
         HoverHandler { id: peekHover; onHoveredChanged: if (!hovered) peekClose.restart() }
         Timer { id: peekClose; interval: 200; onTriggered: if (!peekHover.hovered) peek.open = false }
-        Sidebar {
+        // A second sidebar, needed only once the sidebar is a rail (P14-T84).
+        LazyPage {
             anchors.fill: parent
-            overlay: true
-            model: win.sidebar
-            onKeepOpen: if (win.compact) peek.open = false; else p.activate("win.toggle-sidebar", "")
-            layer.enabled: true
+            wanted: !win.expanded
+            ownsVisibility: true
+            Sidebar {
+                overlay: true
+                model: win.sidebar
+                onKeepOpen: if (win.compact) peek.open = false; else p.activate("win.toggle-sidebar", "")
+                layer.enabled: true
+            }
         }
     }
     onExpandedChanged: peek.open = false
@@ -519,8 +559,8 @@ Window {
                         // The menu key and Shift+F10: the selection's menu, else the folder's.
                         // Opened from the keyboard: near the top of the folder, not at
                         // the window's corner.
-                        if (win.selectedCount > 0) itemMenu.popup(content, 40, 60)
-                        else backgroundMenu.popup(content, 40, 60)
+                        if (win.selectedCount > 0) itemMenu.ensure().popup(content, 40, 60)
+                        else backgroundMenu.ensure().popup(content, 40, 60)
                         event.accepted = true
                     } else if (event.key === Qt.Key_A && (event.modifiers & Qt.ControlModifier)) {
                         p.activate("win.select-all", "")
@@ -536,7 +576,7 @@ Window {
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: mouse => {
                         content.forceActiveFocus()
-                        if (mouse.button === Qt.RightButton) backgroundMenu.popup()
+                        if (mouse.button === Qt.RightButton) backgroundMenu.ensure().popup()
                         else p.pick(-1, 0)
                     }
                 }
@@ -590,30 +630,36 @@ Window {
                     previewShown: !!win.preview.visible
                     onItemMenu: pos => win.itemMenuAt(pos)
                 }
-                FolderList {
+                // Made the first time this view is chosen (P14-T84).
+                LazyPage {
                     anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : (adminBar.visible ? adminBar.bottom : parent.top)))
                     anchors.bottom: parent.bottom
                     width: parent.width
-                    visible: win.folder.page === "list"
-                    items: visible ? win.items : []
-                    selection: win.selection
-                    anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
-                    renaming: win.ops.renaming || ""
-                    fit: !!win.prefs.listFit
-                    columns: win.prefs.listColumns || ""
-                    onItemMenu: pos => win.itemMenuAt(pos)
+                    wanted: win.folder.page === "list"
+                    FolderList {
+                        items: visible ? win.items : []
+                        selection: win.selection
+                        anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
+                        renaming: win.ops.renaming || ""
+                        fit: !!win.prefs.listFit
+                        columns: win.prefs.listColumns || ""
+                        onItemMenu: pos => win.itemMenuAt(pos)
+                    }
                 }
-                ColumnView {
+                // Made the first time this view is chosen (P14-T84).
+                LazyPage {
                     anchors.top: leftHeader.visible ? leftHeader.bottom : (chips.visible ? chips.bottom : (trashBar.visible ? trashBar.bottom : (adminBar.visible ? adminBar.bottom : parent.top)))
                     anchors.bottom: parent.bottom
                     width: parent.width
-                    visible: win.folder.page === "columns"
-                    columns: win.folder.columns || ({ before: [], title: "", peek: null })
-                    items: visible ? win.items : []
-                    selection: win.selection
-                    anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
-                    renaming: win.ops.renaming || ""
-                    onItemMenu: pos => win.itemMenuAt(pos)
+                    wanted: win.folder.page === "columns"
+                    ColumnView {
+                        columns: win.folder.columns || ({ before: [], title: "", peek: null })
+                        items: visible ? win.items : []
+                        selection: win.selection
+                        anchor: win.folder.anchor === undefined ? -1 : win.folder.anchor
+                        renaming: win.ops.renaming || ""
+                        onItemMenu: pos => win.itemMenuAt(pos)
+                    }
                 }
                 StatusPage {
                     anchors.fill: parent
@@ -628,88 +674,111 @@ Window {
             }
 
             // A workspace page covers the folder while it is open.
-            WorkspacePage {
+            LazyPage {
                 z: 20
                 anchors.fill: parent
-                visible: !!win.workspace.open
-                model: win.workspace
+                wanted: !!win.workspace.open
+                WorkspacePage {
+                    model: win.workspace
+                }
             }
 
             // Tool pages (Phase 5) cover the folder too.
-            CleanPage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "clean"
-                model: win.tools.clean || ({ cards: [], groups: [], disk: { looking: true }, admin: { rows: [] } })
-                cloudUnused: win.cloud.unused || []
+                wanted: win.tools.page === "clean"
+                CleanPage {
+                    model: win.tools.clean || ({ cards: [], groups: [], disk: { looking: true }, admin: { rows: [] } })
+                    cloudUnused: win.cloud.unused || []
+                }
             }
 
-            InstalledPage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "installed"
-                model: win.tools.installed || ({ looking: true, tools: [], filters: [], packages: [] })
+                wanted: win.tools.page === "installed"
+                InstalledPage {
+                    model: win.tools.installed || ({ looking: true, tools: [], filters: [], packages: [] })
+                }
             }
 
-            AgentsPage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "agents"
-                model: win.tools.agents || ({ looking: true, servers: [], projects: [] })
+                wanted: win.tools.page === "agents"
+                AgentsPage {
+                    model: win.tools.agents || ({ looking: true, servers: [], projects: [] })
+                }
             }
 
-            BookmarksPage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "bookmarks"
-                model: win.tools.bookmarks || ({ cards: [], tags: [] })
+                wanted: win.tools.page === "bookmarks"
+                BookmarksPage {
+                    model: win.tools.bookmarks || ({ cards: [], tags: [] })
+                }
             }
 
-            MarkdownPage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "markdown"
-                model: win.tools.markdown || ({ name: "" })
+                wanted: win.tools.page === "markdown"
+                MarkdownPage {
+                    model: win.tools.markdown || ({ name: "" })
+                }
             }
 
-            CloudPage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: String(win.tools.page || "").startsWith("cloud-")
-                cloud: win.cloud
+                wanted: String(win.tools.page || "").startsWith("cloud-")
+                CloudPage {
+                    cloud: win.cloud
+                }
             }
 
-            FileListPage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: ["recent", "starred", "tagged"].indexOf(win.tools.page) >= 0
-                model: win.tools.files || ({ title: "", items: [] })
+                wanted: ["recent", "starred", "tagged"].indexOf(win.tools.page) >= 0
+                FileListPage {
+                    model: win.tools.files || ({ title: "", items: [] })
+                }
             }
 
-            ArchivePage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "archive"
-                model: win.tools.archive || ({ name: "", crumbs: [], items: [] })
+                wanted: win.tools.page === "archive"
+                ArchivePage {
+                    model: win.tools.archive || ({ name: "", crumbs: [], items: [] })
+                }
             }
 
-            AboutPage {
+            LazyPage {
                 z: 21
                 anchors.fill: parent
-                visible: win.tools.page === "about"
-                model: win.tools.about || ({ looking: true, sections: [] })
+                wanted: win.tools.page === "about"
+                AboutPage {
+                    model: win.tools.about || ({ looking: true, sections: [] })
+                }
             }
 
-            RightPane {
-                visible: !!win.pane.open
+            // The second pane, made the first time dual pane opens (P14-T84).
+            LazyPage {
+                wanted: !!win.pane.open
                 x: body.stacked ? 0 : content.width
                 y: body.stacked ? content.height : 0
                 width: body.stacked ? parent.width : parent.width - content.width
                 height: body.stacked ? parent.height - content.height : parent.height
-                model: win.pane
-                // The button goes with the pane: the keys go back to the
-                // folder that stays.
-                onCloseRequested: { p.activate("win.dual-pane", ""); content.forceActiveFocus() }
+                RightPane {
+                    model: win.pane
+                    // The button goes with the pane: the keys go back to the
+                    // folder that stays.
+                    onCloseRequested: { p.activate("win.dual-pane", ""); content.forceActiveFocus() }
+                }
             }
 
             PreviewPane {
@@ -802,7 +871,7 @@ Window {
     function itemMenuAt(pos) {
         if (!win.selection[pos]) p.pick(pos, 0)
         content.forceActiveFocus()
-        itemMenu.popup()
+        itemMenu.ensure().popup()
     }
     readonly property int selectedCount: Object.keys(win.selection).length
     // Inside a OneDrive folder: sharing, versions, and (on demand) keeping
@@ -828,116 +897,140 @@ Window {
     // Laid out like Windows 11's: the commonest commands as large buttons on
     // top, then the rest with icons and shortcuts, less common ones in
     // submenus. What does not apply to the selection is left out.
-    MenuPopup {
+    // Both menus are made the first time they open (P14-T84), then kept.
+    LazyPage {
         id: itemMenu
-        context: true
-        readonly property bool one: win.selectedCount === 1
-        readonly property var workspaces: win.sidebar.workspaces || []
-        quick: win.ops.trash ? [] : [
-            { text: p.t("Cut"), icon: "scissors", action: "win.cut", param: "" },
-            { text: p.t("Copy"), icon: "copy", action: "win.copy", param: "" },
-            { text: p.t("Rename"), a11y: p.t("Rename…"), icon: "pencil", action: "win.rename", param: "", enabled: itemMenu.one },
-            { text: p.t("Share"), a11y: p.t("Share…"), icon: "share", action: "win.cloud-share-ask", param: "",
-              enabled: itemMenu.one, visible: !!win.cloudHere },
-            { text: p.t("Trash"), a11y: p.t("Move to Trash"), icon: "trash", action: "win.trash", param: "" }
-        ]
-        model: win.ops.trash ? [
-            { text: p.t("Put Back"), icon: "undo", action: "win.restore", param: "" },
-            { text: p.t("Delete Permanently…"), icon: "trash", action: "win.delete-ask", param: "" }
-        ] : [
-            { text: p.t("Open"), icon: "open", action: "win.open-selected", param: "" },
-            { text: p.t("Open With…"), icon: "open-with", action: "win.open-with", param: "", enabled: itemMenu.one },
-            { text: p.t("Open in New Tab"), icon: "plus", action: "win.open-in-new-tab", param: "",
-              visible: itemMenu.one && !!win.folder.selectedFolder },
-            { text: p.t("Open as Administrator"), icon: "shield", action: "win.admin-open", param: "",
-              visible: itemMenu.one && !!win.folder.canAdmin },
-            { text: p.t("Look Inside"), icon: "eye", action: "win.archive-open", param: "",
-              visible: itemMenu.one && !!win.folder.selectionArchives },
-            { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
-            { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
-            { text: p.t("Convert…"), icon: "convert", action: "win.pivot-convert", param: "",
-              visible: !!win.prefs.pivot && win.prefs.pivotEnabled !== false },
-            { separator: true },
-            { text: p.t("Copy as Path"), icon: "copy", action: "win.copy-path", param: "" },
-            { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },
-            { text: win.folder.selectionStarred ? p.t("Unstar") : p.t("Star"), icon: "star", action: "win.star", param: "" },
-            { tags: win.folder.tagColours || [], chosen: win.folder.selectionTags || [],
-              visible: (win.folder.tagColours || []).length > 0 },
-            { text: p.t("Remove Tags"), icon: "close", action: "win.tag-clear", param: "",
-              visible: (win.folder.tagColours || []).length > 0 && (win.folder.selectionTags || []).length > 0 },
-            { text: p.t("Symbol and Colour…"), icon: "palette", action: "win.folder-style-ask", param: "", enabled: itemMenu.one },
-            { separator: true },
-            { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: win.menuFolderPath(),
-              visible: win.menuFolderPath() !== "" },
-            { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: win.menuFolderPath(),
-              visible: win.menuFolderPath() !== "" },
-            { separator: true },
-            { text: p.t("Add to Holding"), icon: "box", action: "win.shelf-hold", param: "" },
-            { text: p.t("Pin to Shelf"), icon: "pin", action: "win.shelf-pin", param: win.menuFolderPath(),
-              visible: win.menuFolderPath() !== "" },
-            { text: p.t("Add to Workspace"), icon: "briefcase", visible: itemMenu.workspaces.length > 0,
-              submenu: itemMenu.workspaces.map(w => ({ text: w.name, action: "win.workspace-add", param: String(w.id) })) },
-            { separator: true },
-            { text: p.t("Properties"), icon: "info", action: "win.properties", param: "", enabled: itemMenu.one },
-            { text: p.t("Delete Permanently…"), icon: "trash", action: "win.delete-ask", param: "" }
-        ].concat(win.cloudMenu())
+        ownsVisibility: true
+        MenuPopup {
+            id: itemMenuPopup
+            context: true
+            readonly property bool one: win.selectedCount === 1
+            readonly property var workspaces: win.sidebar.workspaces || []
+            quick: win.ops.trash ? [] : [
+                { text: p.t("Cut"), icon: "scissors", action: "win.cut", param: "" },
+                { text: p.t("Copy"), icon: "copy", action: "win.copy", param: "" },
+                { text: p.t("Rename"), a11y: p.t("Rename…"), icon: "pencil", action: "win.rename", param: "", enabled: itemMenuPopup.one },
+                { text: p.t("Share"), a11y: p.t("Share…"), icon: "share", action: "win.cloud-share-ask", param: "",
+                  enabled: itemMenuPopup.one, visible: !!win.cloudHere },
+                { text: p.t("Trash"), a11y: p.t("Move to Trash"), icon: "trash", action: "win.trash", param: "" }
+            ]
+            model: win.ops.trash ? [
+                { text: p.t("Put Back"), icon: "undo", action: "win.restore", param: "" },
+                { text: p.t("Delete Permanently…"), icon: "trash", action: "win.delete-ask", param: "" }
+            ] : [
+                { text: p.t("Open"), icon: "open", action: "win.open-selected", param: "" },
+                { text: p.t("Open With…"), icon: "open-with", action: "win.open-with", param: "", enabled: itemMenuPopup.one },
+                { text: p.t("Open in New Tab"), icon: "plus", action: "win.open-in-new-tab", param: "",
+                  visible: itemMenuPopup.one && !!win.folder.selectedFolder },
+                { text: p.t("Open as Administrator"), icon: "shield", action: "win.admin-open", param: "",
+                  visible: itemMenuPopup.one && !!win.folder.canAdmin },
+                { text: p.t("Look Inside"), icon: "eye", action: "win.archive-open", param: "",
+                  visible: itemMenuPopup.one && !!win.folder.selectionArchives },
+                { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
+                { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
+                { text: p.t("Convert…"), icon: "convert", action: "win.pivot-convert", param: "",
+                  visible: !!win.prefs.pivot && win.prefs.pivotEnabled !== false },
+                { separator: true },
+                { text: p.t("Copy as Path"), icon: "copy", action: "win.copy-path", param: "" },
+                { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },
+                { text: win.folder.selectionStarred ? p.t("Unstar") : p.t("Star"), icon: "star", action: "win.star", param: "" },
+                { tags: win.folder.tagColours || [], chosen: win.folder.selectionTags || [],
+                  visible: (win.folder.tagColours || []).length > 0 },
+                { text: p.t("Remove Tags"), icon: "close", action: "win.tag-clear", param: "",
+                  visible: (win.folder.tagColours || []).length > 0 && (win.folder.selectionTags || []).length > 0 },
+                { text: p.t("Symbol and Colour…"), icon: "palette", action: "win.folder-style-ask", param: "", enabled: itemMenuPopup.one },
+                { separator: true },
+                { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: win.menuFolderPath(),
+                  visible: win.menuFolderPath() !== "" },
+                { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: win.menuFolderPath(),
+                  visible: win.menuFolderPath() !== "" },
+                { separator: true },
+                { text: p.t("Add to Holding"), icon: "box", action: "win.shelf-hold", param: "" },
+                { text: p.t("Pin to Shelf"), icon: "pin", action: "win.shelf-pin", param: win.menuFolderPath(),
+                  visible: win.menuFolderPath() !== "" },
+                { text: p.t("Add to Workspace"), icon: "briefcase", visible: itemMenuPopup.workspaces.length > 0,
+                  submenu: itemMenuPopup.workspaces.map(w => ({ text: w.name, action: "win.workspace-add", param: String(w.id) })) },
+                { separator: true },
+                { text: p.t("Properties"), icon: "info", action: "win.properties", param: "", enabled: itemMenuPopup.one },
+                { text: p.t("Delete Permanently…"), icon: "trash", action: "win.delete-ask", param: "" }
+            ].concat(win.cloudMenu())
+        }
     }
-    MenuPopup {
+    LazyPage {
         id: backgroundMenu
-        context: true
-        model: win.ops.trash ? [
-            { text: p.t("Empty Trash…"), icon: "trash", action: "win.empty-trash", param: "" },
-            { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" }
-        ] : [
-            { text: p.t("View"), icon: "grid", submenu: [
-                { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (win.folder.viewMode || "grid") === "grid" },
-                { text: p.t("List"), action: "win.view-mode", param: "list", checked: win.folder.viewMode === "list" },
-                { text: p.t("Columns"), action: "win.view-mode", param: "columns", checked: win.folder.viewMode === "columns" },
-                { text: p.t("Size Columns to Fit"), action: "win.list-fit", param: "", checked: !!win.prefs.listFit,
-                  visible: win.folder.viewMode === "list" },
+        ownsVisibility: true
+        MenuPopup {
+            context: true
+            model: win.ops.trash ? [
+                { text: p.t("Empty Trash…"), icon: "trash", action: "win.empty-trash", param: "" },
+                { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" }
+            ] : [
+                { text: p.t("View"), icon: "grid", submenu: [
+                    { text: p.t("Grid"), action: "win.view-mode", param: "grid", checked: (win.folder.viewMode || "grid") === "grid" },
+                    { text: p.t("List"), action: "win.view-mode", param: "list", checked: win.folder.viewMode === "list" },
+                    { text: p.t("Columns"), action: "win.view-mode", param: "columns", checked: win.folder.viewMode === "columns" },
+                    { text: p.t("Size Columns to Fit"), action: "win.list-fit", param: "", checked: !!win.prefs.listFit,
+                      visible: win.folder.viewMode === "list" },
+                    { separator: true },
+                    { text: p.t("Larger"), action: "win.zoom-in", param: "" },
+                    { text: p.t("Smaller"), action: "win.zoom-out", param: "" },
+                    { text: p.t("Normal Size"), action: "win.zoom-reset", param: "" }
+                ] },
+                { text: p.t("Sort By"), icon: "sort", submenu: [
+                    { text: p.t("Name"), action: "win.sort-by", param: "name", checked: win.folder.sort === "name" },
+                    { text: p.t("Size"), action: "win.sort-by", param: "size", checked: win.folder.sort === "size" },
+                    { text: p.t("Modified"), action: "win.sort-by", param: "modified", checked: win.folder.sort === "modified" },
+                    { text: p.t("Created"), action: "win.sort-by", param: "created", checked: win.folder.sort === "created" },
+                    { text: p.t("Kind"), action: "win.sort-by", param: "kind", checked: win.folder.sort === "kind" },
+                    { separator: true },
+                    { text: p.t("Descending"), action: "win.sort-descending", param: "", checked: !!win.folder.descending }
+                ] },
+                { text: p.t("Reload"), icon: "sync", action: "win.reload", param: "" },
                 { separator: true },
-                { text: p.t("Larger"), action: "win.zoom-in", param: "" },
-                { text: p.t("Smaller"), action: "win.zoom-out", param: "" },
-                { text: p.t("Normal Size"), action: "win.zoom-reset", param: "" }
-            ] },
-            { text: p.t("Sort By"), icon: "sort", submenu: [
-                { text: p.t("Name"), action: "win.sort-by", param: "name", checked: win.folder.sort === "name" },
-                { text: p.t("Size"), action: "win.sort-by", param: "size", checked: win.folder.sort === "size" },
-                { text: p.t("Modified"), action: "win.sort-by", param: "modified", checked: win.folder.sort === "modified" },
-                { text: p.t("Created"), action: "win.sort-by", param: "created", checked: win.folder.sort === "created" },
-                { text: p.t("Kind"), action: "win.sort-by", param: "kind", checked: win.folder.sort === "kind" },
+                { text: win.ops.undo ? p.t("Undo ") + win.ops.undo : p.t("Undo"), icon: "undo", action: "win.undo", param: "",
+                  visible: !!win.ops.undo },
+                { text: p.t("Paste"), icon: "paste", action: "win.paste", param: "" },
+                { text: p.t("New Folder"), icon: "folder-plus", action: "win.new-folder", param: "" },
+                (win.folder.templates || []).length === 0
+                    ? { text: p.t("New Document"), icon: "document", action: "win.new-file", param: "" }
+                    : { text: p.t("New Document"), icon: "document", submenu: [
+                          { text: p.t("Empty Document"), action: "win.new-file", param: "" },
+                          { separator: true }
+                      ].concat(win.folder.templates.map(t => ({ text: t.label, action: "win.new-file", param: t.path }))) },
                 { separator: true },
-                { text: p.t("Descending"), action: "win.sort-descending", param: "", checked: !!win.folder.descending }
-            ] },
-            { text: p.t("Reload"), icon: "sync", action: "win.reload", param: "" },
-            { separator: true },
-            { text: win.ops.undo ? p.t("Undo ") + win.ops.undo : p.t("Undo"), icon: "undo", action: "win.undo", param: "",
-              visible: !!win.ops.undo },
-            { text: p.t("Paste"), icon: "paste", action: "win.paste", param: "" },
-            { text: p.t("New Folder"), icon: "folder-plus", action: "win.new-folder", param: "" },
-            (win.folder.templates || []).length === 0
-                ? { text: p.t("New Document"), icon: "document", action: "win.new-file", param: "" }
-                : { text: p.t("New Document"), icon: "document", submenu: [
-                      { text: p.t("Empty Document"), action: "win.new-file", param: "" },
-                      { separator: true }
-                  ].concat(win.folder.templates.map(t => ({ text: t.label, action: "win.new-file", param: t.path }))) },
-            { separator: true },
-            { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: "" },
-            { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: "" },
-            { text: p.t("Open as Administrator"), icon: "shield", action: "win.admin-open", param: win.folder.path || "",
-              visible: !!win.folder.canAdmin },
-            { separator: true },
-            { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" },
-            { text: p.t("Select Matching…"), icon: "select-all", action: "win.select-matching-ask", param: "" },
-            { text: p.t("Properties"), icon: "info", action: "win.properties", param: "" },
-            { text: p.t("Show Hidden Files"), icon: "eye", action: "win.show-hidden", param: "", checked: !!win.prefs.showHidden }
-        ]
+                { text: p.t("Open in Terminal"), icon: "terminal", action: "win.open-terminal", param: "" },
+                { text: p.t("Open in Editor"), icon: "code", action: "win.open-editor", param: "" },
+                { text: p.t("Open as Administrator"), icon: "shield", action: "win.admin-open", param: win.folder.path || "",
+                  visible: !!win.folder.canAdmin },
+                { separator: true },
+                { text: p.t("Select All"), icon: "select-all", action: "win.select-all", param: "" },
+                { text: p.t("Select Matching…"), icon: "select-all", action: "win.select-matching-ask", param: "" },
+                { text: p.t("Properties"), icon: "info", action: "win.properties", param: "" },
+                { text: p.t("Show Hidden Files"), icon: "eye", action: "win.show-hidden", param: "", checked: !!win.prefs.showHidden }
+            ]
+        }
     }
 
     // --- search and Peek (Phase 3) ---------------------------------------------
-    SearchOverlay { id: searchOverlay; model: win.search
-                    cloud: win.cloud.results && win.cloud.results.query === (win.search.query || "") ? win.cloud.results : null }
-    PeekOverlay { id: peekOverlay; model: win.peek }
+    // Both are made the first time they open (P14-T84): Peek brings in Qt
+    // Multimedia, which most launches never need.
+    LazyPage {
+        id: searchOverlay
+        anchors.fill: parent
+        z: 90
+        wanted: !!win.search.open
+        ownsVisibility: true
+        SearchOverlay { model: win.search
+                        cloud: win.cloud.results && win.cloud.results.query === (win.search.query || "") ? win.cloud.results : null }
+    }
+    LazyPage {
+        id: peekOverlay
+        anchors.fill: parent
+        z: 95
+        wanted: !!win.peek.open
+        ownsVisibility: true
+        PeekOverlay { model: win.peek }
+    }
 
     // --- dialogs ---------------------------------------------------------------
     LazyDialog { name: "about"

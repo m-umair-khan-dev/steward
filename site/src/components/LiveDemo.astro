@@ -4,25 +4,85 @@
 // on screen is a button with the control's own name, placed where the
 // control is; the ones that lead somewhere in the demo go there, the others
 // say what they are. Escape goes back. Light or dark follows the page.
+//
+// A tour runs above it (P14-T81): the screens grouped in chapters, a dot for
+// each that fills once seen, and Next stop to walk them in order. Left alone
+// for a few seconds, the places that lead somewhere pulse (a still outline
+// with reduced motion).
+//
+// Show me where (P14-T82) leads the way, step by step: the window dims
+// around the one control to press next on the way to the next screen of the
+// tour, a pointer glides to it, and a note says what it is and where it
+// goes. Every other place that leads somewhere stays outlined. The window's
+// own Back and Forward, and Light and Dark in the menu and in Preferences,
+// work here too.
+//
+// The Steward walks the tour with you (P14-T82, docs/MASCOT.md §5.9): it
+// stands at the end of the tour bar, beside the count of screens seen, and
+// reacts to what you do in the window. Its eyes stay on the window.
+//
+// The window always fits the screen it is on (P14-T83): as large as the
+// height below the site's header allows, worked out again on every resize
+// and zoom. On a wide but short screen (a 14-inch laptop at 150%, or zoomed
+// in) the tour and the buttons go in a column beside the window, so the
+// window has the whole height.
 import { u } from "../lib/url";
+import Mascot from "./Mascot.astro";
+
+// The tour, in the order a newcomer meets Steward. Ids are demo.json's
+// states; one the demo does not have is left out at run time.
+const chapters = [
+  { name: "Browse", stops: ["home", "documents", "list", "columns"] },
+  { name: "Photos", stops: ["pictures", "holiday", "peek", "properties"] },
+  { name: "Tidy", stops: ["downloads", "tidy"] },
+  { name: "Power tools", stops: ["menu", "palette", "tips", "dual"] },
+  { name: "Make it yours", stops: ["preferences", "optional"] },
+];
 ---
-<div class="live-demo" data-demo={u("demo/")}>
+<div class="live-demo" data-demo={u("demo/")} data-tour={JSON.stringify(chapters)}>
+  <nav class="ld-tour" aria-label="Tour of the demo">
+    <ol>
+      {chapters.map((c, i) => (
+        <li>
+          <button type="button" class="ld-chapter" data-chapter={i}>
+            <span class="ld-num" aria-hidden="true">{i + 1}</span>
+            <span class="ld-cname">{c.name}</span>
+            <span class="ld-dots" aria-hidden="true">{c.stops.map((s) => <i data-stop={s}></i>)}</span>
+          </button>
+        </li>
+      ))}
+    </ol>
+    <div class="ld-guide">
+      <span class="ld-guide-art"><span class="hs-hop"><Mascot pose="home" class="hs-mascot" /></span></span>
+      <p class="ld-progress" aria-live="polite"></p>
+    </div>
+  </nav>
   <div class="ld-bar">
     <p class="ld-title" aria-live="polite"><b>Loading the demo…</b> <span></span></p>
     <div class="ld-tools">
+      <button type="button" class="ld-reveal" aria-pressed="false">Show me where</button>
       <button type="button" class="ld-back" disabled>Back</button>
+      <button type="button" class="ld-next">Next stop</button>
       <button type="button" class="ld-restart">Start again</button>
     </div>
   </div>
-  <div class="ld-frame">
-    <img class="ld-shot" alt="" width="1280" height="800" />
-    <div class="ld-spots" tabindex="-1" role="group" aria-label="Steward's window: every control can be clicked"></div>
-    <p class="ld-toast" role="status"></p>
+  <div class="ld-stage">
+    <div class="ld-frame">
+      <img class="ld-shot" alt="" width="1280" height="800" />
+      <div class="ld-spots" tabindex="-1" role="group" aria-label="Steward's window: every control can be clicked"></div>
+      <p class="ld-toast" role="status"></p>
+      <div class="ld-coach" hidden>
+        <span class="ld-ring"></span>
+        <svg class="ld-pointer" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.6L10 19z" /></svg>
+        <p class="ld-callout"><span class="ld-ckick"></span><b class="ld-cdo"></b><span class="ld-cwhy"></span></p>
+      </div>
+    </div>
   </div>
   <!-- Drawn narrower than 700 px (a phone, a guide page's column) the window's
        own controls are too small to tap: the places to go come as buttons
        here instead, and the picture is a picture (E6-14). -->
   <div class="ld-chips" role="group" aria-label="Where to go from here"></div>
+  <p class="ld-coach-say" aria-live="polite"></p>
   <noscript><p>The demo needs JavaScript. The screenshots below show the same window.</p></noscript>
 </div>
 
@@ -39,48 +99,165 @@ import { u } from "../lib/url";
     const toast = root.querySelector<HTMLElement>(".ld-toast")!;
     const backButton = root.querySelector<HTMLButtonElement>(".ld-back")!;
     const restart = root.querySelector<HTMLButtonElement>(".ld-restart")!;
-    let doc: Doc, current = "", trail: string[] = [], toastTimer = 0;
+    let doc: Doc, current = "", trail: string[] = [], ahead: string[] = [], toastTimer = 0, idleTimer = 0;
+    // Light or dark picked inside the demo (its menu or Preferences); null
+    // follows the page.
+    let demoTheme: "light" | "dark" | null = null;
+    let coaching = false;
+    const tour: { name: string; stops: string[] }[] = JSON.parse(root.dataset.tour || "[]");
+    const reveal = root.querySelector<HTMLButtonElement>(".ld-reveal")!;
+    const nextButton = root.querySelector<HTMLButtonElement>(".ld-next")!;
+    const progress = root.querySelector<HTMLElement>(".ld-progress")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    // Screens seen, kept for this visit to the site.
+    const KEY = "steward-demo-seen";
+    const seen = new Set<string>(JSON.parse(sessionStorage.getItem(KEY) || "[]"));
+    let stops: string[] = [];
     const chips = root.querySelector<HTMLElement>(".ld-chips")!;
+    const frame = root.querySelector<HTMLElement>(".ld-frame")!;
+
+    // The guide. It reacts once to each thing you do, then rests; nothing
+    // here runs with motion off (it stands still, resting), and the words
+    // beside it carry the meaning, so it is hidden from screen readers.
+    const life = (window as any).StewardLife;
+    const guideArt = root.querySelector<HTMLElement>(".ld-guide-art");
+    const guideSvg = guideArt?.querySelector<SVGElement>(".steward-mascot") ?? null;
+    const guideHop = guideArt?.querySelector<HTMLElement>(".hs-hop") ?? null;
+    const guide = life && guideArt ? life.actor(guideArt, "") : null;
+    let chaptersDone: Set<number> | null = null, allSeen = false, pointedAt = "", sleepTimer = 0;
+    const play = (act: string, ms?: number, after?: string) => guide?.play(act, ms, after);
+    const eyesOnWindow = () => life?.lookAt(guideSvg, frame);
+    // Left alone for a long while it dozes off; anything you do wakes it.
+    function stir() {
+      clearTimeout(sleepTimer);
+      if (guide?.now() === "sleep") play("look", 800);
+      sleepTimer = window.setTimeout(() => { if (!document.hidden) play("sleep"); }, 45000);
+    }
+    // After each new screen: chapter finished (joy), the whole tour (joy,
+    // then a wave), or just a small hop. The first screen gets a wave.
+    function reactTo(done: Set<number>) {
+      if (!guide) return;
+      const all = stops.length > 0 && stops.every((s) => seen.has(s));
+      if (chaptersDone === null) {
+        play("wave", 1800);
+      } else if (all && !allSeen) {
+        play("joy", 1500, "wave");
+        window.setTimeout(() => { if (guide.now() === "wave") guide.settle(); }, 3300);
+      } else if ([...done].some((i) => !chaptersDone!.has(i))) {
+        play("joy", 1400);
+      } else {
+        life.replay(guideHop, "hopping");
+      }
+      chaptersDone = done;
+      allSeen = all;
+      eyesOnWindow();
+    }
     // Compact (a row of large buttons instead of hotspots) when the window
     // is drawn too small for its controls: under 700 px with a mouse. On a
     // touch screen, hotspots are drawn at the demo's scale, and below 90% of
     // the frames' width (1280 px) the sidebar rows are shorter than 24 px
     // (WCAG 2.5.8).
     const touch = matchMedia("(pointer: coarse)");
-    const FRAME_W = 1280;
-    const fit = () => root.classList.toggle("ld-compact", root.clientWidth < (touch.matches ? FRAME_W * 0.9 : 700));
-    fit();
-    new ResizeObserver(fit).observe(root);
-    addEventListener("resize", fit);
-    touch.addEventListener("change", fit);
+    const FRAME_W = 1280, RATIO = 1280 / 800;
+    const tourEl = root.querySelector<HTMLElement>(".ld-tour")!;
+    const barEl = root.querySelector<HTMLElement>(".ld-bar")!;
+    const stageEl = root.querySelector<HTMLElement>(".ld-stage")!;
+    // fit() changes the demo's own size, which calls fit() again: a call
+    // made while one runs is put off to the next frame (or 100 ms, where no
+    // frame is drawn, as in a hidden tab), not lost: the data or a zoom can
+    // arrive in that time.
+    let fitting = false, again = false, round = 0;
+    // The widest window that fits the height left below the header, in the
+    // layout given: "stack" (tour and buttons above) or "rail" (beside).
+    function widest(mode: "stack" | "rail") {
+      root.classList.toggle("ld-rail", mode === "rail");
+      root.style.removeProperty("--fit-w");
+      // The header covers the top only while it stays put (not on very short screens).
+      const top = document.querySelector<HTMLElement>("header.top");
+      const header = top && getComputedStyle(top).position === "sticky" ? top.offsetHeight : 0;
+      const pad = parseFloat(getComputedStyle(stageEl).paddingTop) * 2;
+      const room = innerHeight - header - 16 - pad;
+      const above = mode === "stack" ? tourEl.offsetHeight + barEl.offsetHeight + 24 : 0;
+      return Math.min(FRAME_W, stageEl.clientWidth - pad, (room - above) * RATIO);
+    }
+    function fit() {
+      if (fitting) { again = true; return; }
+      fitting = true;
+      const compact = root.clientWidth < (touch.matches ? FRAME_W * 0.9 : 700);
+      root.classList.toggle("ld-compact", compact);
+      if (!compact) {
+        let width = widest("stack");
+        // Too small stacked on a wide screen: the column beside gives more.
+        if (width < root.clientWidth * 0.72 && root.clientWidth >= 900) {
+          const beside = widest("rail");
+          if (beside > width) width = beside; else widest("stack");
+        }
+        // Never so small the controls cannot be hit: below that, scroll.
+        root.style.setProperty("--fit-w", `${Math.max(Math.floor(width), 600)}px`);
+      } else {
+        root.classList.remove("ld-rail");
+        root.style.removeProperty("--fit-w");
+      }
+      // Zooming changes the pixels per point: the sharper pictures, or not.
+      if (doc && current && !img.src.endsWith(src(current))) img.src = src(current);
+      if (coaching) coach();
+      const mine = ++round;
+      const release = () => {
+        if (!fitting || mine !== round) return;
+        fitting = false;
+        if (again) { again = false; fit(); }
+      };
+      requestAnimationFrame(release);
+      setTimeout(release, 100);
+    }
+    // The size a picture is drawn at is known once it has loaded: the
+    // sharper set if it turns out to need it (where no frame is drawn, as in
+    // a hidden tab, the ResizeObserver does not report it).
+    img.addEventListener("load", () => {
+      if (doc && current && !img.src.endsWith(src(current))) img.src = src(current);
+    });
+    new ResizeObserver(() => fit()).observe(root);
+    addEventListener("resize", () => fit());
+    touch.addEventListener("change", () => fit());
 
-    const theme = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    const theme = () => demoTheme ?? (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
     // The @2x pictures when the demo is drawn with more pixels than the
     // window had (Retina, 1440p, 4K, phones), else the window-sized ones.
     const sharp = () => !!doc && (doc.scale ?? 1) > 1
       && (img.getBoundingClientRect().width || root.clientWidth) * devicePixelRatio > doc.width * 1.05;
     const src = (id: string) => `${base}${id}-${theme()}${sharp() ? "@2x" : ""}.webp`;
 
-    function say(text: string) {
+    function say(text: string, ponder = true) {
       toast.textContent = text;
       toast.classList.add("on");
       clearTimeout(toastTimer);
       toastTimer = window.setTimeout(() => toast.classList.remove("on"), 2600);
+      if (ponder) play("think", 2200);
     }
 
     function show(id: string, push = true) {
       const state = doc.states[id];
       if (!state) return;
-      if (push && current) trail.push(current);
+      if (push && current) { trail.push(current); ahead = []; }
       current = id;
+      // The spotlight's mark goes at once; it lands on the next control
+      // when the new screen is in (coach()).
+      root.querySelectorAll(".ld-spot.next, .ld-chip.next").forEach((el) => el.classList.remove("next"));
+      seen.add(id);
+      try { sessionStorage.setItem(KEY, JSON.stringify([...seen])); } catch { /* private mode */ }
+      mark();
       // Swap the picture once the next one is loaded, so it never flashes.
       const next = new Image();
       next.onload = () => {
         img.src = next.src;
+        if (!still.matches) img.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
         // The old buttons go; keep the focus in the demo so Escape still works.
         const hadFocus = root.contains(document.activeElement) || document.activeElement === document.body;
         draw(state);
         if (hadFocus && doc.start !== id) layer.focus({ preventScroll: true });
+        coach();
+        // Fetch the screens one click away, so the next click is instant.
+        for (const spot of state.spots) if (spot.to) new Image().src = src(spot.to);
       };
       next.src = src(id);
       title.innerHTML = "";
@@ -90,10 +267,63 @@ import { u } from "../lib/url";
       backButton.disabled = trail.length === 0;
     }
 
+    // The tour: which stops exist, which are seen, where we are, what is next.
+    function mark() {
+      for (const dot of root.querySelectorAll<HTMLElement>(".ld-dots i")) {
+        const id = dot.dataset.stop!;
+        dot.hidden = !doc?.states[id];
+        dot.classList.toggle("seen", seen.has(id));
+        dot.classList.toggle("here", id === current);
+      }
+      const finished = new Set<number>();
+      root.querySelectorAll<HTMLButtonElement>(".ld-chapter").forEach((button, i) => {
+        const here = tour[i].stops.includes(current);
+        if (here) button.setAttribute("aria-current", "step"); else button.removeAttribute("aria-current");
+        const have = tour[i].stops.filter((s) => doc?.states[s]);
+        const done = have.filter((s) => seen.has(s)).length;
+        button.classList.toggle("done", have.length > 0 && done === have.length);
+        if (have.length > 0 && done === have.length) finished.add(i);
+        button.setAttribute("aria-label", `${tour[i].name}: ${done} of ${have.length} screens seen`);
+      });
+      const done = stops.filter((s) => seen.has(s)).length;
+      progress.textContent = stops.length ? (done === stops.length
+        ? "You have seen every screen in the demo."
+        : `${done} of ${stops.length} screens seen`) : "";
+      const at = stops.indexOf(current);
+      nextButton.disabled = !stops.length || at === stops.length - 1;
+      if (doc) reactTo(finished);
+    }
+
+    // Jumping to a screen keeps Back working: the trail is the way there.
+    function jump(id: string) {
+      const way: string[] = [];
+      for (let s = doc.states[id]?.back; s; s = doc.states[s]?.back ?? null) {
+        if (way.includes(s)) break;
+        way.unshift(s);
+      }
+      trail = way;
+      show(id, false);
+    }
+
+    // Places that lead somewhere: outlined on request, or after a while.
+    function hintLater() {
+      clearTimeout(idleTimer);
+      layer.classList.remove("ld-nudge");
+      idleTimer = window.setTimeout(() => {
+        layer.classList.add("ld-nudge");
+        if (pointedAt !== current) { pointedAt = current; play("point", 1800); }
+      }, 4000);
+    }
+
     function draw(state: State) {
       layer.textContent = "";
+      hintLater();
       chips.textContent = "";
+      // One button per place (the sidebar and a card can both lead there).
+      const named = new Set<string>();
       for (const spot of state.spots.filter((s) => s.to)) {
+        if (named.has(spot.name)) continue;
+        named.add(spot.name);
         const chip = document.createElement("button");
         chip.type = "button";
         chip.className = "ld-chip";
@@ -111,10 +341,14 @@ import { u } from "../lib/url";
         button.style.top = `${(y / height) * 100}%`;
         button.style.width = `${(w / width) * 100}%`;
         button.style.height = `${(h / height) * 100}%`;
-        button.setAttribute("aria-label", spot.name + (spot.to ? "" : " (not in this demo)"));
+        button.setAttribute("aria-label", spot.name + (spot.to || local(spot) ? "" : " (not in this demo)"));
+        button.dataset.name = spot.name;
         button.title = spot.name;
+        const here = local(spot);
+        if (here) button.classList.add("go");
         button.addEventListener("click", () => {
           if (spot.to) show(spot.to);
+          else if (here) here();
           else say(`“${spot.name}” works in Steward itself. Download it to try everything.`);
         });
         layer.append(button);
@@ -123,27 +357,150 @@ import { u } from "../lib/url";
 
     function back() {
       const prev = trail.pop() ?? doc.states[current]?.back;
-      if (prev) show(prev, false);
+      if (prev) { ahead.push(current); show(prev, false); play("look", 900); }
       backButton.disabled = trail.length === 0;
     }
 
+    function forward() {
+      const next = ahead.pop();
+      if (next) { trail.push(current); show(next, false); }
+      else say("Nothing to go forward to yet.");
+    }
+
+    // Controls the browser can do itself: the window's Back and Forward
+    // (the toolbar's arrows, not a dialog's), and the light or dark style.
+    function local(spot: Spot): (() => void) | null {
+      const toolbar = spot.box[1] < 80 && spot.role.includes("button");
+      if (spot.name === "Back" && toolbar) return back;
+      if (spot.name === "Forward" && toolbar) return forward;
+      const style = ({ Light: "light", Dark: "dark", "Follow System Style": null, System: null } as Record<string, "light" | "dark" | null>)[spot.name];
+      if (style !== undefined) {
+        return () => {
+          demoTheme = style;
+          img.src = src(current);
+          say(style ? `The ${style} style. Every screen of the demo follows it.` : "Following the page’s style again.", false);
+        };
+      }
+      return null;
+    }
+
+    // Show me where: the next control on the way to the next screen of the
+    // tour not seen yet (a breadth-first walk over the demo's links).
+    function route(from: string): { goal: string; spot: Spot; steps: number } | null {
+      const at = Math.max(0, stops.indexOf(from));
+      const order = [...stops.slice(at + 1), ...stops.slice(0, at + 1)];
+      const goal = order.find((s) => !seen.has(s) && s !== from);
+      if (!goal) return null;
+      const via = new Map<string, { prev: string; spot: Spot }>([[from, { prev: "", spot: null as any }]]);
+      const queue = [from];
+      while (queue.length) {
+        const id = queue.shift()!;
+        if (id === goal) break;
+        for (const spot of doc.states[id].spots) {
+          if (spot.to && doc.states[spot.to] && !via.has(spot.to)) {
+            via.set(spot.to, { prev: id, spot });
+            queue.push(spot.to);
+          }
+        }
+      }
+      if (!via.has(goal)) return null;
+      let id = goal, steps = 0, first = via.get(goal)!.spot;
+      while (via.get(id)!.prev) { first = via.get(id)!.spot; id = via.get(id)!.prev; steps++; }
+      return { goal, spot: first, steps };
+    }
+
+    const coachBox = root.querySelector<HTMLElement>(".ld-coach")!;
+    const coachSay = root.querySelector<HTMLElement>(".ld-coach-say")!;
+    function coach() {
+      root.querySelectorAll(".ld-spot.next, .ld-chip.next").forEach((el) => el.classList.remove("next"));
+      if (!coaching || !doc) { coachBox.hidden = true; coachSay.textContent = ""; return; }
+      const way = route(current);
+      if (!way) {
+        coachBox.hidden = true;
+        coachSay.textContent = "You have seen every screen of the tour.";
+        say("That’s the whole tour. Everything else is in Steward itself.", false);
+        coaching = false;
+        reveal.setAttribute("aria-pressed", "false");
+        layer.classList.remove("ld-show");
+        return;
+      }
+      const chapter = tour.find((c) => c.stops.includes(way.goal))!;
+      const have = chapter.stops.filter((s) => doc.states[s]);
+      const where = doc.states[way.goal].title;
+      root.querySelector(".ld-ckick")!.textContent = `${chapter.name} · ${have.indexOf(way.goal) + 1} of ${have.length}`;
+      root.querySelector(".ld-cdo")!.textContent = `Click “${way.spot.name}”`;
+      root.querySelector(".ld-cwhy")!.textContent = `${way.steps > 1 ? "on the way to" : "to see"} “${where}”`;
+      coachSay.textContent = `Next: ${way.spot.name}, ${way.steps > 1 ? "on the way to" : "for"} “${where}”.`;
+      const [x, y, w, h] = way.spot.box, pad = 4;
+      const left = ((x - pad) / doc.width) * 100, top = ((y - pad) / doc.height) * 100;
+      coachBox.style.setProperty("--x", `${left}%`);
+      coachBox.style.setProperty("--y", `${top}%`);
+      coachBox.style.setProperty("--w", `${((w + pad * 2) / doc.width) * 100}%`);
+      coachBox.style.setProperty("--h", `${((h + pad * 2) / doc.height) * 100}%`);
+      // The note goes below the control, or above it near the bottom, and
+      // to the side the control is not on.
+      coachBox.dataset.below = String(y + h < doc.height * 0.7);
+      coachBox.dataset.side = x + w / 2 > doc.width * 0.55 ? "left" : "right";
+      const first = coachBox.hidden;
+      coachBox.hidden = false;
+      if (first) life?.replay(coachBox, "arrive"); else life?.replay(coachBox, "move");
+      // The buttons are drawn in the order of the screen's controls.
+      layer.children[doc.states[current].spots.indexOf(way.spot)]?.classList.add("next");
+      [...chips.querySelectorAll<HTMLElement>(".ld-chip")].find((chip) => chip.textContent === way.spot.name)?.classList.add("next");
+      // A cheer for a finished chapter is not cut short by pointing on.
+      if (!["joy", "wave"].includes(guide?.now())) play("point", 1800);
+    }
+
     backButton.addEventListener("click", back);
-    restart.addEventListener("click", () => { trail = []; show(doc.start, false); });
+    restart.addEventListener("click", () => { trail = []; show(doc.start, false); play("wave", 1600); });
+    nextButton.addEventListener("click", () => {
+      const at = stops.indexOf(current);
+      const after = at >= 0 ? stops[at + 1] : stops.find((s) => !seen.has(s)) ?? stops[0];
+      if (after) jump(after);
+    });
+    reveal.addEventListener("click", () => {
+      const on = reveal.getAttribute("aria-pressed") !== "true";
+      reveal.setAttribute("aria-pressed", String(on));
+      layer.classList.toggle("ld-show", on);
+      coaching = on;
+      coach();
+      if (!on) guide?.settle();
+    });
+    root.querySelectorAll<HTMLButtonElement>(".ld-chapter").forEach((button, i) => {
+      button.addEventListener("click", () => {
+        const have = tour[i].stops.filter((s) => doc.states[s]);
+        const first = have.find((s) => !seen.has(s)) ?? have[0];
+        if (first) jump(first);
+      });
+    });
+    layer.addEventListener("pointermove", hintLater, { passive: true });
+    if (guide) {
+      for (const type of ["pointermove", "pointerdown", "keydown"]) root.addEventListener(type, stir, { passive: true });
+      stir();
+      life.blinkEvery(guideSvg, 3800, 9000);
+      // With the keyboard its eyes follow the focus in the demo, as on the
+      // Inside page; with the mouse they stay on the window.
+      root.addEventListener("focusin", (e) => {
+        const el = e.target as HTMLElement;
+        if (el.matches?.(":focus-visible")) life.lookAt(guideSvg, el);
+      });
+      root.addEventListener("pointerdown", eyesOnWindow);
+      addEventListener("resize", eyesOnWindow);
+    }
     root.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { e.preventDefault(); back(); }
     });
     // The page's theme button: the same state, in the other style.
-    new MutationObserver(() => { if (current) img.src = src(current); })
+    new MutationObserver(() => { demoTheme = null; if (current) img.src = src(current); })
       .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
     fetch(`${base}demo.json`).then((r) => r.json()).then((d: Doc) => {
       doc = d;
+      stops = tour.flatMap((c) => c.stops).filter((s) => d.states[s]);
       img.width = d.width; img.height = d.height;
       img.alt = "Steward's window";
       show(d.start, false);
-      // Fetch the rest in the background so each click is instant.
-      const warm = () => Object.keys(d.states).forEach((id) => { new Image().src = src(id); });
-      ("requestIdleCallback" in window ? (window as any).requestIdleCallback : setTimeout)(warm);
+      fit();
     }).catch(() => { title.textContent = "The demo could not be loaded."; });
   }
 </script>

@@ -21,11 +21,12 @@ const files = [
   { name: "tool.AppImage", meta: "AppImage · 3 MB", badge: "APP", tile: grad("#c3c1c8", "#7d7a86"), symbol: "installer", folder: 3 },
   { name: "cat.webp", meta: "WebP image · 1.7 MB", badge: "WEBP", tile: grad("#e6cfb4", "#9b7552"), photo: true, folder: 2 },
 ];
+// Sizes on folders are off by default in the app, so the cards show counts.
 const folders = [
-  { name: "Archives", count: 2, size: "35 MB", symbol: "package" },
-  { name: "Documents", count: 2, size: "90 kB", symbol: "doc" },
-  { name: "Images", count: 3, size: "7.2 MB", symbol: "picture" },
-  { name: "Installers", count: 2, size: "12 MB", symbol: "installer" },
+  { name: "Archives", count: 2, symbol: "package" },
+  { name: "Documents", count: 2, symbol: "doc" },
+  { name: "Images", count: 3, symbol: "picture" },
+  { name: "Installers", count: 2, symbol: "installer" },
 ];
 // Where things sit on the 1280x800 stage, as in the app at this size
 // (docs/screenshots/folder-light.png): cards 240x190, three to a row.
@@ -86,7 +87,7 @@ const plan = [
       <span class="h-wbtn" style="left:1169px"><Glyph name="minimize" size={13} /></span>
       <span class="h-wbtn" style="left:1205px"><Glyph name="maximize" size={11} /></span>
       <span class="h-wbtn" style="left:1241px"><Glyph name="close" size={13} /></span>
-      <span class="h-path">Computer <i>›</i> home <i>›</i> sam <i>›</i> <b>Downloads</b></span>
+      <span class="h-path"><Glyph name="home" size={15} />Home <i>›</i> <b>Downloads</b></span>
       <span class="h-pathhint">Ctrl+L to type a path</span>
       <i class="h-rule"></i>
       <!-- chips and counts: before and after Tidy -->
@@ -105,20 +106,29 @@ const plan = [
       ))}
       </div>
       <i class="h-statusrule"></i>
-      <span class="h-status a">9 items · 5.9 GB available</span>
-      <span class="h-status b">4 items · 5.9 GB available</span>
+      <span class="h-status">5.9 GB available</span>
       <!-- Ctrl+Shift+O, the plan, the toast -->
       <KeyHint keys={["Ctrl", "Shift", "O"]} class="h-keys" />
       <i class="h-dim"></i>
       <div class="h-dialog">
         <b class="h-dtitle">Tidy “Downloads”</b>
         <span class="h-round h-dclose"><Glyph name="close" size={13} /></span>
-        <p>9 files will move into 4 folders. Nothing is deleted, and Undo puts everything back.</p>
-        <small class="h-caps">Will move</small>
-        {plan.map(([name, colour, list]) => (
-          <div class="h-group"><b><i style={`background:${colour}`}></i>{name}<em>{list.length}</em><span>new folder</span></b>{list.map((n) => <span>{n}</span>)}</div>
-        ))}
-        <span class="h-buttons"><span class="h-btn">Cancel</span><span class="h-btn primary">Tidy</span></span>
+        <div class="h-dlead"><i class="h-kf" style="--kf:#9b3a92"></i><p>9 files will move into 4 folders. Nothing is deleted, and Undo puts everything back.</p></div>
+        <small class="h-caps">Will move into</small>
+        <div class="h-tiles">
+          {plan.map(([name, colour, list], i) => (
+            <div class:list={["h-tile", { on: i === 0 }]}>
+              <i class="h-kf" style={`--kf:${colour}`}></i>
+              <span class="h-tick"><Glyph name="check" size={13} stroke={3} /></span>
+              <span class="h-new">New</span>
+              <b>{name}</b>
+              <small>{list.length} {list.length === 1 ? "file" : "files"}</small>
+            </div>
+          ))}
+        </div>
+        <div class="h-detail"><b>{plan[0][0]} — {plan[0][2].length} files</b><span>{plan[0][2].map((n) => <i>{n}</i>)}</span></div>
+        <div class="h-checked"><Glyph name="shield" size={15} />Checked: there are no links, hidden files or files in use here.</div>
+        <span class="h-buttons"><span class="h-btn">Cancel</span><span class="h-btn primary">Tidy 9 Files</span></span>
       </div>
       <div class="h-toast">Tidied 9 files into 4 folders<b>Undo</b></div>
       <svg class="h-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v16.4l4.1-3.9 2.9 6.2 2.9-1.3-2.8-6h5.8z" fill="#fff" stroke="#26191f" stroke-width="1.5" stroke-linejoin="round" /></svg>

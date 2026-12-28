@@ -94,9 +94,52 @@ def until(what, test, timeout=10.0):
     return go
 
 
-SIDEBAR = {"Home": "home", "Documents": "documents", "Downloads": "downloads", "Pictures": "pictures"}
+def press(name, role=None, within=None):
+    """Press a control by its accessible name, as a screen reader would."""
+    def go(app, home):
+        app.a11y_click(name, role=role, within=within)
+        app.wait_idle()
+    return go
+
+
+def into_view(name, x, y, bottom=760):
+    """Turn the wheel over (x, y) until the control named `name` sits wholly
+    above `bottom` (the status bar): a link the page outlines has to be seen."""
+    def go(app, home):
+        for _ in range(15):
+            node = app.locate(name, "button")
+            if node and node["extents"][1] + node["extents"][3] <= bottom:
+                return
+            app.scroll_at(x, y, 1)
+            settle(app, 0.3)
+        raise AssertionError(f"{name} did not scroll into view")
+    return go
+
+
+def prefs(page):
+    # Straight to the page: with Preferences already open, it stays on the
+    # page it had.
+    return then(folder(""), act("win.preferences-page", page),
+                until("Preferences", lambda a: dialog(a) is not None), lambda app, home: settle(app))
+
+
+SIDEBAR = {"Home": "home", "Documents": "documents", "Downloads": "downloads", "Pictures": "pictures",
+           "Desktop": "desktop", "Music": "music", "Videos": "videos", "Free Up Space": "clean",
+           "Installed": "installed"}
+PHOTOS = [f"IMG_{n}.jpg" for n in range(4100, 4105)]
+# Each photo opens in Peek, and its ⋮ opens its properties (P14-T82).
+PHOTO_LINKS = {**{name: f"peek-{name[4:8]}" for name in PHOTOS},
+               **{f"More for {name}": f"props-{name[4:8]}" for name in PHOTOS}}
+PREF_PAGES = {"General": "preferences", "Appearance": "appearance", "Shortcuts": "pref-shortcuts",
+              "Shelf and Tray": "pref-shelf", "Search and Index": "pref-search",
+              "Optional Features": "optional", "What’s New": "pref-news"}
+# The colours on Preferences › Appearance; each one shows the page in it.
+ACCENTS = {"Aubergine": "steward", "Blue": "blue", "Teal": "teal", "Green": "green", "Orange": "orange",
+           "Rose": "rose", "Graphite": "graphite"}
+ACCENT_LINKS = {label: ("appearance" if key == "steward" else f"accent-{key}") for label, key in ACCENTS.items()}
 VIEWS = {"Grid": "documents", "List": "list", "Columns": "columns"}
 COMMON = {**SIDEBAR, "Main menu": "menu"}
+PREF_COMMON = {**PREF_PAGES, "Close": "home"}
 
 def open_main_menu(app, home) -> None:
     """Click the menu button where the window shows it. Reading the whole
@@ -126,7 +169,7 @@ STATES = {
                      go=folder("Pictures"), links={**COMMON, "Holiday 2026": "holiday"}),
     "holiday": dict(title="Photos as thumbnails", hint="Click a photo to Peek at it, or ⋮ for its properties.",
                     back="pictures", go=folder("Pictures/Holiday 2026"),
-                    links={**COMMON, "IMG_4100.jpg": "peek", "More for IMG_4101.jpg": "properties"}),
+                    links={**COMMON, **PHOTO_LINKS, "IMG_4100.jpg": "peek", "More for IMG_4101.jpg": "properties"}),
     "peek": dict(title="Peek", hint="Space opens and closes it.", back="holiday",
                  go=then(folder("Pictures/Holiday 2026"), pick("IMG_4100.jpg"), act("win.peek")),
                  links={"Close": "holiday"}),
@@ -134,29 +177,85 @@ STATES = {
                        go=then(folder("Pictures/Holiday 2026"), pick("IMG_4101.jpg"), act("win.properties")),
                        links={"Close": "holiday"}),
     "downloads": dict(title="A messy Downloads", hint="The side pane suggests a clean-up. Try Tidy Downloads.",
-                      back="home", go=then(folder("Downloads"), act("win.toggle-preview")),
-                      links={**COMMON, "Tidy Downloads…": "tidy"}),
+                      back="home", go=then(folder("Downloads"), act("win.toggle-preview"),
+                                           into_view("Tidy Downloads…", 1150, 450)),
+                      links={**COMMON, "Tidy Downloads…": "tidy", "Kind": "dl-kind", "Date": "dl-date",
+                             "beach-sunset.jpg": "peek-beach", "Boarding-pass.pdf": "peek-pass"}),
     "tidy": dict(title="Tidy: the plan first", hint="Nothing moves until you say so.", back="downloads",
                  go=then(folder("Downloads"), act("win.tidy-downloads"),
                          until("the Tidy plan", lambda a: dialog(a) is not None)),
                  links={"Cancel": "downloads", "Close": "downloads"}),
     "dual": dict(title="Two panes", hint="F5 copies across, F6 moves.", back="tips",
-                 go=then(folder(""), act("win.dual-pane")), links={**SIDEBAR}),
+                 go=then(folder(""), act("win.dual-pane")), links={**SIDEBAR, "Close Second Pane": "home"}),
     "palette": dict(title="Command palette", hint="Every command by name.", back="menu",
-                    go=then(folder(""), act("win.palette")), links={"Close": "home"}),
+                    go=then(folder(""), act("win.palette")),
+                    links={"Close": "home", "Preferences": "preferences", "Keyboard shortcuts": "pref-shortcuts"}),
     "menu": dict(title="The main menu", hint="Preferences, Tips and more.", back="home",
                  go=then(folder(""), open_main_menu, lambda app, home: settle(app)),
                  links={"Preferences": "preferences", "Tips": "tips", "Find a Command…": "palette",
-                        "Main menu": "home"}),
+                        "Main menu": "home", "Two Panes": "dual", "Keyboard Shortcuts": "pref-shortcuts",
+                        "About Steward": "about"}),
     "tips": dict(title="Tips", hint="A short lesson for each feature.", back="menu",
                  go=then(folder(""), act("win.tips", "dual-pane")),
-                 links={"Close": "home", "Split the Window": "dual"}),
+                 links={"Close": "home", "Split the Window": "dual", "Next tip": "tips-next"}),
     "preferences": dict(title="Preferences", hint="Make it yours; the optional features are here too.",
                         back="home", go=then(folder(""), act("app.preferences")),
-                        links={"Close": "home", "Optional Features": "optional"}),
+                        links=PREF_COMMON),
     "optional": dict(title="Optional features", hint="Off until you turn them on.", back="preferences",
                      go=then(folder(""), act("win.optional-preferences")),
-                     links={"Close": "home", "General": "preferences"}),
+                     links=PREF_COMMON),
+    # More of the window (P14-T82): every photo, more places, every
+    # Preferences page and colour, so most of what you click does something.
+    **{f"peek-{n}": dict(title="Peek", hint="Space opens and closes it.", back="holiday",
+                         go=then(folder("Pictures/Holiday 2026"), pick(f"IMG_{n}.jpg"), act("win.peek")),
+                         links={"Close": "holiday"}) for n in ("4101", "4102", "4103", "4104")},
+    "props-4100": dict(title="Properties", hint="Everything about a file, in one place.", back="holiday",
+                       go=then(folder("Pictures/Holiday 2026"), pick("IMG_4100.jpg"), act("win.properties")),
+                       links={"Close": "holiday"}),
+    **{f"props-{n}": dict(title="Properties", hint="Everything about a file, in one place.", back="holiday",
+                          go=then(folder("Pictures/Holiday 2026"), pick(f"IMG_{n}.jpg"), act("win.properties")),
+                          links={"Close": "holiday"}) for n in ("4102", "4103", "4104")},
+    "peek-beach": dict(title="Peek", hint="A picture from Downloads, without opening an app.", back="downloads",
+                       go=then(folder("Downloads"), pick("beach-sunset.jpg"), act("win.peek")),
+                       links={"Close": "downloads"}),
+    "peek-pass": dict(title="Peek at a PDF", hint="The first page, at a glance.", back="downloads",
+                      go=then(folder("Downloads"), pick("Boarding-pass.pdf"), act("win.peek")),
+                      links={"Close": "downloads"}),
+    "dl-kind": dict(title="Grouped by kind", hint="Pictures, documents, installers: each in its own group.",
+                    back="downloads", go=then(folder("Downloads"), act("win.group-by", "kind")),
+                    links={**COMMON, "None": "downloads", "Date": "dl-date"}),
+    "dl-date": dict(title="Grouped by date", hint="Today, this week, earlier.", back="downloads",
+                    go=then(folder("Downloads"), act("win.group-by", "date")),
+                    links={**COMMON, "None": "downloads", "Kind": "dl-kind"}),
+    "desktop": dict(title="Desktop", hint="Every folder in the sidebar opens here.", back="home",
+                    go=folder("Desktop"), links=COMMON),
+    "music": dict(title="Music", hint="Every folder in the sidebar opens here.", back="home",
+                  go=folder("Music"), links=COMMON),
+    "videos": dict(title="Videos", hint="Videos get a frame from the film as their picture.", back="home",
+                   go=folder("Videos"), links=COMMON),
+    "clean": dict(title="Free Up Space", hint="What takes the room, and what can safely go.", back="home",
+                  go=then(folder(""), act("win.tool-open", "clean")), links=COMMON),
+    "installed": dict(title="Installed apps", hint="Every app on the computer, and what each one takes.",
+                      back="home", go=then(folder(""), act("win.tool-open", "installed")), links=COMMON),
+    "about": dict(title="About Steward", hint="The version, the licence and who made it.", back="menu",
+                  go=then(folder(""), act("app.about")), links={"Close": "home"}),
+    "tips-next": dict(title="Tips", hint="One lesson after another.", back="tips",
+                      go=then(folder(""), act("win.tips", "dual-pane"), press("Next tip")),
+                      links={"Close": "home", "Previous tip": "tips"}),
+    "appearance": dict(title="Appearance", hint="Pick a colour, or the light or dark style.", back="preferences",
+                       go=prefs("appearance"), links={**PREF_COMMON, **ACCENT_LINKS}),
+    **{f"accent-{key}": dict(title=f"Appearance: {label}", hint="Every screen follows the colour you pick.",
+                             back="appearance", go=then(prefs("appearance"), press(label, "radio button")),
+                             links={**PREF_COMMON, **ACCENT_LINKS})
+       for label, key in ACCENTS.items() if key != "steward"},
+    "pref-shortcuts": dict(title="Shortcuts", hint="Every key, and the terminal and editor to open.",
+                           back="preferences", go=prefs("shortcuts"), links=PREF_COMMON),
+    "pref-shelf": dict(title="Shelf and Tray", hint="A place to gather files on their way somewhere.",
+                       back="preferences", go=prefs("shelf"), links=PREF_COMMON),
+    "pref-search": dict(title="Search and Index", hint="What search looks through, and what it leaves out.",
+                        back="preferences", go=prefs("search"), links=PREF_COMMON),
+    "pref-news": dict(title="What’s New", hint="The notes for every release.", back="preferences",
+                      go=prefs("news"), links=PREF_COMMON),
 }
 
 
@@ -182,40 +281,15 @@ def reset(app) -> None:
     if ((app.state().get("preview") or {}).get("visible")):
         app.action("win.toggle-preview")
     app.action("win.view-mode", s("grid"))
+    app.action("win.group-by", s("none"))
+    # A colour picked for an accent-… screen goes back to Aubergine.
+    if (app.state().get("appearance") or {}).get("accent") not in (None, "", "steward", "system"):
+        app.action("app.preferences")
+        wait_for(lambda: dialog(app) is not None, "Preferences", 10)
+        app.action("win.preferences-page", s("appearance"))
+        app.a11y_click("Aubergine", role="radio button")
+        app.press("escape")
     app.wait_idle()
-
-
-def paint_photos(home: Path) -> None:
-    """Give the sample photos something to show: the fixture's are one-colour
-    stand-ins. Drawn here (sky, sea, sun), so nothing is copied from anywhere;
-    each file keeps its planted times."""
-    from PIL import Image, ImageDraw  # noqa: PLC0415
-    palettes = [((255, 183, 120), (120, 72, 140), (40, 70, 120)),
-                ((150, 205, 240), (240, 245, 250), (30, 110, 150)),
-                ((255, 140, 90), (250, 210, 120), (60, 50, 90)),
-                ((120, 190, 170), (220, 240, 230), (40, 90, 80)),
-                ((90, 110, 190), (250, 180, 200), (30, 40, 80))]
-    photos = sorted(p for p in home.rglob("*") if p.suffix.lower() in (".jpg", ".jpeg") and p.is_file())
-    for i, path in enumerate(photos):
-        top, mid, sea = palettes[i % len(palettes)]
-        w, h = 960, 640
-        im = Image.new("RGB", (w, h))
-        d = ImageDraw.Draw(im)
-        horizon = int(h * (0.55 + 0.05 * (i % 3)))
-        for y in range(horizon):
-            t = y / horizon
-            d.line([(0, y), (w, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(top, mid, strict=True)))
-        for y in range(horizon, h):
-            t = (y - horizon) / (h - horizon)
-            d.line([(0, y), (w, y)], fill=tuple(int(a * (1 - 0.4 * t)) for a in sea))
-        cx = 200 + (i * 173) % 560
-        d.ellipse([cx - 60, horizon - 90, cx + 60, horizon + 30], fill=(255, 236, 190))
-        for k in range(6):
-            y = horizon + 18 + k * 30
-            d.line([(cx - 90 + k * 8, y), (cx + 90 - k * 8, y)], fill=(255, 225, 170), width=3)
-        stat = path.stat()
-        im.save(path, "JPEG", quality=85)
-        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
 
 
 def hotspots(tree: dict, width: int, height: int) -> list[dict]:
@@ -237,7 +311,7 @@ def hotspots(tree: dict, width: int, height: int) -> list[dict]:
             # A control running off an edge is clipped to what shows.
             w, h = min(box[2], width - box[0]), min(box[3], height - box[1])
             into.append({"name": node["name"], "role": node["role"], "box": [box[0], box[1], w, h],
-                         "enabled": node["enabled"]})
+                         "enabled": node["enabled"], "cut": w < box[2] * 0.8 or h < box[3] * 0.8})
         for child in node["children"]:
             walk(child, into)
 
@@ -276,7 +350,6 @@ def main() -> None:
         subprocess.run(["find", str(source), "-mindepth", "1", "-delete"], check=False)
         subprocess.run([sys.executable, "-I", str(REPO / "docker/scripts/make-fixture-home"), str(source),
                         "--force"], check=True, capture_output=True)
-        paint_photos(source)
         home = Home(source)
         session = Session(root / "session", home.path, f"{1280 * SCALE}x{800 * SCALE}")
         session.start()
@@ -339,6 +412,13 @@ def main() -> None:
                 doc["states"][sid] = {"title": spec["title"], "hint": spec["hint"],
                                       "back": spec.get("back"), "spots": spots}
                 missing = sorted(set(links) - linked)
+                # A link mostly off the edge cannot be seen in the picture:
+                # Show me where would point at nothing (P14-T82).
+                cut = sorted({sp["name"] for sp in spots if sp.get("to") and sp["cut"]})
+                if cut:
+                    print(f"{sid}: WARNING links cut off at the window's edge: {cut}", flush=True)
+                for spot in spots:
+                    spot.pop("cut", None)
                 print(f"{sid}: {len(spots)} controls, linked {sorted(linked)}; not on screen: {missing}",
                       flush=True)
         finally:

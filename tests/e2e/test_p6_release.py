@@ -98,6 +98,14 @@ def test_E6_preferences_pages(app):
         assert any(keys[0] in n for n in listed), f"{action} ({keys[0]}) is not listed"
 
 
+def test_E6_preferences_page_action_opens_every_page(app):
+    """P14-T82: win.preferences-page opens the page it names, Search and
+    Index included (it was missing from the list and opened General)."""
+    app.action("win.preferences-page", s("search"))
+    app.wait_for(lambda: dialog(app) == "preferences", "Preferences")
+    app.wait_for(lambda: "Workspaces in Activities search" in app.a11y_names(), "the Search and Index page")
+
+
 # --- E6-03: translations ----------------------------------------------------------------
 
 REPO = __import__("pathlib").Path(__file__).resolve().parents[2]
