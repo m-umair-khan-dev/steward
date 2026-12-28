@@ -32,3 +32,20 @@ def test_E14_26_a_file_finished_after_a_failed_thumbnail_gets_one(app, home):
         f.write(picture[60:])
     app.wait_for(lambda: (cards := app.folder()["cards"]) and cards[0]["thumbnail"],
                  "the thumbnail of the finished file", timeout=30)
+
+
+def test_E14_57_pdfs_and_videos_get_a_page_and_a_frame(app, home):
+    """P14-T80: Steward thumbnails any type the system has a thumbnailer
+    for. Ubuntu's AppArmor profiles let the PDF thumbnailers (Papers,
+    Evince) read and write only /tmp/gnome-desktop-* names, and Steward's
+    sandbox used others, so every PDF was refused. The fixture's PDFs and
+    videos are real ones, and the dev image has both thumbnailers."""
+    app.open_folder(home / "Downloads")
+
+    def card(name):
+        return next((c for c in app.folder()["cards"] if c["name"] == name), None)
+
+    for name in ("Boarding-pass.pdf", "Invoice-0923.pdf", "team-offsite.mp4"):
+        app.select(name)  # brings the card on screen, where thumbnails are made
+        app.wait_for(lambda name=name: (c := card(name)) and c["thumbnail"], f"the thumbnail of {name}",
+                     timeout=30)

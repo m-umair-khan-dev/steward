@@ -185,39 +185,6 @@ def reset(app) -> None:
     app.wait_idle()
 
 
-def paint_photos(home: Path) -> None:
-    """Give the sample photos something to show: the fixture's are one-colour
-    stand-ins. Drawn here (sky, sea, sun), so nothing is copied from anywhere;
-    each file keeps its planted times."""
-    from PIL import Image, ImageDraw  # noqa: PLC0415
-    palettes = [((255, 183, 120), (120, 72, 140), (40, 70, 120)),
-                ((150, 205, 240), (240, 245, 250), (30, 110, 150)),
-                ((255, 140, 90), (250, 210, 120), (60, 50, 90)),
-                ((120, 190, 170), (220, 240, 230), (40, 90, 80)),
-                ((90, 110, 190), (250, 180, 200), (30, 40, 80))]
-    photos = sorted(p for p in home.rglob("*") if p.suffix.lower() in (".jpg", ".jpeg") and p.is_file())
-    for i, path in enumerate(photos):
-        top, mid, sea = palettes[i % len(palettes)]
-        w, h = 960, 640
-        im = Image.new("RGB", (w, h))
-        d = ImageDraw.Draw(im)
-        horizon = int(h * (0.55 + 0.05 * (i % 3)))
-        for y in range(horizon):
-            t = y / horizon
-            d.line([(0, y), (w, y)], fill=tuple(int(a + (b - a) * t) for a, b in zip(top, mid, strict=True)))
-        for y in range(horizon, h):
-            t = (y - horizon) / (h - horizon)
-            d.line([(0, y), (w, y)], fill=tuple(int(a * (1 - 0.4 * t)) for a in sea))
-        cx = 200 + (i * 173) % 560
-        d.ellipse([cx - 60, horizon - 90, cx + 60, horizon + 30], fill=(255, 236, 190))
-        for k in range(6):
-            y = horizon + 18 + k * 30
-            d.line([(cx - 90 + k * 8, y), (cx + 90 - k * 8, y)], fill=(255, 225, 170), width=3)
-        stat = path.stat()
-        im.save(path, "JPEG", quality=85)
-        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
-
-
 def hotspots(tree: dict, width: int, height: int) -> list[dict]:
     """Every showing, named control on screen, with its box in window
     coordinates. With a dialog open only the dialog's own controls count
@@ -276,7 +243,6 @@ def main() -> None:
         subprocess.run(["find", str(source), "-mindepth", "1", "-delete"], check=False)
         subprocess.run([sys.executable, "-I", str(REPO / "docker/scripts/make-fixture-home"), str(source),
                         "--force"], check=True, capture_output=True)
-        paint_photos(source)
         home = Home(source)
         session = Session(root / "session", home.path, f"{1280 * SCALE}x{800 * SCALE}")
         session.start()
