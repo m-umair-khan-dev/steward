@@ -9,12 +9,14 @@
 //! - Video goes through FFmpeg: H.264 (or VP9 for WebM) at a quality per
 //!   level, optionally no taller than a chosen height, sound re-encoded.
 //! - Audio goes through FFmpeg at a lower bitrate in the same codec.
+//! - PDF goes through Ghostscript, which resamples and recompresses the
+//!   pictures in it; text and drawings stay sharp.
 
 use std::ffi::OsString;
 
 use super::{OptionSpec, OptionValue, Options, Tool};
 use crate::engine::ffmpeg::file_url;
-use crate::engine::{EngineInfo, Output, Paths, Plan, PlanError, Step, vips};
+use crate::engine::{EngineInfo, Output, Paths, Plan, PlanError, Step, ghostscript, vips};
 use crate::format::{Family, Format};
 
 pub struct Compress;
@@ -77,6 +79,8 @@ impl Tool for Compress {
             &["vips"]
         } else if VIDEOS.contains(&from) || SOUNDS.contains(&from) {
             &["ffmpeg"]
+        } else if from == Format::Pdf {
+            &["ghostscript"]
         } else {
             &[]
         }
@@ -96,6 +100,7 @@ impl Tool for Compress {
                 (VIDEOS.contains(&from) || SOUNDS.contains(&from))
                     && encoders(from).iter().all(|e| info.features.contains(*e))
             }
+            "ghostscript" => from == Format::Pdf,
             _ => false,
         }
     }
@@ -124,11 +129,15 @@ impl Tool for Compress {
                 "original",
             ));
         }
-        options.push(OptionSpec::toggle(
-            "strip_metadata",
-            "Remove hidden details such as location and camera",
-            true,
-        ));
+        // A PDF's details (title, author) are what it is found by, so they
+        // stay; the choice is offered only for pictures, video and sound.
+        if formats.iter().any(|f| *f != Format::Pdf) {
+            options.push(OptionSpec::toggle(
+                "strip_metadata",
+                "Remove hidden details such as location and camera",
+                true,
+            ));
+        }
         options
     }
 
@@ -158,6 +167,7 @@ impl Tool for Compress {
         let name = format!("out.{}", from.ext());
         let args = match info.id {
             "vips" => picture_args(from, info, level, strip, paths, &name)?,
+            "ghostscript" => pdf_args(level, paths, &name),
             _ => ffmpeg_args(from, level, strip, height, paths, &name)?,
         };
         Ok(Plan {
@@ -211,6 +221,28 @@ fn picture_args(
         paths.input.as_os_str().to_owned(),
         target,
     ])
+}
+
+/// Ghostscript's presets: pictures at 300, 150 and 72 dpi.
+fn pdf_args(level: usize, paths: &Paths, name: &str) -> Vec<OsString> {
+    let preset = ["/printer", "/ebook", "/screen"][level];
+    let mut args: Vec<OsString> = [
+        "-sDEVICE=pdfwrite",
+        "-dCompatibilityLevel=1.5",
+        &format!("-dPDFSETTINGS={preset}"),
+        "-dNOPAUSE",
+        "-dBATCH",
+        "-dSAFER",
+        // Page messages go where progress is read.
+        "-sstdout=%stderr",
+    ]
+    .map(OsString::from)
+    .to_vec();
+    args.push(ghostscript::output_file(&paths.out_dir.join(name)));
+    // Everything after -f is a file, even a name that starts with "-".
+    args.push(OsString::from("-f"));
+    args.push(paths.input.as_os_str().to_owned());
+    args
 }
 
 fn ffmpeg_args(
@@ -469,5 +501,33 @@ mod tests {
             keys(&[Format::Mp3, Format::Mov]),
             ["level", "height", "strip_metadata"]
         );
+        assert_eq!(keys(&[Format::Pdf]), ["level"]);
+    }
+
+    fn gs() -> EngineInfo {
+        EngineInfo {
+            id: "ghostscript",
+            program: "/usr/bin/gs".into(),
+            version: "10.05.1".into(),
+            features: Default::default(),
+        }
+    }
+
+    #[test]
+    fn pdf_goes_through_ghostscript_with_a_preset_per_level() {
+        assert_eq!(Compress.engines(Format::Pdf), ["ghostscript"]);
+        assert!(Compress.supports(Format::Pdf, &gs()));
+        assert!(!Compress.supports(Format::Jpeg, &gs()));
+        let a = args(Format::Pdf, &gs(), &[]);
+        assert!(a.contains(&"-dPDFSETTINGS=/ebook".to_string()), "{a:?}");
+        assert!(a.contains(&"-dSAFER".to_string()));
+        assert!(a.contains(&"-sOutputFile=/out/out.pdf".to_string()));
+        assert_eq!(
+            after(&a, "-f"),
+            "/in/input.x",
+            "the file comes last, after -f"
+        );
+        let a = args(Format::Pdf, &gs(), &[("level", "strong")]);
+        assert!(a.contains(&"-dPDFSETTINGS=/screen".to_string()));
     }
 }

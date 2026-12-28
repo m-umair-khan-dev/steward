@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Tools with real engines (P5 scenarios PV5-01 to PV5-03, PV5-05 and
-//! PV5-06; PV5-04 is the D-Bus test). As in `engines.rs`, the engines make
+//! Tools with real engines (P5 scenarios PV5-01 to PV5-03 and PV5-05 to
+//! PV5-07; PV5-04 is the D-Bus test). As in `engines.rs`, the engines make
 //! their own samples, `PIVOT_REQUIRE_ENGINES=1` turns a missing engine into
 //! a failure, and `PIVOT_NO_SANDBOX=1` runs the same tests unsandboxed.
 
@@ -294,4 +294,108 @@ fn pv5_06_compress_makes_sound_smaller_in_its_own_format() {
     assert!(size(&made) < before, "{} < {before}", size(&made));
     // A video-only option is ignored for sound, as unknown keys are.
     assert_eq!(compress(&r, &song, &[("height", "720")]).state, State::Done);
+}
+
+/// A PDF with `pages` pages, each showing `jpeg` (w × h pixels) on a
+/// 600 × 450 pt page, written by hand so no other engine is needed.
+fn pdf_with_photo(path: &Path, jpeg: &[u8], w: u32, h: u32, pages: usize) {
+    let mut objects: Vec<Vec<u8>> = Vec::new();
+    let kids: Vec<String> = (0..pages).map(|i| format!("{} 0 R", 4 + i)).collect();
+    objects.push(b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
+    objects.push(
+        format!(
+            "<< /Type /Pages /Kids [{}] /Count {pages} >>",
+            kids.join(" ")
+        )
+        .into_bytes(),
+    );
+    let mut image = format!(
+        "<< /Type /XObject /Subtype /Image /Width {w} /Height {h} /ColorSpace /DeviceRGB \
+         /BitsPerComponent 8 /Filter /DCTDecode /Length {} >>\nstream\n",
+        jpeg.len()
+    )
+    .into_bytes();
+    image.extend_from_slice(jpeg);
+    image.extend_from_slice(b"\nendstream");
+    objects.push(image);
+    let content_id = 4 + pages;
+    for _ in 0..pages {
+        objects.push(
+            format!(
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 450] \
+                 /Resources << /XObject << /Im 3 0 R >> >> /Contents {content_id} 0 R >>"
+            )
+            .into_bytes(),
+        );
+    }
+    let draw = "q 600 0 0 450 0 0 cm /Im Do Q";
+    objects.push(format!("<< /Length {} >>\nstream\n{draw}\nendstream", draw.len()).into_bytes());
+
+    let mut pdf = b"%PDF-1.4\n".to_vec();
+    let mut offsets = Vec::new();
+    for (i, body) in objects.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.extend_from_slice(format!("{} 0 obj\n", i + 1).as_bytes());
+        pdf.extend_from_slice(body);
+        pdf.extend_from_slice(b"\nendobj\n");
+    }
+    let xref = pdf.len();
+    pdf.extend_from_slice(
+        format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).as_bytes(),
+    );
+    for o in offsets {
+        pdf.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
+    }
+    pdf.extend_from_slice(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+            objects.len() + 1
+        )
+        .as_bytes(),
+    );
+    std::fs::write(path, pdf).unwrap();
+}
+
+#[test]
+fn pv5_07_compress_makes_a_pdf_smaller_page_by_page() {
+    let Some(r) = runner_with("ghostscript") else {
+        return;
+    };
+    // The photo is made by vips; without it there is nothing to put inside.
+    if runner_with("vips").is_none() {
+        return;
+    }
+    let d = temp("pdf");
+    let photo = d.join("photo.jpg");
+    vips(&[
+        "gaussnoise",
+        &format!("{}[Q=95]", photo.display()),
+        "2000",
+        "1500",
+    ]);
+    let report = d.join("report.pdf");
+    pdf_with_photo(&report, &std::fs::read(&photo).unwrap(), 2000, 1500, 2);
+    std::fs::remove_file(&photo).unwrap();
+    let before = size(&report);
+
+    let mut partway = false;
+    let result = compress_watching(&r, &report, &[("level", "strong")], &mut |p| {
+        partway |= p.is_some_and(|p| p > 0.0 && p < 1.0);
+    });
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("report (compressed).pdf");
+    assert_eq!(sniff(&made).unwrap(), Some(Format::Pdf));
+    assert!(
+        size(&made) * 2 < before,
+        "at 72 dpi the photo is far smaller: {} vs {before}",
+        size(&made)
+    );
+    assert!(partway, "progress is reported page by page");
+    assert_eq!(size(&report), before, "the original is untouched");
+    assert_eq!(names(&d), ["report (compressed).pdf", "report.pdf"]);
+
+    // A PDF keeps its title and author: there is no hidden-details choice.
+    let options = r.registry.tools(Format::Pdf);
+    let keys: Vec<_> = options[0].options.iter().map(|o| o.key.as_str()).collect();
+    assert_eq!(keys, ["level"]);
 }

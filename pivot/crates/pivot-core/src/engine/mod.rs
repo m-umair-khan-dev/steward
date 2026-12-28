@@ -7,6 +7,7 @@
 
 pub mod archive;
 pub mod ffmpeg;
+pub mod ghostscript;
 pub mod poppler;
 pub mod subtitle;
 pub mod vips;
@@ -96,6 +97,7 @@ pub trait Engine: Send + Sync {
 #[derive(Debug, Default)]
 pub struct ProgressState {
     pub total_seconds: Option<f64>,
+    pub total_pages: Option<f64>,
 }
 
 /// The engines Pivot knows, in the order the registry prefers them.
@@ -106,6 +108,7 @@ pub fn all() -> Vec<Box<dyn Engine>> {
         Box::new(poppler::Poppler),
         Box::new(archive::Bsdtar),
         Box::new(subtitle::Subtitles),
+        Box::new(ghostscript::Ghostscript),
     ]
 }
 
