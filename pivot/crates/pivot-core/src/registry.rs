@@ -393,7 +393,12 @@ mod tests {
     fn tools_sit_beside_conversions_but_not_in_the_convert_list() {
         let r = with_vips();
         let tools = r.tools(Format::Jpeg);
-        assert_eq!(tools.len(), 1);
+        let ids: Vec<_> = tools.iter().map(|t| t.id.0.as_str()).collect();
+        assert_eq!(
+            ids,
+            ["tool:compress", "tool:resize"],
+            "vips' tools, in wheel order"
+        );
         let compress = &tools[0];
         assert_eq!(compress.id.0, "tool:compress");
         assert_eq!(compress.kind, OperationKind::Tool);
