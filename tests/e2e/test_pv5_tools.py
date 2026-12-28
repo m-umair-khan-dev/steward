@@ -418,3 +418,29 @@ def test_PV5_12_save_two_frames_into_a_folder(app, home):
     out = folder / "trip (snapshots)"
     wait_for(lambda: out.is_dir() and len(list(out.iterdir())) == 2, "two pictures", timeout=60)
     assert sorted(p.name for p in out.iterdir()) == ["01 at 0m00.00s.png", "02 at 0m01.00s.png"]
+
+
+def test_PV5_13_split_into_equal_clips_and_drop_one(app, home):
+    folder = home / "Videos" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(MEDIA / "holiday-video.mp4", folder / "trip.mp4")
+    length = media_length(folder / "trip.mp4")
+    open_with_selection(app, folder, "trip.mp4")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Split Video", role="menu item", within=TOOLS)
+    wait_for(lambda: "No split points yet." in app.a11y_names(), "the Split window", timeout=30)
+    assert not app.locate("Split", role="button", within="Split Video")["enabled"]
+    # Three equal clips, then the middle one goes.
+    app.a11y_focus("Equal clips", role="spin button")
+    app.press("Up")
+    app.a11y_click("Set equal clips", role="button")
+    wait_for(lambda: "3 of 3 parts kept." in app.a11y_names(), "three parts")
+    app.a11y_click("Remove part 2", role="button")
+    wait_for(lambda: "2 of 3 parts kept." in app.a11y_names(), "the middle removed")
+    app.screenshot(OUT / "split-light.png")
+    app.a11y_click("Split", role="button", within="Split Video")
+    out = folder / "trip (clips)"
+    wait_for(lambda: out.is_dir() and len(list(out.iterdir())) == 2, "two clips", timeout=60)
+    for clip in out.iterdir():
+        assert abs(media_length(clip) - length / 3) < 0.2, (clip.name, media_length(clip))

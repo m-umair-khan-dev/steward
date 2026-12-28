@@ -25,6 +25,10 @@
 // timeline with the frame shown, Add Frame, and the chosen frames, each
 // removable.
 //
+// A tool with "cuts" (Split Video) gets the same scrubber with split
+// points; the parts between them are clicked to remove or keep them, and
+// Equal Clips sets evenly spaced points.
+//
 // Keyboard: Tab moves through the options and buttons, Up and Down change a
 // choice, Space toggles, Enter runs the main action, Escape closes. A job
 // still running when the window closes keeps going in the job list.
@@ -91,18 +95,33 @@ Item {
     property string timelineError: ""
 
     // Moments chosen, for a tool with a "times" option.
-    readonly property bool hasTimes: options.some(o => o.type === "times")
+    readonly property bool hasTimes: options.some(o => o.key === "times")
     readonly property var times: values.times || []
     property real scrub: 0
     property string frameSource: ""
     property bool frameReading: false
-    readonly property bool needsTimeline: hasSpan || hasTimes
+    // Split points and removed parts (each by where it starts), for Split Video.
+    readonly property bool hasCuts: options.some(o => o.key === "cuts")
+    readonly property var cuts: values.cuts || []
+    readonly property var removed: values.removed || []
+    readonly property var parts: {
+        const starts = [0].concat(cuts)
+        return starts.map((start, i) => ({
+            start: start,
+            end: i + 1 < starts.length ? starts[i + 1] : duration,
+            removed: removed.some(r => Math.abs(r - start) < 0.001)
+        }))
+    }
+    readonly property int keptParts: parts.filter(p => !p.removed).length
+    readonly property bool needsTimeline: hasSpan || hasTimes || hasCuts
 
     // Edit Metadata, Crop, Trim and Save Frames need something to change; other tools always can run.
     readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
                                    && (!hasArea || !wholeArea || turned !== 0 || flipped !== "none")
                                    && (!hasSpan || span.start > 0.0005 || span.end !== null || values.silence === true)
                                    && (!hasTimes || times.length > 0)
+                                   && (!hasCuts || (cuts.length > 0 && keptParts > 0
+                                                    && (values.result !== "join" || removed.length > 0)))
     // "remove_all" is the editor's own button when there are fields; turning
     // and flipping are the area editor's buttons.
     readonly property var shownOptions: options.filter(o => !(hasFields && o.key === "remove_all")
@@ -220,6 +239,33 @@ Item {
             return
         setValue("times", times.concat([t]).sort((a, b) => a - b))
     }
+    // A split point where the scrubber is; a part's removal moves with it.
+    function addCut() {
+        const t = Math.round(scrub * 1000) / 1000
+        if (t < 0.05 || t > duration - 0.05 || cuts.some(x => Math.abs(x - t) < 0.05))
+            return
+        setValue("cuts", cuts.concat([t]).sort((a, b) => a - b))
+    }
+    function removeCut(t) {
+        const v = Object.assign({}, values)
+        v.cuts = cuts.filter(x => x !== t)
+        v.removed = removed.filter(x => x !== t)
+        values = v
+    }
+    function togglePart(start) {
+        const out = removed.some(r => Math.abs(r - start) < 0.001)
+        setValue("removed", out ? removed.filter(r => Math.abs(r - start) >= 0.001)
+                                : removed.concat([start]).sort((a, b) => a - b))
+    }
+    function equalClips(count) {
+        const v = Object.assign({}, values)
+        const c = []
+        for (let i = 1; i < count; i++)
+            c.push(Math.round(duration * i / count * 1000) / 1000)
+        v.cuts = c
+        v.removed = []
+        values = v
+    }
     function removeFrame(t) {
         setValue("times", times.filter(x => x !== t))
     }
@@ -314,7 +360,7 @@ Item {
                 tool.strip = answer.strip || ""
                 tool.stripIsVideo = answer.video
                 tool.timelineState = "ready"
-                if (tool.hasTimes)
+                if (tool.hasTimes || tool.hasCuts)
                     tool.scrubTo(0)
             }
         }
@@ -516,6 +562,14 @@ Item {
                     active: tool.hasTimes && tool.phase === "ready" && tool.files.length > 0
                     visible: active
                     sourceComponent: timesEditor
+                }
+
+                // Split points and parts (Split Video).
+                Loader {
+                    width: parent.width
+                    active: tool.hasCuts && tool.phase === "ready" && tool.files.length > 0
+                    visible: active
+                    sourceComponent: cutsEditor
                 }
 
                 // The picture and the box (Crop).
@@ -1274,6 +1328,252 @@ Item {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // The frame under the scrubber; the timeline with its parts, each
+    // removable, and the split points; Add Split; Equal Clips.
+    Component {
+        id: cutsEditor
+        Column {
+            id: split
+            spacing: 10
+            readonly property bool ready: tool.timelineState === "ready" && tool.duration > 0
+            property int equal: 2
+
+            Text {
+                width: parent.width
+                visible: text !== ""
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: tool.timelineState === "failed" ? tool.timelineError
+                    : tool.timelineState === "reading" ? qsTr("Reading the timeline…") : ""
+                color: tool.timelineState === "failed" ? tool.theme.danger : tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            Rectangle {
+                visible: split.ready
+                width: parent.width
+                height: 200 * tool.theme.textScale
+                radius: tool.theme.radiusSmall
+                color: "black"
+                Image {
+                    anchors.fill: parent
+                    source: tool.frameSource
+                    fillMode: Image.PreserveAspectFit
+                    asynchronous: true
+                    cache: false
+                    Accessible.ignored: true
+                }
+                Text {
+                    anchors { right: parent.right; bottom: parent.bottom; margins: 8 }
+                    text: tool.clock(tool.scrub)
+                    color: "white"
+                    style: Text.Outline
+                    styleColor: "black"
+                    font.pixelSize: tool.theme.smallPx
+                    font.family: tool.theme.family
+                    Accessible.ignored: true
+                }
+            }
+
+            Item {
+                id: cutLane
+                visible: split.ready
+                width: parent.width
+                height: 56 * tool.theme.textScale
+                readonly property real scale: width / Math.max(tool.duration, 0.001)
+                Rectangle {
+                    anchors.fill: parent
+                    radius: tool.theme.radiusSmall
+                    color: tool.theme.surface
+                    border.color: tool.theme.outline
+                }
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 1
+                    source: tool.strip
+                    fillMode: Image.Stretch
+                    asynchronous: true
+                    cache: false
+                    Accessible.ignored: true
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onPressed: mouse => { tool.scrubTo(mouse.x / cutLane.scale); cutHead.forceActiveFocus() }
+                    onPositionChanged: mouse => tool.scrubTo(mouse.x / cutLane.scale)
+                }
+                // Removed parts are dimmed and crossed.
+                Repeater {
+                    model: tool.parts
+                    Rectangle {
+                        required property var modelData
+                        visible: modelData.removed
+                        x: modelData.start * cutLane.scale
+                        width: (modelData.end - modelData.start) * cutLane.scale
+                        height: parent.height
+                        color: tool.theme.scrim
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: parent.width
+                            height: 2
+                            color: tool.theme.danger
+                        }
+                    }
+                }
+                Repeater {
+                    model: tool.cuts
+                    Rectangle {
+                        required property var modelData
+                        x: modelData * cutLane.scale - 1
+                        width: 3
+                        y: -4
+                        height: parent.height + 8
+                        color: tool.theme.accent
+                    }
+                }
+                Rectangle {
+                    id: cutHead
+                    x: tool.scrub * cutLane.scale - width / 2
+                    y: -4
+                    width: 6
+                    height: parent.height + 8
+                    radius: 3
+                    color: "white"
+                    border.color: activeFocus ? tool.theme.focus : tool.theme.ink
+                    border.width: 2
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: qsTr("Position")
+                    Accessible.description: tool.clock(tool.scrub)
+                    Keys.onLeftPressed: event => tool.scrubTo(tool.scrub - ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                    Keys.onRightPressed: event => tool.scrubTo(tool.scrub + ((event.modifiers & Qt.ShiftModifier) ? 1 : 0.1))
+                    Keys.onSpacePressed: tool.addCut()
+                }
+            }
+
+            Row {
+                visible: split.ready
+                spacing: 6
+                anchors.horizontalCenter: parent.horizontalCenter
+                PivotButton {
+                    theme: tool.theme
+                    icon: "step-back"
+                    accessibleName: qsTr("Step back")
+                    onClicked: tool.scrubTo(tool.scrub - 0.1)
+                }
+                PivotButton {
+                    objectName: "pivotAddSplit"
+                    theme: tool.theme
+                    text: qsTr("Add Split")
+                    onClicked: tool.addCut()
+                }
+                PivotButton {
+                    theme: tool.theme
+                    icon: "step-forward"
+                    accessibleName: qsTr("Step forward")
+                    onClicked: tool.scrubTo(tool.scrub + 0.1)
+                }
+            }
+
+            // Equal clips: a count, then Set.
+            Row {
+                visible: split.ready
+                spacing: 6
+                anchors.horizontalCenter: parent.horizontalCenter
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Equal clips")
+                    color: tool.theme.ink
+                    font.pixelSize: tool.theme.bodyPx
+                    font.family: tool.theme.family
+                    Accessible.ignored: true
+                }
+                Row {
+                    spacing: 4
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.SpinBox
+                    Accessible.name: qsTr("Equal clips")
+                    Accessible.description: String(split.equal)
+                    Keys.onUpPressed: split.equal = Math.min(20, split.equal + 1)
+                    Keys.onDownPressed: split.equal = Math.max(2, split.equal - 1)
+                    PivotButton {
+                        theme: tool.theme
+                        text: "−"
+                        accessibleName: qsTr("Fewer")
+                        activeFocusOnTab: false
+                        onClicked: split.equal = Math.max(2, split.equal - 1)
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 36
+                        horizontalAlignment: Text.AlignHCenter
+                        text: split.equal
+                        color: tool.theme.ink
+                        font.pixelSize: tool.theme.bodyPx
+                        font.family: tool.theme.family
+                    }
+                    PivotButton {
+                        theme: tool.theme
+                        text: "+"
+                        accessibleName: qsTr("More")
+                        activeFocusOnTab: false
+                        onClicked: split.equal = Math.min(20, split.equal + 1)
+                    }
+                }
+                PivotButton {
+                    theme: tool.theme
+                    text: qsTr("Set")
+                    accessibleName: qsTr("Set equal clips")
+                    onClicked: tool.equalClips(split.equal)
+                }
+            }
+
+            // The parts, each kept or removed; a split point can go.
+            Flow {
+                visible: split.ready && tool.cuts.length > 0
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: tool.parts
+                    PivotButton {
+                        required property var modelData
+                        required property int index
+                        theme: tool.theme
+                        text: (modelData.removed ? qsTr("Removed: %1–%2") : qsTr("%1–%2"))
+                              .arg(tool.clock(modelData.start)).arg(tool.clock(modelData.end))
+                        accessibleName: (modelData.removed ? qsTr("Keep part %1") : qsTr("Remove part %1"))
+                                        .arg(index + 1)
+                        onClicked: tool.togglePart(modelData.start)
+                    }
+                }
+                Repeater {
+                    model: tool.cuts
+                    PivotButton {
+                        required property var modelData
+                        theme: tool.theme
+                        text: qsTr("× Split at %1").arg(tool.clock(modelData))
+                        accessibleName: qsTr("Remove split at %1").arg(tool.clock(modelData))
+                        onClicked: tool.removeCut(modelData)
+                    }
+                }
+            }
+            Text {
+                visible: split.ready
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: tool.cuts.length === 0 ? qsTr("No split points yet.")
+                    : qsTr("%1 of %2 parts kept.").arg(tool.keptParts).arg(tool.parts.length)
+                color: tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
             }
         }
     }

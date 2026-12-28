@@ -169,6 +169,31 @@
             "minimum": 0
           }
         },
+        "cuts": {
+          "type": "array",
+          "description": "tool:split. Split points in seconds; the parts between them are clips.",
+          "maxItems": 100,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "removed": {
+          "type": "array",
+          "description": "tool:split. Parts left out, each named by the second it starts at (0 for the first part).",
+          "maxItems": 100,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "result": {
+          "enum": [
+            "clips",
+            "join"
+          ],
+          "description": "tool:split. Separate clips (a folder when several), or one video of the kept parts."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

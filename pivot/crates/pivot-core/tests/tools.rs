@@ -989,3 +989,55 @@ fn pv5_15_save_frames_as_pictures_one_beside_or_several_in_a_folder() {
         "no frames"
     );
 }
+
+#[test]
+fn pv5_16_split_into_clips_or_join_the_kept_parts() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("split");
+    let film = d.join("trip.mp4");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=25:duration=6",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=6",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        film.to_str().unwrap(),
+    ]);
+    // Cut at 2 and 4; the middle goes.
+    let result = tool(&r, "split", &film, &[("cuts", "2,4"), ("removed", "2")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let folder = d.join("trip (clips)");
+    let one = folder.join("clip 1.mp4");
+    let two = folder.join("clip 2.mp4");
+    assert!((duration(&one) - 2.0).abs() < 0.15, "{}", duration(&one));
+    assert!((duration(&two) - 2.0).abs() < 0.15, "{}", duration(&two));
+    assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 2);
+
+    let result = tool(
+        &r,
+        "split",
+        &film,
+        &[("cuts", "2,4"), ("removed", "2"), ("result", "join")],
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let joined = d.join("trip (edited).mp4");
+    assert!(
+        (duration(&joined) - 4.0).abs() < 0.2,
+        "{}",
+        duration(&joined)
+    );
+    assert!(video_shape(&joined).2, "the sound kept");
+}

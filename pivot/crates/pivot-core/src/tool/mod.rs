@@ -17,6 +17,7 @@ pub mod mute;
 pub mod resize;
 pub mod snapshots;
 pub mod speed;
+pub mod split;
 pub mod trim;
 
 use std::collections::BTreeMap;
@@ -623,6 +624,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &speed::Speed,
         &mute::Mute,
         &snapshots::Snapshots,
+        &split::Split,
     ]
 }
 

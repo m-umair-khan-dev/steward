@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound and Save Frames
+## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames and Split Video
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -35,6 +35,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Change Speed (P5): a video at 0.25× to 4×, its sound keeping its pitch (atempo), silent videos too, named for the speed, through FFmpeg | Done, with engine and Steward e2e tests |
 | Remove Sound (P5): a silent copy of a video, its pictures and subtitles copied without encoding again, through FFmpeg | Done, with engine and Steward e2e tests |
 | Save Frames (P5): chosen frames of a video as full-size PNGs, picked on a scrubber that shows each frame; one is saved beside the video, several in a folder named for their times, through FFmpeg | Done, with engine and Steward e2e tests |
+| Split Video (P5): split points on a scrubber (or equal clips), any part removed, the rest saved as separate clips in a folder or joined into one video, through FFmpeg | Done, with engine and Steward e2e tests |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it

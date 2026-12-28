@@ -42,6 +42,8 @@ Item {
                           + "M15.5 13a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0z",
         "step-back": "M15 6l-6 6 6 6",
         "step-forward": "M9 6l6 6-6 6",
+        // A strip parted in two: split.
+        "tool:split": "M3 7h7v10H3z M14 7h7v10h-7z M12 4v16",
         "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
         "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
         "flip-horizontal": "M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z",
