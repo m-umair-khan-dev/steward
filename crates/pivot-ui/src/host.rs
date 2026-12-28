@@ -72,6 +72,15 @@ pub trait UiSink: Send + Sync {
     /// Brings the window up, so the person sees jobs another program
     /// started. False if the window is gone.
     fn present(&self) -> bool;
+    /// Shows the drop wheel window (the GNOME Shell gesture, P4) for a drag
+    /// at screen point `point`; the extension places the window there.
+    fn show_drop_target(&self, _point: (i32, i32)) -> bool {
+        false
+    }
+    /// The drag ended: the drop wheel goes unless a drop is being handled.
+    fn hide_drop_target(&self) -> bool {
+        false
+    }
     /// Asks whether `app` may run jobs without showing a window first.
     fn ask_allow(&self, token: u64, app: &str) -> bool;
 }
@@ -135,6 +144,17 @@ pub fn answer_wheel(token: u64, job: Option<JobId>) {
 pub fn present() -> bool {
     let sinks = requests().sinks.clone();
     sinks.iter().any(|s| s.present())
+}
+
+/// The GNOME Shell extension saw a Shift tap during a drag (P4).
+pub fn show_drop_target(point: (i32, i32)) -> bool {
+    let sinks = requests().sinks.clone();
+    sinks.iter().any(|s| s.show_drop_target(point))
+}
+
+pub fn hide_drop_target() -> bool {
+    let sinks = requests().sinks.clone();
+    sinks.iter().any(|s| s.hide_drop_target())
 }
 
 /// Whether a request still waits for the person (wheel or allow sheet).

@@ -54,6 +54,9 @@ Window {
             win.openWheel(JSON.parse(uris), win.width / 2, (win.height - jobs.height) / 2)
         }
         onPresentRequested: { win.show(); win.raise(); win.requestActivate() }
+        // The GNOME Shell extension saw a Shift tap during a drag (P4).
+        onDropTargetRequested: (x, y) => dropWin.summon()
+        onDropTargetDismissed: dropWin.dismiss()
         onAllowRequested: (token, app) => {
             win.show(); win.raise(); win.requestActivate()
             win.allowToken = token
@@ -262,6 +265,60 @@ Window {
                     }
                 }
             }
+        }
+    }
+
+    // The drop wheel (P4): a small window of its own that the GNOME Shell
+    // extension places under the pointer during a drag from any app. The
+    // drop lands here, so Pivot gets the files; the wheel's petals appear as
+    // soon as the drag enters and Pivot knows what the files are.
+    Window {
+        id: dropWin
+        objectName: "dropWheelWindow"
+        title: "Pivot Drop Wheel"
+        flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus
+        color: "transparent"
+        width: Math.round(2 * dropWheel.outerRadius + 24)
+        height: width
+        visible: false
+
+        property var uris: []
+        property bool handled: false
+
+        function summon() {
+            handled = false
+            uris = []
+            show()
+            raise()
+        }
+        function dismiss() {
+            // A drop on a petal already started the job; otherwise the drag
+            // ended elsewhere.
+            if (dropWheel.visible) dropWheel.close()
+            hide()
+        }
+
+        DropArea {
+            anchors.fill: parent
+            keys: ["text/uri-list"]
+            onEntered: (drag) => {
+                if (dropWheel.visible || !drag.hasUrls) return
+                const list = []
+                for (let i = 0; i < drag.urls.length; i++) list.push(String(drag.urls[i]))
+                dropWin.uris = list
+                const model = JSON.parse(host.wheel(JSON.stringify(list), dropWheel.rtl))
+                if (!model.error && model.petals && model.petals.length)
+                    dropWheel.open(model, dropWin.width / 2, dropWin.height / 2)
+            }
+        }
+        Wheel {
+            id: dropWheel
+            objectName: "dropWheel"
+            anchors.fill: parent
+            theme: theme
+            onDropped: (id, uris) => { dropWin.handled = true; host.run(id, JSON.stringify(uris), ""); dropWin.hide() }
+            onChosen: (id) => { dropWin.handled = true; host.run(id, JSON.stringify(dropWin.uris), ""); dropWin.hide() }
+            onCancelled: dropWin.hide()
         }
     }
 }

@@ -66,6 +66,15 @@ pub mod qobject {
             output_folder: QString,
         );
 
+        /// The GNOME Shell extension asks for the drop wheel window at a
+        /// screen point (P4), or says the drag ended.
+        #[qsignal]
+        #[cxx_name = "dropTargetRequested"]
+        fn drop_target_requested(self: Pin<&mut PivotHost>, x: i32, y: i32);
+        #[qsignal]
+        #[cxx_name = "dropTargetDismissed"]
+        fn drop_target_dismissed(self: Pin<&mut PivotHost>);
+
         /// Another program started a job and the person should see it.
         #[qsignal]
         #[cxx_name = "presentRequested"]
@@ -343,6 +352,16 @@ impl UiSink for Sink {
 
     fn present(&self) -> bool {
         self.0.queue(|this| this.present_requested()).is_ok()
+    }
+
+    fn show_drop_target(&self, (x, y): (i32, i32)) -> bool {
+        self.0
+            .queue(move |this| this.drop_target_requested(x, y))
+            .is_ok()
+    }
+
+    fn hide_drop_target(&self) -> bool {
+        self.0.queue(|this| this.drop_target_dismissed()).is_ok()
     }
 
     fn ask_allow(&self, token: u64, app: &str) -> bool {

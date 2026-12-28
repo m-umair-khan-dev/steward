@@ -90,6 +90,19 @@ const APPLICATION_XML: &str = r#"<node>
   </interface>
 </node>"#;
 
+/// The GNOME Shell extension's private door (P4): not part of Pivot1, and
+/// served by the standalone app only.
+const SHELL1: &str = "io.github.m_umair_khan_dev.pivot.Shell1";
+const SHELL1_XML: &str = r#"<node>
+  <interface name="io.github.m_umair_khan_dev.pivot.Shell1">
+    <method name="ShowDropTarget">
+      <arg type="i" name="x" direction="in"/>
+      <arg type="i" name="y" direction="in"/>
+    </method>
+    <method name="HideDropTarget"/>
+  </interface>
+</node>"#;
+
 static CONNECTION: OnceLock<gio::DBusConnection> = OnceLock::new();
 
 /// A method call waiting for the person (the wheel, or the allow sheet).
@@ -250,9 +263,34 @@ fn register(connection: &gio::DBusConnection) {
 
     if config().application {
         register_application(connection);
+        register_shell(connection);
     }
     host::queue().subscribe(job_event);
     watch_appearance(connection);
+}
+
+fn register_shell(connection: &gio::DBusConnection) {
+    let node = gio::DBusNodeInfo::for_xml(SHELL1_XML).expect("valid XML");
+    let interface = node.lookup_interface(SHELL1).expect("interface");
+    let result = connection
+        .register_object(PATH, &interface)
+        .method_call(|_, _, _, _, method, params, invocation| match method {
+            "ShowDropTarget" => {
+                let x: i32 = params.child_get(0);
+                let y: i32 = params.child_get(1);
+                host::show_drop_target((x, y));
+                invocation.return_value(None);
+            }
+            "HideDropTarget" => {
+                host::hide_drop_target();
+                invocation.return_value(None);
+            }
+            _ => invocation.return_dbus_error("org.freedesktop.DBus.Error.UnknownMethod", method),
+        })
+        .build();
+    if let Err(e) = result {
+        eprintln!("pivot: cannot serve {SHELL1}: {e}");
+    }
 }
 
 fn register_application(connection: &gio::DBusConnection) {

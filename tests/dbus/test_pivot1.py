@@ -161,3 +161,16 @@ def test_PV2_11_the_interface_file_matches_what_is_served(bus, service):
     names = sorted(m.name for m in served.methods)
     assert names == ["GetAppearance", "GetCapabilities", "OperationsFor", "Run", "RunFds", "ShowWheel"]
     assert node.lookup_interface("org.freedesktop.Application") is not None
+
+
+def test_PV4_01_the_shell_extension_door(bus, service):
+    """The GNOME Shell extension's private calls (P4) answer; the window
+    itself is checked by a person in a real session (HUMAN)."""
+    shell1 = "io.github.m_umair_khan_dev.pivot.Shell1"
+    call(bus, "ShowDropTarget", "(ii)", (400, 300), None, iface=shell1)
+    call(bus, "HideDropTarget", None, None, None, iface=shell1)
+    assert service.poll() is None
+    xml = call(bus, "Introspect", None, None, "(s)",
+               iface="org.freedesktop.DBus.Introspectable")[0]
+    node = Gio.DBusNodeInfo.new_for_xml(xml)
+    assert node.lookup_interface(shell1) is not None

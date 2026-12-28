@@ -14,7 +14,7 @@ RUN := docker run --rm -i --security-opt seccomp=unconfined --security-opt appar
 	-v pivot-cargo-registry:/usr/local/cargo/registry \
 	$(IMAGE)
 
-.PHONY: help image test dbus-test lint fmt shell build dist install uninstall
+.PHONY: help image test dbus-test lint fmt shell build dist install uninstall shell-install shell-pack shell-uninstall
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -40,6 +40,20 @@ dbus-test: build ## The Pivot1 D-Bus contract against a real pivot-app, on a pri
 
 dist: image volumes ## Build optimised pivot and pivot-app into dist/
 	$(RUN) sh -c 'cargo build --release -p pivot-cli -p pivot-app && mkdir -p dist && cp /var/cache/cargo-target/release/pivot /var/cache/cargo-target/release/pivot-app dist/'
+
+EXT_UUID := pivot@m-umair-khan-dev.github.io
+EXT_DIR := shell/$(EXT_UUID)
+
+shell-install: ## Install the GNOME Shell drag wheel extension for this user (log out and in on Wayland)
+	install -D -m 0644 $(EXT_DIR)/metadata.json $(HOME)/.local/share/gnome-shell/extensions/$(EXT_UUID)/metadata.json
+	install -D -m 0644 $(EXT_DIR)/extension.js $(HOME)/.local/share/gnome-shell/extensions/$(EXT_UUID)/extension.js
+
+shell-uninstall: ## Remove the extension
+	rm -rf $(HOME)/.local/share/gnome-shell/extensions/$(EXT_UUID)
+
+shell-pack: image ## A zip for extensions.gnome.org, into dist/
+	mkdir -p dist
+	cd $(EXT_DIR) && zip -q -r ../../dist/$(EXT_UUID).shell-extension.zip metadata.json extension.js
 
 PREFIX ?= $(HOME)/.local
 DATA := $(PREFIX)/share
@@ -69,6 +83,7 @@ lint: image volumes ## Formatting and clippy
 	$(RUN) cargo clippy --workspace --all-targets -- -D warnings
 	$(RUN) sh -c 'desktop-file-validate data/*.desktop && shellcheck data/integrations/nautilus/*'
 	$(RUN) python3 -m pyflakes tests/dbus
+	$(RUN) sh -c 'node --check $(EXT_DIR)/extension.js && python3 -m json.tool $(EXT_DIR)/metadata.json >/dev/null' 
 
 fmt: image volumes ## Format the code
 	$(RUN) cargo fmt --all

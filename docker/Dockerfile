@@ -25,7 +25,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     apt-get install -y --no-install-recommends \
       ffmpeg libvips-tools libheif-plugin-x265 libheif-plugin-aomenc libheif-plugin-libde265 libheif-plugin-dav1d \
       poppler-utils libarchive-tools bubblewrap libglib2.0-bin \
-      shellcheck python3-pyflakes desktop-file-utils
+      shellcheck python3-pyflakes desktop-file-utils nodejs
 
 USER dev
 WORKDIR /workspace
