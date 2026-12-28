@@ -28,6 +28,12 @@ Item {
         // Arrows out to two corners of a frame: the same picture, a new size.
         "tool:resize": "M4 10V4h6 M4 4l6.5 6.5 M20 14v6h-6 M20 20l-6.5-6.5 "
                        + "M14 4h4a2 2 0 0 1 2 2v4 M10 20H6a2 2 0 0 1-2-2v-4",
+        // Two crossing corners: cut a part out.
+        "tool:crop": "M7 3v14h14 M3 7h14v14",
+        "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
+        "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
+        "flip-horizontal": "M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z",
+        "flip-vertical": "M3 12h18 M6 9l12-6v6z M6 15l12 6v-6z",
         "close": "M6 6l12 12 M18 6L6 18",
         "check": "M5 12.5l4.5 4.5L19 7",
         // A curved arrow back: keep what was going to be removed.

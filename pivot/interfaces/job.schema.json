@@ -73,6 +73,56 @@
             "maxLength": 65536
           }
         },
+        "area": {
+          "type": "object",
+          "description": "tool:crop. The part kept: left, top, width and height as fractions (0 to 1) of the picture after turning and flipping.",
+          "required": [
+            "x",
+            "y",
+            "w",
+            "h"
+          ],
+          "properties": {
+            "x": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "y": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "w": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            "h": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "rotate": {
+          "enum": [
+            "0",
+            "90",
+            "180",
+            "270"
+          ],
+          "description": "tool:crop. Degrees turned to the right, after the picture is made upright."
+        },
+        "flip": {
+          "enum": [
+            "none",
+            "horizontal",
+            "vertical"
+          ],
+          "description": "tool:crop. Mirrored after turning."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

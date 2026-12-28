@@ -11,6 +11,7 @@
 //! word added: `photo (compressed).jpg`.
 
 pub mod compress;
+pub mod crop;
 pub mod metadata;
 pub mod resize;
 
@@ -28,8 +29,65 @@ pub enum OptionValue {
     Bool(bool),
     Number(f64),
     Text(String),
+    /// A part of the picture, as fractions of its width and height.
+    Area(Area),
     /// Named fields to change (`Some`) or remove (`None`).
     Fields(Fields),
+}
+
+/// A box on a picture: left, top, width and height, each a fraction of the
+/// picture's width or height, so it fits any size of the same picture.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Area {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+impl Area {
+    /// The whole picture.
+    pub const ALL: Area = Area {
+        x: 0.0,
+        y: 0.0,
+        w: 1.0,
+        h: 1.0,
+    };
+
+    /// Inside the picture and not empty.
+    fn fits(&self) -> bool {
+        const SLACK: f64 = 1e-6;
+        [self.x, self.y, self.w, self.h]
+            .iter()
+            .all(|v| v.is_finite())
+            && self.x >= 0.0
+            && self.y >= 0.0
+            && self.w > 0.0
+            && self.h > 0.0
+            && self.x + self.w <= 1.0 + SLACK
+            && self.y + self.h <= 1.0 + SLACK
+    }
+
+    /// Whether it covers the picture, give or take a pixel in a thousand.
+    pub fn is_all(&self) -> bool {
+        const PIXEL: f64 = 1e-3;
+        self.x < PIXEL && self.y < PIXEL && self.w > 1.0 - PIXEL && self.h > 1.0 - PIXEL
+    }
+
+    /// From `x,y,w,h` as typed after `--set area=`, or JSON.
+    fn from_text(text: &str) -> Option<Area> {
+        if let Ok(area) = serde_json::from_str(text) {
+            return Some(area);
+        }
+        let n: Vec<f64> = text
+            .split(',')
+            .map(|p| p.trim().parse().ok())
+            .collect::<Option<_>>()?;
+        match n[..] {
+            [x, y, w, h] => Some(Area { x, y, w, h }),
+            _ => None,
+        }
+    }
 }
 
 /// `"Group:Name"` → new text, or `None` to remove the field.
@@ -56,6 +114,12 @@ impl OptionValue {
     pub fn as_number(&self) -> Option<f64> {
         match self {
             OptionValue::Number(n) => Some(*n),
+            _ => None,
+        }
+    }
+    pub fn as_area(&self) -> Option<Area> {
+        match self {
+            OptionValue::Area(a) => Some(*a),
             _ => None,
         }
     }
@@ -107,6 +171,8 @@ pub enum OptionKind {
     Toggle,
     /// Named fields to change or remove; the default is none.
     Fields,
+    /// A part of the picture; the default is all of it.
+    Area,
 }
 
 /// One option a tool reads, as windows and the command line show it.
@@ -168,6 +234,16 @@ impl OptionSpec {
         }
     }
 
+    pub fn area(key: &str, label: &str) -> Self {
+        OptionSpec {
+            key: key.into(),
+            label: label.into(),
+            kind: OptionKind::Area,
+            default: OptionValue::Area(Area::ALL),
+            when: None,
+        }
+    }
+
     pub fn number(
         key: &str,
         label: &str,
@@ -189,7 +265,6 @@ impl OptionSpec {
         }
     }
 
-    /// The given value in this option's own type, or why not.
     /// Shown only while `key` has one of `values`.
     pub fn when(mut self, key: &str, values: &[&str]) -> Self {
         self.when = Some(When {
@@ -199,6 +274,7 @@ impl OptionSpec {
         self
     }
 
+    /// The given value in this option's own type, or why not.
     fn check(&self, given: &OptionValue) -> Result<OptionValue, String> {
         match &self.kind {
             OptionKind::Choice { choices } => {
@@ -206,7 +282,7 @@ impl OptionSpec {
                     OptionValue::Text(t) => t.clone(),
                     OptionValue::Number(n) => n.to_string(),
                     OptionValue::Bool(b) => b.to_string(),
-                    OptionValue::Fields(_) => String::new(),
+                    OptionValue::Area(_) | OptionValue::Fields(_) => String::new(),
                 };
                 if choices.iter().any(|c| c.value == text) {
                     Ok(OptionValue::Text(text))
@@ -219,7 +295,7 @@ impl OptionSpec {
                 let n = match given {
                     OptionValue::Number(n) => Some(*n),
                     OptionValue::Text(t) => t.trim().parse::<f64>().ok(),
-                    OptionValue::Bool(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Bool(_) | OptionValue::Area(_) | OptionValue::Fields(_) => None,
                 };
                 match n {
                     Some(n) if n.is_finite() && n >= *min && n <= *max => {
@@ -237,7 +313,7 @@ impl OptionSpec {
                         "false" | "no" | "off" => Some(false),
                         _ => None,
                     },
-                    OptionValue::Number(_) | OptionValue::Fields(_) => None,
+                    OptionValue::Number(_) | OptionValue::Area(_) | OptionValue::Fields(_) => None,
                 };
                 b.map(OptionValue::Bool)
                     .ok_or_else(|| format!("{} must be yes or no", self.key))
@@ -272,13 +348,23 @@ impl OptionSpec {
                 }
                 Ok(OptionValue::Fields(fields))
             }
+            OptionKind::Area => match given {
+                OptionValue::Area(a) => Some(*a),
+                OptionValue::Text(t) => Area::from_text(t),
+                _ => None,
+            }
+            .filter(Area::fits)
+            .map(OptionValue::Area)
+            .ok_or_else(|| {
+                format!(
+                    "{} must be left,top,width,height as fractions of the picture, such as 0.1,0.1,0.8,0.8",
+                    self.key
+                )
+            }),
         }
     }
 }
 
-/// Every option of `specs`, from `given` where present and valid, else its
-/// default. Keys no spec names are ignored, as `interfaces/job.schema.json`
-/// promises; a known key with a bad value is an error.
 /// `Group:Name`, each part letters, digits, `-` or `_`. Names become
 /// engine arguments, so nothing else gets through.
 pub fn is_field_name(name: &str) -> bool {
@@ -292,6 +378,9 @@ pub fn is_field_name(name: &str) -> bool {
     matches!(name.split_once(':'), Some((group, tag)) if part(group) && part(tag))
 }
 
+/// Every option of `specs`, from `given` where present and valid, else its
+/// default. Keys no spec names are ignored, as `interfaces/job.schema.json`
+/// promises; a known key with a bad value is an error.
 pub fn resolve(specs: &[OptionSpec], given: &Options) -> Result<Options, String> {
     specs
         .iter()
@@ -303,6 +392,14 @@ pub fn resolve(specs: &[OptionSpec], given: &Options) -> Result<Options, String>
             Ok((spec.key.clone(), value))
         })
         .collect()
+}
+
+/// What the job found out about an input before planning, for tools that
+/// ask (see [`Tool::needs_size`]).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Facts {
+    /// Width and height as shown, turned upright.
+    pub size: Option<(u32, u32)>,
 }
 
 pub trait Tool: Send + Sync {
@@ -338,18 +435,28 @@ pub trait Tool: Send + Sync {
         from
     }
     /// Commands for one input. `options` went through [`resolve`].
+    /// Whether planning needs the picture's size ([`Facts::size`]).
+    fn needs_size(&self, _from: Format) -> bool {
+        false
+    }
     fn plan(
         &self,
         from: Format,
         info: &EngineInfo,
         options: &Options,
+        facts: &Facts,
         paths: &Paths,
     ) -> Result<Plan, PlanError>;
 }
 
 /// Every tool Pivot knows, in wheel order.
 pub fn all() -> &'static [&'static dyn Tool] {
-    &[&compress::Compress, &metadata::Metadata, &resize::Resize]
+    &[
+        &compress::Compress,
+        &metadata::Metadata,
+        &resize::Resize,
+        &crop::Crop,
+    ]
 }
 
 pub fn by_name(name: &str) -> Option<&'static dyn Tool> {

@@ -635,3 +635,56 @@ fn pv5_09_resize_keeps_proportions_by_side_or_percentage() {
         "the original is untouched"
     );
 }
+
+#[test]
+fn pv5_10_crop_cuts_the_box_after_turning_and_flipping() {
+    let Some(r) = runner_with_vips() else { return };
+    let d = temp("crop");
+    let photo = d.join("wide.jpg");
+    vips(&["black", photo.to_str().unwrap(), "960", "640"]);
+    let made = d.join("wide (cropped).jpg");
+
+    let result = tool(&r, "crop", &photo, &[("area", "0.25,0,0.5,1")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    assert_eq!(dimensions(&made), (480, 640), "the middle half");
+    std::fs::remove_file(&made).unwrap();
+
+    // Turned, the picture is 640 by 960; the top half of that is kept.
+    let result = tool(
+        &r,
+        "crop",
+        &photo,
+        &[
+            ("rotate", "90"),
+            ("flip", "vertical"),
+            ("area", "0,0,1,0.5"),
+        ],
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    assert_eq!(dimensions(&made), (640, 480));
+    std::fs::remove_file(&made).unwrap();
+
+    // Nothing to change is refused before any work.
+    assert_eq!(tool(&r, "crop", &photo, &[]).state, State::Failed);
+    assert!(!made.exists());
+
+    // A phone photo stored sideways is cropped as it is shown.
+    if Command::new("exiftool").arg("-ver").output().is_ok() {
+        let sideways = d.join("phone.jpg");
+        vips(&["black", sideways.to_str().unwrap(), "640", "960"]);
+        let out = Command::new("exiftool")
+            .args(["-q", "-overwrite_original", "-Orientation#=6"])
+            .arg(&sideways)
+            .output()
+            .expect("exiftool runs");
+        assert!(out.status.success());
+        let result = tool(&r, "crop", &sideways, &[("area", "0,0,0.5,1")]);
+        assert_eq!(result.state, State::Done, "{:?}", result.error);
+        assert_eq!(
+            dimensions(&d.join("phone (cropped).jpg")),
+            (480, 640),
+            "upright it is 960 wide"
+        );
+    }
+    assert_eq!(dimensions(&photo), (960, 640), "the original is untouched");
+}

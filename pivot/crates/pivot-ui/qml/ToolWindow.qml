@@ -12,6 +12,10 @@
 // allows, each removable on its own, or all at once. With several files
 // only "remove all" is offered.
 //
+// A tool with an "area" option (Crop) gets the picture with a box on it:
+// drag the box or its corners, pick a shape, turn or flip the picture. The
+// box is kept as fractions of the turned picture, so it fits every file.
+//
 // Keyboard: Tab moves through the options and buttons, Up and Down change a
 // choice, Space toggles, Enter runs the main action, Escape closes. A job
 // still running when the window closes keeps going in the job list.
@@ -57,10 +61,20 @@ Item {
     readonly property var changes: values.fields || ({})
     readonly property int changeCount: Object.keys(changes).length
     readonly property bool removeAll: values.remove_all === true
-    // Edit Metadata needs something to change; other tools always can run.
-    readonly property bool canRun: !hasFields || removeAll || changeCount > 0
-    // "remove_all" is the editor's own button when there are fields.
-    readonly property var shownOptions: options.filter(o => !(hasFields && o.key === "remove_all"))
+    // The box on the picture, for a tool with an "area" option.
+    readonly property bool hasArea: options.some(o => o.type === "area")
+    readonly property var area: values.area || ({ x: 0, y: 0, w: 1, h: 1 })
+    readonly property bool wholeArea: area.x < 0.001 && area.y < 0.001 && area.w > 0.999 && area.h > 0.999
+    readonly property int turned: Number(values.rotate || 0)
+    readonly property string flipped: values.flip || "none"
+
+    // Edit Metadata and Crop need something to change; other tools always can run.
+    readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
+                                   && (!hasArea || !wholeArea || turned !== 0 || flipped !== "none")
+    // "remove_all" is the editor's own button when there are fields; turning
+    // and flipping are the area editor's buttons.
+    readonly property var shownOptions: options.filter(o => !(hasFields && o.key === "remove_all")
+                                                            && !(hasArea && (o.key === "rotate" || o.key === "flip")))
 
     // "Show" on a result: the host decides how (select it in Steward, open
     // the folder elsewhere).
@@ -121,6 +135,29 @@ Item {
         if (parent && !shows(parent))
             return false
         return spec.when.values.indexOf(String(values[spec.when.key])) >= 0
+    }
+    // Turning starts the box again; flipping mirrors it. Flipping both ways
+    // is a half turn, since one flip is kept.
+    function turn(by) {
+        const v = Object.assign({}, values)
+        v.rotate = String(((turned + by) % 360 + 360) % 360)
+        v.area = { x: 0, y: 0, w: 1, h: 1 }
+        values = v
+    }
+    function flip(way) {
+        const v = Object.assign({}, values)
+        const a = area
+        v.area = way === "horizontal" ? { x: 1 - a.x - a.w, y: a.y, w: a.w, h: a.h }
+                                      : { x: a.x, y: 1 - a.y - a.h, w: a.w, h: a.h }
+        if (flipped === "none")
+            v.flip = way
+        else if (flipped === way)
+            v.flip = "none"
+        else {
+            v.flip = "none"
+            v.rotate = String((turned + 180) % 360)
+        }
+        values = v
     }
     function setValue(key, value) {
         const v = Object.assign({}, values)
@@ -196,7 +233,7 @@ Item {
         id: card
         objectName: "pivotToolWindow"
         anchors.centerIn: parent
-        width: Math.min(parent.width - 32, (tool.hasFields ? 580 : 460) * tool.theme.textScale)
+        width: Math.min(parent.width - 32, (tool.hasFields || tool.hasArea ? 580 : 460) * tool.theme.textScale)
         height: Math.min(parent.height - 32, column.implicitHeight)
         focus: tool.visible
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
@@ -327,6 +364,14 @@ Item {
                     active: tool.hasFields && tool.phase === "ready"
                     visible: active
                     sourceComponent: tool.files.length === 1 ? fieldsEditor : fieldsBatch
+                }
+
+                // The picture and the box (Crop).
+                Loader {
+                    width: parent.width
+                    active: tool.hasArea && tool.phase === "ready" && tool.files.length > 0
+                    visible: active
+                    sourceComponent: areaEditor
                 }
 
                 // Working.
@@ -667,6 +712,243 @@ Item {
                     accessibleName: qsTr("More")
                     activeFocusOnTab: false
                     onClicked: number.nudge(1)
+                }
+            }
+        }
+    }
+
+    // The picture, turned and flipped as it will be, with the box on it.
+    Component {
+        id: areaEditor
+        Column {
+            id: crop
+            spacing: 10
+            // The shape the box keeps, width over height in pixels; 0 is free.
+            property real ratio: 0
+            readonly property real uprightW: Math.max(1, preview.implicitWidth)
+            readonly property real uprightH: Math.max(1, preview.implicitHeight)
+            readonly property bool sideways: tool.turned === 90 || tool.turned === 270
+            // The turned picture in pixels, as the box sees it.
+            readonly property real pixelsW: sideways ? uprightH : uprightW
+            readonly property real pixelsH: sideways ? uprightW : uprightH
+            readonly property real fit: Math.min(width / pixelsW, 300 * tool.theme.textScale / pixelsH)
+            readonly property int boxW: Math.max(1, Math.round(tool.area.w * pixelsW))
+            readonly property int boxH: Math.max(1, Math.round(tool.area.h * pixelsH))
+
+            function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
+            // A box inside the picture, at least a few pixels, in the kept shape.
+            function place(x, y, w, h) {
+                const least = 8 / Math.min(pixelsW, pixelsH)
+                w = clamp(w, least, 1)
+                h = clamp(h, least, 1)
+                if (ratio > 0) {
+                    h = w * pixelsW / (ratio * pixelsH)
+                    if (h > 1) { h = 1; w = ratio * pixelsH / pixelsW }
+                }
+                tool.setValue("area", { x: clamp(x, 0, 1 - w), y: clamp(y, 0, 1 - h), w: w, h: h })
+            }
+            // The largest box of this shape, centred; 0 frees it, -1 is the picture's own.
+            function shape(r) {
+                ratio = r < 0 ? pixelsW / pixelsH : r
+                if (r === 0)
+                    return
+                let w = 1, h = 1
+                if (pixelsW / pixelsH > ratio)
+                    w = ratio * pixelsH / pixelsW
+                else
+                    h = pixelsW / (ratio * pixelsH)
+                tool.setValue("area", { x: (1 - w) / 2, y: (1 - h) / 2, w: w, h: h })
+            }
+
+            Item {
+                width: parent.width
+                height: frame.height
+                Item {
+                    id: frame
+                    objectName: "pivotCropPicture"
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: crop.pixelsW * crop.fit
+                    height: crop.pixelsH * crop.fit
+                    clip: true
+                    // Flipped as seen, after turning.
+                    Item {
+                        anchors.fill: parent
+                        transform: Scale {
+                            origin.x: frame.width / 2
+                            origin.y: frame.height / 2
+                            xScale: tool.flipped === "horizontal" ? -1 : 1
+                            yScale: tool.flipped === "vertical" ? -1 : 1
+                        }
+                        Image {
+                            id: preview
+                            anchors.centerIn: parent
+                            width: crop.uprightW * crop.fit
+                            height: crop.uprightH * crop.fit
+                            rotation: tool.turned
+                            source: tool.files.length ? tool.files[0].uri : ""
+                            autoTransform: true
+                            asynchronous: true
+                            cache: false
+                            smooth: true
+                            Accessible.ignored: true
+                        }
+                    }
+                    // Outside the box is dimmed.
+                    Rectangle { x: 0; y: 0; width: parent.width; height: box.y; color: tool.theme.scrim }
+                    Rectangle { x: 0; y: box.y + box.height; width: parent.width; height: parent.height - y; color: tool.theme.scrim }
+                    Rectangle { x: 0; y: box.y; width: box.x; height: box.height; color: tool.theme.scrim }
+                    Rectangle { x: box.x + box.width; y: box.y; width: parent.width - x; height: box.height; color: tool.theme.scrim }
+
+                    Rectangle {
+                        id: box
+                        objectName: "pivotCropBox"
+                        x: tool.area.x * frame.width
+                        y: tool.area.y * frame.height
+                        width: tool.area.w * frame.width
+                        height: tool.area.h * frame.height
+                        color: "transparent"
+                        border.color: activeFocus ? tool.theme.focus : "white"
+                        border.width: 2
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.Graphic
+                        Accessible.name: qsTr("Part to keep")
+                        Accessible.description: qsTr("%1 by %2 pixels. Arrow keys move it; Shift and arrow keys change its size.")
+                                                .arg(crop.boxW).arg(crop.boxH)
+                        Keys.onPressed: event => {
+                            const dx = event.key === Qt.Key_Left ? -1 : event.key === Qt.Key_Right ? 1 : 0
+                            const dy = event.key === Qt.Key_Up ? -1 : event.key === Qt.Key_Down ? 1 : 0
+                            if (dx === 0 && dy === 0)
+                                return
+                            const a = tool.area, step = 0.01
+                            if (event.modifiers & Qt.ShiftModifier)
+                                crop.place(a.x, a.y, a.w + dx * step, a.h + dy * step)
+                            else
+                                crop.place(a.x + dx * step, a.y + dy * step, a.w, a.h)
+                            event.accepted = true
+                        }
+                        // Thirds, as a guide.
+                        Repeater {
+                            model: 2
+                            Rectangle {
+                                required property int index
+                                x: box.width * (index + 1) / 3
+                                width: 1; height: box.height
+                                color: "#80ffffff"
+                            }
+                        }
+                        Repeater {
+                            model: 2
+                            Rectangle {
+                                required property int index
+                                y: box.height * (index + 1) / 3
+                                height: 1; width: box.width
+                                color: "#80ffffff"
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.SizeAllCursor
+                            property point start
+                            property var from
+                            onPressed: mouse => { start = mapToItem(frame, mouse.x, mouse.y); from = tool.area; box.forceActiveFocus() }
+                            onPositionChanged: mouse => {
+                                const p = mapToItem(frame, mouse.x, mouse.y)
+                                crop.place(from.x + (p.x - start.x) / frame.width,
+                                           from.y + (p.y - start.y) / frame.height, from.w, from.h)
+                            }
+                        }
+                        // Corners: drag to change the size; the opposite corner stays.
+                        Repeater {
+                            model: [[0, 0], [1, 0], [0, 1], [1, 1]]
+                            Rectangle {
+                                required property var modelData
+                                readonly property int cx: modelData[0]
+                                readonly property int cy: modelData[1]
+                                x: cx * box.width - width / 2
+                                y: cy * box.height - height / 2
+                                width: 14; height: 14; radius: 7
+                                color: "white"
+                                border.color: tool.theme.accent
+                                border.width: 2
+                                MouseArea {
+                                    anchors.fill: parent
+                                    anchors.margins: -8
+                                    cursorShape: (parent.cx === parent.cy) ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+                                    onPositionChanged: mouse => {
+                                        const p = mapToItem(frame, mouse.x, mouse.y)
+                                        const a = tool.area
+                                        const px = crop.clamp(p.x / frame.width, 0, 1)
+                                        const py = crop.clamp(p.y / frame.height, 0, 1)
+                                        const left = parent.cx ? a.x : Math.min(px, a.x + a.w)
+                                        const right = parent.cx ? Math.max(px, a.x) : a.x + a.w
+                                        const top = parent.cy ? a.y : Math.min(py, a.y + a.h)
+                                        const bottom = parent.cy ? Math.max(py, a.y) : a.y + a.h
+                                        const w = right - left
+                                        let h = bottom - top
+                                        if (crop.ratio > 0)
+                                            h = w * crop.pixelsW / (crop.ratio * crop.pixelsH)
+                                        crop.place(left, parent.cy ? top : bottom - h, w, h)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                objectName: "pivotCropSize"
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: qsTr("%1 × %2 pixels").arg(crop.boxW).arg(crop.boxH)
+                color: tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            // Shapes, then turning and flipping.
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [
+                        { label: qsTr("Free"), ratio: 0 },
+                        { label: qsTr("Original"), ratio: -1 },
+                        { label: qsTr("Square"), ratio: 1 },
+                        { label: "4:3", ratio: 4 / 3 },
+                        { label: "3:2", ratio: 3 / 2 },
+                        { label: "16:9", ratio: 16 / 9 }
+                    ]
+                    PivotButton {
+                        required property var modelData
+                        theme: tool.theme
+                        text: modelData.label
+                        accessibleName: modelData.ratio === 0 ? qsTr("Any shape") : modelData.label
+                        primary: modelData.ratio === 0 ? crop.ratio === 0
+                               : modelData.ratio < 0 ? Math.abs(crop.ratio - crop.pixelsW / crop.pixelsH) < 1e-6
+                               : Math.abs(crop.ratio - modelData.ratio) < 1e-6
+                        onClicked: crop.shape(modelData.ratio)
+                    }
+                }
+            }
+            Row {
+                spacing: 6
+                Repeater {
+                    model: [
+                        { icon: "turn-left", name: qsTr("Turn left"), act: () => tool.turn(-90) },
+                        { icon: "turn-right", name: qsTr("Turn right"), act: () => tool.turn(90) },
+                        { icon: "flip-horizontal", name: qsTr("Flip horizontally"), act: () => tool.flip("horizontal") },
+                        { icon: "flip-vertical", name: qsTr("Flip vertically"), act: () => tool.flip("vertical") }
+                    ]
+                    PivotButton {
+                        required property var modelData
+                        theme: tool.theme
+                        icon: modelData.icon
+                        accessibleName: modelData.name
+                        onClicked: { crop.ratio = 0; modelData.act() }
+                    }
                 }
             }
         }

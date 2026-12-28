@@ -146,6 +146,7 @@ impl Tool for Compress {
         from: Format,
         info: &EngineInfo,
         options: &Options,
+        _facts: &super::Facts,
         paths: &Paths,
     ) -> Result<Plan, PlanError> {
         if !self.supports(from, info) {
@@ -368,6 +369,7 @@ mod tests {
                 from,
                 info,
                 &options,
+                &Default::default(),
                 &Paths {
                     input: Path::new("/in/input.x"),
                     out_dir: Path::new("/out"),

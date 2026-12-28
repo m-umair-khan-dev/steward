@@ -254,6 +254,13 @@ impl Runner {
                 .map_err(|e| fail(ErrorCode::InvalidOptions, e))?,
             What::Convert(_) => Options::new(),
         };
+        // What the tool needs to know first, before any work folder exists.
+        let facts = match what {
+            What::Tool(tool, _) if tool.needs_size(from) => tool::Facts {
+                size: Some(self.picture_size(&input, from)?),
+            },
+            _ => tool::Facts::default(),
+        };
 
         let folder = match &request.output_folder {
             Some(f) => f.clone(),
@@ -284,7 +291,7 @@ impl Runner {
         };
         let plan = match what {
             What::Convert(to) => engine.plan(info, from, *to, &paths),
-            What::Tool(tool, _) => tool.plan(from, info, &options, &paths),
+            What::Tool(tool, _) => tool.plan(from, info, &options, &facts, &paths),
         }
         .map_err(|_| fail(ErrorCode::Internal, "The engine refused the plan".into()))?;
 
@@ -420,24 +427,72 @@ impl Runner {
                 "Reading details needs ExifTool, which is not installed".into(),
             )));
         };
-        let dir = crate::engine::probe_dir("metadata").ok_or_else(|| {
-            error(fail(
-                ErrorCode::Internal,
-                "Cannot make a work folder".into(),
-            ))
-        })?;
-        let result = self.read_in(&input, from, info, &dir);
-        let _ = std::fs::remove_dir_all(&dir);
-        result.map_err(error)
+        let text = self
+            .capture(
+                &info.program,
+                &["-json", "-G1", "-a", "-s", "-api", "LargeFileSupport=1"],
+                &input,
+                from,
+                "ExifTool",
+            )
+            .map_err(error)?;
+        crate::engine::exiftool::parse_fields(&text)
+            .map_err(|e| error(fail(ErrorCode::EngineFailed, e)))
     }
 
-    fn read_in(
+    /// A picture's width and height as it is shown, turned upright (EXIF
+    /// orientation 5 to 8 swaps them), read by vipsheader in the sandbox.
+    fn picture_size(&self, input: &Path, from: Format) -> Result<(u32, u32), Failure> {
+        let program = crate::engine::find_program("vipsheader").ok_or_else(|| {
+            fail(
+                ErrorCode::EngineMissing,
+                "Reading the picture's size needs vipsheader (libvips-tools)".into(),
+            )
+        })?;
+        let text = self.capture(&program, &["-a"], input, from, "vipsheader")?;
+        let field = |name: &str| {
+            text.lines()
+                .find_map(|l| l.strip_prefix(name)?.strip_prefix(':'))
+                .and_then(|v| v.split_whitespace().next()?.parse::<u32>().ok())
+        };
+        let (Some(width), Some(height)) = (field("width"), field("height")) else {
+            return Err(fail(
+                ErrorCode::EngineFailed,
+                format!("Could not read the size of {}", display_name(input)),
+            ));
+        };
+        Ok(match field("orientation") {
+            Some(5..=8) => (height, width),
+            _ => (width, height),
+        })
+    }
+
+    /// Runs `program args… <input>` in the sandbox and returns what it
+    /// printed, within a minute. For engines that answer questions.
+    fn capture(
         &self,
+        program: &Path,
+        args: &[&str],
         input: &Path,
         from: Format,
-        info: &crate::engine::EngineInfo,
+        who: &str,
+    ) -> Result<String, Failure> {
+        let dir = crate::engine::probe_dir("read")
+            .ok_or_else(|| fail(ErrorCode::Internal, "Cannot make a work folder".into()))?;
+        let result = self.capture_in(program, args, input, from, who, &dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        result
+    }
+
+    fn capture_in(
+        &self,
+        program: &Path,
+        args: &[&str],
+        input: &Path,
+        from: Format,
+        who: &str,
         dir: &Path,
-    ) -> Result<Vec<Field>, Failure> {
+    ) -> Result<String, Failure> {
         let input_name = format!("input.{}", from.ext());
         let seen = if self.sandbox.is_on() {
             Path::new(crate::sandbox::IN_DIR).join(&input_name)
@@ -447,21 +502,18 @@ impl Runner {
                 .map_err(|e| io_failure(e, "Cannot prepare the work folder"))?;
             link
         };
-        let mut args: Vec<std::ffi::OsString> =
-            ["-json", "-G1", "-a", "-s", "-api", "LargeFileSupport=1"]
-                .map(Into::into)
-                .to_vec();
+        let mut args: Vec<std::ffi::OsString> = args.iter().map(Into::into).collect();
         args.push(seen.into_os_string());
         let mut child = self
             .sandbox
-            .command(&info.program, &args, Some((input, &input_name)), dir)
+            .command(program, &args, Some((input, &input_name)), dir)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
             .map_err(|e| {
                 fail(
                     ErrorCode::EngineMissing,
-                    format!("Could not start ExifTool: {e}"),
+                    format!("Could not start {who}: {e}"),
                 )
             })?;
         let mut stdout = child.stdout.take().expect("stdout is piped");
@@ -480,7 +532,7 @@ impl Runner {
                     let _ = child.wait();
                     return Err(fail(
                         ErrorCode::Timeout,
-                        "ExifTool took too long and was stopped".into(),
+                        format!("{who} took too long and was stopped"),
                     ));
                 }
                 Ok(None) => std::thread::sleep(Duration::from_millis(20)),
@@ -488,14 +540,14 @@ impl Runner {
             }
         };
         let text = reader.join().unwrap_or_default();
-        // ExifTool says nothing useful on stdout when it fails.
+        // A failed run says nothing useful on stdout.
         if !status.success() && text.trim().is_empty() {
             return Err(fail(
                 ErrorCode::EngineFailed,
-                format!("ExifTool could not read {}", display_name(input)),
+                format!("{who} could not read {}", display_name(input)),
             ));
         }
-        crate::engine::exiftool::parse_fields(&text).map_err(|e| fail(ErrorCode::EngineFailed, e))
+        Ok(text)
     }
 
     /// Runs one engine command. `Ok(None)` on success, `Ok(Some(message))`

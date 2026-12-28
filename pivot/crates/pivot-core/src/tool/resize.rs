@@ -109,6 +109,7 @@ impl Tool for Resize {
         from: Format,
         info: &EngineInfo,
         options: &Options,
+        _facts: &super::Facts,
         paths: &Paths,
     ) -> Result<Plan, PlanError> {
         if !self.supports(from, info) {
@@ -185,7 +186,7 @@ fn run(info: &EngineInfo, args: Vec<OsString>) -> Step {
 }
 
 /// Good quality for the saved copy; it is about size on screen, not bytes.
-fn saver_options(from: Format) -> &'static str {
+pub(super) fn saver_options(from: Format) -> &'static str {
     match from {
         Format::Jpeg => "[Q=90,optimize_coding]",
         Format::Webp => "[Q=90]",
@@ -227,6 +228,7 @@ mod tests {
                 from,
                 &info(),
                 &options,
+                &Default::default(),
                 &Paths {
                     input: Path::new("/in/input.x"),
                     out_dir: Path::new("/out"),

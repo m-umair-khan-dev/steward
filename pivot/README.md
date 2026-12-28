@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P4 are done; P5 (the tools) has Compress and Edit Metadata
+## Status: P1 to P4 are done; P5 (the tools) has Compress, Edit Metadata, Resize and Crop
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -29,12 +29,14 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Tools (P5): `tool:<name>` operations with their own options, checked once in the core for `pivot run --set`, D-Bus and the windows | Started. The frame is done: the tools wheel (with Pivot's own icons), one tool window for every tool (options, progress, Stop, results with sizes, errors), in Pivot's app (Use a Tool…) and in Steward (Tools…) |
 | Compress (P5): pictures (JPEG, PNG, WebP, HEIC, AVIF) through vips, kept upright, colour profile kept; video (MP4, MOV, MKV, WebM) and sound (MP3, M4A, OGG, Opus) through FFmpeg, video optionally no taller than 1080p, 720p or 480p; PDF through Ghostscript | Done, with engine, command-line, D-Bus and Steward e2e tests |
 | Edit Metadata (P5): the details inside pictures and videos (JPEG, PNG, WebP, HEIC, AVIF, TIFF, GIF, MP4, MOV, M4A) read, changed or removed one by one, or all at once (orientation and colour profile kept), through ExifTool; a searchable editor in the tool window; several files: remove all | Done, with engine and Steward e2e tests. PDF waits for P6 (qpdf); MP3, FLAC, OGG, WAV, MKV and WebM later through FFmpeg |
+| Resize (P5): pictures by the longest side (presets or exact pixels), by width, by height or by a percentage, proportions kept, never larger unless asked, through vips | Done, with engine and Steward e2e tests |
+| Crop (P5): a part of a picture, chosen with a box (free, original, square, 4:3, 3:2, 16:9), after turning and flipping, through vips; the box is fractions of the picture, so several files share it | Done, with engine and Steward e2e tests. Video waits for PV5-T09 |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it
 
 - **The app:** "Pivot" in the app grid, or `pivot-app [FILE…]`. Drop files on the window (or Choose Files…) and pick a format on the wheel. Arrow keys move round the wheel, Enter picks, Escape closes it. Use a Tool… opens the tools wheel for the files you choose; a tool's window shows its options, then the result and how much smaller it is. Started again with files, it hands them to the Pivot that is already open.
-- **Tools from the command line:** `pivot ops FILE` lists the tools with their options; `pivot run compress --set level=strong photo.jpg` saves `photo (compressed).jpg` beside it. `pivot metadata photo.jpg` lists its details; `pivot run metadata --field XMP-dc:Title=Trip --remove-field GPS:GPSLatitude photo.jpg` saves `photo (edited).jpg`, and `--set remove_all=yes` saves `photo (no metadata).jpg`.
+- **Tools from the command line:** `pivot ops FILE` lists the tools with their options; `pivot run compress --set level=strong photo.jpg` saves `photo (compressed).jpg` beside it. `pivot metadata photo.jpg` lists its details; `pivot run metadata --field XMP-dc:Title=Trip --remove-field GPS:GPSLatitude photo.jpg` saves `photo (edited).jpg`, and `--set remove_all=yes` saves `photo (no metadata).jpg`. `pivot run crop --set area=0.1,0.1,0.8,0.8 --set rotate=90 photo.jpg` saves `photo (cropped).jpg`.
 - **From a file manager:** right-click › Scripts › Convert with Pivot in Files; Convert with Pivot in Dolphin and Nemo. Thunar keeps its actions in one file Pivot does not edit, so add [`data/integrations/thunar/uca-action.xml`](data/integrations/thunar/uca-action.xml) by hand.
 - **From another program:** call the Pivot1 interface on `io.github.m_umair_khan_dev.pivot` ([`interfaces/io.github.m_umair_khan_dev.Pivot1.xml`](interfaces/io.github.m_umair_khan_dev.Pivot1.xml)), or use the `pivot-client` crate from Rust. Pivot starts on demand. A program that wants to run jobs without showing Pivot's window (`interactive: false`) is asked about once, in the window; the answers are kept in `~/.config/pivot/allowed-apps.json`.
 

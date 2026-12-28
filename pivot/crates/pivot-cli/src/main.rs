@@ -211,12 +211,15 @@ fn option_lines(op: &Operation) -> Vec<String> {
                 OptionKind::Number { min, max, unit, .. } => format!("{min}-{max}{unit}"),
                 OptionKind::Toggle => "yes|no".into(),
                 OptionKind::Fields => "JSON".into(),
+                OptionKind::Area => "left,top,width,height".into(),
             };
             let default = match &o.default {
                 OptionValue::Bool(b) => (if *b { "yes" } else { "no" }).to_string(),
                 OptionValue::Number(n) => n.to_string(),
                 OptionValue::Text(t) => t.clone(),
                 OptionValue::Fields(_) => "none".into(),
+                OptionValue::Area(a) if a.is_all() => "all".into(),
+                OptionValue::Area(a) => format!("{},{},{},{}", a.x, a.y, a.w, a.h),
             };
             format!("--set {}={values} ({default})  {}", o.key, o.label)
         })

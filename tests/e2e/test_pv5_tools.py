@@ -254,3 +254,28 @@ def test_PV5_06_resize_by_percentage_shows_only_what_applies(app, home):
     wait_for(lambda: out.exists(), "the resized copy", timeout=30)
     assert size_of(out) == (round(width / 2), round(height / 2))
     assert size_of(folder / "holiday.jpg") == (width, height), "the original stays"
+
+
+def test_PV5_07_crop_turns_then_cuts_a_shape_by_its_buttons(app, home):
+    folder = picture(home)
+    width, height = size_of(folder / "holiday.jpg")
+    assert (width, height) == (960, 640), "the fixture this counts on"
+    open_with_selection(app, folder, "holiday.jpg")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Crop", role="menu item", within=TOOLS)
+    wait_for(lambda: "Part to keep" in app.a11y_names(), "the Crop window")
+    assert "960 × 640 pixels" in app.a11y_names(), "the whole picture to start"
+    # Turning and flipping are the window's buttons, not choices.
+    assert not app.locate("Not turned", role="radio button")
+    # Turned right, the picture stands 640 wide; 3:2 is then the widest box.
+    app.a11y_click("Turn right", role="button")
+    wait_for(lambda: "640 × 960 pixels" in app.a11y_names(), "the turned picture")
+    app.a11y_click("3:2", role="button")
+    wait_for(lambda: "640 × 427 pixels" in app.a11y_names(), "a 3:2 box")
+    app.a11y_click("Crop", role="button", within="Crop")
+    out = folder / "holiday (cropped).jpg"
+    wait_for(lambda: out.exists(), "the cropped copy", timeout=30)
+    w, h = size_of(out)
+    assert w == 640 and abs(h - 427) <= 1, (w, h)
+    assert size_of(folder / "holiday.jpg") == (width, height), "the original stays"

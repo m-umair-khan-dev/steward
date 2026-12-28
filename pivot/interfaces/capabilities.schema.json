@@ -160,9 +160,10 @@
             "choice",
             "number",
             "toggle",
-            "fields"
+            "fields",
+            "area"
           ],
-          "description": "fields: named fields to change or remove, given as an object; its default is {}."
+          "description": "fields: named fields to change or remove, given as an object; its default is {}. area: a box {x, y, w, h} in fractions of the picture; its default is the whole picture."
         },
         "choices": {
           "type": "array",
