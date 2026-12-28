@@ -707,3 +707,75 @@ def test_PV5_22_another_program_runs_a_tool_and_its_window_opens_set_as_asked(ap
     wait_for(lambda: app.locate("Percentage", role="spin button"), "Resize's window again")
     app.press("Escape")
     wait_for(lambda: answer.get("job") == "/", "closing to answer no job")
+
+
+def text_pdf(path, pages):
+    """A PDF of `pages` pages, each saying its number."""
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>",
+               "<< /Type /Pages /Kids [%s] /Count %d >>"
+               % (" ".join(f"{4 + 2 * i} 0 R" for i in range(pages)), pages),
+               "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    for i in range(pages):
+        draw = f"BT /F1 48 Tf 72 400 Td (Page {i + 1}) Tj ET"
+        objects.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
+                       f"/Resources << /Font << /F1 3 0 R >> >> /Contents {5 + 2 * i} 0 R >>")
+        objects.append(f"<< /Length {len(draw)} >>\nstream\n{draw}\nendstream")
+    out, offsets = b"%PDF-1.4\n", []
+    for n, body in enumerate(objects, 1):
+        offsets.append(len(out))
+        out += f"{n} 0 obj\n{body}\nendobj\n".encode()
+    xref = len(out)
+    out += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n".encode()
+    out += b"".join(f"{o:010} 00000 n \n".encode() for o in offsets)
+    out += f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n".encode()
+    path.write_bytes(out)
+
+
+def pdf_pages(path) -> int:
+    info = subprocess.run(["pdfinfo", str(path)], capture_output=True, text=True, check=True)
+    return int(next(l for l in info.stdout.splitlines() if l.startswith("Pages:")).split()[1])
+
+
+def pdf_text(path) -> str:
+    return subprocess.run(["pdftotext", str(path), "-"], capture_output=True, text=True,
+                          check=True).stdout
+
+
+def test_PV6_01_merge_two_pdfs_in_the_chosen_order(app, home):
+    folder = home / "Documents" / "merge"
+    folder.mkdir(parents=True, exist_ok=True)
+    text_pdf(folder / "a-cover.pdf", 1)
+    text_pdf(folder / "b-body.pdf", 3)
+    app.open_folder(folder)
+    wait_for(lambda: {"a-cover.pdf", "b-body.pdf"} <= set(app.folder()["items"]), "both listed")
+    app.select("a-cover.pdf", "b-body.pdf")
+    wait_for(lambda: len(app.folder()["selection"]) == 2, "both selected")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Merge PDFs", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Move b-body.pdf up", role="button"), "the order")
+    app.a11y_click("Move b-body.pdf up", role="button")
+    app.a11y_click("Merge", role="button", within="Merge PDFs")
+    out = folder / "b-body (merged).pdf"
+    wait_for(lambda: out.exists(), "the merged PDF", timeout=60)
+    assert pdf_pages(out) == 4
+    text = pdf_text(out)
+    # The body first now, the cover last.
+    assert text.index("Page 3") < text.rindex("Page 1"), text
+
+
+def test_PV6_02_split_a_pdf_every_two_pages(app, home):
+    folder = home / "Documents" / "split"
+    folder.mkdir(parents=True, exist_ok=True)
+    text_pdf(folder / "report.pdf", 5)
+    open_with_selection(app, folder, "report.pdf")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Split PDF", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Every few pages", role="radio button"), "Split PDF's window")
+    app.a11y_click("Every few pages", role="radio button")
+    wait_for(lambda: app.locate("Pages in each", role="spin button"), "the page count")
+    app.a11y_click("Split", role="button", within="Split PDF")
+    parts = folder / "report (pages)"
+    wait_for(lambda: parts.is_dir() and len(list(parts.iterdir())) == 3, "three parts", timeout=60)
+    assert sorted(pdf_pages(p) for p in parts.iterdir()) == [1, 2, 2]

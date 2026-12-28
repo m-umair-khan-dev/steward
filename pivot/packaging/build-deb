@@ -51,7 +51,7 @@ Architecture: ${arch}
 Maintainer: Muhammad Umair Khan <umair.ims19@gmail.com>
 Installed-Size: ${size}
 Depends: ${shlibs}, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qt6-wayland, bubblewrap, shared-mime-info, dbus-user-session | dbus-x11
-Recommends: ffmpeg, libvips-tools, libraw-bin, poppler-utils, ghostscript, libimage-exiftool-perl, libarchive-tools
+Recommends: ffmpeg, libvips-tools, libraw-bin, poppler-utils, qpdf, ghostscript, libimage-exiftool-perl, libarchive-tools
 Suggests: steward
 Section: utils
 Priority: optional

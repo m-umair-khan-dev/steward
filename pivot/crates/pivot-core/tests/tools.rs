@@ -1340,3 +1340,87 @@ fn pv5_23_collage_puts_pictures_in_an_even_grid() {
         (2 * 800 + 3 * 48, 2 * 800 + 3 * 48)
     );
 }
+
+/// How many pages poppler finds in a PDF.
+fn page_count(pdf: &Path) -> u32 {
+    let out = Command::new("pdfinfo")
+        .arg(pdf)
+        .output()
+        .expect("pdfinfo runs");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .find_map(|l| l.strip_prefix("Pages:"))
+        .and_then(|n| n.trim().parse().ok())
+        .expect("a page count")
+}
+
+/// A PDF of `pages` pages showing a small grey photo.
+fn small_pdf(path: &Path, pages: usize) {
+    let photo = path.with_extension("jpg");
+    vips(&["black", photo.to_str().unwrap(), "40", "30", "--bands", "3"]);
+    pdf_with_photo(path, &std::fs::read(&photo).unwrap(), 40, 30, pages);
+    std::fs::remove_file(&photo).unwrap();
+}
+
+#[test]
+fn pv6_01_merge_pdfs_joins_them_in_order_without_changing_pages() {
+    let Some(r) = runner_with("qpdf") else { return };
+    if runner_with("vips").is_none() {
+        return;
+    }
+    let d = temp("merge");
+    let (first, second) = (d.join("b-first.pdf"), d.join("a-second.pdf"));
+    small_pdf(&first, 2);
+    small_pdf(&second, 3);
+    let result = r.run(
+        &Request {
+            operation: OperationId::tool("merge-pdfs"),
+            inputs: vec![first.clone(), second.clone()],
+            output_folder: None,
+            replace_original: false,
+            options: Options::new(),
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("b-first (merged).pdf");
+    assert_eq!(page_count(&made), 5);
+    // One PDF is not something to merge.
+    let one = r.registry.tools_for(&[Format::Pdf]);
+    assert!(!one.iter().any(|t| t.id.0 == "tool:merge-pdfs"));
+    let two = r.registry.tools_for(&[Format::Pdf, Format::Pdf]);
+    assert!(two.iter().any(|t| t.id.0 == "tool:merge-pdfs"));
+}
+
+#[test]
+fn pv6_02_split_pdf_by_page_or_every_few_pages() {
+    let Some(r) = runner_with("qpdf") else { return };
+    if runner_with("vips").is_none() {
+        return;
+    }
+    let d = temp("split-pdf");
+    let report = d.join("report.pdf");
+    small_pdf(&report, 5);
+    let each = tool(&r, "split-pdf", &report, &[]);
+    assert_eq!(each.state, State::Done, "{:?}", each.error);
+    let folder = d.join("report (pages)");
+    let parts = names(&folder);
+    assert_eq!(parts.len(), 5, "{parts:?}");
+    for p in &parts {
+        assert_eq!(page_count(&folder.join(p)), 1, "{p}");
+    }
+    let pairs = tool(&r, "split-pdf", &report, &[("by", "every"), ("pages", "2")]);
+    assert_eq!(pairs.state, State::Done, "{:?}", pairs.error);
+    let folder = d.join("report (pages) (2)");
+    let counts: Vec<u32> = names(&folder)
+        .iter()
+        .map(|p| page_count(&folder.join(p)))
+        .collect();
+    assert_eq!(counts, [2, 2, 1], "{:?}", names(&folder));
+}

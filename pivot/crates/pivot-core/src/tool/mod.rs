@@ -17,6 +17,7 @@ pub mod compress;
 pub mod create_pdf;
 pub mod crop;
 pub mod join;
+pub mod merge_pdfs;
 pub mod metadata;
 pub mod mute;
 pub mod normalize;
@@ -24,6 +25,7 @@ pub mod resize;
 pub mod snapshots;
 pub mod speed;
 pub mod split;
+pub mod split_pdf;
 pub mod trim;
 pub mod visualizer;
 
@@ -719,6 +721,8 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &visualizer::Visualizer,
         &create_pdf::CreatePdf,
         &collage::Collage,
+        &merge_pdfs::MergePdfs,
+        &split_pdf::SplitPdf,
     ]
 }
 

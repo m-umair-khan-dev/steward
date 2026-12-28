@@ -312,9 +312,17 @@
             "long",
             "width",
             "height",
-            "percent"
+            "percent",
+            "page",
+            "every"
           ],
-          "description": "tool:resize. Which side the size is for, or a percentage."
+          "description": "tool:resize: which side the size is for, or a percentage (long, width, height, percent). tool:split-pdf: a PDF for each page, or every few pages (page, every)."
+        },
+        "pages": {
+          "type": "number",
+          "minimum": 2,
+          "maximum": 1000,
+          "description": "tool:split-pdf. Pages in each part when splitting every few pages."
         },
         "size": {
           "enum": [

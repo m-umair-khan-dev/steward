@@ -98,7 +98,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 # ExifTool for Edit Metadata and FFmpeg for the video tools (PV5).
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends libvips-tools libraw-bin libimage-exiftool-perl ffmpeg
+    apt-get update && apt-get install -y --no-install-recommends libvips-tools libraw-bin libimage-exiftool-perl ffmpeg qpdf
 # Prebuilt, checksum-verified tools (versions in docker/versions.env).
 RUN set -eux; \
     curl -sSfL -o /tmp/nextest.tar.gz \

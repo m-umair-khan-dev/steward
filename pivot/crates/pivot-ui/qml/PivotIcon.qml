@@ -59,6 +59,8 @@ Item {
         // A page with a folded corner and a picture on it.
         "tool:create-pdf": "M6 3h8l4 4v14H6z M14 3v4h4 M8.5 17l2.5-3 2 2 1.5-1.5L16 17z",
         "tool:collage": "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+        "tool:merge-pdfs": "M4 3h7l3 3v9H4z M10 9h7l3 3v9H10z",
+        "tool:split-pdf": "M5 3h8l4 4v5H5z M5 15h12v6H5z M3 13.5h18",
         "turn-left": "M4 8h11a5 5 0 0 1 5 5v7 M8 4L4 8l4 4",
         "turn-right": "M20 8H9a5 5 0 0 0-5 5v7 M16 4l4 4-4 4",
         "flip-horizontal": "M12 3v18 M9 6L3 18h6z M15 6l6 12h-6z",
