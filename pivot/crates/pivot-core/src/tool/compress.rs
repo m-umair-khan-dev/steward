@@ -231,6 +231,12 @@ fn pdf_args(level: usize, paths: &Paths, name: &str) -> Vec<OsString> {
         "-sDEVICE=pdfwrite",
         "-dCompatibilityLevel=1.5",
         &format!("-dPDFSETTINGS={preset}"),
+        // The presets turn colours into sRGB. Ghostscript 10 fails on some
+        // drawings while doing so ("error executing PDF token") and leaves
+        // them out of the page without an error, as it did to every figure
+        // of a matplotlib-drawn paper in the quality review. Colours are
+        // kept as they are; the pictures still shrink.
+        "-sColorConversionStrategy=LeaveColorUnchanged",
         "-dNOPAUSE",
         "-dBATCH",
         "-dSAFER",
@@ -523,6 +529,8 @@ mod tests {
         let a = args(Format::Pdf, &gs(), &[]);
         assert!(a.contains(&"-dPDFSETTINGS=/ebook".to_string()), "{a:?}");
         assert!(a.contains(&"-dSAFER".to_string()));
+        // Converting colours can drop whole drawings.
+        assert!(a.contains(&"-sColorConversionStrategy=LeaveColorUnchanged".to_string()));
         assert!(a.contains(&"-sOutputFile=/out/out.pdf".to_string()));
         assert_eq!(
             after(&a, "-f"),
