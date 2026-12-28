@@ -29,6 +29,11 @@ SKIP = {"Quit"}
 # Lines in the app's log that mean the UI broke.
 PROBLEM = re.compile(r"qrc:/\S+: (?!.*Binding loop)|TypeError|ReferenceError|panicked|"
                      r"CRITICAL|Segmentation fault|Aborted")
+# A GLib message names the program that wrote it: "(papers:6978): Gtk-CRITICAL".
+# Apps that Open starts (Papers for a PDF) share Steward's log; their messages
+# are theirs, not a problem in Steward, so only Steward's own count. GLib
+# calls Steward "steward", or "process" before the program name is set.
+OTHER_PROGRAM = re.compile(r"^\((?!(?:steward|process):)[\w.-]+:\d+\): ")
 # State that changes when a click moves to another screen or layout.
 SIGNATURE_KEYS = ("dialog", "folder.path", "folder.page", "folder.view_mode", "tools.page",
                   "search.open", "peek.open", "pane.open", "workspace.open",
@@ -190,7 +195,8 @@ class Sweep:
     def _new_problems(self) -> list[str]:
         text = self.app.log_text()
         fresh, self.log_offset = text[self.log_offset:], len(text)
-        return [line for line in fresh.splitlines() if PROBLEM.search(line)]
+        return [line for line in fresh.splitlines()
+                if PROBLEM.search(line) and not OTHER_PROGRAM.match(line.strip())]
 
     # -- the run ----------------------------------------------------------
 

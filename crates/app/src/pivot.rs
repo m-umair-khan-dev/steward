@@ -28,6 +28,8 @@ type Reply = mpsc::Sender<Result<PathBuf, String>>;
 thread_local! {
     /// Pivot threads waiting for a request they handed to the ops engine.
     static WAITING: RefCell<HashMap<JobId, Reply>> = RefCell::new(HashMap::new());
+    /// Steward's latest look, kept so it can be written when Pivot is turned on.
+    static APPEARANCE: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 /// Sets Pivot's queue up with Steward's placer. Call before the window loads.
@@ -37,7 +39,11 @@ pub fn init() {
         ..Runner::detect()
     };
     pivot_ui::host::set_queue(Queue::with_default_workers(runner));
-    pivot_ui::host::on_appearance(save_appearance);
+    pivot_ui::host::on_appearance(|json| {
+        APPEARANCE.with(|a| *a.borrow_mut() = Some(json.to_owned()));
+        save_appearance();
+    });
+    settings::get().connect_changed(Some("pivot-enabled"), |_, _| save_appearance());
 }
 
 /// Serves Pivot1 on Steward's bus name, at …/steward/Pivot.
@@ -58,10 +64,17 @@ pub fn register(connection: &gio::DBusConnection) {
 
 /// Steward's look, written for programs that draw Pivot's parts themselves
 /// (the GNOME Shell wheel): `$XDG_CONFIG_HOME/steward/appearance.json`.
-fn save_appearance(json: &str) {
+/// Only while Pivot is on: Steward writes nothing for an extension that is off.
+fn save_appearance() {
+    if !settings::get().boolean("pivot-enabled") {
+        return;
+    }
+    let Some(json) = APPEARANCE.with(|a| a.borrow().clone()) else {
+        return;
+    };
     let dir = glib::user_config_dir().join("steward");
     let saved = std::fs::create_dir_all(&dir) // E2-13 allow: Steward's own settings folder
-        .and_then(|()| steward_core::ops::save_text(&dir.join("appearance.json"), json));
+        .and_then(|()| steward_core::ops::save_text(&dir.join("appearance.json"), &json));
     if let Err(error) = saved {
         steward_core::log_warn!("could not save the appearance for Pivot: {error}");
     }
