@@ -14,6 +14,8 @@ export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/e2e"
 # its development tracing so the scenarios' work shows up in Jaeger.
 features=e2e
 [ -n "${STEWARD_OTLP:-}" ] && features="e2e,steward/observe"
+# Pivot inside Steward (PV3): built in when Pivot's crates are here.
+if [ -f pivot/Cargo.toml ]; then features="$features,steward/pivot"; fi
 cargo build --locked -p steward -p steward-indexer -p steward-cli -p steward-cloud --features "$features"
 export STEWARD_BIN="$CARGO_TARGET_DIR/debug/steward"
 

@@ -234,7 +234,7 @@ impl Controller {
             || matches!(self.model.state(), LoadState::Loading)
     }
 
-    pub(super) fn selected_paths(&self) -> Vec<PathBuf> {
+    pub(crate) fn selected_paths(&self) -> Vec<PathBuf> {
         self.selected()
             .iter()
             .filter_map(|e| e.data().file.path())
@@ -778,6 +778,8 @@ impl Controller {
 
     fn finished(&mut self, job: JobId, report: Report) {
         self.assistant_finished(job, &report);
+        #[cfg(feature = "pivot")]
+        crate::pivot::finished(job, &report);
         if let Some(at) = self.ops.renames.iter().position(|(j, _)| *j == job) {
             let (_, old) = self.ops.renames.remove(at);
             if report.outcome == Outcome::Forward && report.created.len() == 1 {
@@ -921,6 +923,15 @@ impl Controller {
                             .unwrap_or_default()
                     ),
                     "permissions" => gettext("Permissions changed"),
+                    "convert" => format!(
+                        "{} “{}”",
+                        gettext("Converted to"),
+                        report
+                            .created
+                            .first()
+                            .map(|p| display_name(p))
+                            .unwrap_or_default()
+                    ),
                     k if k.starts_with("assistant:") => {
                         format!("{} {n}", gettext("Done as the assistant proposed:"))
                     }

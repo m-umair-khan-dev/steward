@@ -46,6 +46,9 @@ pub fn start(on_taken: impl Fn() + 'static) {
             crate::search_provider::register(&connection);
             // Plans from the assistant gate (P13-T07).
             register_assistants(&connection);
+            // Pivot1, with Steward as the host (PV3).
+            #[cfg(feature = "pivot")]
+            crate::pivot::register(&connection);
             #[cfg(feature = "e2e")]
             register_test_interface(&connection);
             CONNECTION.with(|c| *c.borrow_mut() = Some(connection));

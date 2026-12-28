@@ -961,6 +961,15 @@ Sheet {
         PrefSwitch { label: p.t("Open kind folders in place"); key: "ui-expand-kinds"
                      note: p.t("With Group by Kind, a kind folder shows its files right below it, and the rest of the folder stays in view. Off: it shows only that kind.")
                      on: root.prefs.uiExpandKinds === true }
+        // Pivot inside Steward (PV3): only in builds that have it.
+        PrefSwitch { label: p.t("Convert files"); key: "pivot-enabled"
+                     visible: root.prefs.pivot === true
+                     note: p.t("Convert… in the menus and the command palette opens a wheel of formats, such as JPEG, MP3 or PDF. The original stays, and Undo removes what was made.")
+                     on: root.prefs.pivotEnabled !== false }
+        PrefSwitch { label: p.t("Tap Shift while dragging to convert"); key: "pivot-drag-wheel"
+                     visible: root.prefs.pivot === true && root.prefs.pivotEnabled !== false
+                     note: p.t("While you drag files in Steward, press and release Shift to open the wheel, then drop on a format.")
+                     on: root.prefs.pivotDragWheel !== false }
 
         // Layout (UX_GUIDELINES T48): each change from the UX pass can be
         // turned off to get the earlier look back. The section is folded

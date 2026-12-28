@@ -86,6 +86,8 @@ pub fn run() -> ExitCode {
         steward_core::log::beat();
         glib::ControlFlow::Continue
     });
+    #[cfg(feature = "pivot")]
+    crate::pivot::init();
     let mut engine = QQmlApplicationEngine::new();
     if let Some(engine) = engine.as_mut() {
         let _busy = steward_core::log::busy("start-up: loading the window");

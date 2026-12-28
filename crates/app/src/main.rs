@@ -13,8 +13,15 @@ mod desktop;
 mod file_manager;
 mod format;
 mod icons;
+// The QML module `Pivot.Ui` is registered by code in the pivot-ui crate,
+// which must be linked by name (cxx-qt 0.10).
+#[cfg(feature = "pivot")]
+extern crate pivot_ui;
+
 mod launch;
 mod paths;
+#[cfg(feature = "pivot")]
+mod pivot;
 #[cfg(feature = "observe")]
 mod profiling;
 mod report;

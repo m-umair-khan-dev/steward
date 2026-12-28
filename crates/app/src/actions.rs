@@ -325,6 +325,7 @@ const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
     ("win.customize-toolbar", "", &[], "Customise the toolbar"),
     ("win.new-file", "", &[], "New document"),
     ("win.compress-ask", "", &[], "Compress the selection"),
+    ("win.pivot-convert", "", &[], "Convert the selection"),
     (
         "win.open-in-new-tab",
         "",
@@ -364,6 +365,14 @@ pub fn palette_json() -> Value {
         .map(|(action, param, _, title)| (*action, *param, Vec::new(), *title));
     for (action, param, keys, title) in shortcuts.chain(others) {
         if !seen.insert(accel_id(action, param)) {
+            continue;
+        }
+        // A command this build does not have (Convert without Pivot).
+        let exists = action.split_once('.').is_some_and(|(scope, name)| {
+            let group = if scope == "app" { &app } else { &win };
+            group.lookup_action(name).is_some()
+        });
+        if !exists {
             continue;
         }
         out.push(json!({
@@ -590,6 +599,18 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     with_string(&win, "compress", |name| {
         controller::with(|c| c.compress(name))
     });
+    // Pivot inside Steward (PV3): the wheel for the selection. Off in
+    // Preferences, the action is disabled and the menus hide it.
+    #[cfg(feature = "pivot")]
+    {
+        simple(&win, "pivot-convert", crate::pivot::convert_selection);
+        if let Some(action) = win.lookup_action("pivot-convert") {
+            crate::settings::get()
+                .bind("pivot-enabled", &action, "enabled")
+                .get_only()
+                .build();
+        }
+    }
     with_string(&win, "new-file", |template| {
         controller::with(|c| c.new_file(template))
     });

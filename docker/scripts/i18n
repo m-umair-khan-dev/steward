@@ -50,7 +50,9 @@ def messages() -> dict[str, list[str]]:
         if path.name == "actions.rs":
             for m in re.finditer(r'\(\s*"(?:app|win)\.[^"]+",\s*"[^"]*",\s*&\[[^\]]*\],\s*' + STRING + r"\s*,?\s*\)", source):
                 add(m.group(1), f"{rel}:{source.count(chr(10), 0, m.start()) + 1}")
-    for path in sorted((REPO / "crates/app/qml").glob("*.qml")):
+    # pivot/: the Pivot layer (PV3), built in with the `pivot` feature.
+    qml = REPO / "crates/app/qml"
+    for path in sorted([*qml.glob("*.qml"), *qml.glob("pivot/*.qml")]):
         rel = path.relative_to(REPO).as_posix()
         source = path.read_text()
         for m in re.finditer(r"\bp\.t\(\s*" + STRING + r"\s*\)", source):

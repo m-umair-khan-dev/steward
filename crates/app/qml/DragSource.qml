@@ -25,6 +25,12 @@ Item {
     Drag.supportedActions: Qt.MoveAction | Qt.CopyAction
     Drag.proposedAction: Qt.MoveAction
     Drag.mimeData: ({ "text/uri-list": proxy.uris })
+    // The window knows a drag runs, and what it carries (the Pivot wheel).
+    Drag.onActiveChanged: {
+        const window = proxy.Window.window
+        if (window && window.pivotDrag !== undefined)
+            window.pivotDrag = proxy.Drag.active ? proxy.uris : ""
+    }
 
     // How many items the drag carries. With more than one, the picture
     // carries a count, so a drag of the selection says it is one (Apple HIG,
