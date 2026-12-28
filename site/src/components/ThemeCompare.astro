@@ -1,0 +1,25 @@
+---
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Light and dark, one picture (P14-T79). The dark capture lies over the
+// light one and is cut at a divider. When it first comes into view the
+// divider sweeps across once, so both looks are seen; then the visitor
+// moves it, by dragging or with the arrow keys. The control is a real range
+// input with a name (Chrome's slider guidance; Cloud Four's accessible image
+// comparison), drawn over the picture.
+//
+// Without script both halves show, split down the middle. With reduced
+// motion or Steward's motion switch off there is no sweep.
+import Shot from "./Shot.astro";
+interface Props { light: string; dark: string; alt: string; sizes?: string }
+const { light, dark, alt, sizes } = Astro.props;
+---
+<div class="tc" data-compare style="--split: 50%">
+  <Shot light={light} dark={dark} alt={alt} sizes={sizes} both />
+  <span class="tc-tag tc-tag-light" aria-hidden="true">Light</span>
+  <span class="tc-tag tc-tag-dark" aria-hidden="true">Dark</span>
+  <span class="tc-handle" aria-hidden="true"><span class="tc-knob">‹ ›</span></span>
+  <input class="tc-range" type="range" min="0" max="100" value="50" step="1"
+    aria-label="Light and dark: move to show more of either" aria-valuetext="Half light, half dark" />
+</div>

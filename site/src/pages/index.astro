@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import Shot from "../components/Shot.astro";
+import ThemeCompare from "../components/ThemeCompare.astro";
 import HeroDemo from "../components/HeroDemo.astro";
 import FeatureDemo from "../components/FeatureDemo.astro";
 import AiGate from "../components/AiGate.astro";
@@ -181,7 +182,7 @@ const faq = [
           <li>English, German, Spanish, French, Japanese and Simplified Chinese</li>
         </ul>
       </div>
-      <Shot light="folder-light.png" dark="folder-dark.png" alt="A folder shown as cards with tinted folders, in your light or dark style" sizes={FEATURE} />
+      <ThemeCompare light="folder-light.png" dark="folder-dark.png" alt="A folder shown as cards with tinted folders" sizes={FEATURE} />
     </div>
     <div class="feature flip" role="tabpanel" id="sp-new" aria-labelledby="sp-new-tab">
       <div class="text">
@@ -215,6 +216,20 @@ const faq = [
           <button type="button" class="gallery-next" aria-label="Next screenshot">›</button>
         </div>
       </div>
+      {/* The viewer (P14-T79): a picture opens large, zooming out of the
+          gallery, and the arrows, a swipe or the buttons step through the
+          rest. Escape or a click outside closes it. Made usable by
+          showcase.js; without script the pictures stay in the gallery. */}
+      <dialog class="lightbox" data-lightbox aria-labelledby="lb-caption">
+        <figure class="lb-figure">
+          <img class="lb-img" alt="" />
+          <figcaption class="lb-caption" id="lb-caption"></figcaption>
+        </figure>
+        <button type="button" class="lb-close" aria-label="Close">×</button>
+        <button type="button" class="lb-prev" aria-label="Previous screenshot">‹</button>
+        <button type="button" class="lb-next" aria-label="Next screenshot">›</button>
+        <p class="lb-count" aria-live="polite"></p>
+      </dialog>
     </div>
   </section>
 
