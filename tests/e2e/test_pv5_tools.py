@@ -503,3 +503,28 @@ def test_PV5_15_normalize_a_quiet_recording(app, home):
     out = folder / "interview (normalized).flac"
     wait_for(lambda: out.exists(), "the normalized copy", timeout=60)
     assert abs(loudness(out) + 16) < 1.5, loudness(out)
+
+
+def channel_count(sound) -> int:
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+                          "stream=channels", "-of", "csv=p=0", str(sound)],
+                         capture_output=True, text=True, check=True)
+    return int(out.stdout.strip())
+
+
+def test_PV5_16_make_a_stereo_recording_mono(app, home):
+    folder = home / "Music" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    talk = folder / "talk.mp3"
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi",
+                    "-i", "sine=frequency=440:duration=1", "-ac", "2", str(talk)], check=True)
+    open_with_selection(app, folder, "talk.mp3")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Audio Channels", role="menu item", within=TOOLS)
+    wait_for(lambda: app.locate("Mono", role="radio button"), "the Channels window")
+    assert app.locate("Left volume", role="spin button")
+    app.a11y_click("Channels", role="button", within="Audio Channels")
+    out = folder / "talk (mono).mp3"
+    wait_for(lambda: out.exists(), "the mono copy", timeout=30)
+    assert channel_count(out) == 1

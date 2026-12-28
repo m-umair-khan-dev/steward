@@ -1158,3 +1158,45 @@ fn pv5_18_normalize_brings_a_quiet_recording_to_the_target() {
     assert!((loudness(&made) + 16.0).abs() < 1.5, "{}", loudness(&made));
     assert_eq!(sample_rate(&made), 44100, "the rate kept");
 }
+
+/// How many channels a recording's first sound stream has.
+fn channel_count(sound: &Path) -> u32 {
+    let out = Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "a:0"])
+        .args(["-show_entries", "stream=channels", "-of", "csv=p=0"])
+        .arg(sound)
+        .output()
+        .expect("ffprobe runs");
+    String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .parse()
+        .expect("a count")
+}
+
+#[test]
+fn pv5_19_channels_mono_and_back_to_stereo() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("channels");
+    let both = d.join("talk.mp3");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=1:sample_rate=44100",
+        "-ac",
+        "2",
+        both.to_str().unwrap(),
+    ]);
+    assert_eq!(channel_count(&both), 2);
+    let result = tool(&r, "channels", &both, &[]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let mono = d.join("talk (mono).mp3");
+    assert_eq!(channel_count(&mono), 1);
+    assert_eq!(sample_rate(&mono), 44100);
+
+    let result = tool(&r, "channels", &mono, &[("to", "stereo"), ("right", "0")]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    assert_eq!(channel_count(&d.join("talk (mono) (stereo).mp3")), 2);
+}

@@ -10,6 +10,7 @@
 //! the capabilities document. A tool's result keeps the input's name with a
 //! word added: `photo (compressed).jpg`.
 
+pub mod channels;
 pub mod compress;
 pub mod crop;
 pub mod join;
@@ -664,6 +665,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &split::Split,
         &join::Join,
         &normalize::Normalize,
+        &channels::Channels,
     ]
 }
 

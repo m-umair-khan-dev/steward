@@ -212,6 +212,25 @@
           "maximum": 0,
           "description": "tool:normalize. True peak ceiling in dBTP."
         },
+        "to": {
+          "enum": [
+            "mono",
+            "stereo"
+          ],
+          "description": "tool:channels. Mono mixes both sides; stereo from mono puts it on both."
+        },
+        "left": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "tool:channels. Left volume in per cent."
+        },
+        "right": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 200,
+          "description": "tool:channels. Right volume in per cent."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."
