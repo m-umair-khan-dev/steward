@@ -39,6 +39,12 @@ pub enum Format {
     Aiff,
     Wma,
     Pdf,
+    Docx,
+    Odt,
+    Rtf,
+    Epub,
+    Md,
+    Html,
     Zip,
     Tar,
     TarGz,
@@ -60,7 +66,7 @@ pub enum Family {
 }
 
 impl Format {
-    pub const ALL: [Format; 32] = [
+    pub const ALL: [Format; 38] = [
         Format::Jpeg,
         Format::Png,
         Format::Webp,
@@ -86,6 +92,12 @@ impl Format {
         Format::Aiff,
         Format::Wma,
         Format::Pdf,
+        Format::Docx,
+        Format::Odt,
+        Format::Rtf,
+        Format::Epub,
+        Format::Md,
+        Format::Html,
         Format::Zip,
         Format::Tar,
         Format::TarGz,
@@ -123,6 +135,12 @@ impl Format {
             Format::Aiff => "aiff",
             Format::Wma => "wma",
             Format::Pdf => "pdf",
+            Format::Docx => "docx",
+            Format::Odt => "odt",
+            Format::Rtf => "rtf",
+            Format::Epub => "epub",
+            Format::Md => "md",
+            Format::Html => "html",
             Format::Zip => "zip",
             Format::Tar => "tar",
             Format::TarGz => "tar.gz",
@@ -162,6 +180,14 @@ impl Format {
             Format::Aiff => "audio/x-aiff",
             Format::Wma => "audio/x-ms-wma",
             Format::Pdf => "application/pdf",
+            Format::Docx => {
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            }
+            Format::Odt => "application/vnd.oasis.opendocument.text",
+            Format::Rtf => "application/rtf",
+            Format::Epub => "application/epub+zip",
+            Format::Md => "text/markdown",
+            Format::Html => "text/html",
             Format::Zip => "application/zip",
             Format::Tar => "application/x-tar",
             Format::TarGz => "application/x-compressed-tar",
@@ -178,10 +204,11 @@ impl Format {
             Format::Jpeg => "JPEG",
             Format::TarGz => "TAR.GZ",
             Format::Raw => "RAW",
+            Format::Md => "Markdown",
             Format::Txt => "Text",
             other => {
                 // Every other label is the extension in capitals.
-                const UPPER: [(Format, &str); 28] = [
+                const UPPER: [(Format, &str); 33] = [
                     (Format::Png, "PNG"),
                     (Format::Webp, "WebP"),
                     (Format::Heic, "HEIC"),
@@ -205,6 +232,11 @@ impl Format {
                     (Format::Aiff, "AIFF"),
                     (Format::Wma, "WMA"),
                     (Format::Pdf, "PDF"),
+                    (Format::Docx, "DOCX"),
+                    (Format::Odt, "ODT"),
+                    (Format::Rtf, "RTF"),
+                    (Format::Epub, "EPUB"),
+                    (Format::Html, "HTML"),
                     (Format::Zip, "ZIP"),
                     (Format::Tar, "TAR"),
                     (Format::Rar, "RAR"),
@@ -226,7 +258,7 @@ impl Format {
             Jpeg | Png | Webp | Heic | Avif | Tiff | Bmp | Svg | Gif | Raw => Family::Image,
             Mp4 | Mov | Mkv | Webm | Avi | Wmv => Family::Video,
             Mp3 | M4a | Wav | Flac | Ogg | Opus | Aiff | Wma => Family::Audio,
-            Pdf => Family::Document,
+            Pdf | Docx | Odt | Rtf | Epub | Md | Html => Family::Document,
             Zip | Tar | TarGz | Rar => Family::Archive,
             Srt | Vtt => Family::Subtitle,
             Txt => Family::Text,
@@ -246,6 +278,8 @@ impl Format {
             "tgz" => Some(Format::TarGz),
             "aif" => Some(Format::Aiff),
             "text" => Some(Format::Txt),
+            "markdown" => Some(Format::Md),
+            "htm" => Some(Format::Html),
             "heif" => Some(Format::Heic),
             "raw" => Some(Format::Raw),
             raw if RAW_NAMES.contains(&raw) => Some(Format::Raw),
@@ -367,8 +401,28 @@ pub fn sniff_bytes(head: &[u8], name: &str) -> Option<Format> {
     if at(0, b"Rar!\x1a\x07") {
         return Some(Format::Rar);
     }
+    if at(0, b"{\\rtf") {
+        return Some(Format::Rtf);
+    }
+    if at(0, b"PK\x03\x04") {
+        // OpenDocument and EPUB name themselves in a first, stored file
+        // called "mimetype"; Word's documents keep their parts in "word/".
+        if at(30, b"mimetype") {
+            if at(38, b"application/epub+zip") {
+                return Some(Format::Epub);
+            }
+            if at(38, b"application/vnd.oasis.opendocument.text")
+                && !at(38, b"application/vnd.oasis.opendocument.text-")
+            {
+                return Some(Format::Odt);
+            }
+        }
+        if ext == "docx" || (contains(head, b"[Content_Types].xml") && contains(head, b"word/")) {
+            return Some(Format::Docx);
+        }
+    }
     if at(0, b"PK\x03\x04") || at(0, b"PK\x05\x06") {
-        // Office documents, EPUB and Java archives are zips too, but they
+        // Other office documents and Java archives are zips too, but they
         // are documents to a person, not archives to repack.
         const ZIP_DOCUMENTS: [&str; 10] = [
             "docx", "xlsx", "pptx", "odt", "ods", "odp", "epub", "jar", "apk", "xpi",
@@ -438,6 +492,9 @@ fn text(head: &[u8], ext: &str) -> Option<Format> {
         return Some(Format::Vtt);
     }
     let lower = trimmed.to_ascii_lowercase();
+    if lower.starts_with("<!doctype html") || lower.starts_with("<html") {
+        return Some(Format::Html);
+    }
     if lower.starts_with("<svg")
         || ((lower.starts_with("<?xml") || lower.starts_with("<!doctype svg"))
             && lower.contains("<svg"))
@@ -452,7 +509,12 @@ fn text(head: &[u8], ext: &str) -> Option<Format> {
     {
         return Some(Format::Srt);
     }
-    matches!(ext, "txt" | "text" | "md" | "log" | "csv").then_some(Format::Txt)
+    match ext {
+        "md" | "markdown" => Some(Format::Md),
+        "html" | "htm" => Some(Format::Html),
+        "txt" | "text" | "log" | "csv" => Some(Format::Txt),
+        _ => None,
+    }
 }
 
 fn contains(haystack: &[u8], needle: &[u8]) -> bool {
@@ -569,7 +631,6 @@ mod tests {
     #[test]
     fn archives_but_not_office_documents() {
         assert_eq!(sniff_bytes(b"PK\x03\x04....", "a.zip"), Some(Format::Zip));
-        assert_eq!(sniff_bytes(b"PK\x03\x04....", "letter.docx"), None);
         assert_eq!(sniff_bytes(b"Rar!\x1a\x07\x01\0", "x"), Some(Format::Rar));
         assert_eq!(
             sniff_bytes(&[0x1F, 0x8B, 8, 0], "a.tar.gz"),
@@ -579,6 +640,49 @@ mod tests {
         let mut tar = vec![0u8; 512];
         tar[257..262].copy_from_slice(b"ustar");
         assert_eq!(sniff_bytes(&tar, "x"), Some(Format::Tar));
+    }
+
+    fn zip_named(mimetype: &[u8]) -> Vec<u8> {
+        let mut v = b"PK\x03\x04".to_vec();
+        v.extend_from_slice(&[0; 26]);
+        v.extend_from_slice(b"mimetype");
+        v.extend_from_slice(mimetype);
+        v
+    }
+
+    #[test]
+    fn documents() {
+        assert_eq!(
+            sniff_bytes(&zip_named(b"application/epub+zip"), "x"),
+            Some(Format::Epub)
+        );
+        assert_eq!(
+            sniff_bytes(&zip_named(b"application/vnd.oasis.opendocument.text"), "x"),
+            Some(Format::Odt)
+        );
+        assert_eq!(
+            sniff_bytes(
+                &zip_named(b"application/vnd.oasis.opendocument.text-template"),
+                "x.zip"
+            ),
+            Some(Format::Zip)
+        );
+        let mut word = b"PK\x03\x04".to_vec();
+        word.extend_from_slice(&[0; 26]);
+        word.extend_from_slice(b"[Content_Types].xml....word/document.xml");
+        assert_eq!(sniff_bytes(&word, "letter"), Some(Format::Docx));
+        assert_eq!(
+            sniff_bytes(b"PK\x03\x04....", "letter.docx"),
+            Some(Format::Docx)
+        );
+        assert_eq!(sniff_bytes(b"PK\x03\x04....", "sheet.xlsx"), None);
+        assert_eq!(sniff_bytes(b"{\\rtf1\\ansi", "x"), Some(Format::Rtf));
+        assert_eq!(
+            sniff_bytes(b"<!DOCTYPE html>\n<html>", "x"),
+            Some(Format::Html)
+        );
+        assert_eq!(sniff_bytes(b"# Notes", "notes.md"), Some(Format::Md));
+        assert_eq!(Format::from_name("markdown"), Some(Format::Md));
     }
 
     #[test]
@@ -608,7 +712,8 @@ mod tests {
         assert_eq!(Format::from_name("JPEG"), Some(Format::Jpeg));
         assert_eq!(Format::from_name(".mp3"), Some(Format::Mp3));
         assert_eq!(Format::from_name("tgz"), Some(Format::TarGz));
-        assert_eq!(Format::from_name("docx"), None);
+        assert_eq!(Format::from_name("xlsx"), None);
+        assert_eq!(Format::from_name("docx"), Some(Format::Docx));
         for f in Format::ALL {
             assert_eq!(Format::from_mime(f.mime()), Some(f));
             assert_ne!(f.label(), "?");

@@ -9,6 +9,7 @@ pub mod archive;
 pub mod exiftool;
 pub mod ffmpeg;
 pub mod ghostscript;
+pub mod pandoc;
 pub mod poppler;
 pub mod qpdf;
 pub mod subtitle;
@@ -115,6 +116,7 @@ pub fn all() -> Vec<Box<dyn Engine>> {
         Box::new(subtitle::Subtitles),
         Box::new(ghostscript::Ghostscript),
         Box::new(qpdf::Qpdf),
+        Box::new(pandoc::Pandoc),
         Box::new(exiftool::Exiftool),
     ]
 }

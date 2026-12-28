@@ -808,3 +808,21 @@ def test_PV6_04_save_a_pdf_as_pdf_a(app, home):
     assert pdf_pages(out) == 2
     assert b"pdfaid:part='2'" in out.read_bytes() or b"<pdfaid:part>2<" in out.read_bytes()
     assert pdf_text(out).split() == ["Page", "1", "Page", "2"], "the text stays text"
+
+
+def test_PV6_05_markdown_converts_to_a_word_document(app, home):
+    folder = home / "Documents" / "notes"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "trip.md").write_text("# Packing\n\nTake **boots**.\n\n- Tent\n- Stove\n")
+    open_with_selection(app, folder, "trip.md")
+    app.action("win.pivot-convert")
+    wait_for(lambda: "Convert to DOCX" in app.a11y_names(), "the wheel of document formats",
+             timeout=15)
+    assert "Convert to EPUB" in app.a11y_names()
+    app.a11y_click("Convert to DOCX", role="menu item", within="Convert and edit")
+    out = folder / "trip.docx"
+    wait_for(lambda: out.exists(), "the Word document", timeout=60)
+    import zipfile
+    with zipfile.ZipFile(out) as z:
+        body = z.read("word/document.xml").decode()
+    assert "Packing" in body and "Stove" in body and "Heading1" in body

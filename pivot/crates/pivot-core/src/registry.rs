@@ -371,7 +371,7 @@ mod tests {
             Some(Format::Png)
         );
         assert_eq!(OperationId::parse("convert:nope/nope"), None);
-        assert_eq!(OperationId::parse("docx"), None);
+        assert_eq!(OperationId::parse("xlsx"), None);
     }
 
     #[test]

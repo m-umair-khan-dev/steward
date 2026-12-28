@@ -747,3 +747,53 @@ fn pv6_03_pdf_text_comes_out_as_plain_text_page_by_page() {
     }
     no_work_left(&d);
 }
+
+const NOTES: &str = "---\ntitle: Trip notes\n---\n\n# Packing\n\nTake **boots** and a [map](https://example.com/map).\n\n- Tent\n- Stove\n\n| Day | Walk |\n|-----|------|\n| 1   | 12 km |\n| 2   | 9 km |\n";
+
+#[test]
+fn pv6_05_documents_convert_between_word_opendocument_epub_markdown_html_and_rtf() {
+    let r = runner();
+    if !have(&r, &["pandoc"]) {
+        return;
+    }
+    let d = temp("documents");
+    let notes = d.join("notes.md");
+    std::fs::write(&notes, NOTES).unwrap();
+    assert_eq!(sniff(&notes).unwrap(), Some(Format::Md));
+    assert!(every_target(&r, &notes, Format::Md) >= 6);
+    // Each result converts onward, and back to Markdown keeps the words,
+    // the heading, the list and the table.
+    for (name, from) in [
+        ("notes.docx", Format::Docx),
+        ("notes.odt", Format::Odt),
+        ("notes.epub", Format::Epub),
+        ("notes.html", Format::Html),
+        ("notes.rtf", Format::Rtf),
+    ] {
+        let dir = temp("documents-from");
+        let input = dir.join(name);
+        std::fs::copy(d.join(name), &input).unwrap();
+        assert_eq!(sniff(&input).unwrap(), Some(from), "{name}");
+        every_target(&r, &input, from);
+        let back = std::fs::read_to_string(dir.join("notes.md")).unwrap();
+        for words in ["Packing", "boots", "Tent", "Stove", "12 km"] {
+            assert!(
+                back.contains(words),
+                "{name} → Markdown lost {words:?}:\n{back}"
+            );
+        }
+        if from != Format::Rtf {
+            assert!(
+                back.lines()
+                    .any(|l| l.starts_with("# ") && l.contains("Packing")),
+                "{name}: the heading\n{back}"
+            );
+            assert!(
+                back.contains("https://example.com/map"),
+                "{name}: the link\n{back}"
+            );
+        }
+    }
+    let html = std::fs::read_to_string(d.join("notes.html")).unwrap();
+    assert!(html.contains("<table") && html.contains("<h1"), "{html}");
+}
