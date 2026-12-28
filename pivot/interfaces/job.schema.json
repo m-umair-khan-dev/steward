@@ -194,6 +194,24 @@
           ],
           "description": "tool:split. Separate clips (a folder when several), or one video of the kept parts."
         },
+        "loudness": {
+          "type": "number",
+          "minimum": -30,
+          "maximum": -9,
+          "description": "tool:normalize. Target integrated loudness in LUFS."
+        },
+        "range": {
+          "type": "number",
+          "minimum": 3,
+          "maximum": 20,
+          "description": "tool:normalize. Loudness range in LU."
+        },
+        "peak": {
+          "type": "number",
+          "minimum": -6,
+          "maximum": 0,
+          "description": "tool:normalize. True peak ceiling in dBTP."
+        },
         "remove_all": {
           "type": "boolean",
           "description": "tool:metadata. Remove every stored detail except orientation and colour profile."

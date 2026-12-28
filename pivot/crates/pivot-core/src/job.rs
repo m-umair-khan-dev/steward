@@ -730,7 +730,7 @@ impl Runner {
                 "-v",
                 "error",
                 "-show_entries",
-                "stream=codec_type,width,height,avg_frame_rate:stream_side_data=rotation:format=duration",
+                "stream=codec_type,width,height,avg_frame_rate,sample_rate,channels:stream_side_data=rotation:format=duration",
                 "-of",
                 "json",
             ],
@@ -754,7 +754,14 @@ impl Runner {
         };
         for stream in json["streams"].as_array().into_iter().flatten() {
             match stream["codec_type"].as_str() {
-                Some("audio") => media.audio = true,
+                Some("audio") if !media.audio => {
+                    media.audio = true;
+                    media.sample_rate = stream["sample_rate"]
+                        .as_str()
+                        .and_then(|r| r.parse().ok())
+                        .unwrap_or(0);
+                    media.channels = stream["channels"].as_u64().unwrap_or(0) as u32;
+                }
                 Some("video") if !media.video => {
                     media.video = true;
                     // "30000/1001" → 29.97.

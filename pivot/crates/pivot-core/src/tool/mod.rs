@@ -15,6 +15,7 @@ pub mod crop;
 pub mod join;
 pub mod metadata;
 pub mod mute;
+pub mod normalize;
 pub mod resize;
 pub mod snapshots;
 pub mod speed;
@@ -584,6 +585,9 @@ pub struct Media {
     pub fps: f64,
     /// In seconds; 0 when unknown.
     pub duration: f64,
+    /// Of the first sound stream; 0 when there is none.
+    pub sample_rate: u32,
+    pub channels: u32,
 }
 
 pub trait Tool: Send + Sync {
@@ -659,6 +663,7 @@ pub fn all() -> &'static [&'static dyn Tool] {
         &snapshots::Snapshots,
         &split::Split,
         &join::Join,
+        &normalize::Normalize,
     ]
 }
 

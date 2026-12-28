@@ -202,6 +202,7 @@ mod tests {
             video: true,
             fps: 25.0,
             duration: 2.0,
+            ..Default::default()
         }
     }
 

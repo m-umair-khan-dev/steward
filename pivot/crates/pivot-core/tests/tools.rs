@@ -1105,3 +1105,56 @@ fn pv5_17_join_videos_in_order_on_the_first_ones_canvas() {
     // One file is not enough.
     assert_eq!(tool(&r, "join", &first, &[]).state, State::Failed);
 }
+
+/// Integrated loudness in LUFS, as FFmpeg's ebur128 measures it.
+fn loudness(sound: &Path) -> f64 {
+    let out = Command::new("ffmpeg")
+        .args(["-nostdin", "-hide_banner", "-nostats", "-i"])
+        .arg(sound)
+        .args(["-af", "ebur128", "-f", "null", "-"])
+        .output()
+        .expect("ffmpeg runs");
+    let text = String::from_utf8_lossy(&out.stderr);
+    let summary = text.rsplit("Summary:").next().expect("a summary");
+    summary
+        .lines()
+        .find_map(|l| l.trim().strip_prefix("I:"))
+        .and_then(|v| v.split_whitespace().next()?.parse().ok())
+        .expect("a loudness")
+}
+
+/// The sample rate of a recording's first sound stream.
+fn sample_rate(sound: &Path) -> u32 {
+    let out = Command::new("ffprobe")
+        .args(["-v", "error", "-select_streams", "a:0"])
+        .args(["-show_entries", "stream=sample_rate", "-of", "csv=p=0"])
+        .arg(sound)
+        .output()
+        .expect("ffprobe runs");
+    String::from_utf8_lossy(&out.stdout)
+        .trim()
+        .parse()
+        .expect("a rate")
+}
+
+#[test]
+fn pv5_18_normalize_brings_a_quiet_recording_to_the_target() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("normalize");
+    let quiet = d.join("quiet.flac");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=4:sample_rate=44100,volume=0.02",
+        quiet.to_str().unwrap(),
+    ]);
+    assert!(loudness(&quiet) < -35.0, "{}", loudness(&quiet));
+    let result = tool(&r, "normalize", &quiet, &[]);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("quiet (normalized).flac");
+    assert!((loudness(&made) + 16.0).abs() < 1.5, "{}", loudness(&made));
+    assert_eq!(sample_rate(&made), 44100, "the rate kept");
+}

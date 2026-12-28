@@ -475,3 +475,31 @@ def test_PV5_14_join_two_videos_in_the_chosen_order(app, home):
     wait_for(lambda: out.exists(), "the joined video", timeout=120)
     assert abs(media_length(out) - total) < 0.3, (media_length(out), total)
     assert video_size(out) == video_size(folder / "b-screen.webm")
+
+
+def loudness(sound) -> float:
+    out = subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-nostats", "-i", str(sound),
+                          "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True)
+    summary = out.stderr.rsplit("Summary:", 1)[-1]
+    line = next(l for l in summary.splitlines() if l.strip().startswith("I:"))
+    return float(line.split()[1])
+
+
+def test_PV5_15_normalize_a_quiet_recording(app, home):
+    folder = home / "Music" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    quiet = folder / "interview.flac"
+    subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "lavfi",
+                    "-i", "sine=frequency=440:duration=3:sample_rate=44100,volume=0.02",
+                    str(quiet)], check=True)
+    open_with_selection(app, folder, "interview.flac")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Normalize Volume", role="menu item", within=TOOLS)
+    # The targets, each a number with its unit.
+    wait_for(lambda: app.locate("Target loudness", role="spin button"), "the Normalize window")
+    assert app.locate("True peak", role="spin button")
+    app.a11y_click("Normalize", role="button", within="Normalize Volume")
+    out = folder / "interview (normalized).flac"
+    wait_for(lambda: out.exists(), "the normalized copy", timeout=60)
+    assert abs(loudness(out) + 16) < 1.5, loudness(out)
