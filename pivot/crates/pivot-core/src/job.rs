@@ -266,7 +266,7 @@ impl Runner {
             .map_err(|e| io_failure(e, &format!("Cannot write in {}", folder.display())))?;
         let input_name = format!("input.{}", from.ext());
         // Engines never see the user's file name: inside the sandbox the
-        // input is /in/input.<ext>; outside, a link with that name.
+        // input is /tmp/in/input.<ext>; outside, a link with that name.
         let (plan_input, plan_out) = if self.sandbox.is_on() {
             (
                 Path::new(crate::sandbox::IN_DIR).join(&input_name),

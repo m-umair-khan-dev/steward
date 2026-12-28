@@ -3,7 +3,14 @@
 
 //! Running engines with no network, no home folder and no other files: only
 //! the system's programs and libraries (read-only), the one input
-//! (read-only, at `/in/input.<ext>`) and a fresh output folder (`/out`).
+//! (read-only, at `/tmp/in/input.<ext>`) and a fresh output folder
+//! (`/tmp/out`), both inside the sandbox's own empty `/tmp`.
+//!
+//! They sit under `/tmp` because Ubuntu's AppArmor profiles for some
+//! engines (Ghostscript's `gs` profile, Ubuntu 25.04 and later) only allow
+//! files under the home folder, `/mnt`, `/media` and `/tmp`, and AppArmor
+//! checks the path as the engine sees it inside the sandbox. `/in` and
+//! `/out` were refused.
 //!
 //! Uses bubblewrap (`bwrap`). Where it is missing or cannot start (some
 //! containers, strict snaps, Flatpak), engines run unsandboxed and
@@ -18,8 +25,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// Where the input and output folder appear inside the sandbox.
-pub const IN_DIR: &str = "/in";
-pub const OUT_DIR: &str = "/out";
+pub const IN_DIR: &str = "/tmp/in";
+pub const OUT_DIR: &str = "/tmp/out";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Sandbox {

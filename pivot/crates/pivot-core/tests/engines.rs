@@ -17,7 +17,7 @@ use pivot_core::format::{Format, sniff};
 use pivot_core::job::{ErrorCode, Runner, State};
 use pivot_core::place::LocalPlacer;
 use pivot_core::registry::Registry;
-use pivot_core::sandbox::Sandbox;
+use pivot_core::sandbox::{IN_DIR, OUT_DIR, Sandbox};
 use pivot_core::{Cancel, OperationId, Request};
 
 fn temp(tag: &str) -> PathBuf {
@@ -493,15 +493,17 @@ fn pv1_10_the_sandbox_has_no_home_no_network_and_a_read_only_input() {
             .unwrap()
     };
     assert!(
-        run("test -r /in/input.txt").status.success(),
+        run(&format!("test -r {IN_DIR}/input.txt")).status.success(),
         "the input is readable"
     );
     assert!(
-        !run("echo x > /in/input.txt").status.success(),
+        !run(&format!("echo x > {IN_DIR}/input.txt"))
+            .status
+            .success(),
         "the input is read-only"
     );
     assert!(
-        run("echo x > /out/made").status.success(),
+        run(&format!("echo x > {OUT_DIR}/made")).status.success(),
         "the output folder is writable"
     );
     assert!(
