@@ -213,8 +213,9 @@ test.describe("the Try page, end to end", () => {
       return page.evaluate(() => {
         const frame = document.querySelector(".ld-frame")!.getBoundingClientRect();
         const header = document.querySelector("header.top")!.getBoundingClientRect();
+        const demo = document.querySelector<HTMLElement>(".live-demo")!;
         return { top: frame.top, bottom: frame.bottom, width: frame.width, below: header.bottom, height: innerHeight,
-          rail: document.querySelector(".live-demo")!.classList.contains("ld-rail") };
+          rail: demo.classList.contains("ld-rail"), room: demo.clientWidth };
       });
     };
     const fits = async () => {
@@ -223,10 +224,12 @@ test.describe("the Try page, end to end", () => {
       expect(r.bottom, "the whole window is on screen").toBeLessThanOrEqual(r.height + 1);
       return r;
     };
-    // A 1080p window: above the window, as before, and large.
+    // A 1080p window: the tour above the window, as before, and the window
+    // large: at least the 72 % of the demo's width below which the tour goes
+    // beside it (the width itself depends on the fonts' heights).
     let r = await fits();
     expect(r.rail).toBe(false);
-    expect(r.width).toBeGreaterThan(1000);
+    expect(r.width).toBeGreaterThanOrEqual(r.room * 0.72 - 1);
     // The same page, now a 14" laptop at 150 % (or zoomed in): the tour
     // goes beside the window and the window still fits.
     for (const [w, h] of [[1280, 585], [1366, 633], [1536, 730]]) {
@@ -235,7 +238,8 @@ test.describe("the Try page, end to end", () => {
       r = await fits();
       expect(r.width, `${w} x ${h}: still a usable window`).toBeGreaterThanOrEqual(600);
     }
-    expect(r.rail || r.width > 1000).toBe(true);
+    // Short: beside the tour, or above it and still that large.
+    expect(r.rail || r.width >= r.room * 0.72 - 1).toBe(true);
     // And back: wide and tall again, above it again.
     await page.setViewportSize({ width: 1920, height: 947 });
     await expect(demo).not.toHaveClass(/ld-rail/);
