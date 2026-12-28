@@ -39,14 +39,16 @@ pub enum OptionValue {
     Bool(bool),
     Number(f64),
     Text(String),
-    /// A part of the picture, as fractions of its width and height.
-    Area(Area),
-    /// A stretch of time in seconds.
-    Span(Span),
+    // Lists come before the structs: serde reads a struct from a list
+    // too, so `[0, 1]` would otherwise become a Span.
     /// Moments, in seconds from the start.
     Times(Vec<f64>),
     /// Stretches of time, each with an end.
     Spans(Vec<Span>),
+    /// A part of the picture, as fractions of its width and height.
+    Area(Area),
+    /// A stretch of time in seconds.
+    Span(Span),
     /// Named fields to change (`Some`) or remove (`None`).
     Fields(Fields),
 }
@@ -805,5 +807,31 @@ mod tests {
         assert_eq!(names.len(), all().len());
         assert!(by_name("compress").is_some());
         assert!(by_name("nothing").is_none());
+    }
+
+    /// Options as a window sends them, JSON from JavaScript, keep their type.
+    #[test]
+    fn window_json_reads_as_each_kind() {
+        let options: Options = serde_json::from_str(
+            r#"{"times": [0, 1], "bleeps": [{"start": 1, "end": 2}],
+                "area": {"x": 0.1, "y": 0, "w": 0.5, "h": 1}, "span": {"start": 2, "end": null},
+                "fields": {"XMP-dc:Title": "Trip"}, "level": "strong", "on": true, "n": 3}"#,
+        )
+        .unwrap();
+        assert_eq!(options["times"], OptionValue::Times(vec![0.0, 1.0]));
+        assert!(matches!(options["bleeps"], OptionValue::Spans(_)));
+        assert!(matches!(options["area"], OptionValue::Area(_)));
+        assert_eq!(
+            options["span"],
+            OptionValue::Span(Span {
+                start: 2.0,
+                end: None
+            })
+        );
+        assert!(matches!(options["fields"], OptionValue::Fields(_)));
+        assert_eq!(options["n"], OptionValue::Number(3.0));
+        let back = serde_json::to_string(&options).unwrap();
+        let again: Options = serde_json::from_str(&back).unwrap();
+        assert_eq!(again, options, "round trip");
     }
 }
