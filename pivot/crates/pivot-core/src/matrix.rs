@@ -32,7 +32,7 @@ pub fn targets(from: Format) -> Vec<Format> {
             t
         }
         Mp3 | M4a | Wav | Flac | Ogg | Opus | Aiff | Wma => others(&AUDIO),
-        Pdf => vec![Jpeg, Png],
+        Pdf => vec![Jpeg, Png, Txt],
         Zip | Tar | TarGz | Rar => others(&ARCHIVES),
         Srt => vec![Vtt, Txt],
         Vtt => vec![Srt, Txt],

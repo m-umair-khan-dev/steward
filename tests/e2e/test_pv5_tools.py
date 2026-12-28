@@ -779,3 +779,16 @@ def test_PV6_02_split_a_pdf_every_two_pages(app, home):
     parts = folder / "report (pages)"
     wait_for(lambda: parts.is_dir() and len(list(parts.iterdir())) == 3, "three parts", timeout=60)
     assert sorted(pdf_pages(p) for p in parts.iterdir()) == [1, 2, 2]
+
+
+def test_PV6_03_a_pdf_converts_to_its_text(app, home):
+    folder = home / "Documents" / "text"
+    folder.mkdir(parents=True, exist_ok=True)
+    text_pdf(folder / "letter.pdf", 2)
+    open_with_selection(app, folder, "letter.pdf")
+    app.action("win.pivot-convert")
+    wait_for(lambda: "Convert to Text" in app.a11y_names(), "the wheel for a PDF", timeout=15)
+    app.a11y_click("Convert to Text", role="menu item", within="Convert and edit")
+    out = folder / "letter.txt"
+    wait_for(lambda: out.exists(), "the text", timeout=30)
+    assert [p.strip() for p in out.read_text().split("\f") if p.strip()] == ["Page 1", "Page 2"]

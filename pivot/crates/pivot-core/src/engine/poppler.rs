@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 //! Poppler's `pdftoppm`: PDF pages to JPEG or PNG at 300 DPI. One page gives
-//! one picture; several pages give a folder of them.
+//! one picture; several pages give a folder of them. Its `pdftotext`, where
+//! installed beside it, gives the text, laid out as on the page.
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;
@@ -17,6 +18,9 @@ pub struct Poppler;
 
 const RESULT_DIR: &str = "pages";
 
+/// Poppler's text extractor, found beside `pdftoppm`.
+const TEXT: &str = "pdftotext";
+
 impl Engine for Poppler {
     fn id(&self) -> &'static str {
         "poppler"
@@ -30,16 +34,24 @@ impl Engine for Poppler {
             .find_map(|l| l.strip_prefix("pdftoppm version "))?
             .trim()
             .to_string();
+        let mut features = BTreeSet::new();
+        if program.with_file_name(TEXT).is_file() {
+            features.insert(TEXT.to_string());
+        }
         Some(EngineInfo {
             id: "poppler",
             program,
             version,
-            features: BTreeSet::new(),
+            features,
         })
     }
 
-    fn conversions(&self, _info: &EngineInfo) -> Vec<(Format, Format)> {
-        vec![(Format::Pdf, Format::Jpeg), (Format::Pdf, Format::Png)]
+    fn conversions(&self, info: &EngineInfo) -> Vec<(Format, Format)> {
+        let mut pairs = vec![(Format::Pdf, Format::Jpeg), (Format::Pdf, Format::Png)];
+        if info.features.contains(TEXT) {
+            pairs.push((Format::Pdf, Format::Txt));
+        }
+        pairs
     }
 
     fn plan(
@@ -49,6 +61,22 @@ impl Engine for Poppler {
         to: Format,
         paths: &Paths,
     ) -> Result<Plan, PlanError> {
+        if (from, to) == (Format::Pdf, Format::Txt) && info.features.contains(TEXT) {
+            // Columns and tables kept in place; pages apart by form feeds.
+            return Ok(Plan {
+                steps: vec![Step::Run {
+                    program: info.program.with_file_name(TEXT),
+                    args: vec![
+                        "-layout".into(),
+                        "-enc".into(),
+                        "UTF-8".into(),
+                        paths.input.as_os_str().to_owned(),
+                        paths.out_dir.join("out.txt").into_os_string(),
+                    ],
+                }],
+                output: Output::File("out.txt".into()),
+            });
+        }
         let kind = match (from, to) {
             (Format::Pdf, Format::Jpeg) => "-jpeg",
             (Format::Pdf, Format::Png) => "-png",

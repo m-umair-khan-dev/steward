@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P5 are done; P6 (documents and PDF) has started with Merge PDFs and Split PDF. P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
+## Status: P1 to P5 are done; P6 (documents and PDF) has started with Merge PDFs, Split PDF and PDF to text. P5 (the tools) has Compress, Edit Metadata, Resize, Crop, Trim, Change Speed, Remove Sound, Save Frames, Split Video, Join Videos, Normalize Volume, Audio Channels, Bleep Audio, Audio Visualizer, Create PDF and Make Collage, and camera RAW pictures as input
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -46,6 +46,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Camera RAW input (P5): DNG, NEF, CR2, CR3, ARW, RAF, ORF, RW2 and other raw pictures convert to JPEG, PNG, TIFF, WebP, HEIC and AVIF; vips reads them itself where built with LibRaw, otherwise LibRaw's `dcraw_emu` (libraw-bin, which the deb recommends) decodes them first with the camera's white balance | Done, with engine and Steward e2e tests |
 | Merge PDFs (P6): two or more PDFs as one, in an order set in the window; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
 | Split PDF (P6): a PDF cut into a PDF per page or every few pages, in a folder beside it; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
+| PDF to text (P6): a PDF's text as a UTF-8 text file, laid out as on the page, pages apart by form feeds; Poppler's pdftotext | Done, with engine and Steward e2e tests |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it

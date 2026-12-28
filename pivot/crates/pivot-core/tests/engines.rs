@@ -678,3 +678,72 @@ fn pv5_22_camera_raw_pictures_convert_to_every_picture_format() {
     let right = band_mean(&jpeg, 0, 80, 16);
     assert!(right > left + 60.0, "red {left} → {right}");
 }
+
+/// A PDF whose pages say "Page 1", "Page 2" … in Helvetica.
+fn text_pdf(pages: usize) -> Vec<u8> {
+    let mut objs = vec![
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        format!(
+            "<< /Type /Pages /Kids [{}] /Count {pages} >>",
+            (0..pages)
+                .map(|i| format!("{} 0 R", 4 + 2 * i))
+                .collect::<Vec<_>>()
+                .join(" ")
+        ),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
+    ];
+    for i in 0..pages {
+        let draw = format!("BT /F1 48 Tf 72 400 Td (Page {}) Tj ET", i + 1);
+        objs.push(format!(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] \
+             /Resources << /Font << /F1 3 0 R >> >> /Contents {} 0 R >>",
+            5 + 2 * i
+        ));
+        objs.push(format!(
+            "<< /Length {} >>\nstream\n{draw}\nendstream",
+            draw.len()
+        ));
+    }
+    let mut out = b"%PDF-1.4\n".to_vec();
+    let mut offsets = Vec::new();
+    for (i, o) in objs.iter().enumerate() {
+        offsets.push(out.len());
+        out.extend(format!("{} 0 obj\n{o}\nendobj\n", i + 1).bytes());
+    }
+    let xref = out.len();
+    out.extend(format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).bytes());
+    for off in offsets {
+        out.extend(format!("{off:010} 00000 n \n").bytes());
+    }
+    out.extend(
+        format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n",
+            objs.len() + 1
+        )
+        .bytes(),
+    );
+    out
+}
+
+#[test]
+fn pv6_03_pdf_text_comes_out_as_plain_text_page_by_page() {
+    let r = runner();
+    if !have(&r, &["poppler"]) {
+        return;
+    }
+    let d = temp("pdf-text");
+    let report = d.join("report.pdf");
+    std::fs::write(&report, text_pdf(3)).unwrap();
+    let result = convert(&r, &report, Format::Txt);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let text = std::fs::read_to_string(d.join("report.txt")).unwrap();
+    let pages: Vec<&str> = text
+        .split('\u{c}')
+        .filter(|p| !p.trim().is_empty())
+        .collect();
+    assert_eq!(pages.len(), 3, "{text:?}");
+    for (i, page) in pages.iter().enumerate() {
+        assert_eq!(page.trim(), format!("Page {}", i + 1));
+    }
+    no_work_left(&d);
+}
