@@ -1,13 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-//! Crop: a part of a picture, turned and flipped as asked. The picture is
+//! Crop: a part of a picture or a video, turned and flipped as asked. It is
 //! turned upright first, then turned, then flipped, and the box is cut from
 //! what that shows, so it matches what the person saw in the tool window.
+//! Pictures go through vips; videos through FFmpeg, their sound copied as
+//! it is.
 
 use std::ffi::OsString;
 
+use super::compress::{VIDEOS, encoders};
 use super::{Area, Facts, OptionSpec, OptionValue, Options, Tool};
+use crate::engine::ffmpeg::file_url;
 use crate::engine::{EngineInfo, Output, Paths, Plan, PlanError, Step, vips};
 use crate::format::Format;
 
@@ -78,19 +82,32 @@ impl Tool for Crop {
     fn engines(&self, from: Format) -> &'static [&'static str] {
         if PICTURES.contains(&from) {
             &["vips"]
+        } else if VIDEOS.contains(&from) {
+            &["ffmpeg"]
         } else {
             &[]
         }
     }
 
     fn supports(&self, from: Format, info: &EngineInfo) -> bool {
-        let has = |op: Option<&str>| op.is_some_and(|o| info.features.contains(o));
-        info.id == "vips"
-            && PICTURES.contains(&from)
-            && has(vips::loader(from))
-            && has(vips::saver(from))
-            && (!matches!(from, Format::Heic | Format::Avif)
-                || info.features.contains(&format!("encode:{}", from.ext())))
+        match info.id {
+            "vips" => {
+                let has = |op: Option<&str>| op.is_some_and(|o| info.features.contains(o));
+                PICTURES.contains(&from)
+                    && has(vips::loader(from))
+                    && has(vips::saver(from))
+                    && (!matches!(from, Format::Heic | Format::Avif)
+                        || info.features.contains(&format!("encode:{}", from.ext())))
+            }
+            // The sound is copied, so only the picture's encoder is needed.
+            "ffmpeg" => {
+                VIDEOS.contains(&from)
+                    && encoders(from)
+                        .first()
+                        .is_some_and(|e| info.features.contains(*e))
+            }
+            _ => false,
+        }
     }
 
     fn needs_size(&self, from: Format) -> bool {
@@ -134,6 +151,9 @@ impl Tool for Crop {
     ) -> Result<Plan, PlanError> {
         if !self.supports(from, info) {
             return Err(PlanError::Unsupported);
+        }
+        if info.id == "ffmpeg" {
+            return Ok(video_plan(from, info, options, paths));
         }
         let Some((width, height)) = facts.size else {
             return Err(PlanError::Unsupported);
@@ -209,6 +229,77 @@ impl Tool for Crop {
             steps,
             output: Output::File(name),
         })
+    }
+}
+
+/// FFmpeg turns a video upright as it reads it; then it is turned, flipped
+/// and cut, with sizes kept even for the encoder.
+fn video_plan(from: Format, info: &EngineInfo, options: &Options, paths: &Paths) -> Plan {
+    let mut filters: Vec<String> = Vec::new();
+    match Crop::text(options, "rotate", "0") {
+        "90" => filters.push("transpose=clock".into()),
+        "180" => filters.push("hflip,vflip".into()),
+        "270" => filters.push("transpose=cclock".into()),
+        _ => {}
+    }
+    match Crop::text(options, "flip", "none") {
+        "horizontal" => filters.push("hflip".into()),
+        "vertical" => filters.push("vflip".into()),
+        _ => {}
+    }
+    let area = Crop::area(options);
+    if !area.is_all() {
+        filters.push(format!(
+            "crop=w='max(2,trunc(iw*{w}/2)*2)':h='max(2,trunc(ih*{h}/2)*2)':x='trunc(iw*{x})':y='trunc(ih*{y})'",
+            x = area.x,
+            y = area.y,
+            w = area.w,
+            h = area.h
+        ));
+    }
+    filters.push("scale=trunc(iw/2)*2:trunc(ih/2)*2".into());
+
+    let codec: &[&str] = if from == Format::Webm {
+        &[
+            "-c:v",
+            "libvpx-vp9",
+            "-crf",
+            "30",
+            "-b:v",
+            "0",
+            "-row-mt",
+            "1",
+        ]
+    } else {
+        &["-c:v", "libx264", "-preset", "medium", "-crf", "18"]
+    };
+    let name = format!("out.{}", from.ext());
+    let mut args: Vec<OsString> = [
+        "-nostdin",
+        "-hide_banner",
+        "-nostats",
+        "-progress",
+        "pipe:2",
+        "-n",
+        "-i",
+    ]
+    .map(OsString::from)
+    .to_vec();
+    args.push(file_url(paths.input));
+    let mut rest: Vec<&str> = vec!["-map", "0:v:0", "-map", "0:a?", "-c:a", "copy"];
+    rest.extend_from_slice(codec);
+    let vf = filters.join(",");
+    rest.extend_from_slice(&["-pix_fmt", "yuv420p", "-vf", &vf, "-map_metadata", "0"]);
+    if matches!(from, Format::Mp4 | Format::Mov) {
+        rest.extend_from_slice(&["-movflags", "+faststart"]);
+    }
+    args.extend(rest.into_iter().map(OsString::from));
+    let mut target = OsString::from("file:");
+    target.push(paths.out_dir.join(&name));
+    args.push(target);
+    Plan {
+        steps: vec![run(info, args)],
+        output: Output::File(name),
     }
 }
 
@@ -344,6 +435,49 @@ mod tests {
         let json = r#"{"x":0.1,"y":0.2,"w":0.3,"h":0.4}"#;
         let given = [("area".to_string(), OptionValue::Text(json.into()))].into();
         assert!(resolve(&o, &given).is_ok());
+    }
+
+    #[test]
+    fn a_video_is_turned_flipped_and_cut_by_ffmpeg() {
+        let ffmpeg = EngineInfo {
+            id: "ffmpeg",
+            program: "/usr/bin/ffmpeg".into(),
+            version: "7.1".into(),
+            features: ["libx264", "aac"].iter().map(|s| s.to_string()).collect(),
+        };
+        assert!(Crop.supports(Format::Mp4, &ffmpeg));
+        assert!(!Crop.supports(Format::Webm, &ffmpeg), "no VP9 encoder");
+        assert!(!Crop.needs_size(Format::Mp4));
+        let plan = Crop
+            .plan(
+                Format::Mp4,
+                &ffmpeg,
+                &options(&[
+                    ("rotate", "270"),
+                    ("flip", "vertical"),
+                    ("area", "0.5,0,0.5,1"),
+                ]),
+                &Facts::default(),
+                &Paths {
+                    input: Path::new("/in/input.mp4"),
+                    out_dir: Path::new("/out"),
+                },
+            )
+            .unwrap();
+        let Step::Run { args, .. } = &plan.steps[0] else {
+            panic!("a command")
+        };
+        let args: Vec<String> = args.iter().map(|a| a.to_string_lossy().into()).collect();
+        let vf = &args[args.iter().position(|a| a == "-vf").unwrap() + 1];
+        assert_eq!(
+            vf,
+            "transpose=cclock,vflip,crop=w='max(2,trunc(iw*0.5/2)*2)':h='max(2,trunc(ih*1/2)*2)':x='trunc(iw*0.5)':y='trunc(ih*0)',scale=trunc(iw/2)*2:trunc(ih/2)*2"
+        );
+        assert!(
+            args.windows(2).any(|w| w == ["-c:a", "copy"]),
+            "sound as it is"
+        );
+        assert_eq!(args.last().unwrap(), "file:/out/out.mp4");
     }
 
     #[test]

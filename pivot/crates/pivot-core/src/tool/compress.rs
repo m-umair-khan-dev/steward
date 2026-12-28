@@ -32,14 +32,14 @@ const PICTURES: [Format; 5] = [
 ];
 
 /// Video in containers that keep H.264 or VP9 as they are.
-const VIDEOS: [Format; 4] = [Format::Mp4, Format::Mov, Format::Mkv, Format::Webm];
+pub(super) const VIDEOS: [Format; 4] = [Format::Mp4, Format::Mov, Format::Mkv, Format::Webm];
 
 /// Audio with a lossy codec, where a lower bitrate is smaller. Lossless
 /// audio (FLAC, WAV) has nothing to give up in its own format.
 const SOUNDS: [Format; 4] = [Format::Mp3, Format::M4a, Format::Ogg, Format::Opus];
 
 /// The encoders a format needs, from what the FFmpeg probe found.
-fn encoders(from: Format) -> &'static [&'static str] {
+pub(super) fn encoders(from: Format) -> &'static [&'static str] {
     match from {
         Format::Mp4 | Format::Mov | Format::Mkv => &["libx264", "aac"],
         Format::Webm => &["libvpx-vp9", "libopus"],

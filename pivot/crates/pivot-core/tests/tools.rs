@@ -688,3 +688,79 @@ fn pv5_10_crop_cuts_the_box_after_turning_and_flipping() {
     }
     assert_eq!(dimensions(&photo), (960, 640), "the original is untouched");
 }
+
+/// Width and height of a video's first picture, and whether it has sound.
+fn video_shape(video: &Path) -> (u32, u32, bool) {
+    let probe = |stream: &str, entries: &str| {
+        let out = Command::new("ffprobe")
+            .args(["-v", "error", "-select_streams", stream])
+            .args(["-show_entries", entries, "-of", "csv=p=0"])
+            .arg(video)
+            .output()
+            .expect("ffprobe runs");
+        String::from_utf8_lossy(&out.stdout).trim().to_string()
+    };
+    let size = probe("v:0", "stream=width,height");
+    let (w, h) = size.split_once(',').expect("a size");
+    (
+        w.parse().unwrap(),
+        h.parse().unwrap(),
+        !probe("a:0", "stream=codec_type").is_empty(),
+    )
+}
+
+#[test]
+fn pv5_11_crop_a_video_after_turning_keeps_its_sound() {
+    let Some(r) = runner_with("ffmpeg") else {
+        return;
+    };
+    let d = temp("crop-video");
+    let film = d.join("trip.mp4");
+    ffmpeg(&[
+        "-f",
+        "lavfi",
+        "-i",
+        "testsrc2=size=320x240:rate=24:duration=1",
+        "-f",
+        "lavfi",
+        "-i",
+        "sine=frequency=440:duration=1",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        film.to_str().unwrap(),
+    ]);
+
+    // A frame to draw the box on, upright and at full size.
+    let frame = r.preview(&film).expect("a frame");
+    assert_eq!(dimensions(&frame), (320, 240));
+    assert_eq!(
+        r.preview(&frame).unwrap(),
+        frame.canonicalize().unwrap(),
+        "a picture is itself"
+    );
+
+    // Turned right it stands 240 wide; the top half of that is kept.
+    let result = tool(
+        &r,
+        "crop",
+        &film,
+        &[
+            ("rotate", "90"),
+            ("flip", "horizontal"),
+            ("area", "0,0,1,0.5"),
+        ],
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    assert_eq!(
+        video_shape(&d.join("trip (cropped).mp4")),
+        (240, 160, true),
+        "turned, cut, the sound kept"
+    );
+    assert_eq!(video_shape(&film), (320, 240, true), "the original stays");
+}

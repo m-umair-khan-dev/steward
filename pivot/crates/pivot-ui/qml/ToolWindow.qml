@@ -12,7 +12,8 @@
 // allows, each removable on its own, or all at once. With several files
 // only "remove all" is offered.
 //
-// A tool with an "area" option (Crop) gets the picture with a box on it:
+// A tool with an "area" option (Crop) gets the picture (a video's frame)
+// with a box on it:
 // drag the box or its corners, pick a shape, turn or flip the picture. The
 // box is kept as fractions of the turned picture, so it fits every file.
 //
@@ -67,6 +68,10 @@ Item {
     readonly property bool wholeArea: area.x < 0.001 && area.y < 0.001 && area.w > 0.999 && area.h > 0.999
     readonly property int turned: Number(values.rotate || 0)
     readonly property string flipped: values.flip || "none"
+    // What the box is drawn on: the picture, or a frame Pivot took from the video.
+    property string previewSource: ""
+    property string previewState: ""  // reading, ready or failed
+    property string previewError: ""
 
     // Edit Metadata and Crop need something to change; other tools always can run.
     readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
@@ -96,6 +101,13 @@ Item {
         fieldQuery = ""
         fieldsError = ""
         fieldsState = ""
+        previewSource = ""
+        previewError = ""
+        previewState = ""
+        if (hasArea && files.length > 0) {
+            previewState = "reading"
+            host.readPreview(files[0].uri)
+        }
         if (hasFields) {
             if (files.length === 1) {
                 fieldsState = "reading"
@@ -204,6 +216,19 @@ Item {
 
     Connections {
         target: tool.host
+        function onPreviewRead(uri, result) {
+            if (!tool.visible || tool.previewState !== "reading" || !tool.files.length
+                    || uri !== tool.files[0].uri)
+                return
+            const answer = JSON.parse(result)
+            if (answer.error) {
+                tool.previewError = answer.error
+                tool.previewState = "failed"
+            } else {
+                tool.previewSource = answer.source
+                tool.previewState = "ready"
+            }
+        }
         function onMetadataRead(uri, result) {
             if (!tool.visible || tool.fieldsState !== "reading" || tool.files.length !== 1
                     || uri !== tool.files[0].uri)
@@ -760,9 +785,26 @@ Item {
                 tool.setValue("area", { x: (1 - w) / 2, y: (1 - h) / 2, w: w, h: h })
             }
 
+            Text {
+                objectName: "pivotCropStatus"
+                width: parent.width
+                visible: text !== ""
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: tool.previewState === "failed" ? tool.previewError
+                    : tool.previewState === "reading" || preview.status === Image.Loading ? qsTr("Getting the picture…")
+                    : preview.status === Image.Error ? qsTr("This picture cannot be shown, but it can still be turned and flipped.")
+                    : ""
+                color: tool.previewState === "failed" || preview.status === Image.Error ? tool.theme.danger : tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
             Item {
                 width: parent.width
                 height: frame.height
+                visible: preview.status === Image.Ready
                 Item {
                     id: frame
                     objectName: "pivotCropPicture"
@@ -785,7 +827,7 @@ Item {
                             width: crop.uprightW * crop.fit
                             height: crop.uprightH * crop.fit
                             rotation: tool.turned
-                            source: tool.files.length ? tool.files[0].uri : ""
+                            source: tool.previewSource
                             autoTransform: true
                             asynchronous: true
                             cache: false

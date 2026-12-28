@@ -440,6 +440,79 @@ impl Runner {
             .map_err(|e| error(fail(ErrorCode::EngineFailed, e)))
     }
 
+    /// A picture to draw a box on: a picture is itself; a video gives a
+    /// typical frame from its start, upright and at full size, saved in
+    /// Pivot's cache. FFmpeg makes it in the sandbox.
+    pub fn preview(&self, input: &Path) -> Result<PathBuf, JobError> {
+        let error = |f: Failure| match f {
+            Failure::Error(e) => e,
+            Failure::Cancelled => JobError {
+                code: ErrorCode::Internal,
+                message: "Reading was stopped".into(),
+                input: None,
+            },
+        };
+        let input = input.canonicalize().map_err(|e| {
+            error(io_failure(
+                e,
+                &format!("Cannot read {}", display_name(input)),
+            ))
+        })?;
+        let from = sniff(&input)
+            .ok()
+            .flatten()
+            .filter(|_| input.is_file())
+            .ok_or_else(|| {
+                error(fail(
+                    ErrorCode::UnsupportedInput,
+                    format!("Pivot cannot work with {}", display_name(&input)),
+                ))
+            })?;
+        if from.family() != crate::format::Family::Video {
+            return Ok(input);
+        }
+        let Some((_, info)) = self
+            .registry
+            .engines
+            .iter()
+            .find(|(e, _)| e.id() == "ffmpeg")
+        else {
+            return Err(error(fail(
+                ErrorCode::EngineMissing,
+                "Showing a video needs FFmpeg, which is not installed".into(),
+            )));
+        };
+        let png = self
+            .capture_bytes(
+                &info.program,
+                &["-nostdin", "-hide_banner", "-loglevel", "error", "-i"],
+                &[
+                    "-map",
+                    "0:v:0",
+                    "-vf",
+                    "thumbnail",
+                    "-frames:v",
+                    "1",
+                    "-f",
+                    "image2pipe",
+                    "-c:v",
+                    "png",
+                    "pipe:1",
+                ],
+                &input,
+                from,
+                "FFmpeg",
+            )
+            .map_err(error)?;
+        if !png.starts_with(b"\x89PNG") {
+            return Err(error(fail(
+                ErrorCode::EngineFailed,
+                format!("Could not take a frame from {}", display_name(&input)),
+            )));
+        }
+        save_preview(&input, &png).map_err(|e| error(io_failure(e, "Cannot save the frame")))
+    }
+
     /// A picture's width and height as it is shown, turned upright (EXIF
     /// orientation 5 to 8 swaps them), read by vipsheader in the sandbox.
     fn picture_size(&self, input: &Path, from: Format) -> Result<(u32, u32), Failure> {
@@ -477,22 +550,39 @@ impl Runner {
         from: Format,
         who: &str,
     ) -> Result<String, Failure> {
+        let bytes = self.capture_bytes(program, args, &[], input, from, who)?;
+        Ok(String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    /// Runs `program before… <input> after…` in the sandbox and returns
+    /// what it printed, within a minute.
+    fn capture_bytes(
+        &self,
+        program: &Path,
+        before: &[&str],
+        after: &[&str],
+        input: &Path,
+        from: Format,
+        who: &str,
+    ) -> Result<Vec<u8>, Failure> {
         let dir = crate::engine::probe_dir("read")
             .ok_or_else(|| fail(ErrorCode::Internal, "Cannot make a work folder".into()))?;
-        let result = self.capture_in(program, args, input, from, who, &dir);
+        let result = self.capture_in(program, before, after, input, from, who, &dir);
         let _ = std::fs::remove_dir_all(&dir);
         result
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn capture_in(
         &self,
         program: &Path,
-        args: &[&str],
+        before: &[&str],
+        after: &[&str],
         input: &Path,
         from: Format,
         who: &str,
         dir: &Path,
-    ) -> Result<String, Failure> {
+    ) -> Result<Vec<u8>, Failure> {
         let input_name = format!("input.{}", from.ext());
         let seen = if self.sandbox.is_on() {
             Path::new(crate::sandbox::IN_DIR).join(&input_name)
@@ -502,8 +592,13 @@ impl Runner {
                 .map_err(|e| io_failure(e, "Cannot prepare the work folder"))?;
             link
         };
-        let mut args: Vec<std::ffi::OsString> = args.iter().map(Into::into).collect();
-        args.push(seen.into_os_string());
+        let mut args: Vec<std::ffi::OsString> = before.iter().map(Into::into).collect();
+        if program.file_name().is_some_and(|n| n == "ffmpeg") {
+            args.push(crate::engine::ffmpeg::file_url(&seen));
+        } else {
+            args.push(seen.into_os_string());
+        }
+        args.extend(after.iter().map(Into::into));
         let mut child = self
             .sandbox
             .command(program, &args, Some((input, &input_name)), dir)
@@ -518,9 +613,9 @@ impl Runner {
             })?;
         let mut stdout = child.stdout.take().expect("stdout is piped");
         let reader = std::thread::spawn(move || {
-            let mut text = String::new();
-            let _ = io::Read::read_to_string(&mut stdout, &mut text);
-            text
+            let mut bytes = Vec::new();
+            let _ = io::Read::read_to_end(&mut stdout, &mut bytes);
+            bytes
         });
         let limit = self.timeout.min(Duration::from_secs(60));
         let started = Instant::now();
@@ -541,7 +636,7 @@ impl Runner {
         };
         let text = reader.join().unwrap_or_default();
         // A failed run says nothing useful on stdout.
-        if !status.success() && text.trim().is_empty() {
+        if !status.success() && text.trim_ascii().is_empty() {
             return Err(fail(
                 ErrorCode::EngineFailed,
                 format!("{who} could not read {}", display_name(input)),
@@ -694,6 +789,48 @@ fn io_failure(e: io::Error, what: &str) -> Failure {
         _ => ErrorCode::Internal,
     };
     fail(code, format!("{what}: {e}"))
+}
+
+/// Most frames kept in the preview cache; older ones are removed.
+const PREVIEWS_KEPT: usize = 16;
+
+/// Saves a video's frame under `~/.cache/pivot/previews`, named for the
+/// file, its size and when it changed, so a changed video gets a new frame
+/// and the window never shows a stale one.
+fn save_preview(input: &Path, png: &[u8]) -> io::Result<PathBuf> {
+    use std::hash::{Hash, Hasher};
+    let base = std::env::var_os("XDG_CACHE_HOME")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cache")))
+        .ok_or_else(|| io::Error::other("no cache folder"))?;
+    let dir = base.join("pivot").join("previews");
+    std::fs::create_dir_all(&dir)?;
+    let meta = std::fs::metadata(input)?;
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    input.hash(&mut hasher);
+    meta.len().hash(&mut hasher);
+    meta.modified().ok().hash(&mut hasher);
+    let path = dir.join(format!("{:016x}.png", hasher.finish()));
+    let part = path.with_extension("part");
+    std::fs::write(&part, png)?;
+    std::fs::rename(&part, &path)?;
+    // The oldest go once there are too many.
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        let mut files: Vec<_> = entries
+            .flatten()
+            .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+            .collect();
+        if files.len() > PREVIEWS_KEPT {
+            files.sort();
+            for (_, old) in &files[..files.len() - PREVIEWS_KEPT] {
+                if old != &path {
+                    let _ = std::fs::remove_file(old);
+                }
+            }
+        }
+    }
+    Ok(path)
 }
 
 fn display_name(path: &Path) -> String {

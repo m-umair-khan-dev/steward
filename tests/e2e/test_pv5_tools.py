@@ -279,3 +279,31 @@ def test_PV5_07_crop_turns_then_cuts_a_shape_by_its_buttons(app, home):
     w, h = size_of(out)
     assert w == 640 and abs(h - 427) <= 1, (w, h)
     assert size_of(folder / "holiday.jpg") == (width, height), "the original stays"
+
+
+def video_size(video) -> tuple[int, int]:
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0",
+                          "-show_entries", "stream=width,height", "-of", "csv=p=0", str(video)],
+                         capture_output=True, text=True, check=True)
+    width, height = out.stdout.strip().split(",")
+    return int(width), int(height)
+
+
+def test_PV5_08_crop_a_video_on_its_frame(app, home):
+    folder = home / "Videos" / "tools"
+    folder.mkdir(parents=True, exist_ok=True)
+    shutil.copy(MEDIA / "holiday-video.mp4", folder / "trip.mp4")
+    assert video_size(folder / "trip.mp4") == (960, 540), "the fixture this counts on"
+    open_with_selection(app, folder, "trip.mp4")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Crop", role="menu item", within=TOOLS)
+    # Pivot takes a frame to draw the box on.
+    wait_for(lambda: "960 × 540 pixels" in app.a11y_names(), "the video's frame", timeout=30)
+    app.a11y_click("Square", role="button")
+    wait_for(lambda: "540 × 540 pixels" in app.a11y_names(), "a square box")
+    app.a11y_click("Crop", role="button", within="Crop")
+    out = folder / "trip (cropped).mp4"
+    wait_for(lambda: out.exists(), "the cropped video", timeout=60)
+    assert video_size(out) == (540, 540)
+    assert video_size(folder / "trip.mp4") == (960, 540), "the original stays"

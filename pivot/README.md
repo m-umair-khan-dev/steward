@@ -30,7 +30,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Compress (P5): pictures (JPEG, PNG, WebP, HEIC, AVIF) through vips, kept upright, colour profile kept; video (MP4, MOV, MKV, WebM) and sound (MP3, M4A, OGG, Opus) through FFmpeg, video optionally no taller than 1080p, 720p or 480p; PDF through Ghostscript | Done, with engine, command-line, D-Bus and Steward e2e tests |
 | Edit Metadata (P5): the details inside pictures and videos (JPEG, PNG, WebP, HEIC, AVIF, TIFF, GIF, MP4, MOV, M4A) read, changed or removed one by one, or all at once (orientation and colour profile kept), through ExifTool; a searchable editor in the tool window; several files: remove all | Done, with engine and Steward e2e tests. PDF waits for P6 (qpdf); MP3, FLAC, OGG, WAV, MKV and WebM later through FFmpeg |
 | Resize (P5): pictures by the longest side (presets or exact pixels), by width, by height or by a percentage, proportions kept, never larger unless asked, through vips | Done, with engine and Steward e2e tests |
-| Crop (P5): a part of a picture, chosen with a box (free, original, square, 4:3, 3:2, 16:9), after turning and flipping, through vips; the box is fractions of the picture, so several files share it | Done, with engine and Steward e2e tests. Video waits for PV5-T09 |
+| Crop (P5): a part of a picture or video, chosen with a box (free, original, square, 4:3, 3:2, 16:9) on the picture or a frame of the video, after turning and flipping; pictures through vips, videos (MP4, MOV, MKV, WebM) through FFmpeg with their sound copied; the box is fractions of the picture, so several files share it | Done, with engine and Steward e2e tests |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it

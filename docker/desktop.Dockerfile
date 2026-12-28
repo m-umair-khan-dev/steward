@@ -95,10 +95,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends gdb sqlite3 wl-clipboard
 # Pivot's picture engine (PV3), so tests open the wheel on a real picture,
-# and ExifTool for Edit Metadata (PV5).
+# ExifTool for Edit Metadata and FFmpeg for the video tools (PV5).
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
-    apt-get update && apt-get install -y --no-install-recommends libvips-tools libimage-exiftool-perl
+    apt-get update && apt-get install -y --no-install-recommends libvips-tools libimage-exiftool-perl ffmpeg
 # Prebuilt, checksum-verified tools (versions in docker/versions.env).
 RUN set -eux; \
     curl -sSfL -o /tmp/nextest.tar.gz \
