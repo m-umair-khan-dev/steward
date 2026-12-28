@@ -4,7 +4,7 @@
 // Pivot's own line icons for tools, drawn with QtQuick Shapes so they take
 // any colour (light, dark, Stronger contrast) and stay sharp at any text
 // size. Keyed by operation id ("tool:compress"), plus a few for Pivot's
-// windows ("close", "check"); `known` is false for names
+// windows ("close", "check", "undo"); `known` is false for names
 // without a drawing, so a host can fall back to its own icon. Paths are on
 // a 24-unit grid with round ends, drawn here for Pivot.
 import QtQuick
@@ -22,8 +22,13 @@ Item {
         // Two arrows pressing in on a line: smaller, same kind.
         "tool:compress": "M12 2.5v6.5 M8.5 5.5l3.5 3.5 3.5-3.5 "
                          + "M12 21.5v-6.5 M8.5 18.5l3.5-3.5 3.5 3.5 M4 12h16",
+        // A tag with its hole: details attached to a file.
+        "tool:metadata": "M3.5 4.5v6.3l9.7 9.7 7.3-7.3-9.7-9.7H4.5a1 1 0 0 0-1 1z "
+                         + "M8 7.5a.5.5 0 1 0 0 .01",
         "close": "M6 6l12 12 M18 6L6 18",
-        "check": "M5 12.5l4.5 4.5L19 7"
+        "check": "M5 12.5l4.5 4.5L19 7",
+        // A curved arrow back: keep what was going to be removed.
+        "undo": "M9 14L4 9l5-5 M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
     })
     readonly property string path: drawings[name] || ""
     readonly property bool known: path !== ""

@@ -7,6 +7,11 @@
 // the job's progress, its results or what went wrong. The main action is
 // last in the footer. Every tool uses this frame.
 //
+// A tool with a "fields" option (Edit Metadata) also gets the file's details:
+// read when the window opens, grouped, searchable, editable where the file
+// allows, each removable on its own, or all at once. With several files
+// only "remove all" is offered.
+//
 // Keyboard: Tab moves through the options and buttons, Up and Down change a
 // choice, Space toggles, Enter runs the main action, Escape closes. A job
 // still running when the window closes keeps going in the job list.
@@ -43,6 +48,20 @@ Item {
         : info.state
     readonly property var outputs: info && info.result && info.result.outputs ? info.result.outputs : []
 
+    // The file's details, for a tool with a "fields" option.
+    readonly property bool hasFields: options.some(o => o.type === "fields")
+    property var fieldList: []
+    property string fieldsState: ""  // reading, ready or failed
+    property string fieldsError: ""
+    property string fieldQuery: ""
+    readonly property var changes: values.fields || ({})
+    readonly property int changeCount: Object.keys(changes).length
+    readonly property bool removeAll: values.remove_all === true
+    // Edit Metadata needs something to change; other tools always can run.
+    readonly property bool canRun: !hasFields || removeAll || changeCount > 0
+    // "remove_all" is the editor's own button when there are fields.
+    readonly property var shownOptions: options.filter(o => !(hasFields && o.key === "remove_all"))
+
     // "Show" on a result: the host decides how (select it in Steward, open
     // the folder elsewhere).
     signal show(string uri)
@@ -59,11 +78,33 @@ Item {
         const specs = operation && operation.options ? operation.options : []
         for (let i = 0; i < specs.length; i++)
             v[specs[i].key] = specs[i].default
+        fieldList = []
+        fieldQuery = ""
+        fieldsError = ""
+        fieldsState = ""
+        if (hasFields) {
+            if (files.length === 1) {
+                fieldsState = "reading"
+                host.readMetadata(files[0].uri)
+            } else {
+                v.remove_all = true
+            }
+        }
         values = v
         job = -1
         failure = ""
         visible = true
         main.forceActiveFocus()
+    }
+    function setField(key, value) {
+        const f = Object.assign({}, changes)
+        f[key] = value
+        setValue("fields", f)
+    }
+    function keepField(key) {
+        const f = Object.assign({}, changes)
+        delete f[key]
+        setValue("fields", f)
     }
     function close() {
         if (!visible)
@@ -85,6 +126,8 @@ Item {
         main.forceActiveFocus()
     }
     function primary() {
+        if (phase === "ready" && !canRun)
+            return
         if (phase === "ready" || phase === "failed" || phase === "cancelled")
             start()
         else if (phase === "done")
@@ -109,6 +152,23 @@ Item {
         return percent <= 0 ? qsTr("%1% smaller").arg(-percent) : qsTr("%1% larger").arg(percent)
     }
 
+    Connections {
+        target: tool.host
+        function onMetadataRead(uri, result) {
+            if (!tool.visible || tool.fieldsState !== "reading" || tool.files.length !== 1
+                    || uri !== tool.files[0].uri)
+                return
+            const answer = JSON.parse(result)
+            if (answer.error) {
+                tool.fieldsError = answer.error
+                tool.fieldsState = "failed"
+            } else {
+                tool.fieldList = answer.fields
+                tool.fieldsState = "ready"
+            }
+        }
+    }
+
     // The rest of the window dims; a click there closes, unless a job runs.
     Rectangle {
         anchors.fill: parent
@@ -123,7 +183,7 @@ Item {
         id: card
         objectName: "pivotToolWindow"
         anchors.centerIn: parent
-        width: Math.min(parent.width - 32, 460 * tool.theme.textScale)
+        width: Math.min(parent.width - 32, (tool.hasFields ? 580 : 460) * tool.theme.textScale)
         height: Math.min(parent.height - 32, column.implicitHeight)
         focus: tool.visible
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
@@ -233,7 +293,7 @@ Item {
 
                 // The options, while nothing has run yet.
                 Repeater {
-                    model: tool.phase === "ready" ? tool.options : []
+                    model: tool.phase === "ready" ? tool.shownOptions : []
                     delegate: Loader {
                         required property var modelData
                         width: parent ? parent.width : 0
@@ -244,6 +304,14 @@ Item {
                                        : null
                         onLoaded: item.spec = modelData
                     }
+                }
+
+                // The file's details (Edit Metadata).
+                Loader {
+                    width: parent.width
+                    active: tool.hasFields && tool.phase === "ready"
+                    visible: active
+                    sourceComponent: tool.files.length === 1 ? fieldsEditor : fieldsBatch
                 }
 
                 // Working.
@@ -375,6 +443,7 @@ Item {
                         objectName: "pivotToolMain"
                         theme: tool.theme
                         primary: tool.phase !== "running"
+                        enabled: tool.phase !== "ready" || tool.canRun
                         text: tool.phase === "running" ? qsTr("Stop")
                             : tool.phase === "done" ? qsTr("Done")
                             : tool.phase === "ready" ? (tool.operation ? tool.operation.short_label : "")
@@ -583,6 +652,239 @@ Item {
                     accessibleName: qsTr("More")
                     activeFocusOnTab: false
                     onClicked: number.nudge(1)
+                }
+            }
+        }
+    }
+
+    // Several files: details can only go all at once.
+    Component {
+        id: fieldsBatch
+        Text {
+            objectName: "pivotFieldsBatch"
+            wrapMode: Text.Wrap
+            text: qsTr("All details will be removed from these %1 files, except orientation and colour profile.")
+                  .arg(tool.files.length)
+            color: tool.theme.ink
+            font.pixelSize: tool.theme.bodyPx
+            font.family: tool.theme.family
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+        }
+    }
+
+    // One file: search, Remove All, then the details by group.
+    Component {
+        id: fieldsEditor
+        Column {
+            id: editor
+            readonly property var shown: {
+                const q = tool.fieldQuery.trim().toLowerCase()
+                return q === "" ? tool.fieldList : tool.fieldList.filter(
+                    f => (f.group + " " + f.name + " " + f.value).toLowerCase().indexOf(q) >= 0)
+            }
+            spacing: 10
+
+            Row {
+                width: parent.width
+                spacing: 8
+                Rectangle {
+                    width: parent.width - removeAllButton.width - parent.spacing
+                    height: 44
+                    radius: tool.theme.radiusSmall
+                    color: tool.theme.surface
+                    border.color: search.activeFocus ? tool.theme.focus : tool.theme.outline
+                    border.width: search.activeFocus ? 2 : 1
+                    TextInput {
+                        id: search
+                        objectName: "pivotFieldsSearch"
+                        anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                        verticalAlignment: TextInput.AlignVCenter
+                        clip: true
+                        activeFocusOnTab: true
+                        selectByMouse: true
+                        color: tool.theme.ink
+                        selectionColor: tool.theme.accent
+                        selectedTextColor: tool.theme.accentInk
+                        font.pixelSize: tool.theme.bodyPx
+                        font.family: tool.theme.family
+                        Accessible.name: qsTr("Search details")
+                        onTextEdited: tool.fieldQuery = text
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: search.text === ""
+                            text: qsTr("Search details")
+                            color: tool.theme.muted
+                            font: search.font
+                        }
+                    }
+                }
+                PivotButton {
+                    id: removeAllButton
+                    objectName: "pivotFieldsRemoveAll"
+                    theme: tool.theme
+                    enabled: tool.fieldsState === "ready" && tool.fieldList.some(f => f.removable)
+                    text: tool.removeAll ? qsTr("Keep Details") : qsTr("Remove All")
+                    onClicked: tool.setValue("remove_all", !tool.removeAll)
+                }
+            }
+
+            // Reading, nothing there, a failure, or what Remove All does.
+            Text {
+                objectName: "pivotFieldsStatus"
+                width: parent.width
+                visible: text !== ""
+                wrapMode: Text.Wrap
+                text: tool.fieldsState === "reading" ? qsTr("Reading the details…")
+                    : tool.fieldsState === "failed" ? tool.fieldsError
+                    : tool.fieldList.length === 0 ? qsTr("No details are stored in this file.")
+                    : tool.removeAll ? qsTr("Every detail that can be removed will be, except orientation and colour profile.")
+                    : editor.shown.length === 0 ? qsTr("No details match “%1”.").arg(tool.fieldQuery)
+                    : tool.changeCount > 0 ? qsTr("%n change(s) to save.", "", tool.changeCount)
+                    : ""
+                color: tool.fieldsState === "failed" ? tool.theme.danger : tool.theme.muted
+                font.pixelSize: tool.theme.smallPx
+                font.family: tool.theme.family
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+
+            ListView {
+                id: list
+                objectName: "pivotFieldsList"
+                width: parent.width
+                height: Math.min(contentHeight, 340 * tool.theme.textScale)
+                visible: editor.shown.length > 0
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: editor.shown
+                Accessible.role: Accessible.List
+                Accessible.name: qsTr("Details")
+                delegate: Column {
+                    id: field
+                    required property var modelData
+                    required property int index
+                    readonly property bool first: index === 0 || editor.shown[index - 1].group !== modelData.group
+                    readonly property bool changed: tool.changes.hasOwnProperty(modelData.key)
+                    readonly property bool removed: tool.removeAll ? modelData.removable
+                                                   : changed && tool.changes[modelData.key] === null
+                    width: ListView.view ? ListView.view.width : 0
+
+                    Text {
+                        visible: field.first
+                        topPadding: field.index === 0 ? 0 : 10
+                        bottomPadding: 4
+                        text: field.modelData.group
+                        color: tool.theme.muted
+                        font.pixelSize: tool.theme.smallPx
+                        font.weight: Font.DemiBold
+                        font.family: tool.theme.family
+                        Accessible.role: Accessible.Heading
+                        Accessible.name: text
+                    }
+                    Item {
+                        width: parent.width
+                        height: Math.max(44, valueText.implicitHeight + 12)
+                        Text {
+                            id: nameText
+                            anchors { left: parent.left; verticalCenter: parent.verticalCenter }
+                            width: parent.width * 0.36
+                            elide: Text.ElideRight
+                            text: field.modelData.name
+                            color: tool.theme.muted
+                            font.pixelSize: tool.theme.smallPx
+                            font.family: tool.theme.family
+                            // The text box or the value line says the name.
+                            Accessible.ignored: true
+                        }
+                        // Editable: a text box. Otherwise the value as it is.
+                        Rectangle {
+                            id: box
+                            visible: field.modelData.editable && !field.removed
+                            anchors { left: nameText.right; leftMargin: 8; right: removeButton.left
+                                      rightMargin: 4; verticalCenter: parent.verticalCenter }
+                            height: 36
+                            radius: tool.theme.radiusSmall
+                            color: tool.theme.surface
+                            border.color: input.activeFocus ? tool.theme.focus
+                                        : field.changed ? tool.theme.accent : tool.theme.outline
+                            border.width: input.activeFocus || field.changed ? 2 : 1
+                            TextInput {
+                                id: input
+                                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                                verticalAlignment: TextInput.AlignVCenter
+                                clip: true
+                                activeFocusOnTab: box.visible
+                                selectByMouse: true
+                                color: tool.theme.ink
+                                selectionColor: tool.theme.accent
+                                selectedTextColor: tool.theme.accentInk
+                                font.pixelSize: tool.theme.bodyPx
+                                font.family: tool.theme.family
+                                Accessible.name: field.modelData.name
+                                // Not bound: the text box owns its text while
+                                // it is typed in; the change is kept in values.
+                                Component.onCompleted: text = field.changed && tool.changes[field.modelData.key] !== null
+                                                       ? tool.changes[field.modelData.key] : field.modelData.value
+                                onTextEdited: text === field.modelData.value ? tool.keepField(field.modelData.key)
+                                                                              : tool.setField(field.modelData.key, text)
+                            }
+                        }
+                        Text {
+                            id: valueText
+                            visible: !box.visible
+                            anchors { left: nameText.right; leftMargin: 8; right: removeButton.left
+                                      rightMargin: 4; verticalCenter: parent.verticalCenter }
+                            wrapMode: Text.Wrap
+                            maximumLineCount: 3
+                            elide: Text.ElideRight
+                            text: field.modelData.value
+                            font.strikeout: field.removed
+                            color: field.removed ? tool.theme.muted : tool.theme.ink
+                            font.pixelSize: tool.theme.bodyPx
+                            font.family: tool.theme.family
+                            Accessible.role: Accessible.StaticText
+                            Accessible.name: field.removed ? qsTr("%1: %2, will be removed").arg(field.modelData.name).arg(text)
+                                                           : qsTr("%1: %2").arg(field.modelData.name).arg(text)
+                        }
+                        // Remove one field, or keep it again.
+                        Rectangle {
+                            id: removeButton
+                            readonly property bool shown: field.modelData.removable && !tool.removeAll
+                            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                            width: shown ? 44 : 0
+                            height: 44
+                            visible: shown
+                            radius: tool.theme.radiusSmall
+                            color: removeArea.containsMouse ? tool.theme.surface : "transparent"
+                            border.color: activeFocus ? tool.theme.focus : "transparent"
+                            border.width: 2
+                            activeFocusOnTab: shown
+                            function press() {
+                                if (field.removed)
+                                    tool.keepField(field.modelData.key)
+                                else
+                                    tool.setField(field.modelData.key, null)
+                            }
+                            Accessible.role: Accessible.Button
+                            Accessible.name: field.removed ? qsTr("Keep %1").arg(field.modelData.name)
+                                                           : qsTr("Remove %1").arg(field.modelData.name)
+                            Accessible.onPressAction: press()
+                            Keys.onSpacePressed: press()
+                            PivotIcon {
+                                anchors.centerIn: parent
+                                name: field.removed ? "undo" : "close"
+                                size: 16 * tool.theme.textScale
+                                color: tool.theme.muted
+                            }
+                            MouseArea {
+                                id: removeArea
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                onClicked: removeButton.press()
+                            }
+                        }
+                    }
                 }
             }
         }

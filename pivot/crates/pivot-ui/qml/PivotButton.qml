@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // A plain button in Pivot's look: at least 44 px tall, a visible focus
-// ring, Space and Enter press it, and it has an accessible name.
+// ring, Space and Enter press it, and it has an accessible name. Disabled,
+// it is dimmed and does nothing.
 import QtQuick
 
 Rectangle {
@@ -23,10 +24,11 @@ Rectangle {
     border.color: activeFocus ? theme.focus : theme.outline
     border.width: activeFocus ? 2 : 1
     activeFocusOnTab: true
+    opacity: enabled ? 1 : 0.5
 
     Accessible.role: Accessible.Button
     Accessible.name: accessibleName
-    Accessible.onPressAction: clicked()
+    Accessible.onPressAction: if (enabled) clicked()
     Keys.onSpacePressed: clicked()
     Keys.onReturnPressed: clicked()
     Keys.onEnterPressed: clicked()

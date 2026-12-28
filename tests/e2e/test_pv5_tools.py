@@ -4,9 +4,12 @@
 """PV5: Pivot's tools inside Steward. Tools… opens the tools wheel for the
 selection; a petal opens that tool's window with its options; the result is
 put in place by the ops engine, so Undo sends it to the Trash. Compress
-runs vips, which the dev image has for Pivot."""
+runs vips and Edit Metadata runs ExifTool, which the dev image has for
+Pivot."""
 
+import json
 import shutil
+import subprocess
 from pathlib import Path
 
 from gi.repository import GLib
@@ -121,3 +124,87 @@ def test_PV5_03_files_no_tool_takes_are_told_so(app, home):
     app.action("win.pivot-tools")
     wait_for(lambda: "Pivot cannot work with “fake.jpg”." in app.a11y_names(),
              "the note naming the file")
+
+
+def plant_details(path):
+    subprocess.run(["exiftool", "-q", "-overwrite_original", "-IFD0:Make=Example Camera",
+                    "-GPSLatitude=51.5", "-GPSLatitudeRef=N", "-XMP-dc:Title=Old title",
+                    str(path)], check=True)
+
+
+def details(path) -> dict:
+    out = subprocess.run(["exiftool", "-json", "-G1", "-s", str(path)],
+                         capture_output=True, text=True, check=True)
+    return json.loads(out.stdout)[0]
+
+
+def open_metadata(app):
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Edit Metadata", role="menu item", within=TOOLS)
+    wait_for(lambda: "Search details" in app.a11y_names(), "the Edit Metadata window")
+
+
+def test_PV5_04_edit_metadata_changes_one_field_removes_another_and_undo(app, home):
+    folder = picture(home)
+    photo = folder / "holiday.jpg"
+    plant_details(photo)
+    before = photo.read_bytes()
+    open_with_selection(app, folder, "holiday.jpg")
+    open_metadata(app)
+    # The details, read from the file: an editable box per text field, the
+    # file's own facts as plain text.
+    wait_for(lambda: app.locate("Make", within="Details"), "the details read")
+    assert "FileType: JPEG" in app.a11y_names()
+    save = app.locate("Save", role="button", within="Edit Metadata")
+    assert not save["enabled"], "nothing to save yet"
+
+    # Remove the location by screen reader; type a new title by keyboard.
+    app.a11y_click("Remove GPSLatitude", role="button")
+    wait_for(lambda: "Keep GPSLatitude" in app.a11y_names(), "the latitude marked for removal")
+    app.a11y_focus("Title", within="Details")
+    app.press("ctrl+a")
+    app.type_text("Summer")
+    wait_for(lambda: "2 changes to save." in app.a11y_names(), "two changes counted")
+    app.a11y_click("Save", role="button", within="Edit Metadata")
+
+    out = folder / "holiday (edited).jpg"
+    wait_for(lambda: out.exists(), "the edited copy", timeout=30)
+    after = details(out)
+    assert after.get("XMP-dc:Title") == "Summer", after
+    assert "GPS:GPSLatitude" not in after, after
+    assert after.get("IFD0:Make") == "Example Camera", "untouched fields stay"
+    assert photo.read_bytes() == before, "the original stays"
+    wait_for(lambda: "Saved “holiday (edited).jpg”" in (app.state()["last_toast"] or ""),
+             "the toast")
+    app.screenshot(OUT / "metadata-done-light.png")
+
+    app.press("Escape")
+    app.action("win.undo")
+    wait_for(lambda: not out.exists(), "Undo to remove the copy")
+    assert "holiday (edited).jpg" in trashed(home)
+
+
+def test_PV5_05_several_files_lose_all_their_details_at_once(app, home):
+    folder = picture(home)
+    shutil.copy(folder / "holiday.jpg", folder / "beach.jpg")
+    for name in ("holiday.jpg", "beach.jpg"):
+        plant_details(folder / name)
+    app.open_folder(folder)
+    wait_for(lambda: {"holiday.jpg", "beach.jpg"} <= set(app.folder()["items"]), "both listed")
+    app.select("holiday.jpg", "beach.jpg")
+    wait_for(lambda: len(app.folder()["selection"]) == 2, "both selected")
+    app.action("win.pivot-tools")
+    wait_for(lambda: TOOLS in app.a11y_names(), "the tools wheel")
+    app.a11y_click("Edit Metadata", role="menu item", within=TOOLS)
+    note = "All details will be removed from these 2 files, except orientation and colour profile."
+    wait_for(lambda: note in app.a11y_names(), "the note for several files")
+    assert "Search details" not in app.a11y_names(), "no editor for several files"
+    app.screenshot(OUT / "metadata-batch-light.png")
+    app.a11y_click("Save", role="button", within="Edit Metadata")
+    for name in ("holiday", "beach"):
+        out = folder / f"{name} (no metadata).jpg"
+        wait_for(lambda: out.exists(), f"{out.name}", timeout=30)
+        left = details(out)
+        assert "IFD0:Make" not in left and "XMP-dc:Title" not in left, left
+        assert not any(k.startswith("GPS:") for k in left), left

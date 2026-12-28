@@ -86,6 +86,12 @@ pub mod qobject {
         #[cxx_name = "toolsRequested"]
         fn tools_requested(self: Pin<&mut PivotHost>, uris: QString);
 
+        /// What `readMetadata(uri)` found: `{"fields": [...]}` (each with key,
+        /// group, name, value, editable, removable) or `{"error": "..."}`.
+        #[qsignal]
+        #[cxx_name = "metadataRead"]
+        fn metadata_read(self: Pin<&mut PivotHost>, uri: QString, result: QString);
+
         /// A program asked to run jobs without showing a window. Answer
         /// with `allowAnswered(token, allowed)`.
         #[qsignal]
@@ -104,6 +110,12 @@ pub mod qobject {
         /// or `error` naming a file Pivot cannot work with.
         #[qinvokable]
         fn tools(self: &PivotHost, uris: &QString, rtl: bool) -> QString;
+
+        /// Reads the details stored in a file, away from the window's thread;
+        /// the answer comes as `metadataRead(uri, result)`.
+        #[qinvokable]
+        #[cxx_name = "readMetadata"]
+        fn read_metadata(self: &PivotHost, uri: &QString);
 
         /// Starts a tool with its options (a JSON object, as
         /// job.schema.json `#/$defs/options`); returns the job id, or -1.
@@ -308,6 +320,21 @@ impl qobject::PivotHost {
             Err(file) => serde_json::json!({ "error": file }),
         };
         q(&value.to_string())
+    }
+
+    fn read_metadata(&self, uri: &QString) {
+        let uri = uri.to_string();
+        let qt = self.qt_thread();
+        let queue = host::queue();
+        std::thread::spawn(move || {
+            let path = host::to_path(&uri);
+            let result = match queue.runner().read_metadata(&path) {
+                Ok(fields) => serde_json::json!({ "fields": fields }),
+                Err(e) => serde_json::json!({ "error": e.message }),
+            };
+            // The window may be gone; then nobody is waiting.
+            let _ = qt.queue(move |this| this.metadata_read(q(&uri), q(&result.to_string())));
+        });
     }
 
     fn run_with(
