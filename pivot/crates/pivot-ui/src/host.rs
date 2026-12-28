@@ -32,23 +32,37 @@ pub struct Fit {
     pub operations: Vec<Operation>,
     pub count: usize,
     pub bytes: u64,
+    /// Each file's size, in the order given.
+    pub sizes: Vec<u64>,
 }
 
-/// The operations for files given as `file://` URIs or paths. `Err` names a
-/// file Pivot cannot read or work with.
+/// The conversions for files given as `file://` URIs or paths. `Err` names
+/// a file Pivot cannot read or work with.
 pub fn fit(uris: &[String]) -> Result<Fit, String> {
+    fit_with(uris, |registry, formats| registry.operations_for(formats))
+}
+
+/// The tools for these files, for the tools wheel.
+pub fn tools_fit(uris: &[String]) -> Result<Fit, String> {
+    fit_with(uris, |registry, formats| registry.tools_for(formats))
+}
+
+fn fit_with(
+    uris: &[String],
+    offered: impl Fn(&pivot_core::registry::Registry, &[pivot_core::Format]) -> Vec<Operation>,
+) -> Result<Fit, String> {
     let paths: Vec<PathBuf> = uris.iter().map(|u| to_path(u)).collect();
     let formats = formats_of(&paths).map_err(|p| p.display().to_string())?;
-    let operations = queue().runner().registry.operations_for(&formats);
-    let bytes = paths
+    let operations = offered(&queue().runner().registry, &formats);
+    let sizes: Vec<u64> = paths
         .iter()
-        .filter_map(|p| std::fs::metadata(p).ok())
-        .map(|m| m.len())
-        .sum();
+        .map(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0))
+        .collect();
     Ok(Fit {
         operations,
         count: paths.len(),
-        bytes,
+        bytes: sizes.iter().sum(),
+        sizes,
     })
 }
 
@@ -83,6 +97,10 @@ pub trait UiSink: Send + Sync {
     }
     /// Asks whether `app` may run jobs without showing a window first.
     fn ask_allow(&self, token: u64, app: &str) -> bool;
+    /// Shows the tools wheel for these files. False if the window is gone.
+    fn show_tools(&self, _uris: &[String]) -> bool {
+        false
+    }
 }
 
 type WheelReply = Box<dyn FnOnce(Option<JobId>) + Send>;
@@ -138,6 +156,13 @@ pub fn answer_wheel(token: u64, job: Option<JobId>) {
     if let Some(reply) = reply {
         reply(job);
     }
+}
+
+/// Opens the tools wheel in a window (Steward's Tools…). False when no
+/// window can show it.
+pub fn request_tools(uris: Vec<String>) -> bool {
+    let sinks = requests().sinks.clone();
+    sinks.iter().any(|s| s.show_tools(&uris))
 }
 
 /// Brings a window up. False when there is none.

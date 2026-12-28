@@ -930,6 +930,8 @@ Window {
                 { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
                 { text: p.t("Convert…"), icon: "convert", action: "win.pivot-convert", param: "",
                   visible: !!win.prefs.pivot && win.prefs.pivotEnabled !== false },
+                { text: p.t("Tools…"), icon: "tools", action: "win.pivot-tools", param: "",
+                  visible: !!win.prefs.pivot && win.prefs.pivotEnabled !== false },
                 { separator: true },
                 { text: p.t("Copy as Path"), icon: "copy", action: "win.copy-path", param: "" },
                 { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },

@@ -11,6 +11,8 @@ const QML_FILES: &[&str] = &[
     "qml/PivotButton.qml",
     "qml/Wheel.qml",
     "qml/JobsView.qml",
+    "qml/PivotIcon.qml",
+    "qml/ToolWindow.qml",
 ];
 
 fn main() {

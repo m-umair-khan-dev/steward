@@ -72,6 +72,9 @@ pub struct Operation {
     pub engine: String,
     pub output_mime: String,
     pub destructive: bool,
+    /// One sentence for a tool window; empty for conversions.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
     /// What a tool window asks before running; empty for conversions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub options: Vec<OptionSpec>,
@@ -173,6 +176,7 @@ impl Registry {
                     engine: engine.id().to_string(),
                     output_mime: output.mime().to_string(),
                     destructive: false,
+                    description: t.description(),
                     options: t.options(),
                 })
             })
@@ -261,6 +265,7 @@ fn convert_operation(to: Format, order: i32, engine: &str) -> Operation {
         engine: engine.to_string(),
         output_mime: to.mime().to_string(),
         destructive: false,
+        description: String::new(),
         options: Vec::new(),
     }
 }

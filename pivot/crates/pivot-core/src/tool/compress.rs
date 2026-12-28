@@ -33,6 +33,9 @@ impl Tool for Compress {
     fn short_label(&self) -> String {
         "Compress".into()
     }
+    fn description(&self) -> String {
+        "Makes a smaller copy in the same format. The original is kept.".into()
+    }
     fn icon(&self) -> &'static str {
         "zoom-out"
     }

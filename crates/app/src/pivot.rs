@@ -67,17 +67,30 @@ fn save_appearance(json: &str) {
     }
 }
 
-/// Convert… (win.pivot-convert): the wheel for the selection.
-pub fn convert_selection() {
+/// The selection as URIs, or none when Pivot is off in Preferences.
+fn selected_uris() -> Vec<String> {
     if !settings::get().boolean("pivot-enabled") {
-        return;
+        return Vec::new();
     }
-    let uris: Vec<String> = controller::with(|c| c.selected_paths())
+    controller::with(|c| c.selected_paths())
         .iter()
         .map(|p| gio::File::for_path(p).uri().to_string())
-        .collect();
+        .collect()
+}
+
+/// Convert… (win.pivot-convert): the wheel for the selection.
+pub fn convert_selection() {
+    let uris = selected_uris();
     if !uris.is_empty() {
         pivot_ui::host::request_wheel(uris, None, "", Box::new(|_| {}));
+    }
+}
+
+/// Tools… (win.pivot-tools): the tools wheel for the selection (PV5).
+pub fn tools_selection() {
+    let uris = selected_uris();
+    if !uris.is_empty() {
+        pivot_ui::host::request_tools(uris);
     }
 }
 
@@ -121,7 +134,8 @@ struct StewardPlacer;
 
 impl Placer for StewardPlacer {
     fn place(&self, staged: &Path, folder: &Path, wanted: &str) -> io::Result<PathBuf> {
-        let summary = format!("{} “{wanted}”", gettext("Convert to"));
+        // Conversions and tools alike: the job list and Undo name the result.
+        let summary = format!("{} “{wanted}”", gettext("Save as"));
         through_ops(
             Request::Place {
                 staged: staged.to_path_buf(),

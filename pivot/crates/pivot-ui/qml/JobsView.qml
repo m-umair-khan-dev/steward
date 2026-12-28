@@ -26,6 +26,11 @@ ListView {
         return tail
     }
     function target(operation) {
+        // A tool: its name, "tool:compress" → "Compress".
+        if (String(operation).startsWith("tool:")) {
+            const name = String(operation).substring(5).replace(/-/g, " ")
+            return name.charAt(0).toUpperCase() + name.slice(1)
+        }
         // "convert:audio/mpeg" → the short label the wheel showed is not
         // kept, so name the type: "MPEG audio" would need a table; the
         // subtype is short and clear enough here ("mpeg", "png").

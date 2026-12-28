@@ -326,6 +326,7 @@ const COMMANDS: &[(&str, &str, &[&str], &str)] = &[
     ("win.new-file", "", &[], "New document"),
     ("win.compress-ask", "", &[], "Compress the selection"),
     ("win.pivot-convert", "", &[], "Convert the selection"),
+    ("win.pivot-tools", "", &[], "Tools for the selection"),
     (
         "win.open-in-new-tab",
         "",
@@ -604,11 +605,14 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     #[cfg(feature = "pivot")]
     {
         simple(&win, "pivot-convert", crate::pivot::convert_selection);
-        if let Some(action) = win.lookup_action("pivot-convert") {
-            crate::settings::get()
-                .bind("pivot-enabled", &action, "enabled")
-                .get_only()
-                .build();
+        simple(&win, "pivot-tools", crate::pivot::tools_selection);
+        for name in ["pivot-convert", "pivot-tools"] {
+            if let Some(action) = win.lookup_action(name) {
+                crate::settings::get()
+                    .bind("pivot-enabled", &action, "enabled")
+                    .get_only()
+                    .build();
+            }
         }
     }
     with_string(&win, "new-file", |template| {

@@ -923,9 +923,10 @@ impl Controller {
                             .unwrap_or_default()
                     ),
                     "permissions" => gettext("Permissions changed"),
+                    // Pivot's results: a conversion or a tool's copy.
                     "convert" => format!(
                         "{} “{}”",
-                        gettext("Converted to"),
+                        gettext("Saved"),
                         report
                             .created
                             .first()

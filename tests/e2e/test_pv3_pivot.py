@@ -83,7 +83,7 @@ def test_PV3_01_convert_from_the_menu_by_screen_reader_and_undo(app, home):
     wait_for(lambda: out.exists(), "the VTT file", timeout=15)
     assert out.read_text().startswith("WEBVTT")
     assert (folder / "talk.srt").read_text() == SRT, "the original stays"
-    wait_for(lambda: "Converted to “talk.vtt”" in toast(app), "the toast")
+    wait_for(lambda: "Saved “talk.vtt”" in toast(app), "the toast")
     wait_for(lambda: not wheel_showing(app), "the wheel to close")
     assert not [p for p in folder.iterdir() if p.name.startswith(".pivot")], "no work folder left"
 

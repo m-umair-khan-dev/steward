@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Pivot's window: drop files (or choose them) and pick what to make on the
-// wheel; jobs are listed below. Other programs reach the same window over
+// wheel, or choose files for a tool (Compress…) on the tools wheel; jobs are
+// listed below. Other programs reach the same window over
 // D-Bus (ShowWheel), and are asked about once before they may run jobs
 // without showing it.
 import QtQuick
@@ -37,6 +38,8 @@ Window {
     property int wheelToken: -1       // a D-Bus ShowWheel waiting for an answer
     property int allowToken: -1
     property string allowApp: ""
+    property string wheelMode: "convert"   // or "tools"
+    property var toolsModel: null
 
     PivotTheme {
         id: theme
@@ -66,6 +69,7 @@ Window {
 
     function openWheel(uris, x, y) {
         pending = uris
+        wheelMode = "convert"
         const json = host.wheel(JSON.stringify(uris), wheel.rtl)
         const model = JSON.parse(json)
         if (model.error) {
@@ -80,6 +84,30 @@ Window {
         }
         message.text = ""
         wheel.open(model, x, y)
+    }
+
+    function openTools(uris, x, y) {
+        pending = uris
+        const model = JSON.parse(host.tools(JSON.stringify(uris), wheel.rtl))
+        if (model.error) {
+            message.text = qsTr("Pivot cannot work with %1.").arg(model.error.split("/").pop())
+            return
+        }
+        if (!model.petals.length) {
+            message.text = uris.length > 1 ? qsTr("No tool works on all of these files.")
+                                           : qsTr("No tool works on this file yet.")
+            return
+        }
+        message.text = ""
+        toolsModel = model
+        wheelMode = "tools"
+        wheel.open(model, x, y)
+    }
+
+    function openTool(id, model) {
+        const op = (model.operations || []).find(o => o.id === id)
+        if (op)
+            toolWindow.open(model, op, wheelFolder)
     }
 
     function finishWheel(job) {
@@ -133,14 +161,24 @@ Window {
                 font.pixelSize: theme.bodyPx
                 font.family: theme.family
             }
-            PivotButton {
-                id: choose
-                objectName: "chooseFiles"
-                theme: theme
-                primary: true
+            Row {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Choose Files…")
-                onClicked: picker.open()
+                spacing: 8
+                PivotButton {
+                    id: choose
+                    objectName: "chooseFiles"
+                    theme: theme
+                    primary: true
+                    text: qsTr("Choose Files…")
+                    onClicked: { picker.forTools = false; picker.open() }
+                }
+                PivotButton {
+                    objectName: "chooseForTool"
+                    theme: theme
+                    text: qsTr("Use a Tool…")
+                    accessibleName: qsTr("Choose files to use a tool on")
+                    onClicked: { picker.forTools = true; picker.open() }
+                }
             }
             Text {
                 id: message
@@ -183,21 +221,30 @@ Window {
 
     FileDialog {
         id: picker
-        title: qsTr("Choose Files to Convert")
+        property bool forTools: false
+        title: forTools ? qsTr("Choose Files for a Tool") : qsTr("Choose Files to Convert")
         fileMode: FileDialog.OpenFiles
-        onAccepted: win.openWheel(win.urlsToUris(selectedFiles), win.width / 2, dropZone.height / 2 + 16)
+        onAccepted: forTools
+            ? win.openTools(win.urlsToUris(selectedFiles), win.width / 2, dropZone.height / 2 + 16)
+            : win.openWheel(win.urlsToUris(selectedFiles), win.width / 2, dropZone.height / 2 + 16)
     }
 
     Wheel {
         id: wheel
         objectName: "wheel"
         theme: theme
+        iconsShown: win.wheelMode === "tools"
+        title: win.wheelMode === "tools" ? qsTr("File tools") : qsTr("Convert and edit")
         onChosen: (id) => {
+            if (win.wheelMode === "tools")
+                return win.openTool(id, win.toolsModel)
             const job = host.run(id, JSON.stringify(win.pending), win.wheelFolder)
             win.finishWheel(job)
             choose.forceActiveFocus()
         }
         onDropped: (id, uris) => {
+            if (win.wheelMode === "tools")
+                return win.openTool(id, JSON.parse(host.tools(JSON.stringify(uris), wheel.rtl)))
             const job = host.run(id, JSON.stringify(uris), win.wheelFolder)
             win.finishWheel(job)
             choose.forceActiveFocus()
@@ -206,6 +253,16 @@ Window {
             win.finishWheel(-1)
             choose.forceActiveFocus()
         }
+    }
+
+    // One tool's window (PV5): options, progress and results.
+    ToolWindow {
+        id: toolWindow
+        objectName: "toolWindow"
+        theme: theme
+        host: host
+        onShow: (uri) => Qt.openUrlExternally(uri.substring(0, uri.lastIndexOf("/") + 1))
+        onClosed: choose.forceActiveFocus()
     }
 
     // Asked once per program that wants to run jobs without a window.

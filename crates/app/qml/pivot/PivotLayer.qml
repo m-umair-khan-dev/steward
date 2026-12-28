@@ -10,6 +10,8 @@
 // - Where Shift does reach the app during a drag (X11), a Shift tap opens
 //   the wheel too: Qt keeps key presses during a drag to itself, so the
 //   tap is seen by polling the Shift state while the drag lasts.
+// - Tools… (menu, palette, win.pivot-tools) opens the tools wheel: a petal
+//   opens that tool's window (PV5), with its options, progress and results.
 // - Other programs reach it over D-Bus (Pivot1 at …/steward/Pivot).
 // Results are put in place by Steward's ops engine, so Undo removes them.
 import QtQuick
@@ -80,6 +82,8 @@ Item {
     property string folder: ""
     property var pending: []
     property bool fromDrag: false
+    property string wheelMode: "convert"   // or "tools"
+    property var toolsModel: null
 
     PivotHost {
         id: host
@@ -89,6 +93,11 @@ Item {
             layer.token = token
             layer.folder = outputFolder
             layer.open(JSON.parse(uris), x, y, false)
+        }
+        onToolsRequested: (uris) => {
+            const w = layer.Window.window
+            if (w) { w.raise(); w.requestActivate() }
+            layer.openTools(JSON.parse(uris), -1, -1)
         }
         onPresentRequested: {
             const w = layer.Window.window
@@ -109,6 +118,7 @@ Item {
     function open(uris, x, y, drag) {
         pending = uris
         fromDrag = drag
+        wheelMode = "convert"
         const m = JSON.parse(host.wheel(JSON.stringify(uris), wheel.rtl))
         if (m.error) {
             say(p.t("Pivot cannot convert “%1”.").arg(decodeURIComponent(m.error.split("/").pop())))
@@ -122,6 +132,29 @@ Item {
             return
         }
         wheel.open(m, x < 0 ? width / 2 : x, y < 0 ? height / 2 : y)
+    }
+    // The tools wheel for these files; a petal opens the tool's window.
+    function openTools(uris, x, y) {
+        pending = uris
+        fromDrag = false
+        const m = JSON.parse(host.tools(JSON.stringify(uris), wheel.rtl))
+        if (m.error) {
+            say(p.t("Pivot cannot work with “%1”.").arg(decodeURIComponent(m.error.split("/").pop())))
+            return
+        }
+        if (!m.petals || !m.petals.length) {
+            say(uris.length > 1 ? p.t("No tool works on all of these files.")
+                                : p.t("No tool works on this file yet."))
+            return
+        }
+        toolsModel = m
+        wheelMode = "tools"
+        wheel.open(m, x < 0 ? width / 2 : x, y < 0 ? height / 2 : y)
+    }
+    function openTool(id, model) {
+        const op = (model.operations || []).find(o => o.id === id)
+        if (op)
+            toolWindow.open(model, op, folder)
     }
     function finish(job) {
         if (token >= 0) {
@@ -218,9 +251,34 @@ Item {
         objectName: "pivotWheel"
         anchors.fill: parent
         theme: stewardTheme
-        onChosen: (id) => layer.finish(host.run(id, JSON.stringify(layer.pending), layer.folder))
-        onDropped: (id, uris) => layer.finish(host.run(id, JSON.stringify(uris), layer.folder))
+        iconsShown: layer.wheelMode === "tools"
+        title: layer.wheelMode === "tools" ? p.t("File tools") : p.t("Convert and edit")
+        onChosen: (id) => {
+            if (layer.wheelMode === "tools")
+                layer.openTool(id, layer.toolsModel)
+            else
+                layer.finish(host.run(id, JSON.stringify(layer.pending), layer.folder))
+        }
+        onDropped: (id, uris) => {
+            if (layer.wheelMode === "tools")
+                layer.openTool(id, JSON.parse(host.tools(JSON.stringify(uris), wheel.rtl)))
+            else
+                layer.finish(host.run(id, JSON.stringify(uris), layer.folder))
+        }
         onCancelled: layer.finish(-1)
+    }
+
+    // One tool's window (PV5). Results are placed by Steward's ops engine,
+    // so Undo removes them; Show selects the first in its folder.
+    ToolWindow {
+        id: toolWindow
+        objectName: "pivotTool"
+        theme: stewardTheme
+        host: host
+        onShow: (uri) => {
+            p.activate("win.files-reveal", decodeURIComponent(String(uri).replace(/^file:\/\//, "")))
+            close()
+        }
     }
 
     // One line for what did not work; it goes by itself.

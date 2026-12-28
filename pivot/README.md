@@ -9,7 +9,7 @@ Pivot converts and transforms files on Linux: pictures, video, audio, PDF pages,
 
 By Muhammad Umair Khan, the author of [Steward](https://github.com/m-umair-khan-dev/steward). GPL-3.0-or-later.
 
-## Status: P1 to P4 are done (the core, the command, the app and its D-Bus API, Pivot inside Steward, the GNOME Shell wheel)
+## Status: P1 to P4 are done; P5 (the tools) has started with Compress
 
 Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap.md`](../docs/tangerine-integration/development-roadmap.md).
 
@@ -26,12 +26,14 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | `Pivot.Ui`: the QML module an app embeds (wheel, job list, theme contract) | Done; Steward uses it in P3 |
 | Inside Steward (P3): Convert… in the menu and palette, the wheel on Steward's drags (a "Convert…" pill), results through Steward's ops engine with Undo, Steward serves Pivot1, the wheel follows Steward's Appearance | Done on Steward's local `pivot-inside` branch, with 7 e2e scenarios |
 | GNOME Shell drag wheel (P4): `shell/`, the drop wheel window and its private `Shell1` door | Code done, installed with `make shell-install`. The gesture needs a check on a real session (HUMAN) |
-| Compact tools (P5) | Not started |
+| Tools (P5): `tool:<name>` operations with their own options, checked once in the core for `pivot run --set`, D-Bus and the windows | Started. The frame is done: the tools wheel (with Pivot's own icons), one tool window for every tool (options, progress, Stop, results with sizes, errors), in Pivot's app (Use a Tool…) and in Steward (Tools…) |
+| Compress (P5): pictures (JPEG, PNG, WebP, HEIC, AVIF) through vips, kept upright, colour profile kept | Done, with engine, command-line, D-Bus and Steward e2e tests. Video, audio and PDF next |
 | GNOME Shell drag spike (P0) | Not written. It needs a real desktop session (HUMAN) |
 
 ## Using it
 
-- **The app:** "Pivot" in the app grid, or `pivot-app [FILE…]`. Drop files on the window (or Choose Files…) and pick a format on the wheel. Arrow keys move round the wheel, Enter picks, Escape closes it. Started again with files, it hands them to the Pivot that is already open.
+- **The app:** "Pivot" in the app grid, or `pivot-app [FILE…]`. Drop files on the window (or Choose Files…) and pick a format on the wheel. Arrow keys move round the wheel, Enter picks, Escape closes it. Use a Tool… opens the tools wheel for the files you choose; a tool's window shows its options, then the result and how much smaller it is. Started again with files, it hands them to the Pivot that is already open.
+- **Tools from the command line:** `pivot ops FILE` lists the tools with their options; `pivot run compress --set level=strong photo.jpg` saves `photo (compressed).jpg` beside it.
 - **From a file manager:** right-click › Scripts › Convert with Pivot in Files; Convert with Pivot in Dolphin and Nemo. Thunar keeps its actions in one file Pivot does not edit, so add [`data/integrations/thunar/uca-action.xml`](data/integrations/thunar/uca-action.xml) by hand.
 - **From another program:** call the Pivot1 interface on `io.github.m_umair_khan_dev.pivot` ([`interfaces/io.github.m_umair_khan_dev.Pivot1.xml`](interfaces/io.github.m_umair_khan_dev.Pivot1.xml)), or use the `pivot-client` crate from Rust. Pivot starts on demand. A program that wants to run jobs without showing Pivot's window (`interactive: false`) is asked about once, in the window; the answers are kept in `~/.config/pivot/allowed-apps.json`.
 

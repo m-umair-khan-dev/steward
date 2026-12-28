@@ -80,6 +80,12 @@ pub mod qobject {
         #[cxx_name = "presentRequested"]
         fn present_requested(self: Pin<&mut PivotHost>);
 
+        /// Steward's Tools… asked for the tools wheel for these files (a
+        /// JSON list of URIs).
+        #[qsignal]
+        #[cxx_name = "toolsRequested"]
+        fn tools_requested(self: Pin<&mut PivotHost>, uris: QString);
+
         /// A program asked to run jobs without showing a window. Answer
         /// with `allowAnswered(token, allowed)`.
         #[qsignal]
@@ -91,6 +97,25 @@ pub mod qobject {
         /// cannot work with.
         #[qinvokable]
         fn wheel(self: &PivotHost, uris: &QString, rtl: bool) -> QString;
+
+        /// The tools wheel for these files: petals with icons, the "More"
+        /// list, the centre text, each tool's operation (label, description,
+        /// options) under `operations`, and `files` with each name and size;
+        /// or `error` naming a file Pivot cannot work with.
+        #[qinvokable]
+        fn tools(self: &PivotHost, uris: &QString, rtl: bool) -> QString;
+
+        /// Starts a tool with its options (a JSON object, as
+        /// job.schema.json `#/$defs/options`); returns the job id, or -1.
+        #[qinvokable]
+        #[cxx_name = "runWith"]
+        fn run_with(
+            self: Pin<&mut PivotHost>,
+            operation: &QString,
+            uris: &QString,
+            output_folder: &QString,
+            options: &QString,
+        ) -> i64;
 
         /// Starts an operation; returns the job id, or -1 if it did not start.
         /// `output_folder` is a folder URI, or empty for beside each file.
@@ -251,11 +276,69 @@ impl qobject::PivotHost {
         q(&value.to_string())
     }
 
+    fn tools(&self, uris: &QString, rtl: bool) -> QString {
+        let uris = uris_of(uris);
+        let value = match host::tools_fit(&uris) {
+            Ok(fit) => {
+                let w = wheel::wheel(&fit.operations, rtl);
+                let files: Vec<_> = uris
+                    .iter()
+                    .zip(&fit.sizes)
+                    .map(|(uri, bytes)| {
+                        let path = host::to_path(uri);
+                        serde_json::json!({
+                            "uri": uri,
+                            "name": path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+                            "bytes": bytes,
+                            "size": wheel::size(*bytes),
+                        })
+                    })
+                    .collect();
+                serde_json::json!({
+                    "petals": w.petals,
+                    "more": w.more,
+                    "centre": wheel::centre(fit.count, fit.bytes),
+                    "count": fit.count,
+                    "bytes": fit.bytes,
+                    "size": wheel::size(fit.bytes),
+                    "operations": fit.operations,
+                    "files": files,
+                })
+            }
+            Err(file) => serde_json::json!({ "error": file }),
+        };
+        q(&value.to_string())
+    }
+
+    fn run_with(
+        self: Pin<&mut Self>,
+        operation: &QString,
+        uris: &QString,
+        output_folder: &QString,
+        options: &QString,
+    ) -> i64 {
+        let Ok(options) = serde_json::from_str::<pivot_core::tool::Options>(&options.to_string())
+        else {
+            return -1;
+        };
+        self.start(operation, uris, output_folder, options)
+    }
+
     fn run(
         self: Pin<&mut Self>,
         operation: &QString,
         uris: &QString,
         output_folder: &QString,
+    ) -> i64 {
+        self.start(operation, uris, output_folder, Default::default())
+    }
+
+    fn start(
+        self: Pin<&mut Self>,
+        operation: &QString,
+        uris: &QString,
+        output_folder: &QString,
+        options: pivot_core::tool::Options,
     ) -> i64 {
         let Some(operation) = OperationId::parse(&operation.to_string()) else {
             return -1;
@@ -270,7 +353,7 @@ impl qobject::PivotHost {
             inputs,
             output_folder: (!folder.is_empty()).then(|| host::to_path(&folder)),
             replace_original: false,
-            options: Default::default(),
+            options,
         };
         host::queue().start(request) as i64
     }
@@ -369,6 +452,13 @@ impl UiSink for Sink {
         let app = app.to_string();
         self.0
             .queue(move |this| this.allow_requested(token as i64, q(&app)))
+            .is_ok()
+    }
+
+    fn show_tools(&self, uris: &[String]) -> bool {
+        let uris = serde_json::to_string(uris).unwrap_or_else(|_| "[]".into());
+        self.0
+            .queue(move |this| this.tools_requested(q(&uris)))
             .is_ok()
     }
 }

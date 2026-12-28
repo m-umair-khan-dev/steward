@@ -46,6 +46,8 @@ Item {
     // Icons above the labels, for the tools wheel (P5). The host turns an
     // icon name from the model into a URL; the conversion wheel shows text.
     property bool iconsShown: false
+    // What screen readers call the wheel.
+    property string title: qsTr("Convert and edit")
     property var iconSource: (name) => ""
     // The centre is a hole: what lies under the wheel (often the file
     // itself) shows through. Its pill reads the size, or the file count, and
@@ -148,7 +150,7 @@ Item {
     focus: visible
 
     Accessible.role: Accessible.PopupMenu
-    Accessible.name: qsTr("Convert and edit")
+    Accessible.name: title
 
     function open(json, x, y) {
         const m = typeof json === "string" ? JSON.parse(json) : json
@@ -390,14 +392,28 @@ Item {
                     id: content
                     anchors.centerIn: parent
                     spacing: 4
-                    Image {
+                    // Pivot's own drawing for the operation, else the host's
+                    // image for the icon name.
+                    Item {
                         id: icon
                         anchors.horizontalCenter: parent.horizontalCenter
-                        visible: wheel.iconsShown && status === Image.Ready
-                        source: wheel.iconsShown && petal.modelData.icon ? wheel.iconSource(petal.modelData.icon) : ""
+                        visible: wheel.iconsShown && (drawn.known || picture.status === Image.Ready)
                         width: wheel.iconSize
                         height: wheel.iconSize
-                        sourceSize: Qt.size(wheel.iconSize * 2, wheel.iconSize * 2)
+                        PivotIcon {
+                            id: drawn
+                            name: petal.modelData.id
+                            size: wheel.iconSize
+                            color: petal.lit ? wheel.theme.accentInk : wheel.theme.ink
+                        }
+                        Image {
+                            id: picture
+                            anchors.fill: parent
+                            visible: !drawn.known
+                            source: wheel.iconsShown && !drawn.known && petal.modelData.icon
+                                    ? wheel.iconSource(petal.modelData.icon) : ""
+                            sourceSize: Qt.size(wheel.iconSize * 2, wheel.iconSize * 2)
+                        }
                     }
                     Text {
                         id: label

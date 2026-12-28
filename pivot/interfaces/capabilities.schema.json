@@ -125,6 +125,10 @@
           "default": false,
           "description": "true when the result replaces the input's content (e.g. strip metadata in place). Clients should confirm."
         },
+        "description": {
+          "type": "string",
+          "description": "Translated. One sentence a tool window shows: what the result is. Absent for conversions."
+        },
         "options": {
           "type": "array",
           "description": "What a tool window asks before running, in order. Absent for conversions.",

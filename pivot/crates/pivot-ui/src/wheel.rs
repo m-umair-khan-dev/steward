@@ -121,6 +121,7 @@ mod tests {
             engine: "e".into(),
             output_mime: format!("x/{n}"),
             destructive: false,
+            description: String::new(),
             options: Vec::new(),
         }
     }

@@ -209,6 +209,8 @@ pub trait Tool: Send + Sync {
     fn name(&self) -> &'static str;
     fn label(&self) -> String;
     fn short_label(&self) -> String;
+    /// One sentence for the tool window: what the result is.
+    fn description(&self) -> String;
     /// A freedesktop icon name.
     fn icon(&self) -> &'static str;
     /// Wheel order among tools; lower first.
