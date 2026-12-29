@@ -29,6 +29,8 @@ pub struct CloudState {
     starting: bool,
     /// The app started the client itself: calls wait until it owns its name.
     held: bool,
+    /// When the app last started the client again after it went away.
+    restarted: Option<std::time::Instant>,
     waiting: Vec<Pending>,
     /// The daemon's Accounts() answer.
     accounts: Value,
@@ -191,6 +193,8 @@ impl Controller {
             later(move |c| {
                 if up {
                     c.cloud_release();
+                } else {
+                    c.cloud_restart();
                 }
                 c.cloud_reload_accounts();
             });
@@ -205,6 +209,31 @@ impl Controller {
             });
         } else {
             self.cloud_release();
+        }
+    }
+
+    /// The client left its name: it crashed, or it was still leaving when
+    /// this window started and found the name taken, so did not start one.
+    /// Without D-Bus activation (development, tests, the Flatpak) nothing
+    /// else brings it back, so it is started again from beside us, at most
+    /// once every few seconds in case it cannot stay up. It leaves at once
+    /// if another took the name meanwhile.
+    fn cloud_restart(&mut self) {
+        const AGAIN_AFTER: std::time::Duration = std::time::Duration::from_secs(5);
+        if self
+            .cloud
+            .restarted
+            .is_some_and(|at| at.elapsed() < AGAIN_AFTER)
+        {
+            return;
+        }
+        let Some(binary) = daemon_binary() else {
+            return;
+        };
+        self.cloud.restarted = Some(std::time::Instant::now());
+        match std::process::Command::new(&binary).spawn() {
+            Ok(_) => steward_core::log_info!("the OneDrive client left; started it again"),
+            Err(e) => glib::g_warning!("steward", "OneDrive client did not start again: {e}"),
         }
     }
 

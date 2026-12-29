@@ -472,6 +472,25 @@ def test_E15_20_a_crash_between_a_change_and_its_record(app_factory, home, graph
     assert not cloud(app)["accounts"][0]["status"]["problems"]
 
 
+def daemons() -> set[str]:
+    done = subprocess.run(["pgrep", "-x", "steward-cloud"], capture_output=True, text=True)
+    return set(done.stdout.split())
+
+
+def test_E15_30_the_client_comes_back_while_the_window_stays_open(app_factory, home, graph):
+    """The daemon dies with the window open (or was still leaving when the
+    window started): the window starts it again, and syncing goes on."""
+    graph.put("a.txt", "v1")
+    app, root = synced(app_factory, home, graph)
+    before = daemons()
+    assert before, "the daemon runs"
+    subprocess.run(["pkill", "-9", "-x", "steward-cloud"], check=True)
+    wait_for(lambda: daemons() and not daemons() & before, "a new daemon", timeout=20)
+    (root / "b.txt").write_text("made after")
+    assert same(root, graph) == {"a.txt": b"v1", "b.txt": b"made after"}
+    assert app.running()
+
+
 def test_E15_21_an_upload_goes_on_after_the_daemon_dies(app_factory, home, graph):
     app, root = synced(app_factory, home, graph)
     graph.piece_wait = 1.5
