@@ -879,6 +879,59 @@ fn pv6_08_a_pdf_becomes_markdown_and_through_it_word_and_epub() {
     no_work_left(&d);
 }
 
+/// Pivot's PDF to Markdown helper (pdf_oxide), built beside these tests.
+fn markdown_helper() -> Option<PathBuf> {
+    if std::env::var_os("PIVOT_PDF_MARKDOWN").is_some_and(|v| v == "builtin") {
+        return None;
+    }
+    let exe = std::env::current_exe().ok()?;
+    let helper = exe.parent()?.parent()?.join("pivot-pdf-markdown");
+    // The dev image builds it with the tests; it must not be skipped there.
+    assert!(
+        helper.is_file() || std::env::var_os("PIVOT_REQUIRE_ENGINES").is_none(),
+        "no {} in the dev image",
+        helper.display()
+    );
+    helper.is_file().then_some(helper)
+}
+
+#[test]
+fn pv6_13_a_pdf_keeps_its_headings_and_tables_in_markdown() {
+    let r = runner();
+    if !have(&r, &["pandoc", "libreoffice", "poppler"]) || markdown_helper().is_none() {
+        return;
+    }
+    let d = temp("pdf-structure");
+    let source = d.join("budget.md");
+    std::fs::write(
+        &source,
+        "# Budget\n\nThe year in short.\n\n## Costs\n\n\
+         | Item | Cost |\n|---|---|\n| Rent | 1200 |\n| Power | 85 |\n",
+    )
+    .unwrap();
+    let result = convert(&r, &source, Format::Docx);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let result = convert(&r, &d.join("budget.docx"), Format::Pdf);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    std::fs::remove_file(&source).unwrap();
+    let result = convert(&r, &d.join("budget.pdf"), Format::Md);
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let md = std::fs::read_to_string(d.join("budget.md")).unwrap();
+    assert!(md.contains("# Budget"), "{md}");
+    assert!(md.contains("## Costs"), "{md}");
+    let rows: Vec<&str> = md.lines().filter(|l| l.starts_with('|')).collect();
+    assert!(
+        rows.iter()
+            .any(|l| l.contains("Rent") && l.contains("1200")),
+        "{md}"
+    );
+    assert!(
+        rows.iter().any(|l| l.contains("Power") && l.contains("85")),
+        "{md}"
+    );
+    no_work_left(&d);
+}
+
 #[test]
 fn pv6_10_pdf_pages_become_svg_drawings() {
     let r = runner();

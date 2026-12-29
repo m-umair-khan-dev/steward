@@ -27,6 +27,7 @@ root="$stage/root"
 
 install -D -m 0755 dist/pivot "$root/usr/bin/pivot"
 install -D -m 0755 dist/pivot-app "$root/usr/bin/pivot-app"
+install -D -m 0755 dist/pivot-pdf-markdown "$root/usr/libexec/pivot/pivot-pdf-markdown"
 install -D -m 0644 "data/$app_id.desktop" "$root/usr/share/applications/$app_id.desktop"
 install -d "$root/usr/share/dbus-1/services"
 sed 's|@BINDIR@|/usr/bin|' "data/$app_id.service.in" > "$root/usr/share/dbus-1/services/$app_id.service"

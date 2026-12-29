@@ -31,15 +31,17 @@ build: image volumes ## Build the pivot command
 	$(RUN) cargo build --workspace
 
 test: image volumes ## Unit and engine tests, sandbox on and forced off
+	$(RUN) cargo build -p pivot-pdf-markdown
 	$(RUN) cargo test --workspace
 	$(RUN) env PIVOT_NO_SANDBOX=1 cargo test --workspace --test engines --test tools
+	$(RUN) env PIVOT_PDF_MARKDOWN=builtin cargo test -p pivot-core --test engines -- pv6_08
 
 dbus-test: build ## The Pivot1 D-Bus contract against a real pivot-app, on a private bus
 	$(RUN) dbus-run-session -- python3 -m pytest -q -p no:cacheprovider tests/dbus
 	$(RUN) env PIVOT_APP=/var/cache/cargo-target/debug/pivot-app dbus-run-session -- cargo test -p pivot-client --test live -- --test-threads=1
 
-dist: image volumes ## Build optimised pivot and pivot-app into dist/
-	$(RUN) sh -c 'cargo build --release -p pivot-cli -p pivot-app && mkdir -p dist && cp /var/cache/cargo-target/release/pivot /var/cache/cargo-target/release/pivot-app dist/'
+dist: image volumes ## Build optimised pivot, pivot-app and the PDF to Markdown helper into dist/
+	$(RUN) sh -c 'cargo build --release -p pivot-cli -p pivot-app -p pivot-pdf-markdown && mkdir -p dist && cd /var/cache/cargo-target/release && cp pivot pivot-app pivot-pdf-markdown /workspace/dist/'
 
 deb: dist ## Pivot's own .deb, into dist/ (it brings its engines as Recommends)
 	$(RUN) packaging/build-deb dist
@@ -67,6 +69,7 @@ APP_ID := io.github.m_umair_khan_dev.pivot
 install: dist ## Install the command, the app, its desktop entry, D-Bus activation and file-manager entries
 	install -D -m 0755 dist/pivot $(PREFIX)/bin/pivot
 	install -D -m 0755 dist/pivot-app $(PREFIX)/bin/pivot-app
+	install -D -m 0755 dist/pivot-pdf-markdown $(PREFIX)/libexec/pivot/pivot-pdf-markdown
 	install -D -m 0644 data/$(APP_ID).desktop $(DATA)/applications/$(APP_ID).desktop
 	install -d $(DATA)/dbus-1/services
 	sed 's|@BINDIR@|$(PREFIX)/bin|' data/$(APP_ID).service.in > $(DATA)/dbus-1/services/$(APP_ID).service
@@ -81,7 +84,8 @@ install: dist ## Install the command, the app, its desktop entry, D-Bus activati
 	    echo "Install them with: sudo apt install$$missing"; fi
 
 uninstall: ## Remove everything install put in place
-	rm -f $(PREFIX)/bin/pivot $(PREFIX)/bin/pivot-app
+	rm -f $(PREFIX)/bin/pivot $(PREFIX)/bin/pivot-app $(PREFIX)/libexec/pivot/pivot-pdf-markdown
+	-rmdir $(PREFIX)/libexec/pivot 2>/dev/null
 	rm -f $(DATA)/applications/$(APP_ID).desktop $(DATA)/dbus-1/services/$(APP_ID).service
 	rm -f "$(DATA)/nautilus/scripts/Convert with Pivot" $(DATA)/kio/servicemenus/pivot.desktop $(DATA)/nemo/actions/pivot.nemo_action
 	-update-desktop-database $(DATA)/applications 2>/dev/null

@@ -9,6 +9,7 @@
 
 use std::collections::BTreeSet;
 use std::ffi::OsString;
+use std::path::PathBuf;
 
 use super::{
     Engine, EngineInfo, Output, Paths, Plan, PlanError, ProgressState, Step, find_program,
@@ -65,9 +66,52 @@ pub(crate) const HTML: &str = "pdftohtml";
 /// The Markdown [`markdown_steps`] leave in the work folder.
 pub(crate) const MARKDOWN: &str = "text.md";
 
-/// Steps that leave the PDF's text as Markdown in [`MARKDOWN`]: `pdftohtml`
-/// (`program`) reports the text, Pivot writes the Markdown.
-pub(crate) fn markdown_steps(program: std::path::PathBuf, paths: &Paths) -> Vec<Step> {
+/// Pivot's PDF to Markdown helper, `pivot-pdf-markdown` (pdf_oxide). It
+/// finds headings, lists and tables that Pivot's own converter misses
+/// (tests/quality/pdf-markdown.md), and runs in the sandbox like any engine.
+pub(crate) const HELPER: &str = "pivot-pdf-markdown";
+
+/// Where [`HELPER`] is, if it is installed: beside Pivot's program (and one
+/// folder up, for test programs in Cargo's `deps`), in `../libexec/pivot`
+/// beside it (`/usr/libexec/pivot`, `~/.local/libexec/pivot`), or on `PATH`.
+/// `PIVOT_PDF_MARKDOWN` names another file, or `builtin` for Pivot's own
+/// converter.
+pub(crate) fn markdown_helper() -> Option<PathBuf> {
+    match std::env::var_os("PIVOT_PDF_MARKDOWN") {
+        Some(v) if v == "builtin" => return None,
+        Some(v) => return Some(PathBuf::from(v)).filter(|p| p.is_file()),
+        None => {}
+    }
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    let mut places = vec![dir.join(HELPER), dir.join("../libexec/pivot").join(HELPER)];
+    if let Some(up) = dir.parent() {
+        places.push(up.join(HELPER));
+    }
+    places
+        .into_iter()
+        .find(|p| p.is_file())
+        .and_then(|p| p.canonicalize().ok())
+        .or_else(|| find_program(HELPER))
+}
+
+/// Steps that leave the PDF's text as Markdown in [`MARKDOWN`]: by
+/// [`HELPER`] where it is installed, else `pdftohtml` (`program`) reports
+/// the text and Pivot writes the Markdown.
+pub(crate) fn markdown_steps(program: PathBuf, paths: &Paths) -> Vec<Step> {
+    markdown_steps_with(markdown_helper(), program, paths)
+}
+
+fn markdown_steps_with(helper: Option<PathBuf>, program: PathBuf, paths: &Paths) -> Vec<Step> {
+    if let Some(helper) = helper {
+        return vec![Step::Run {
+            program: helper,
+            args: vec![
+                paths.input.as_os_str().to_owned(),
+                paths.out_dir.join(MARKDOWN).into_os_string(),
+            ],
+        }];
+    }
     vec![
         Step::Run {
             program,
@@ -215,5 +259,37 @@ mod tests {
             Some(0.5)
         );
         assert_eq!(Poppler.progress("Syntax Error: x", &mut s), None);
+    }
+
+    fn program_of(steps: &[Step]) -> Option<&std::path::Path> {
+        match steps.first()? {
+            Step::Run { program, .. } => Some(program),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn markdown_comes_from_the_helper_when_it_is_installed() {
+        let paths = Paths {
+            input: std::path::Path::new("/in/a.pdf"),
+            out_dir: std::path::Path::new("/out"),
+        };
+        let helper = PathBuf::from("/usr/libexec/pivot").join(HELPER);
+        let steps = markdown_steps_with(Some(helper.clone()), "/usr/bin/pdftohtml".into(), &paths);
+        assert_eq!(steps.len(), 1);
+        assert_eq!(program_of(&steps), Some(helper.as_path()));
+        let Step::Run { args, .. } = &steps[0] else {
+            unreachable!()
+        };
+        assert_eq!(args, &["/in/a.pdf", "/out/text.md"]);
+
+        // Without it, pdftohtml reports the text and Pivot writes Markdown.
+        let steps = markdown_steps_with(None, "/usr/bin/pdftohtml".into(), &paths);
+        assert_eq!(steps.len(), 2);
+        assert_eq!(
+            program_of(&steps),
+            Some(std::path::Path::new("/usr/bin/pdftohtml"))
+        );
+        assert!(matches!(steps[1], Step::Native(_)));
     }
 }

@@ -179,6 +179,15 @@ impl Sandbox {
         ] {
             c.arg("--ro-bind-try").arg(etc).arg(etc);
         }
+        // A program of Pivot's own outside /usr (its PDF to Markdown helper
+        // in a build folder or ~/.local) is shown read-only where it is.
+        if program.is_absolute()
+            && !["/usr", "/bin", "/sbin", "/lib", "/lib32", "/lib64"]
+                .iter()
+                .any(|top| program.starts_with(top))
+        {
+            c.arg("--ro-bind").arg(program).arg(program);
+        }
         for (real, name) in inputs {
             c.arg("--ro-bind")
                 .arg(real)
