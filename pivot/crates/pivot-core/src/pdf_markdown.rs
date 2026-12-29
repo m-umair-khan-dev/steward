@@ -81,11 +81,14 @@ fn parse(xml: &str) -> Vec<Page> {
                 .and_then(|id| fonts.get(id).copied())
                 .unwrap_or(0.0);
             let text = inline(body);
-            if !text.trim().is_empty() {
+            let width = attr(tag, "width").unwrap_or(0.0);
+            // pdftohtml gives turned text no width: a margin stamp, the
+            // labels inside a figure. It is not the document's text flow.
+            if !text.trim().is_empty() && width > 0.0 {
                 page.runs.push(Run {
                     top: attr(tag, "top").unwrap_or(0.0),
                     left: attr(tag, "left").unwrap_or(0.0),
-                    width: attr(tag, "width").unwrap_or(0.0),
+                    width,
                     height: attr(tag, "height").unwrap_or(0.0),
                     size,
                     text,
@@ -189,6 +192,12 @@ fn escape(s: &str) -> String {
     out
 }
 
+/// Whether two runs share more than half the narrower one's width.
+fn overlap_across(a: &Run, b: &Run) -> bool {
+    let shared = (a.left + a.width).min(b.left + b.width) - a.left.max(b.left);
+    shared > a.width.min(b.width) * 0.5
+}
+
 /// Runs at the same height joined into lines, top to bottom; each line's
 /// runs left to right, a space where there is a gap between them.
 fn lines(page: &Page) -> Vec<Line> {
@@ -200,10 +209,14 @@ fn lines(page: &Page) -> Vec<Line> {
     for run in runs {
         let middle = run.top + run.height / 2.0;
         match groups.last_mut() {
+            // Not a run drawn over another, though: two pieces of text in
+            // the same place across are on different lines (a figure's
+            // title behind a heading).
             Some(group)
                 if group
                     .iter()
-                    .any(|r| middle > r.top && middle < r.top + r.height) =>
+                    .any(|r| middle > r.top && middle < r.top + r.height)
+                    && !group.iter().any(|r| overlap_across(r, &run)) =>
             {
                 group.push(run)
             }
@@ -296,8 +309,12 @@ fn list_item(text: &str) -> Option<&str> {
 
 /// Adds `next` to a paragraph, joining a word broken at the line's end.
 fn join(text: &mut String, next: &str) {
-    if text.ends_with('-') && !text.ends_with(" -") && next.starts_with(|c: char| c.is_lowercase())
-    {
+    let broken = text.ends_with('-') && !text.ends_with(" -");
+    let first_word = next.split_whitespace().next().unwrap_or("");
+    if broken && first_word.contains('-') {
+        // "English-" + "to-German": a compound, so the hyphen stays and the
+        // parts meet.
+    } else if broken && next.starts_with(|c: char| c.is_lowercase()) {
         text.pop();
     } else if !text.is_empty() {
         text.push(' ');
@@ -375,6 +392,7 @@ pub fn from_pdftohtml_xml(xml: &str) -> String {
                 if let (Some(Block::Heading(m, text)), Some(prev)) = (blocks.last_mut(), &last)
                     && *m == n
                     && i > 0
+                    && (prev.size - line.size).abs() < 0.5
                     && line.top - prev.top < line.height * 1.6
                 {
                     text.push(' ');
@@ -544,5 +562,43 @@ mod tests {
         let mut t = "a well-".to_string();
         join(&mut t, "Known name");
         assert_eq!(t, "a well- Known name", "only a lower-case word joins");
+        let mut t = "the trans-".to_string();
+        join(&mut t, "lation task");
+        assert_eq!(t, "the translation task");
+        let mut t = "the English-".to_string();
+        join(&mut t, "to-German task");
+        assert_eq!(
+            t, "the English-to-German task",
+            "a compound keeps its hyphen"
+        );
+    }
+
+    #[test]
+    fn text_drawn_over_text_is_not_one_line() {
+        let xml = "<pdf2xml><page number=\"1\" height=\"1000\">\
+            <fontspec id=\"1\" size=\"12\" family=\"Times\" color=\"#000000\"/>\
+            <fontspec id=\"2\" size=\"16\" family=\"Times\" color=\"#000000\"/>\
+            <text top=\"300\" left=\"100\" width=\"300\" height=\"15\" font=\"1\">Body text here.</text>\
+            <text top=\"111\" left=\"162\" width=\"184\" height=\"16\" font=\"1\">Attention Visualizations</text>\
+            <text top=\"91\" left=\"162\" width=\"214\" height=\"34\" font=\"2\">Input Layer</text>\
+            </page></pdf2xml>";
+        let md = from_pdftohtml_xml(xml);
+        assert!(
+            !md.contains("LayerAttention") && !md.contains("Layer Attention"),
+            "{md}"
+        );
+        assert!(md.contains("Attention Visualizations"), "{md}");
+    }
+
+    #[test]
+    fn turned_text_is_left_out() {
+        let xml = "<pdf2xml><page number=\"1\" height=\"1000\">\
+            <fontspec id=\"1\" size=\"12\" family=\"Times\" color=\"#000000\"/>\
+            <fontspec id=\"9\" size=\"30\" family=\"Times\" color=\"#7f7f7f\"/>\
+            <text top=\"300\" left=\"100\" width=\"300\" height=\"15\" font=\"1\">Body text here.</text>\
+            <text top=\"290\" left=\"40\" width=\"0\" height=\"27\" font=\"9\">arXiv:1706.03762v7</text>\
+            </page></pdf2xml>";
+        let md = from_pdftohtml_xml(xml);
+        assert_eq!(md.trim(), "Body text here.");
     }
 }
