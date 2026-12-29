@@ -177,9 +177,11 @@ Item {
                                    && (!hasCuts || (cuts.length > 0 && keptParts > 0
                                                     && (values.result !== "join" || removed.length > 0)))
     // "remove_all" is the editor's own button when there are fields; turning
-    // and flipping are the area editor's buttons.
+    // and flipping are the area editor's buttons; Redact's colour is a row
+    // of swatches in its editor.
     readonly property var shownOptions: options.filter(o => !(hasFields && o.key === "remove_all")
-                                                            && !(hasArea && (o.key === "rotate" || o.key === "flip")))
+                                                            && !(hasArea && (o.key === "rotate" || o.key === "flip"))
+                                                            && !(hasCovers && o.key === "color"))
 
     // "Show" on a result: the host decides how (select it in Steward, open
     // the folder elsewhere).
@@ -1919,6 +1921,58 @@ Item {
                 font.family: tool.theme.family
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
+            }
+            // The colour, as swatches; one is chosen.
+            Row {
+                spacing: 4
+                Accessible.role: Accessible.Grouping
+                Accessible.name: qsTr("Colour")
+                Repeater {
+                    model: [
+                        { value: "black", label: qsTr("Black") }, { value: "white", label: qsTr("White") },
+                        { value: "red", label: qsTr("Red") }, { value: "orange", label: qsTr("Orange") },
+                        { value: "yellow", label: qsTr("Yellow") }, { value: "green", label: qsTr("Green") },
+                        { value: "blue", label: qsTr("Blue") }, { value: "purple", label: qsTr("Purple") }
+                    ]
+                    Rectangle {
+                        id: swatch
+                        required property var modelData
+                        readonly property bool checked: (tool.values.color || "black") === modelData.value
+                        width: 44
+                        height: 44
+                        radius: tool.theme.radiusSmall
+                        color: "transparent"
+                        border.color: activeFocus ? tool.theme.focus : (checked ? tool.theme.accent : "transparent")
+                        border.width: 2
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: modelData.label
+                        Accessible.checkable: true
+                        Accessible.checked: checked
+                        Accessible.onPressAction: tool.setValue("color", modelData.value)
+                        Keys.onSpacePressed: tool.setValue("color", modelData.value)
+                        Keys.onReturnPressed: tool.setValue("color", modelData.value)
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 28
+                            height: 28
+                            radius: 14
+                            color: tool.coverColours[swatch.modelData.value]
+                            border.color: tool.theme.outline
+                            PivotIcon {
+                                anchors.centerIn: parent
+                                visible: swatch.checked
+                                name: "check"
+                                size: 16
+                                color: ["white", "yellow", "orange"].indexOf(swatch.modelData.value) >= 0 ? "black" : "white"
+                            }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: tool.setValue("color", swatch.modelData.value)
+                        }
+                    }
+                }
             }
             // A PDF's pages, one at a time.
             Row {
