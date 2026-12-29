@@ -153,9 +153,16 @@ def html_text(markup: str) -> str:
     return " ".join(p.parts)
 
 
+# Where a word ends in office XML: paragraphs, cells, tabs, breaks and
+# spaces. Other tags vanish, since Word splits one word into runs ("Sim",
+# "ple") when its formatting history changes mid-word.
+BREAKS = re.compile(r"</(w:p|w:tc|a:p|text:p|text:h|table:table-cell|si|c)>"
+                    r"|<(w:tab|w:br|w:cr|text:s|text:tab|text:line-break)\b[^>]*/?>")
+
+
 def xml_text(markup: str) -> str:
-    """Text of an XML part: tags become spaces, so words do not join."""
-    return re.sub(r"<[^>]+>", " ", markup)
+    """Text of an XML part, words kept whole across formatting runs."""
+    return re.sub(r"<[^>]+>", "", BREAKS.sub(" ", markup))
 
 
 def run(*args, timeout=600) -> subprocess.CompletedProcess:
@@ -174,7 +181,8 @@ def pdf_pages(path: Path) -> int | None:
 
 def zip_text(path: Path, parts: re.Pattern) -> str:
     with zipfile.ZipFile(path) as z:
-        return " ".join(xml_text(z.read(n).decode("utf-8", "replace"))
+        # A cell's formula (<f>SUM(A7:C7)</f>) is not its text; its value is.
+        return " ".join(xml_text(re.sub(r"<f\b[^>]*>[^<]*</f>", "", z.read(n).decode("utf-8", "replace")))
                         for n in sorted(z.namelist()) if parts.search(n))
 
 
@@ -252,7 +260,7 @@ def main() -> int:
     rows = []
     for name, op, options in CASES:
         doc = docs[name]
-        work = OUT / f"{doc.stem}-{op.replace(':', '-')}"
+        work = OUT / f"{doc.name.replace('.', '-')}-{op.replace(':', '-')}"
         if work.exists():
             subprocess.run(["rm", "-rf", str(work)], check=True)
         work.mkdir(parents=True)
@@ -301,6 +309,10 @@ def main() -> int:
             ref = reference_pdf.get(doc.name)
             source = text_of(ref) if ref else ""
             row["reference"] = "Pivot's PDF of it"
+        elif doc.suffix == ".md":
+            # Markdown as read, not its markup (link addresses, code fences).
+            source = run("pandoc", "-f", "markdown", "-t", "plain", str(doc)).stdout
+            row["reference"] = "the source"
         else:
             source = text_of(doc)
             row["reference"] = "the source"
