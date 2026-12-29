@@ -59,7 +59,7 @@ RUN := $(COMPOSE) run --rm
 
 
 .PHONY: observe observe-down qml-profile
-.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-test flatpak-test arch-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
+.PHONY: deb-base help init images fixture app shell test e2e lint lint-host check check-all lockfile down clean i18n deb deb-dev deb-test flatpak-test arch-test flatpak-e2e-build flatpak-e2e keys apt-e2e publish-apt perf shots demo flatpak site site-test site-preview store-images
 
 help: ## Show this help
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-11s %s\n", $$1, $$2}'
@@ -101,6 +101,7 @@ DEB_BUILD = docker $(if $(CI_CACHE),buildx )build -f docker/desktop.Dockerfile \
 	--build-arg UBUNTU_IMAGE=$(UBUNTU_IMAGE) --build-arg UBUNTU_VERSION=$(UBUNTU_VERSION) \
 	--build-arg CARGO_DEB_VERSION=$(CARGO_DEB_VERSION) \
 	--build-arg STEWARD_ONEDRIVE_CLIENT_ID=$(STEWARD_ONEDRIVE_CLIENT_ID) \
+	$(if $(DEB_FEATURES),--build-arg STEWARD_FEATURES=$(DEB_FEATURES)) \
 	--build-arg STEWARD_ONEDRIVE_TENANT=$(STEWARD_ONEDRIVE_TENANT)
 
 # In CI the toolchain stages (Ubuntu packages, Rust, lintian, cargo-deb) are
@@ -115,6 +116,10 @@ deb-base:
 deb: deb-base ## Build the .deb for UBUNTU_VERSION into dist/
 	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) --target artifact --output type=local,dest=dist/$(UBUNTU_VERSION) .
 	@ls -l dist/$(UBUNTU_VERSION)
+
+deb-dev: ## A .deb for testing that can send traces to make observe (set STEWARD_OTLP to use them); never for release
+	$(MAKE) deb DEB_FEATURES=steward/observe
+	@echo "Not for release: built with steward/observe, in dist/$(UBUNTU_VERSION)"
 
 deb-test: ## Install the .deb in a clean Ubuntu and run the smoke scenarios (deb=FILE: one you have)
 	$(if $(deb),rm -rf dist/given && mkdir -p dist/given && cp "$(deb)" dist/given/)
