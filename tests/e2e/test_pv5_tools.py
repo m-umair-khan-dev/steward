@@ -866,6 +866,11 @@ def test_PV6_07_a_pdf_converts_to_markdown_and_to_word(app, home):
     out = folder / "minutes.md"
     wait_for(lambda: out.exists(), "the Markdown", timeout=30)
     assert out.read_text() == "Page 1\n\nPage 2\n"
+    # Steward selects what a conversion made once it hears the job finished,
+    # which can be after the file appears; wait for that, then choose the PDF.
+    wait_for(lambda: app.folder()["selection"] not in ([], ["minutes.pdf"]), "the Markdown selected")
+    app.select("minutes.pdf")
+    wait_for(lambda: app.folder()["selection"] == ["minutes.pdf"], "the PDF selected again")
     app.action("win.pivot-convert")
     wait_for(lambda: "Convert to DOCX" in app.a11y_names(), "the wheel again", timeout=15)
     app.a11y_click("Convert to DOCX", role="menu item", within="Convert and edit")
@@ -915,7 +920,9 @@ def test_PV6_09_a_pdf_to_svg_drawings_and_to_html_from_more(app, home):
              timeout=30)
     assert all(p.read_text().lstrip().startswith("<?xml") for p in pages.iterdir())
 
-    # Steward selects the drawings it made; the PDF is chosen again.
+    # Steward selects the drawings it made once it hears the job finished,
+    # which can be after they appear; wait for that, then choose the PDF again.
+    wait_for(lambda: app.folder()["selection"] not in ([], ["plan.pdf"]), "the drawings selected")
     app.select("plan.pdf")
     wait_for(lambda: app.folder()["selection"] == ["plan.pdf"], "the PDF selected again")
     app.action("win.pivot-convert")
