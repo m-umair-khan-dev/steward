@@ -69,12 +69,12 @@ Item {
             onStatusChanged: if (status === Image.Ready) Qt.callLater(root.swap)
         }
     }
-    // The tint, from one component the whole window shares (Theme.tint),
+    // The tint, from one component the whole window shares (Theme.tintEffect),
     // rather than each icon loading the file again.
     Loader {
         anchors.fill: parent
         active: Theme.effects
-        sourceComponent: Theme.tint
+        sourceComponent: Theme.tintEffect
         onLoaded: {
             item.source = image
             item.colorizationColor = Qt.binding(() => root.color)
