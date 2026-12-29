@@ -163,6 +163,7 @@ const INTERFACE: &str = r#"
       <arg type="u" name="days" direction="in"/><arg type="s" name="json" direction="out"/>
     </method>
     <signal name="AccountsChanged"/>
+    <signal name="Leaving"/>
     <signal name="StateChanged"><arg type="s" name="id"/></signal>
     <signal name="SignInFinished"><arg type="s" name="id"/><arg type="s" name="error"/></signal>
   </interface>
@@ -2133,6 +2134,12 @@ fn main() -> ExitCode {
     glib_unix::unix_signal_add_once(15, move || end.quit());
     main_loop.run();
     with(|d| {
+        // Said before the name goes, so an open window does not start a
+        // new client that would take the documents' locks again.
+        d.emit("Leaving", None);
+        if let Some(c) = &d.connection {
+            let _ = c.flush_sync(gio::Cancellable::NONE);
+        }
         let ids: Vec<String> = d.workers.keys().cloned().collect();
         d.stop_workers(&ids);
         d.unlock_documents(&ids);
