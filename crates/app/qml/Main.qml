@@ -366,6 +366,9 @@ Window {
     property double popoverAnchorTime: 0
     // The picture of the last drag, kept for Test1.Screenshot("drag:...").
     property var dragPicture: null
+    // What a drag that started in Steward carries ("" when none runs): the
+    // Pivot layer opens its wheel on a Shift tap during it (PV3).
+    property string pivotDrag: ""
     function notePopoverAnchor(x, y) {
         popoverAnchor = Qt.point(x, y)
         popoverAnchorTime = Date.now()
@@ -925,6 +928,10 @@ Window {
                   visible: itemMenuPopup.one && !!win.folder.selectionArchives },
                 { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
                 { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
+                { text: p.t("Convert…"), icon: "convert", action: "win.pivot-convert", param: "",
+                  visible: !!win.prefs.pivot && win.prefs.pivotEnabled !== false },
+                { text: p.t("Tools…"), icon: "tools", action: "win.pivot-tools", param: "",
+                  visible: !!win.prefs.pivot && win.prefs.pivotEnabled !== false },
                 { separator: true },
                 { text: p.t("Copy as Path"), icon: "copy", action: "win.copy-path", param: "" },
                 { text: p.t("Duplicate"), icon: "duplicate", action: "win.duplicate", param: "" },
@@ -1110,4 +1117,18 @@ Window {
         FolderStyleDialog { info: win.dialogData } }
     LazyDialog { name: "workspace-edit"
         WorkspaceDialog { info: win.dialogData; editing: true } }
+
+    // Pivot inside Steward (PV3): the conversion wheel, above everything.
+    // Only builds with the `pivot` feature have the layer (prefs.pivot).
+    Loader {
+        id: pivotLayer
+        anchors.fill: parent
+        z: 1000
+        active: !!win.prefs.pivot
+        source: "qrc:/pivot/PivotLayer.qml"
+        onLoaded: {
+            item.prefs = Qt.binding(() => win.prefs)
+            item.dragging = Qt.binding(() => win.pivotDrag)
+        }
+    }
 }

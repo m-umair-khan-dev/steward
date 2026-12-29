@@ -40,7 +40,8 @@ def visible_names_containing(home, part: str) -> set[str]:
 
 def expected_files(home) -> int:
     """The manifest's files, plus the settings database (dconf's user file)
-    that the session writes into the home as soon as a setting changes."""
+    that the session writes into the home as soon as a setting changes, and
+    the look Steward writes for Pivot while Pivot is on (appearance.json)."""
     skipped = 0
     for part in (".cache", ".vscode/extensions"):
         for root, dirs, files in os.walk(home / part):
@@ -50,7 +51,8 @@ def expected_files(home) -> int:
                 continue
             skipped += len(files)
     return (home.manifest["totals"]["files"] - skipped
-            + int((home / ".config" / "dconf" / "user").exists()))
+            + int((home / ".config" / "dconf" / "user").exists())
+            + int((home / ".config" / "steward" / "appearance.json").exists()))
 
 
 def search(app, query: str) -> dict:

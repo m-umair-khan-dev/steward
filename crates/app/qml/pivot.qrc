@@ -1,0 +1,8 @@
+<RCC>
+  <!-- Pivot inside Steward (PV3). Built in only with the `pivot` feature
+       (build.rs), so a build without it never loads Pivot.Ui; Main.qml loads
+       the layer only when prefs.pivot says the build has it. -->
+  <qresource prefix="/pivot">
+    <file alias="PivotLayer.qml">pivot/PivotLayer.qml</file>
+  </qresource>
+</RCC>

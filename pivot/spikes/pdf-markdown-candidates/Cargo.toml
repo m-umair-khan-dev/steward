@@ -1,0 +1,16 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# A spike, not part of Pivot: PDF to Markdown by two Rust libraries, for
+# the quality review to compare with Pivot's own converter.
+[package]
+name = "pdf-markdown-candidates"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+pdf_oxide = "0.3"
+unpdf = "0.6"

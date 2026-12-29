@@ -2843,10 +2843,14 @@ impl Controller {
             ("uiExpandKinds", "ui-expand-kinds"),
             ("uiStrictContrast", "ui-strict-contrast"),
             ("folderSizes", "folder-sizes"),
+            ("pivotEnabled", "pivot-enabled"),
+            ("pivotDragWheel", "pivot-drag-wheel"),
         ] {
             prefs[field] = json!(s.boolean(key));
         }
         prefs["listColumns"] = json!(s.string("list-columns").to_string());
+        // Pivot inside Steward (PV3): only builds with the feature offer it.
+        prefs["pivot"] = json!(cfg!(feature = "pivot"));
         prefs["features"] = self.features_prefs();
         // Check for Updates (P14-T05).
         prefs["update"] = self.update_json();

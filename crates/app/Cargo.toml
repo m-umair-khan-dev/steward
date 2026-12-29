@@ -21,6 +21,10 @@ e2e = []
 # QML profiler switch (STEWARD_QML_PROFILE). Never enabled in release packages
 # (tests/tools/check_release_features.py); without it none of that code is built.
 observe = ["steward-core/observe"]
+# Pivot inside Steward (PV3): converting files through the wheel, Convert…
+# and the Pivot1 D-Bus API. Pivot's crates live in pivot/ (not yet a
+# repository of its own); without the feature Steward is unchanged.
+pivot = ["dep:pivot-core", "dep:pivot-ui"]
 
 [dependencies]
 steward-core.workspace = true
@@ -31,6 +35,8 @@ gettext-rs.workspace = true
 gio.workspace = true
 glib.workspace = true
 serde_json.workspace = true
+pivot-core = { path = "../../pivot/crates/pivot-core", optional = true }
+pivot-ui = { path = "../../pivot/crates/pivot-ui", optional = true }
 
 [build-dependencies]
 cxx-qt-build.workspace = true

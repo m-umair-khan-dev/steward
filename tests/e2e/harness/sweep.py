@@ -29,10 +29,11 @@ SKIP = {"Quit"}
 # Lines in the app's log that mean the UI broke.
 PROBLEM = re.compile(r"qrc:/\S+: (?!.*Binding loop)|TypeError|ReferenceError|panicked|"
                      r"CRITICAL|Segmentation fault|Aborted")
-# GLib tags each warning with the program that wrote it: "(papers:6229): Gtk-CRITICAL".
-# A program the app opened (Papers for a PDF) shares its log; its own warnings
-# are not the app's UI breaking. The app's warnings ("(steward:…)") still count.
-OTHER_PROGRAM = re.compile(r"^\((?!steward[:-])[\w.+-]+:\d+\): ")
+# A GLib message names the program that wrote it: "(papers:6978): Gtk-CRITICAL".
+# Apps that Open starts (Papers for a PDF) share Steward's log; their messages
+# are theirs, not a problem in Steward, so only Steward's own count. GLib
+# calls Steward "steward", or "process" before the program name is set.
+OTHER_PROGRAM = re.compile(r"^\((?!(?:steward|process):)[\w.-]+:\d+\): ")
 # State that changes when a click moves to another screen or layout.
 SIGNATURE_KEYS = ("dialog", "folder.path", "folder.page", "folder.view_mode", "tools.page",
                   "search.open", "peek.open", "pane.open", "workspace.open",
@@ -167,7 +168,7 @@ class Sweep:
         setup again, then a restart."""
         if self.app.running():
             try:
-                if signature(self.app) == self.base and self._menu_ok():
+                if signature(self.app) == self.base and self._menu_ok() and not self._stray_menu():
                     return None
                 for _ in range(2):
                     self.app.press("escape")
@@ -190,6 +191,14 @@ class Sweep:
         if self.within is None:
             return True
         return _scope(self.app.a11y_tree(), self.within) is not None
+
+    def _stray_menu(self) -> bool:
+        """A menu a click opened on a screen that is not a menu. The state's
+        signature does not show it, and left open it would take the next
+        click meant for whatever it covers (its Quit, say)."""
+        if self.within == "@menu":
+            return False
+        return self.app.find_node_role(("menu", "popup menu")) is not None
 
     def _new_problems(self) -> list[str]:
         text = self.app.log_text()
@@ -222,6 +231,13 @@ class Sweep:
             try:
                 self.app.wait_idle(timeout=10)
             except (AssertionError, Exception) as error:  # noqa: BLE001
+                if not self.app.running():
+                    # It left after the click, not at once: an exit, not a hang.
+                    self.result.fail(control, "crash",
+                                     f"the app exited with {self.app.process.returncode} "
+                                     f"after the click at {self.at}")
+                    tree = self._show(fresh=True)
+                    continue
                 self.result.fail(control, "hang",
                                  f"not idle 10 s after the click at {self.at}: {error}")
             for line in self._new_problems():

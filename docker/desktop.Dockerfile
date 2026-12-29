@@ -94,6 +94,12 @@ ARG WATCHEXEC_SHA256
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends gdb sqlite3 wl-clipboard
+# Pivot's engines, so its scenarios run on real files: vips and LibRaw for
+# pictures (PV3), ExifTool and FFmpeg for the tools (PV5), and qpdf,
+# Ghostscript, Tesseract, Pandoc and LibreOffice for documents and PDF (PV6).
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends libvips-tools libraw-bin libimage-exiftool-perl ffmpeg qpdf ghostscript tesseract-ocr pandoc libreoffice-writer-nogui libreoffice-calc-nogui libreoffice-impress-nogui
 # Prebuilt, checksum-verified tools (versions in docker/versions.env).
 RUN set -eux; \
     curl -sSfL -o /tmp/nextest.tar.gz \
@@ -152,6 +158,8 @@ ARG STEWARD_ONEDRIVE_TENANT=""
 # One build cache per Ubuntu release: objects built against one release's Qt
 # must never be linked on another (24.04 has Qt 6.4, 26.10 Qt 6.11).
 ARG UBUNTU_VERSION=unknown
+# Packages for testing only: steward/observe for traces (make deb-dev).
+ARG STEWARD_FEATURES=""
 COPY . .
 # The edition the app offers updates for (P14-T05): this release's .deb only.
 # E6-07: lintian on the package, with the accepted tags (each with its reason).

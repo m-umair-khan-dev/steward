@@ -1054,6 +1054,54 @@ fn a_chosen_folder_style_survives_a_rename_with_and_without_attributes() {
     );
 }
 
+// --- Place: a finished conversion (Pivot inside Steward, PV3) -------------------------------
+
+#[test]
+fn place_puts_a_staged_result_under_a_free_name_and_undo_trashes_it() {
+    let place = Place::new("place");
+    let worker = place.worker();
+    place.write("pics/a.jpg", "taken");
+    // Pivot stages its result in a work folder beside the destination.
+    let staged = place.write("pics/.pivot-work/a.jpg", "converted");
+    let report = run(
+        &worker,
+        Request::Place {
+            staged: staged.clone(),
+            folder: place.path("pics"),
+            name: "a.jpg".into(),
+        },
+    );
+    assert!(report.failed.is_empty(), "{:?}", report.failed);
+    assert_eq!(report.kind, "convert");
+    let result = place.path("pics/a (2).jpg");
+    assert_eq!(report.created, vec![result.clone()]);
+    assert_eq!(std::fs::read_to_string(&result).unwrap(), "converted");
+    assert_eq!(
+        std::fs::read_to_string(place.path("pics/a.jpg")).unwrap(),
+        "taken",
+        "never overwritten"
+    );
+    assert!(!staged.exists());
+
+    let undo = run(&worker, Request::Undo);
+    assert!(undo.failed.is_empty(), "{:?}", undo.failed);
+    assert!(!result.exists(), "Undo sends the result to the Trash");
+    assert!(place.trash().list().iter().any(|i| i.original == result));
+    run(&worker, Request::Redo);
+    assert!(result.exists(), "Redo brings it back");
+
+    // A staged file that is gone is a failure, not a panic.
+    let gone = run(
+        &worker,
+        Request::Place {
+            staged: place.path("pics/.pivot-work/none.jpg"),
+            folder: place.path("pics"),
+            name: "none.jpg".into(),
+        },
+    );
+    assert_eq!(gone.failed.len(), 1);
+}
+
 // --- Compress, New File, permissions, Delete (P11-T36 to P11-T39) -------------------------
 
 #[test]

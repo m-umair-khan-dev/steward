@@ -134,6 +134,13 @@ fn main() {
     } else {
         builder
     };
+    // Pivot inside Steward (PV3): its QML layer only with the feature, so a
+    // build without Pivot never loads the Pivot.Ui module.
+    let builder = if env::var_os("CARGO_FEATURE_PIVOT").is_some() {
+        builder.qrc("qml/pivot.qrc")
+    } else {
+        builder
+    };
     // SAFETY: `cc_builder` is unsafe because changing compiler flags could
     // make the generated code unsound. We only add an include folder and our
     // own source files (the clipboard and, with `observe`, the QML profiling

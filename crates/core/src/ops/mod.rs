@@ -82,6 +82,15 @@ pub enum Request {
         sources: Vec<PathBuf>,
         name: String,
     },
+    /// Puts a finished conversion in place (Pivot inside Steward): moves
+    /// `staged`, a complete file or folder made beside `folder`, into
+    /// `folder` under a free name based on `name`. Undo sends the result
+    /// to the Trash; Redo brings it back. Nothing is ever overwritten.
+    Place {
+        staged: PathBuf,
+        folder: PathBuf,
+        name: String,
+    },
     /// A new file in `parent` (P11-T38): empty, or a copy of `template`
     /// (a file in the Templates folder). A name already taken gets a free one.
     NewFile {
@@ -154,6 +163,7 @@ impl Request {
             Request::Apply { .. } => "apply",
             Request::Extract { .. } => "extract",
             Request::Compress { .. } => "compress",
+            Request::Place { .. } => "convert",
             Request::NewFile { .. } => "new-file",
             Request::SetMode { .. } => "permissions",
             Request::Delete { .. } => "delete",
@@ -181,6 +191,7 @@ impl Request {
             | Request::Delete { sources }
             | Request::Trash { sources } => sources.clone(),
             Request::Extract { archive } => vec![archive.clone()],
+            Request::Place { staged, .. } => vec![staged.clone()],
             Request::RestoreVersion { version, .. } => vec![version.clone()],
             Request::Assist { changes, .. } => changes
                 .iter()

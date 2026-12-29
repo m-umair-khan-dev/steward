@@ -164,6 +164,7 @@ def described(node, children: list) -> dict:
     return {
         "role": role_of(node),
         "name": node.get_name() or "",
+        "description": node.get_description() or "",
         "showing": states.contains(Atspi.StateType.SHOWING),
         "enabled": states.contains(Atspi.StateType.ENABLED),
         "active": states.contains(Atspi.StateType.ACTIVE),

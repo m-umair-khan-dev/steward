@@ -159,6 +159,16 @@
       <summary>Stronger contrast</summary>
       <description>Secondary text at 7:1 (WCAG AAA) and control edges at 4.5:1. Off: 4.5:1 and 3:1.</description>
     </key>
+    <key name="pivot-enabled" type="b">
+      <default>true</default>
+      <summary>Convert files with Pivot</summary>
+      <description>Convert… in the menus and the palette, and the conversion wheel. Off: Steward shows no Pivot commands. Only in builds with Pivot.</description>
+    </key>
+    <key name="pivot-drag-wheel" type="b">
+      <default>true</default>
+      <summary>Tap Shift while dragging to convert</summary>
+      <description>Tapping Shift while dragging files in Steward opens the conversion wheel; dropping on a format converts. Off: Shift only changes copy and move.</description>
+    </key>
     <key name="folder-sizes" type="b">
       <default>false</default>
       <summary>Show sizes on folders</summary>

@@ -1,0 +1,77 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Builds Pivot's own .deb from dist/ (make dist), for the Ubuntu release of
+# the build image:   packaging/build-deb OUT_DIR
+#
+# Pivot installs and runs without Steward. The engines it converts with are
+# Recommends, so apt and App Center install them by default, and Pivot still
+# installs (offering fewer formats) when someone leaves them out.
+# Carlito, Caladea and Liberation are as wide as Calibri, Cambria, Arial and
+# Times New Roman, so office files keep their line and page breaks; without
+# them LibreOffice falls back to wider fonts (seen in the P6 quality review).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out="${1:-dist}"
+# shellcheck source=/dev/null
+. /etc/os-release
+version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+app_id=io.github.m_umair_khan_dev.pivot
+ext_uuid=pivot@m-umair-khan-dev.github.io
+arch="$(dpkg --print-architecture)"
+
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+root="$stage/root"
+
+install -D -m 0755 dist/pivot "$root/usr/bin/pivot"
+install -D -m 0755 dist/pivot-app "$root/usr/bin/pivot-app"
+install -D -m 0755 dist/pivot-pdf-markdown "$root/usr/libexec/pivot/pivot-pdf-markdown"
+install -D -m 0644 "data/$app_id.desktop" "$root/usr/share/applications/$app_id.desktop"
+install -d "$root/usr/share/dbus-1/services"
+sed 's|@BINDIR@|/usr/bin|' "data/$app_id.service.in" > "$root/usr/share/dbus-1/services/$app_id.service"
+# File managers that read system-wide entries. Files (Nautilus) only reads
+# scripts from each user's folder, so `make install` covers it.
+install -D -m 0644 data/integrations/dolphin/pivot.desktop "$root/usr/share/kio/servicemenus/pivot.desktop"
+install -D -m 0644 data/integrations/nemo/pivot.nemo_action "$root/usr/share/nemo/actions/pivot.nemo_action"
+# The GNOME Shell drag wheel, for people to turn on in Extensions.
+install -D -m 0644 "shell/$ext_uuid/metadata.json" "$root/usr/share/gnome-shell/extensions/$ext_uuid/metadata.json"
+install -D -m 0644 "shell/$ext_uuid/extension.js" "$root/usr/share/gnome-shell/extensions/$ext_uuid/extension.js"
+install -D -m 0644 README.md "$root/usr/share/doc/pivot/README.md"
+
+# Shared libraries the binaries link (Qt, GLib, …), as dpkg-shlibdeps finds them.
+mkdir -p "$stage/debian"
+touch "$stage/debian/control"
+shlibs="$(cd "$stage" && dpkg-shlibdeps -O root/usr/bin/pivot root/usr/bin/pivot-app 2>/dev/null \
+  | sed -n 's/^shlibs:Depends=//p')"
+size="$(du -sk "$root" | cut -f1)"
+
+install -d "$root/DEBIAN"
+cat > "$root/DEBIAN/control" <<EOF
+Package: pivot
+Version: ${version}-1~ubuntu${VERSION_ID}
+Architecture: ${arch}
+Maintainer: Muhammad Umair Khan <umair.ims19@gmail.com>
+Installed-Size: ${size}
+Depends: ${shlibs}, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qt6-wayland, bubblewrap, shared-mime-info, dbus-user-session | dbus-x11
+Recommends: ffmpeg, libvips-tools, libraw-bin, poppler-utils, qpdf, ghostscript, tesseract-ocr, pandoc, libreoffice-writer-nogui | libreoffice-writer, libreoffice-calc-nogui | libreoffice-calc, libreoffice-impress-nogui | libreoffice-impress, libimage-exiftool-perl, libarchive-tools, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation
+Suggests: steward
+Section: utils
+Priority: optional
+Homepage: https://github.com/m-umair-khan-dev/steward
+Description: Convert files by dragging them onto a wheel
+ Pivot converts pictures, sound, video, documents, subtitles and archives
+ on your computer, without uploading them. Drop files on its window, use
+ Convert with Pivot in a file manager, or turn on its GNOME Shell extension
+ and tap Shift while dragging. Results are saved beside the originals.
+ .
+ The pivot command does the same from a terminal, and other apps can use
+ Pivot through its D-Bus API.
+EOF
+
+mkdir -p "$out"
+deb="$out/pivot_${version}-1~ubuntu${VERSION_ID}_${arch}.deb"
+dpkg-deb --root-owner-group -Zxz --build "$root" "$deb" >/dev/null
+echo "$deb"
+dpkg-deb --info "$deb" | sed -n '/Depends\|Recommends/p'

@@ -29,6 +29,10 @@ pub struct CloudState {
     starting: bool,
     /// The app started the client itself: calls wait until it owns its name.
     held: bool,
+    /// When the app last started the client again after it went away.
+    restarted: Option<std::time::Instant>,
+    /// The client said it is leaving on purpose (logging out, stopped).
+    leaving: bool,
     waiting: Vec<Pending>,
     /// The daemon's Accounts() answer.
     accounts: Value,
@@ -109,6 +113,14 @@ fn daemon_binary() -> Option<PathBuf> {
     beside.exists().then_some(beside)
 }
 
+/// Starts the daemon from beside us. A thread collects it when it ends,
+/// so a client that died leaves no zombie behind.
+fn spawn_daemon(binary: &std::path::Path) -> std::io::Result<()> {
+    let mut child = std::process::Command::new(binary).spawn()?;
+    std::thread::spawn(move || child.wait());
+    Ok(())
+}
+
 /// Whether this installation has the OneDrive client: beside the app
 /// (development, the Flatpak, the snap) or installed with D-Bus activation
 /// (the .deb). A package without it hides the OneDrive parts of the window.
@@ -178,8 +190,7 @@ impl Controller {
         // No D-Bus activation (development, tests, Flatpak): start it from
         // beside us, and hold calls until it owns its name.
         let spawned = proxy.name_owner().is_none()
-            && daemon_binary()
-                .is_some_and(|binary| std::process::Command::new(binary).spawn().is_ok());
+            && daemon_binary().is_some_and(|binary| spawn_daemon(&binary).is_ok());
         proxy.connect_local("g-signal", false, |values| {
             let name: String = values.get(2).and_then(|v| v.get().ok()).unwrap_or_default();
             let params: Option<glib::Variant> = values.get(3).and_then(|v| v.get().ok());
@@ -190,7 +201,10 @@ impl Controller {
             let up = proxy.name_owner().is_some();
             later(move |c| {
                 if up {
+                    c.cloud.leaving = false;
                     c.cloud_release();
+                } else if !std::mem::take(&mut c.cloud.leaving) {
+                    c.cloud_restart();
                 }
                 c.cloud_reload_accounts();
             });
@@ -205,6 +219,32 @@ impl Controller {
             });
         } else {
             self.cloud_release();
+        }
+    }
+
+    /// The client left its name without saying so: it crashed, or it was
+    /// still leaving when this window started and found the name taken, so
+    /// did not start one.
+    /// Without D-Bus activation (development, tests, the Flatpak) nothing
+    /// else brings it back, so it is started again from beside us, at most
+    /// once every few seconds in case it cannot stay up. It leaves at once
+    /// if another took the name meanwhile.
+    fn cloud_restart(&mut self) {
+        const AGAIN_AFTER: std::time::Duration = std::time::Duration::from_secs(5);
+        if self
+            .cloud
+            .restarted
+            .is_some_and(|at| at.elapsed() < AGAIN_AFTER)
+        {
+            return;
+        }
+        let Some(binary) = daemon_binary() else {
+            return;
+        };
+        self.cloud.restarted = Some(std::time::Instant::now());
+        match spawn_daemon(&binary) {
+            Ok(_) => steward_core::log_info!("the OneDrive client left; started it again"),
+            Err(e) => glib::g_warning!("steward", "OneDrive client did not start again: {e}"),
         }
     }
 
@@ -256,6 +296,7 @@ impl Controller {
     fn cloud_signal(&mut self, name: &str, params: Option<&glib::Variant>) {
         match name {
             "AccountsChanged" => self.cloud_reload_accounts(),
+            "Leaving" => self.cloud.leaving = true,
             "StateChanged" => {
                 self.cloud_reload_accounts();
                 self.cloud_refresh_states();

@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://m-umair-khan-dev.github.io/steward/pivot/capabilities.schema.json",
+  "title": "Pivot capabilities",
+  "description": "DRAFT. What Pivot can do on this machine: returned by Pivot1.GetCapabilities. Operation ids are stable; labels are translated and may change.",
+  "type": "object",
+  "required": [
+    "schema",
+    "engines_hash",
+    "types"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "schema": {
+      "const": "pivot.capabilities/1"
+    },
+    "engines_hash": {
+      "type": "string",
+      "description": "Changes whenever the installed engines change. Clients compare it to know whether their cache is stale."
+    },
+    "types": {
+      "type": "array",
+      "description": "One entry per content type pattern, most specific first.",
+      "items": {
+        "$ref": "#/$defs/type_entry"
+      }
+    }
+  },
+  "$defs": {
+    "type_entry": {
+      "type": "object",
+      "required": [
+        "mime",
+        "operations"
+      ],
+      "properties": {
+        "mime": {
+          "type": "string",
+          "description": "A content type or a pattern: \"image/heic\", \"image/*\", \"*/*\".",
+          "examples": [
+            "image/heic",
+            "video/*",
+            "application/pdf"
+          ]
+        },
+        "min_count": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        },
+        "max_count": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": null,
+          "description": "null means no limit. \"Merge PDFs\" has min_count 2."
+        },
+        "operations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operation"
+          }
+        }
+      }
+    },
+    "operation": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "icon"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(convert|tool|action):[a-z0-9.+/*-]+$",
+          "description": "Stable id. convert:<target mime>, tool:<name>, action:<name>.",
+          "examples": [
+            "convert:audio/mpeg",
+            "convert:image/jpeg",
+            "tool:compress",
+            "tool:merge-pdf",
+            "action:remove-background"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "convert",
+            "tool",
+            "action"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "Translated, for showing."
+        },
+        "short_label": {
+          "type": "string",
+          "description": "Fits a wheel petal, e.g. \"MP3\"."
+        },
+        "icon": {
+          "type": "string",
+          "description": "A freedesktop icon name."
+        },
+        "order": {
+          "type": "integer",
+          "description": "Wheel order; lower first."
+        },
+        "has_options": {
+          "type": "boolean",
+          "default": false,
+          "description": "true: Run with interactive=true opens a tool window first."
+        },
+        "engine": {
+          "type": "string",
+          "description": "Which engine runs it, e.g. \"ffmpeg\". For display and diagnostics only."
+        },
+        "output_mime": {
+          "type": "string"
+        },
+        "destructive": {
+          "type": "boolean",
+          "default": false,
+          "description": "true when the result replaces the input's content (e.g. strip metadata in place). Clients should confirm."
+        },
+        "description": {
+          "type": "string",
+          "description": "Translated. One sentence a tool window shows: what the result is. Absent for conversions."
+        },
+        "options": {
+          "type": "array",
+          "description": "What a tool window asks before running, in order. Absent for conversions.",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "combines": {
+          "type": "boolean",
+          "default": false,
+          "description": "true: one result from all the files, in the order given (Join). A window lets the order be changed."
+        }
+      }
+    },
+    "option": {
+      "type": "object",
+      "required": [
+        "key",
+        "label",
+        "type",
+        "default"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "The key in job.schema.json #/$defs/options."
+        },
+        "label": {
+          "type": "string",
+          "description": "Translated, for showing."
+        },
+        "type": {
+          "enum": [
+            "choice",
+            "number",
+            "toggle",
+            "fields",
+            "area",
+            "span",
+            "times",
+            "spans",
+            "pages",
+            "covers"
+          ],
+          "description": "fields: named fields to change or remove, given as an object; its default is {}. area: a box {x, y, w, h} in fractions of the picture; its default is the whole picture. span: {start, end} in seconds, end null for the rest; its default is all of it. times: a list of seconds; its default is []. spans: a list of {start, end}; its default is []. pages: a document's pages in a new order, a list of {page, rotate}; its default, [], leaves it as it is. covers: boxes to paint over, a list of {x, y, w, h} in fractions, with start and end seconds on a video; its default is []."
+        },
+        "choices": {
+          "type": "array",
+          "description": "For type choice.",
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label"
+            ],
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "step": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string",
+          "description": "For showing, e.g. \"%\", \"px\", \"s\"."
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "object",
+            "array"
+          ]
+        },
+        "when": {
+          "type": "object",
+          "description": "Shown only while the option named by key (itself shown) has one of these values; hidden, it keeps its default.",
+          "required": [
+            "key",
+            "values"
+          ],
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
