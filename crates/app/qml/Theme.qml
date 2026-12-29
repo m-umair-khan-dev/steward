@@ -448,7 +448,7 @@ QtObject {
     property bool effects: false
     // The icon tint (fx/Tint.qml, QtQuick.Effects), made once for every icon
     // to share; only with effects, so Qt 6.4 never loads it (P14-T84).
-    readonly property Component tint: effects ? Qt.createComponent("qrc:/fx/Tint.qml") : null
+    readonly property Component tintEffect: effects ? Qt.createComponent("qrc:/fx/Tint.qml") : null
 
     readonly property int radius: 12
     readonly property int springMs: 220
