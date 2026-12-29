@@ -27,7 +27,10 @@ python3 -I packaging/make-changelog "$release" > "$stage/changelog"
 # STEWARD_ONEDRIVE_CLIENT_ID (the Microsoft Entra application id, a CI
 # secret) turns OneDrive on; without it the build says OneDrive is not
 # available (ADR 0017).
-cargo build --release --locked -p steward -p steward-indexer -p steward-cloud
+# STEWARD_FEATURES (make deb-dev only) adds features such as steward/observe.
+features=()
+[ -n "${STEWARD_FEATURES:-}" ] && features=(--features "$STEWARD_FEATURES")
+cargo build --release --locked -p steward -p steward-indexer -p steward-cloud "${features[@]}"
 # The update helper (ADR 0024) is root-run through pkexec; only the .deb has it.
 cargo build --release --locked -p steward-cli --bin steward-update-helper
 variant=()

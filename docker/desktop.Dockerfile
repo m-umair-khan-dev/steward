@@ -128,13 +128,10 @@ USER ${HOST_UID}:${HOST_GID}
 # ---- build: release binaries -------------------------------------------------
 FROM base AS build
 ARG UBUNTU_VERSION=unknown
-# Development packages only, e.g. steward/observe for traces (make deb-dev).
-ARG STEWARD_FEATURES=
 COPY . .
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,id=cargo-target-build-${UBUNTU_VERSION},target=/var/cache/cargo-target \
-    cargo build --release --locked -p steward -p steward-indexer -p steward-cli -p steward-cloud \
-      ${STEWARD_FEATURES:+--features "$STEWARD_FEATURES"} && \
+    cargo build --release --locked -p steward -p steward-indexer -p steward-cli -p steward-cloud && \
     mkdir -p /out && \
     cp "${CARGO_TARGET_DIR}/release/steward" "${CARGO_TARGET_DIR}/release/steward-indexer" \
        "${CARGO_TARGET_DIR}/release/steward-cli" "${CARGO_TARGET_DIR}/release/steward-cloud" /out/
@@ -161,6 +158,8 @@ ARG STEWARD_ONEDRIVE_TENANT=""
 # One build cache per Ubuntu release: objects built against one release's Qt
 # must never be linked on another (24.04 has Qt 6.4, 26.10 Qt 6.11).
 ARG UBUNTU_VERSION=unknown
+# Packages for testing only: steward/observe for traces (make deb-dev).
+ARG STEWARD_FEATURES=""
 COPY . .
 # The edition the app offers updates for (P14-T05): this release's .deb only.
 # E6-07: lintian on the package, with the accepted tags (each with its reason).
