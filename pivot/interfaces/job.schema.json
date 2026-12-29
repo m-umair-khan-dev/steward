@@ -328,7 +328,7 @@
         },
         "covers": {
           "type": "array",
-          "description": "tool:redact. Parts painted over in one solid colour, each a box in fractions of the upright picture; rounded outward to whole pixels. Blur is not offered.",
+          "description": "tool:redact. Parts painted over in one solid colour, each a box in fractions of the upright picture or of its PDF page as shown; rounded outward to whole pixels. A PDF page with a part is saved as a picture of itself, and the document is rebuilt without its details and bookmarks. Blur is not offered.",
           "maxItems": 500,
           "items": {
             "type": "object",
@@ -368,6 +368,11 @@
                 "type": "number",
                 "minimum": 0,
                 "description": "On a video: to this second (default: the end)."
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "On a PDF: the page, from 1 (default 1)."
               }
             }
           }

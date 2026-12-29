@@ -1006,3 +1006,26 @@ def test_PV7_01_redact_covers_a_part_added_by_button_and_one_drawn_by_mouse(app,
     before = pixel(folder / "holiday.jpg", int(width * 0.9), int(height * 0.9))
     after = pixel(out, int(width * 0.9), int(height * 0.9))
     assert all(abs(a - b) <= 12 for a, b in zip(before, after)), (before, after)
+
+
+def test_PV7_02_redact_a_pdf_page_so_no_text_is_left_under_the_part(app, home):
+    folder = home / "Documents" / "redact"
+    folder.mkdir(parents=True, exist_ok=True)
+    text_pdf(folder / "statement.pdf", 3)
+    open_with_selection(app, folder, "statement.pdf")
+    open_tool(app, "Redact")
+    wait_for(lambda: "Page 1 of 3" in app.a11y_names(), "the first page", timeout=30)
+    app.a11y_click("Next page", role="button")
+    wait_for(lambda: "Page 2 of 3" in app.a11y_names(), "the second page")
+    frame = wait_for(lambda: app.locate("Picture to redact"), "the page", timeout=20)
+    # "Page 2" is printed about halfway down, on the left.
+    x, y, w, h = frame["extents"]
+    app.drag_at(x + w * 0.05, y + h * 0.38, x + w * 0.7, y + h * 0.6)
+    wait_for(lambda: app.locate("Remove Part 1 (page 2)", role="button"), "the part, on page 2")
+    app.a11y_click("Redact", role="button", within="Redact")
+    out = folder / "statement (redacted).pdf"
+    wait_for(lambda: out.exists(), "the redacted PDF", timeout=60)
+    assert pdf_pages(out) == 3
+    pages = pdf_text(out).split("\f")
+    assert pages[0].strip() == "Page 1" and pages[2].strip() == "Page 3", pages
+    assert pages[1].strip() == "", "no text is left on the redacted page"

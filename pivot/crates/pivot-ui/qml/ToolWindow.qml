@@ -156,6 +156,15 @@ Item {
                                            orange: "#f76707", yellow: "#facc15", green: "#2f9e44",
                                            blue: "#1c7ed6", purple: "#845ef7" })
     readonly property color coverColour: coverColours[values.color] || "#000000"
+    // A PDF's parts belong to pages; one page is shown at a time.
+    readonly property bool coverPdf: hasCovers && files.length === 1 && files[0].pdf === true
+    property int coverPage: 1
+    property string coverPageSource: ""
+    function showCoverPage(n) {
+        coverPage = Math.max(1, Math.min(pageList.length || 1, n))
+        coverPageSource = ""
+        host.readPagePicture(files[0].uri, coverPage, 1400)
+    }
 
     // Edit Metadata, Crop, Trim and Save Frames need something to change; other tools always can run.
     readonly property bool canRun: (!hasFields || removeAll || changeCount > 0)
@@ -218,7 +227,13 @@ Item {
             timelineState = "reading"
             host.readTimeline(files[0].uri)
         }
-        if ((hasArea || hasCovers) && files.length > 0) {
+        coverPage = 1
+        coverPageSource = ""
+        if (coverPdf) {
+            pagesState = "reading"
+            host.readPages(files[0].uri)
+            host.readPagePicture(files[0].uri, 1, 1400)
+        } else if ((hasArea || hasCovers) && files.length > 0) {
             previewState = "reading"
             host.readPreview(files[0].uri)
         }
@@ -353,6 +368,8 @@ Item {
         w = Math.max(least, Math.min(1, w))
         h = Math.max(least, Math.min(1, h))
         const c = { x: Math.max(0, Math.min(1 - w, x)), y: Math.max(0, Math.min(1 - h, y)), w: w, h: h }
+        if (coverPdf)
+            c.page = index < 0 ? coverPage : covers[index].page
         const list = covers.slice()
         if (index < 0)
             list.push(c)
@@ -530,6 +547,13 @@ Item {
                 tool.resetPages(answer.count)
                 tool.pagesState = "ready"
             }
+        }
+        function onPagePictureRead(uri, page, result) {
+            if (!tool.visible || !tool.coverPdf || uri !== tool.files[0].uri || page !== tool.coverPage)
+                return
+            const answer = JSON.parse(result)
+            if (answer.source)
+                tool.coverPageSource = answer.source
         }
         function onPageRead(uri, page, result) {
             if (!tool.visible || !tool.files.length || uri !== tool.files[0].uri)
@@ -1880,17 +1904,51 @@ Item {
                 objectName: "pivotRedactStatus"
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: tool.previewState === "failed" ? tool.previewError
+                text: tool.coverPdf && tool.pagesState === "failed" ? tool.pagesError
+                    : tool.coverPdf && (tool.coverPageSource === "" || coverPicture.status === Image.Loading) ? qsTr("Getting the page…")
+                    : tool.previewState === "failed" ? tool.previewError
                     : tool.previewState === "reading" || coverPicture.status === Image.Loading ? qsTr("Getting the picture…")
                     : coverPicture.status === Image.Error ? qsTr("This picture cannot be shown here.")
                     : tool.covers.length === 0
-                      ? qsTr("Drag across the picture to cover a part. A solid colour cannot be undone, which is why blur is not offered.")
+                      ? (tool.coverPdf
+                         ? qsTr("Drag across a page to cover a part. Covered pages are saved as pictures, so nothing under a part is left.")
+                         : qsTr("Drag across the picture to cover a part. A solid colour cannot be undone, which is why blur is not offered."))
                       : qsTr("%n part(s) will be covered.", "", tool.covers.length)
                 color: tool.previewState === "failed" || coverPicture.status === Image.Error ? tool.theme.danger : tool.theme.muted
                 font.pixelSize: tool.theme.smallPx
                 font.family: tool.theme.family
                 Accessible.role: Accessible.StaticText
                 Accessible.name: text
+            }
+            // A PDF's pages, one at a time.
+            Row {
+                visible: tool.coverPdf && tool.pageList.length > 1
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: 8
+                PivotButton {
+                    theme: tool.theme
+                    icon: Qt.application.layoutDirection === Qt.RightToLeft ? "step-forward" : "step-back"
+                    accessibleName: qsTr("Previous page")
+                    enabled: tool.coverPage > 1
+                    onClicked: if (enabled) tool.showCoverPage(tool.coverPage - 1)
+                }
+                Text {
+                    objectName: "pivotRedactPage"
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: qsTr("Page %1 of %2").arg(tool.coverPage).arg(tool.pageList.length)
+                    color: tool.theme.ink
+                    font.pixelSize: tool.theme.bodyPx
+                    font.family: tool.theme.family
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: text
+                }
+                PivotButton {
+                    theme: tool.theme
+                    icon: Qt.application.layoutDirection === Qt.RightToLeft ? "step-back" : "step-forward"
+                    accessibleName: qsTr("Next page")
+                    enabled: tool.coverPage < tool.pageList.length
+                    onClicked: if (enabled) tool.showCoverPage(tool.coverPage + 1)
+                }
             }
             Item {
                 width: parent.width
@@ -1909,7 +1967,7 @@ Item {
                     Image {
                         id: coverPicture
                         anchors.fill: parent
-                        source: tool.previewSource
+                        source: tool.coverPdf ? tool.coverPageSource : tool.previewSource
                         autoTransform: true
                         asynchronous: true
                         cache: false
@@ -1954,6 +2012,7 @@ Item {
                             required property var modelData
                             required property int index
                             objectName: "pivotRedactPart" + index
+                            visible: !tool.coverPdf || modelData.page === tool.coverPage
                             x: modelData.x * coverFrame.width
                             y: modelData.y * coverFrame.height
                             width: modelData.w * coverFrame.width
@@ -2045,8 +2104,10 @@ Item {
                     model: tool.covers
                     PivotButton {
                         required property int index
+                        required property var modelData
                         theme: tool.theme
-                        text: qsTr("Remove Part %1").arg(index + 1)
+                        text: tool.coverPdf ? qsTr("Remove Part %1 (page %2)").arg(index + 1).arg(modelData.page)
+                                            : qsTr("Remove Part %1").arg(index + 1)
                         onClicked: tool.removeCover(index)
                     }
                 }

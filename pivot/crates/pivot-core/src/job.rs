@@ -311,6 +311,9 @@ impl Runner {
                 facts.size = Some(size);
                 facts.alpha = alpha;
             }
+            if tool.needs_pages(from) {
+                facts.pages = self.page_sizes(&input, from)?;
+            }
             if tool.needs_media(from) {
                 for (file, format) in &files {
                     facts.media.push(self.media(file, *format)?);
@@ -752,6 +755,31 @@ impl Runner {
         Ok((input, program))
     }
 
+    /// Each page of a PDF as shown (turned as it says), in points, as
+    /// pdfinfo reads them in the sandbox.
+    fn page_sizes(&self, input: &Path, from: Format) -> Result<Vec<(f64, f64)>, Failure> {
+        let pdfinfo = self
+            .registry
+            .engines
+            .iter()
+            .find(|(e, _)| e.id() == "poppler")
+            .map(|(_, i)| i.program.with_file_name("pdfinfo"))
+            .ok_or_else(|| {
+                fail(
+                    ErrorCode::EngineMissing,
+                    "Reading a PDF's pages needs Poppler, which is not installed".into(),
+                )
+            })?;
+        let text = self.capture(
+            &pdfinfo,
+            &["-f", "1", "-l", "1000000"],
+            input,
+            from,
+            "pdfinfo",
+        )?;
+        Ok(parse_page_sizes(&text))
+    }
+
     /// How many pages a PDF has, as pdfinfo reads it in the sandbox.
     pub fn page_count(&self, input: &Path) -> Result<u32, JobError> {
         let (input, pdftoppm) = self.pdf_reader(input)?;
@@ -773,8 +801,19 @@ impl Runner {
     /// A small picture of a PDF's page (from 1), turned as the page is,
     /// drawn by pdftoppm in the sandbox and kept in Pivot's cache.
     pub fn page_picture(&self, input: &Path, page: u32) -> Result<PathBuf, JobError> {
+        self.page_picture_at(input, page, 240)
+    }
+
+    /// A picture of a PDF's page `size` pixels on its longer side (at most
+    /// 2400), as [`Runner::page_picture`] makes it.
+    pub fn page_picture_at(&self, input: &Path, page: u32, size: u32) -> Result<PathBuf, JobError> {
         let (input, pdftoppm) = self.pdf_reader(input)?;
-        let kind = format!("page@{page}");
+        let size = size.clamp(32, 2400);
+        let kind = if size == 240 {
+            format!("page@{page}")
+        } else {
+            format!("page@{page}x{size}")
+        };
         if let Some(kept) = kept_preview(&input, &kind) {
             return Ok(kept);
         }
@@ -782,7 +821,15 @@ impl Runner {
         let png = self
             .capture_bytes(
                 &pdftoppm,
-                &["-f", &page, "-l", &page, "-scale-to", "240", "-png"],
+                &[
+                    "-f",
+                    &page,
+                    "-l",
+                    &page,
+                    "-scale-to",
+                    &size.to_string(),
+                    "-png",
+                ],
                 &[],
                 &input,
                 Format::Pdf,
@@ -1183,6 +1230,31 @@ const PREVIEWS_KEPT: usize = 16;
 /// Saves a video's frame under `~/.cache/pivot/previews`, named for the
 /// file, its size and when it changed, so a changed video gets a new frame
 /// and the window never shows a stale one.
+/// "Page    1 size:  612 x 792 pts (letter)" and "Page    1 rot:   90" for
+/// each page → its width and height as shown.
+fn parse_page_sizes(text: &str) -> Vec<(f64, f64)> {
+    let mut pages: Vec<(f64, f64)> = Vec::new();
+    for line in text.lines() {
+        let Some(rest) = line.strip_prefix("Page ") else {
+            continue;
+        };
+        if let Some((_, size)) = rest.split_once(" size:") {
+            let mut parts = size.split_whitespace();
+            let w = parts.next().and_then(|v| v.parse().ok());
+            let h = parts.nth(1).and_then(|v| v.parse().ok());
+            if let (Some(w), Some(h)) = (w, h) {
+                pages.push((w, h));
+            }
+        } else if let Some((_, turn)) = rest.split_once(" rot:")
+            && matches!(turn.trim(), "90" | "270")
+            && let Some(last) = pages.last_mut()
+        {
+            *last = (last.1, last.0);
+        }
+    }
+    pages
+}
+
 /// A failure while only reading a file, as an error (reading is not stopped
 /// by anyone, so a stop is an internal one).
 fn stopped(f: Failure) -> JobError {
@@ -1298,4 +1370,19 @@ pub fn formats_of(paths: &[PathBuf]) -> Result<Vec<Format>, PathBuf> {
         .iter()
         .map(|p| sniff(p).ok().flatten().ok_or_else(|| p.clone()))
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn page_sizes_are_read_as_shown() {
+        let text = "Pages:           2\n\
+                    Page    1 size:  612 x 792 pts (letter)\n\
+                    Page    1 rot:   0\n\
+                    Page    2 size:  595.276 x 841.89 pts (A4)\n\
+                    Page    2 rot:   90\n";
+        assert_eq!(parse_page_sizes(text), [(612.0, 792.0), (841.89, 595.276)]);
+    }
 }

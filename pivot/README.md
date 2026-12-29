@@ -46,6 +46,7 @@ Phases follow the roadmap in [`../docs/tangerine-integration/development-roadmap
 | Camera RAW input (P5): DNG, NEF, CR2, CR3, ARW, RAF, ORF, RW2 and other raw pictures convert to JPEG, PNG, TIFF, WebP, HEIC and AVIF; vips reads them itself where built with LibRaw, otherwise LibRaw's `dcraw_emu` (libraw-bin, which the deb recommends) decodes them first with the camera's white balance | Done, with engine and Steward e2e tests |
 | Merge PDFs (P6): two or more PDFs as one, in an order set in the window; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
 | Redact (P7): parts of a picture painted over in one solid colour, drawn on the picture; the copy keeps no stored details. Blur is not offered | Done, with engine and Steward e2e tests |
+| Redact a PDF (P7): parts drawn on its pages; each covered page is saved as a picture of itself, painted, the document is rebuilt without its details and bookmarks, and nothing is saved unless pdftotext finds no text left on those pages | Done, with engine and Steward e2e tests |
 | Organize Pages (P6): a PDF's pages turned, reordered or removed in a grid of the pages; qpdf moves the pages unchanged | Done, with engine and Steward e2e tests |
 | Split PDF (P6): a PDF cut into a PDF per page or every few pages, in a folder beside it; qpdf copies the pages unchanged | Done, with engine and Steward e2e tests |
 | PDF to text (P6): a PDF's text as a UTF-8 text file, laid out as on the page, pages apart by form feeds; Poppler's pdftotext | Done, with engine and Steward e2e tests |

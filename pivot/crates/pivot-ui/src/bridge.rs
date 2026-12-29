@@ -137,6 +137,12 @@ pub mod qobject {
         #[cxx_name = "pageRead"]
         fn page_read(self: Pin<&mut PivotHost>, uri: QString, page: i32, result: QString);
 
+        /// One page's picture after `readPagePicture(uri, page, size)`:
+        /// `{"source": "file:///..."}` or `{"error": "..."}`.
+        #[qsignal]
+        #[cxx_name = "pagePictureRead"]
+        fn page_picture_read(self: Pin<&mut PivotHost>, uri: QString, page: i32, result: QString);
+
         /// A program asked to run jobs without showing a window. Answer
         /// with `allowAnswered(token, allowed)`.
         #[qsignal]
@@ -182,6 +188,13 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "readPages"]
         fn read_pages(self: &PivotHost, uri: &QString);
+
+        /// Draws one page of a PDF (from 1) `size` pixels on its longer
+        /// side, away from the window's thread; the answer comes as
+        /// `pagePictureRead(uri, page, result)`.
+        #[qinvokable]
+        #[cxx_name = "readPagePicture"]
+        fn read_page_picture(self: &PivotHost, uri: &QString, page: i32, size: i32);
 
         /// A video's frame at `seconds`, away from the window's thread; the
         /// answer comes as `frameRead(uri, seconds, result)`.
@@ -375,6 +388,10 @@ impl qobject::PivotHost {
                             "name": path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
                             "bytes": bytes,
                             "size": wheel::size(*bytes),
+                            "pdf": matches!(
+                                pivot_core::format::sniff(&path),
+                                Ok(Some(pivot_core::Format::Pdf))
+                            ),
                         })
                     })
                     .collect();
@@ -477,6 +494,27 @@ impl qobject::PivotHost {
                     this.page_read(q(&told), page as i32, q(&result.to_string()))
                 });
             }
+        });
+    }
+
+    fn read_page_picture(&self, uri: &QString, page: i32, size: i32) {
+        let uri = uri.to_string();
+        let qt = self.qt_thread();
+        let queue = host::queue();
+        std::thread::spawn(move || {
+            let path = host::to_path(&uri);
+            let result =
+                match queue
+                    .runner()
+                    .page_picture_at(&path, page.max(1) as u32, size.max(1) as u32)
+                {
+                    Ok(picture) => {
+                        serde_json::json!({ "source": pivot_core::uri::from_path(&picture) })
+                    }
+                    Err(e) => serde_json::json!({ "error": e.message }),
+                };
+            let _ =
+                qt.queue(move |this| this.page_picture_read(q(&uri), page, q(&result.to_string())));
         });
     }
 

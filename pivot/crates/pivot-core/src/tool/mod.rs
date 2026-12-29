@@ -88,6 +88,9 @@ pub struct Cover {
     pub start: Option<f64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub end: Option<f64>,
+    /// On a PDF: the page, from 1.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<u32>,
 }
 
 impl Cover {
@@ -109,6 +112,7 @@ impl Cover {
                 (Some(a), Some(b)) => b > a,
                 _ => true,
             }
+            && self.page.is_none_or(|p| p >= 1)
     }
 }
 
@@ -782,6 +786,9 @@ pub struct Facts {
     pub media: Vec<Media>,
     /// Whether the picture has an alpha band, read with its size.
     pub alpha: bool,
+    /// A PDF's pages as shown, in order: width and height in points,
+    /// turned as the page says.
+    pub pages: Vec<(f64, f64)>,
 }
 
 /// A video's or recording's shape, as FFprobe reads it.
@@ -843,6 +850,10 @@ pub trait Tool: Send + Sync {
     }
     /// Whether planning needs each input's [`Media`] ([`Facts::media`]).
     fn needs_media(&self, _from: Format) -> bool {
+        false
+    }
+    /// Whether planning needs a PDF's pages as shown ([`Facts::pages`]).
+    fn needs_pages(&self, _from: Format) -> bool {
         false
     }
     /// Whether the tool makes one result from all its files together, in

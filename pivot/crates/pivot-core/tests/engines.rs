@@ -1011,3 +1011,94 @@ fn pv6_12_a_pdfs_pages_are_counted_and_pictured_for_organizing() {
     assert!(r.page_count(&not_pdf).is_err());
     no_work_left(&d);
 }
+
+#[test]
+fn pv7_02_redacting_a_pdf_page_leaves_no_text_under_it_and_keeps_other_pages() {
+    let r = runner();
+    if !have(&r, &["qpdf", "poppler", "vips"]) {
+        return;
+    }
+    let d = temp("redact-pdf");
+    let report = d.join("report.pdf");
+    std::fs::write(&report, text_pdf(3)).unwrap();
+    // "Page 2" is drawn at 72, 400 pt from the bottom left, 48 pt high.
+    let covers = r#"[{"x":0.05,"y":0.38,"w":0.6,"h":0.2,"page":2}]"#;
+    let mut options = pivot_core::tool::Options::new();
+    options.insert(
+        "covers".into(),
+        pivot_core::tool::OptionValue::parse(covers),
+    );
+    let result = r.run(
+        &Request {
+            operation: OperationId::tool("redact"),
+            inputs: vec![report.clone()],
+            output_folder: None,
+            replace_original: false,
+            options,
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    );
+    assert_eq!(result.state, State::Done, "{:?}", result.error);
+    let made = d.join("report (redacted).pdf");
+    let pages = pages_of(&made);
+    assert_eq!(
+        pages,
+        [
+            ("Page 1".to_string(), 0),
+            (String::new(), 0),
+            ("Page 3".to_string(), 0)
+        ],
+        "the redacted page holds no text at all"
+    );
+    // Where the words were, the page is black.
+    let picture = d.join("page2");
+    sh(
+        "pdftoppm",
+        &[
+            "-f",
+            "2",
+            "-l",
+            "2",
+            "-r",
+            "72",
+            "-png",
+            "-singlefile",
+            made.to_str().unwrap(),
+            picture.to_str().unwrap(),
+        ],
+    );
+    let png = d.join("page2.png");
+    let out = Command::new("vips")
+        .arg("getpoint")
+        .arg(&png)
+        .args(["150", "420"])
+        .output()
+        .unwrap();
+    let px: Vec<f64> = String::from_utf8_lossy(&out.stdout)
+        .split_whitespace()
+        .map(|v| v.parse().unwrap())
+        .collect();
+    assert!(px.iter().all(|v| *v < 10.0), "{px:?}");
+    std::fs::remove_file(&png).unwrap();
+
+    // A page the PDF does not have: nothing is made.
+    let mut options = pivot_core::tool::Options::new();
+    options.insert(
+        "covers".into(),
+        pivot_core::tool::OptionValue::parse(r#"[{"x":0.1,"y":0.1,"w":0.2,"h":0.2,"page":9}]"#),
+    );
+    let wrong = r.run(
+        &Request {
+            operation: OperationId::tool("redact"),
+            inputs: vec![report.clone()],
+            output_folder: None,
+            replace_original: false,
+            options,
+        },
+        &Cancel::default(),
+        &mut |_, _| {},
+    );
+    assert_eq!(wrong.state, State::Failed);
+    no_work_left(&d);
+}
