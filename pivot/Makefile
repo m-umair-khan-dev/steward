@@ -14,7 +14,7 @@ RUN := docker run --rm -i --security-opt seccomp=unconfined --security-opt appar
 	-v pivot-cargo-registry:/usr/local/cargo/registry \
 	$(IMAGE)
 
-.PHONY: help image quality test dbus-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
+.PHONY: help image quality pdf-markdown-review test dbus-test lint fmt shell build dist deb install uninstall shell-install shell-pack shell-uninstall
 
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
@@ -92,6 +92,10 @@ uninstall: ## Remove everything install put in place
 
 quality: build ## P6's quality review on a fixed set of real documents (downloads them), into tests/quality/results.md
 	$(RUN) python3 tests/quality/review.py
+
+pdf-markdown-review: build ## PDF to Markdown: Pivot's converter against pdf_oxide and unpdf, into tests/quality/pdf-markdown.md
+	$(RUN) sh -c 'cd spikes/pdf-markdown-candidates && CARGO_TARGET_DIR=/var/cache/cargo-target/spike cargo build --release'
+	$(RUN) python3 tests/quality/pdf_markdown.py
 
 lint: image volumes ## Formatting and clippy
 	$(RUN) cargo fmt --all --check
