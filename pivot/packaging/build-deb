@@ -8,6 +8,9 @@
 # Pivot installs and runs without Steward. The engines it converts with are
 # Recommends, so apt and App Center install them by default, and Pivot still
 # installs (offering fewer formats) when someone leaves them out.
+# Carlito, Caladea and Liberation are as wide as Calibri, Cambria, Arial and
+# Times New Roman, so office files keep their line and page breaks; without
+# them LibreOffice falls back to wider fonts (seen in the P6 quality review).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-dist}"
@@ -51,7 +54,7 @@ Architecture: ${arch}
 Maintainer: Muhammad Umair Khan <umair.ims19@gmail.com>
 Installed-Size: ${size}
 Depends: ${shlibs}, qml6-module-qtquick, qml6-module-qtquick-window, qml6-module-qtquick-dialogs, qml6-module-qtquick-shapes, qml6-module-qtqml-workerscript, qt6-wayland, bubblewrap, shared-mime-info, dbus-user-session | dbus-x11
-Recommends: ffmpeg, libvips-tools, libraw-bin, poppler-utils, qpdf, ghostscript, tesseract-ocr, pandoc, libreoffice-writer-nogui | libreoffice-writer, libreoffice-calc-nogui | libreoffice-calc, libreoffice-impress-nogui | libreoffice-impress, libimage-exiftool-perl, libarchive-tools
+Recommends: ffmpeg, libvips-tools, libraw-bin, poppler-utils, qpdf, ghostscript, tesseract-ocr, pandoc, libreoffice-writer-nogui | libreoffice-writer, libreoffice-calc-nogui | libreoffice-calc, libreoffice-impress-nogui | libreoffice-impress, libimage-exiftool-perl, libarchive-tools, fonts-crosextra-carlito, fonts-crosextra-caladea, fonts-liberation
 Suggests: steward
 Section: utils
 Priority: optional
