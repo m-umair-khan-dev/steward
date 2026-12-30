@@ -76,6 +76,94 @@ when it has one.
    - If it still misses there, look at the QML component cache and the
      thumbnail cache.
 
+## Memory, 2026-12-30 (P14-T88 to T97)
+
+Measured on the Dell test laptop (Ubuntu 26.10, Intel graphics). The full
+analysis is in `docs/performance/ENGINEERING_AUDIT_REPORT.md` §13, kept
+local.
+
+**On the real desktop**, the dev build against the version before it, same home:
+
+| | Before | After |
+|---|---|---|
+| Steward, private memory | 154 MB | 61 MB |
+| Indexer, private memory (model loaded) | 1,154 MB | 582 MB |
+| Files the search model reads | ~205,000 (94% installed software) | 1,472 (the person's) |
+
+**`make perf`**, `main` against this work, same run:
+
+| | `main` | After |
+|---|---|---|
+| 10,000-file folder: first cards | 1,447 ms | 878 ms |
+| 10,000-file folder: listing | 683 ms | 547 ms |
+| Launch, warm median | 357 ms | 287 ms |
+| Launch, cold | 1,010 ms | 818 ms |
+| Idle memory, RSS | 398 MB | 328 MB |
+
+- **The 10,000-file measure was wrong before.** It waited for any card,
+  and the cards of the folder before were still on screen, so it read
+  16–23 ms. It now waits for a card of the folder it opened.
+- **Private memory is above the 150 MB target in the container** (245 MB),
+  because there it includes the software renderer (llvmpipe). On the real
+  desktop it is 115 MB.
+
+### Release optimisation: thin against fat LTO (P14-T94)
+
+The release build is one fat-LTO unit (`lto = "fat"`, `codegen-units = 1`;
+it was thin LTO with 4 units). Same code, same container, clean builds, then
+`make perf` twice each, alternating so heat falls on both:
+
+| | Thin | Fat |
+|---|---|---|
+| Clean release build | 642 s | 668 s (+4%) |
+| `steward`, stripped | 29.9 MB | 27.6 MB (−8%) |
+| `steward-indexer`, stripped | 9.4 MB | 8.3 MB (−12%) |
+| Launch, warm median (two rounds) | 378, 337 ms | 285, 337 ms |
+| 10,000-file folder, first cards | 1,294, 918 ms | 1,644, 966 ms |
+| Private memory (USS) | 249, 245 MB | 249, 247 MB |
+
+Fat LTO stays: smaller binaries for 4% more build time. Speed and memory
+show no difference larger than the noise between two rounds of the same
+build (up to 700 ms on this laptop, which throttles when hot), so compare
+`make perf` results only within one run.
+
+### The search model's own memory
+
+What the indexer holds with the larger model (multilingual-e5-base, 279 MB
+on disk), from `/proc/<pid>/smaps`:
+
+| What | Size | Why |
+|---|---|---|
+| The word table | ~190 MB | One row of 768 numbers for each of the model's 250,000 words, about 100 languages, read into memory in full |
+| Heap | ~290 MB | ONNX Runtime's working copy of the weights (re-packed at load for speed, size estimated) and the tokenizer's 250,000-word vocabulary, parsed from a 17 MB JSON file |
+| The rest | ~100 MB | The runtime, threads, buffers |
+
+File names use a small part of the word table, but all of it is in memory.
+What can be done, best first:
+
+1. **Run the model from its file instead of a copy.** Convert it once, in
+   CI, to a format ONNX Runtime reads in place (its `.ort` format, or the
+   weights in a separate file), and turn off its re-packed copy. The word
+   table then sits in the page cache: only the rows in use are read, and
+   the kernel can drop them. Results stay the same (the same model). Cost:
+   we host the converted files (GitHub release assets; the model is MIT).
+   Expected: 582 MB to roughly 150–250 MB while reading, to be measured
+   first; reading may get a little slower without the re-packed copy.
+2. **Read in a short-lived helper process.** It loads the model, reads what
+   waits and exits, giving all its memory back. Searches load the model in
+   the indexer when needed. This also keeps a stream of new files (a
+   virtual machine's logs, for example) from keeping the model loaded all
+   day.
+3. **A compact tokenizer vocabulary.** Loading a binary vocabulary instead
+   of the parsed JSON saves tens of MB (estimated), with the same results.
+4. **Trim the vocabulary to Steward's languages.** Search by meaning would
+   get worse for file names in other languages. Not recommended: with
+   option 1, unused words cost almost nothing anyway.
+
+ONNX Runtime cannot map the `.onnx` files we download today: they hold
+their weights inside, and only weights kept in a separate file are mapped.
+That is why option 1 needs a converted copy.
+
 ## How to repeat
 
 ```bash
