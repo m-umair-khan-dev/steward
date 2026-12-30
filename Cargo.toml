@@ -81,5 +81,8 @@ debug = false
 opt-level = 3
 
 [profile.release]
-lto = "thin"
-codegen-units = 4
+# One unit, optimised across crates (P14-T94): a smaller, tighter binary that
+# faults in fewer pages at start-up, for a slower release build. Symbols
+# stay (packages strip them), so a panic's backtrace still names functions.
+lto = "fat"
+codegen-units = 1
