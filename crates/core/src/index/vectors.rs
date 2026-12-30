@@ -180,6 +180,10 @@ impl MeaningScope {
 pub struct Waiting {
     pub id: i64,
     pub text: String,
+    /// Where it is and what it is, for [`MeaningScope::leaves_out`].
+    pub path: String,
+    pub kind: String,
+    pub name: String,
 }
 
 /// Characters of a file's text that go into its vector (stronger tiers).
@@ -193,7 +197,8 @@ impl Index {
     pub fn meaning_waiting(&self, model: &str, with_text: bool, limit: usize) -> Vec<Waiting> {
         let Ok(mut statement) = self.conn.prepare_cached(
             "SELECT e.id, e.name, COALESCE(p.name, ''),
-                    CASE WHEN ?3 THEN COALESCE(substr(c.body, 1, ?4), '') ELSE '' END
+                    CASE WHEN ?3 THEN COALESCE(substr(c.body, 1, ?4), '') ELSE '' END,
+                    e.path, e.kind
              FROM entry e
              LEFT JOIN entry p ON p.id = e.parent_id
              LEFT JOIN content_fts c ON c.rowid = e.id
@@ -209,8 +214,9 @@ impl Index {
             |r| {
                 let (id, name, parent, body): (i64, String, String, String) =
                     (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?);
+                let (path, kind): (String, String) = (r.get(4)?, r.get(5)?);
                 let mut text = if parent.is_empty() {
-                    name
+                    name.clone()
                 } else {
                     format!("{parent} / {name}")
                 };
@@ -219,7 +225,13 @@ impl Index {
                     text.push_str(" — ");
                     text.push_str(&body);
                 }
-                Ok(Waiting { id, text })
+                Ok(Waiting {
+                    id,
+                    text,
+                    path,
+                    kind,
+                    name,
+                })
             },
         );
         rows.map(|r| r.flatten().collect()).unwrap_or_default()
@@ -294,41 +306,96 @@ impl Index {
         rows.map(|r| r.flatten().collect()).unwrap_or_default()
     }
 
-    /// Marks the entries after id `after` that `scope` leaves out, and drops
-    /// any vector they have. Returns the largest id looked at, for the next
-    /// call: entries come in with growing ids, so only new ones are read.
-    /// After [`Index::meaning_scope_reset`], call it with 0.
+    /// Marks every entry that `scope` leaves out, and drops any vector they
+    /// have. Returns (entries left out, vectors dropped). Run when the
+    /// person's list changes and at start; entries that come in later are
+    /// checked as the model reaches them ([`Index::meaning_skip`]) and
+    /// software found later with [`Index::meaning_scope_under`].
+    /// After [`Index::meaning_scope_reset`].
     pub fn meaning_apply_scope(
         &mut self,
         scope: &MeaningScope,
-        after: i64,
-    ) -> rusqlite::Result<(i64, usize)> {
+    ) -> rusqlite::Result<(usize, usize)> {
         let tx = self.conn.transaction()?;
-        let mut last = after;
-        let mut left_out = 0;
+        let (mut left_out, mut dropped) = (0, 0);
         {
             let mut read = tx.prepare(
-                "SELECT id, path, name, kind FROM entry
-                 WHERE id > ?1 AND hidden = 0 AND kind != 'link' ORDER BY id",
+                "SELECT id, path, name, kind FROM entry WHERE hidden = 0 AND kind != 'link'",
             )?;
             let mut skip =
                 tx.prepare_cached("INSERT OR IGNORE INTO meaning_skip (entry_id) VALUES (?1)")?;
             let mut forget = tx.prepare_cached("DELETE FROM meaning WHERE entry_id = ?1")?;
-            let mut rows = read.query(params![after])?;
+            let mut rows = read.query([])?;
             while let Some(row) = rows.next()? {
                 let id: i64 = row.get(0)?;
-                last = last.max(id);
                 let (path, name, kind): (String, String, String) =
                     (row.get(1)?, row.get(2)?, row.get(3)?);
                 if scope.leaves_out(&path, &name, &kind) {
                     skip.execute(params![id])?;
-                    forget.execute(params![id])?;
+                    dropped += forget.execute(params![id])?;
                     left_out += 1;
                 }
             }
         }
         tx.commit()?;
-        Ok((last, left_out))
+        Ok((left_out, dropped))
+    }
+
+    /// These entries are left out from now on; any vector they have goes.
+    pub fn meaning_skip(&mut self, ids: &[i64]) -> rusqlite::Result<usize> {
+        let tx = self.conn.transaction()?;
+        let mut dropped = 0;
+        {
+            let mut skip =
+                tx.prepare_cached("INSERT OR IGNORE INTO meaning_skip (entry_id) VALUES (?1)")?;
+            let mut forget = tx.prepare_cached("DELETE FROM meaning WHERE entry_id = ?1")?;
+            for id in ids {
+                skip.execute(params![id])?;
+                dropped += forget.execute(params![id])?;
+            }
+        }
+        tx.commit()?;
+        Ok(dropped)
+    }
+
+    /// Software folders appeared (`added`) or went (`removed`) since the
+    /// last turn. Everything under an added one is left out, with its
+    /// vectors; under a removed one, entries are checked again as the model
+    /// reaches them. Only those folders are read, through the path index.
+    /// Returns the vectors dropped.
+    pub fn meaning_scope_under(
+        &mut self,
+        added: &[String],
+        removed: &[String],
+    ) -> rusqlite::Result<usize> {
+        // Under `root`: the folder and every path that starts "root/". '0'
+        // sorts right after '/', so the range is exactly that.
+        const UNDER: &str = "(path = ?1 OR (path > ?1 || '/' AND path < ?1 || '0'))";
+        let tx = self.conn.transaction()?;
+        let mut dropped = 0;
+        for root in added {
+            tx.execute(
+                &format!(
+                    "INSERT OR IGNORE INTO meaning_skip (entry_id)
+                     SELECT id FROM entry WHERE {UNDER} AND hidden = 0 AND kind != 'link'"
+                ),
+                params![root],
+            )?;
+            dropped += tx.execute(
+                &format!(
+                    "DELETE FROM meaning WHERE entry_id IN (SELECT id FROM entry WHERE {UNDER})"
+                ),
+                params![root],
+            )?;
+        }
+        for root in removed {
+            tx.execute(
+                &format!("DELETE FROM meaning_skip WHERE entry_id IN (SELECT id FROM entry WHERE {UNDER})"),
+                params![root],
+            )?;
+        }
+        tx.commit()?;
+        Ok(dropped)
     }
 
     /// The scope changed: every entry is looked at again.
@@ -498,7 +565,7 @@ mod tests {
             ],
             "each marker names the folder it is in"
         );
-        let (last, left_out) = index.meaning_apply_scope(&scope, 0).unwrap();
+        let (left_out, _) = index.meaning_apply_scope(&scope).unwrap();
         assert!(
             left_out > software.len(),
             "the files and the folders that hold them"
@@ -535,8 +602,59 @@ mod tests {
             "Preferences counts only what the model reads"
         );
 
-        // Nothing new: the next call reads nothing.
-        assert_eq!(index.meaning_apply_scope(&scope, last).unwrap(), (last, 0));
+        // An entry that comes in later is checked as the model reaches it,
+        // whatever its id (SQLite reuses the ids of the newest rows deleted).
+        let late = index
+            .meaning_waiting("m1", false, 1000)
+            .into_iter()
+            .find(|w| w.text.ends_with("Income statement 2025.pdf"))
+            .unwrap();
+        assert!(
+            !scope.leaves_out(&late.path, &late.name, &late.kind),
+            "the person's file"
+        );
+        assert_eq!(index.meaning_skip(&[late.id]).unwrap(), 0);
+        assert!(
+            !read(&index)
+                .iter()
+                .any(|w| w.ends_with("Income statement 2025.pdf"))
+        );
+        index.meaning_scope_reset().unwrap();
+        index.meaning_apply_scope(&scope).unwrap();
+
+        // Software found later: only its folder is marked, with its vectors.
+        let docs = format!("{root}/Documents");
+        let own_file = index
+            .meaning_waiting("m1", false, 1000)
+            .into_iter()
+            .find(|w| w.path.starts_with(&format!("{docs}/")))
+            .unwrap();
+        index
+            .meaning_store("m1", &[(own_file.id, vec![1])])
+            .unwrap();
+        assert_eq!(
+            index
+                .meaning_scope_under(std::slice::from_ref(&docs), &[])
+                .unwrap(),
+            1,
+            "its vector went"
+        );
+        assert!(
+            !read(&index)
+                .iter()
+                .any(|w| w.contains("Income statement 2025.pdf"))
+        );
+        assert!(
+            read(&index).iter().any(|w| w.ends_with("IMG_0412.jpg")),
+            "the rest stays"
+        );
+        // Gone again: its entries are read once more.
+        index.meaning_scope_under(&[], &[docs]).unwrap();
+        assert!(
+            read(&index)
+                .iter()
+                .any(|w| w.ends_with("Income statement 2025.pdf"))
+        );
 
         // A folder the person leaves out goes, with its vectors.
         let photo = index
@@ -547,14 +665,14 @@ mod tests {
         index.meaning_store("m1", &[(photo.id, vec![1])]).unwrap();
         scope.leave_out = vec![dir.join("Pictures")];
         index.meaning_scope_reset().unwrap();
-        index.meaning_apply_scope(&scope, 0).unwrap();
+        index.meaning_apply_scope(&scope).unwrap();
         assert!(index.meaning_all("m1").is_empty(), "its vector went");
         assert!(!read(&index).iter().any(|w| w.contains("Goa 2026")));
 
         // Taken off the list, it is read again.
         scope.leave_out.clear();
         index.meaning_scope_reset().unwrap();
-        index.meaning_apply_scope(&scope, 0).unwrap();
+        index.meaning_apply_scope(&scope).unwrap();
         assert!(read(&index).iter().any(|w| w.ends_with("IMG_0412.jpg")));
         let _ = std::fs::remove_dir_all(&dir);
     }

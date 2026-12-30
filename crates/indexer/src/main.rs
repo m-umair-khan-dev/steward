@@ -364,8 +364,8 @@ impl Main {
     }
 
     /// Paths most like `query` (P13-T05), as JSON: `[{"path", "score"}]`.
-    fn meaning_search(&mut self, query: &str, limit: usize) -> String {
-        let found = self.shared.meaning.search(query, limit);
+    /// The matches as the app's JSON: paths and scores, best first.
+    fn meaning_hits(&mut self, found: Vec<(i64, f32)>) -> String {
         if found.is_empty() {
             return "[]".into();
         }
@@ -601,9 +601,47 @@ fn register(connection: &gio::DBusConnection) {
             }
             "Meaning" => {
                 let query: String = params.child_get(0);
-                let limit: u32 = params.child_get(1);
-                let json = with(|m| m.meaning_search(&query, limit as usize)).unwrap_or_default();
-                invocation.return_value(Some(&(json,).to_variant()));
+                let limit = params.child_get::<u32>(1) as usize;
+                let Some(meaning) = with(|m| m.shared.meaning.clone()) else {
+                    invocation.return_value(Some(&("[]".to_string(),).to_variant()));
+                    return;
+                };
+                if meaning.loaded() {
+                    let found = meaning.search(&query, limit);
+                    let json = with(|m| m.meaning_hits(found)).unwrap_or_default();
+                    invocation.return_value(Some(&(json,).to_variant()));
+                    return;
+                }
+                // The model left memory while idle: it loads again on a
+                // thread of its own, and the answer follows. The main loop
+                // keeps serving the bus and the watches meanwhile.
+                let (send, receive) = std::sync::mpsc::channel();
+                let spawned = std::thread::Builder::new()
+                    .name("steward-meaning-search".into())
+                    .spawn(move || {
+                        let _ = send.send(meaning.search(&query, limit));
+                    });
+                if spawned.is_err() {
+                    invocation.return_value(Some(&("[]".to_string(),).to_variant()));
+                    return;
+                }
+                glib::timeout_add_local(Duration::from_millis(20), move || {
+                    match receive.try_recv() {
+                        Ok(found) => {
+                            let json = with(|m| m.meaning_hits(found)).unwrap_or_default();
+                            invocation.clone().return_value(Some(&(json,).to_variant()));
+                        }
+                        Err(std::sync::mpsc::TryRecvError::Empty) => {
+                            return glib::ControlFlow::Continue;
+                        }
+                        Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                            invocation
+                                .clone()
+                                .return_value(Some(&("[]".to_string(),).to_variant()));
+                        }
+                    }
+                    glib::ControlFlow::Break
+                });
             }
             "WaitIdle" => {
                 let timeout: u32 = params.child_get(0);

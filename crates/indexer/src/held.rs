@@ -7,17 +7,19 @@
 //! once done). Instead they are written to a file beside the index and
 //! mapped: the kernel keeps the pages it needs, can drop them under memory
 //! pressure, and reads them back for the next search. Vectors read since the
-//! last snapshot wait in memory until the next one.
+//! last snapshot wait in memory until the next one, which adds them to the
+//! end of the file: the file is written whole only once, when it is made.
 
 #![allow(unsafe_code)] // mapping a file is unsafe in Rust; see `Mapped::open`.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-/// "SVEC", the width (u32) and the count (u64); then the ids (i64), then
-/// the vectors (i8), all little-endian.
-const MAGIC: &[u8; 4] = b"SVEC";
-const HEADER: usize = 16;
+/// "SVE2" and the width (u32), then one record per vector: its id (i64)
+/// and its numbers (i8), little-endian. Records only ever join the end, so
+/// the count is the file's length.
+const MAGIC: &[u8; 4] = b"SVE2";
+const HEADER: usize = 8;
 /// New vectors kept in memory before a snapshot is written: about 3 MB
 /// with the widest model.
 pub const SNAPSHOT_AFTER: usize = 4096;
@@ -65,8 +67,11 @@ impl Held {
         }
     }
 
-    /// Writes every vector to the file and maps it; the copies in memory
-    /// go. On failure everything stays in memory.
+    /// Puts the vectors waiting in memory into the file and maps it again;
+    /// the copies in memory go. The first snapshot writes the file whole
+    /// (under another name, then renamed over the old one); later ones add
+    /// only the new records to its end. On failure everything stays in
+    /// memory.
     pub fn snapshot(&mut self) {
         let Some(file) = self.file.clone() else {
             return;
@@ -75,17 +80,20 @@ impl Held {
             return;
         }
         let started = std::time::Instant::now();
-        let count = self.mapped.as_ref().map_or(0, |m| m.count) + self.ids.len();
-        match self
-            .write(&file, count)
-            .and_then(|()| Mapped::open(&file, self.width))
-        {
+        let written = if self.mapped.is_some() {
+            self.append(&file)
+        } else {
+            self.create(&file)
+        };
+        match written.and_then(|()| Mapped::open(&file, self.width)) {
             Ok(mapped) => {
+                let count = mapped.count;
+                // The old mapping goes now; the new one covers it all.
                 self.mapped = Some(mapped);
                 self.ids = Vec::new();
                 self.data = Vec::new();
                 steward_core::log_debug!(
-                    "search vectors: {count} written and mapped in {:?}",
+                    "search vectors: {count} in the file, mapped in {:?}",
                     started.elapsed()
                 );
             }
@@ -95,26 +103,47 @@ impl Held {
         }
     }
 
-    fn write(&self, file: &Path, count: usize) -> std::io::Result<()> {
+    /// The records waiting in memory, as the file stores them.
+    fn records(&self, out: &mut impl Write) -> std::io::Result<()> {
+        for (id, v) in self
+            .ids
+            .iter()
+            .zip(self.data.chunks_exact(self.width.max(1)))
+        {
+            out.write_all(&id.to_le_bytes())?;
+            let row: Vec<u8> = v.iter().map(|x| *x as u8).collect();
+            out.write_all(&row)?;
+        }
+        Ok(())
+    }
+
+    fn create(&self, file: &Path) -> std::io::Result<()> {
         let part = file.with_extension("part");
         let mut out = std::io::BufWriter::new(std::fs::File::create(&part)?); // E2-13 allow: the index's own files
         out.write_all(MAGIC)?;
         out.write_all(&(self.width as u32).to_le_bytes())?;
-        out.write_all(&(count as u64).to_le_bytes())?;
-        let mut ids = Vec::with_capacity(count);
-        let mut data = Vec::with_capacity(count * self.width);
-        self.each(|id, v| {
-            ids.push(id);
-            data.extend(v.iter().map(|x| *x as u8));
-        });
-        for id in ids {
-            out.write_all(&id.to_le_bytes())?;
-        }
-        out.write_all(&data)?;
+        self.records(&mut out)?;
         out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
         // A rename replaces the file whole; a mapping of the old one stays
         // valid until it is dropped.
         std::fs::rename(&part, file) // E2-13 allow: the index's own files
+    }
+
+    /// Adds the waiting records to the end of the mapped file. A failed
+    /// write is cut off again, so the file keeps whole records only.
+    fn append(&self, file: &Path) -> std::io::Result<()> {
+        let fd = std::fs::OpenOptions::new().append(true).open(file)?; // E2-13 allow: the index's own files
+        let before = fd.metadata()?.len();
+        let mut out = std::io::BufWriter::new(&fd);
+        let written = self
+            .records(&mut out)
+            .and_then(|()| out.flush())
+            .and_then(|()| fd.sync_all());
+        drop(out);
+        if written.is_err() {
+            let _ = fd.set_len(before);
+        }
+        written
     }
 
     /// The feature is off, or its download removed.
@@ -165,13 +194,15 @@ impl Mapped {
         };
         let bytes = mapped.bytes();
         let stored_width = u32::from_le_bytes(bytes[4..8].try_into().unwrap_or_default()) as usize;
-        let count = u64::from_le_bytes(bytes[8..16].try_into().unwrap_or_default()) as usize;
+        let record = 8 + width;
         if &bytes[..4] != MAGIC
             || stored_width != width
-            || len != HEADER + count * 8 + count * width
+            || width == 0
+            || !(len - HEADER).is_multiple_of(record)
         {
             return Err(std::io::Error::other("the vector file does not match"));
         }
+        let count = (len - HEADER) / record;
         // Set in place: a copy would leave this one to unmap on drop.
         mapped.count = count;
         Ok(mapped)
@@ -183,20 +214,14 @@ impl Mapped {
     }
 
     fn each(&self, f: &mut impl FnMut(i64, &[i8])) {
-        let bytes = self.bytes();
-        let ids = &bytes[HEADER..HEADER + self.count * 8];
-        let data = &bytes[HEADER + self.count * 8..];
+        let bytes = &self.bytes()[HEADER..];
         let mut v = vec![0i8; self.width];
-        for (id, row) in ids
-            .as_chunks::<8>()
-            .0
-            .iter()
-            .zip(data.chunks_exact(self.width.max(1)))
-        {
+        for record in bytes.chunks_exact(8 + self.width).take(self.count) {
+            let (id, row) = record.split_at(8);
             for (to, from) in v.iter_mut().zip(row) {
                 *to = *from as i8;
             }
-            f(i64::from_le_bytes(*id), &v);
+            f(i64::from_le_bytes(id.try_into().unwrap_or_default()), &v);
         }
     }
 }
@@ -239,9 +264,28 @@ mod tests {
                 (3, vec![4, 5, -6])
             ]
         );
+        let inode = std::os::unix::fs::MetadataExt::ino(&std::fs::metadata(&file).unwrap());
         held.snapshot();
         assert_eq!(held.waiting(), 0);
         assert_eq!(all(&held).len(), 3, "the second snapshot holds all three");
+        assert_eq!(
+            std::os::unix::fs::MetadataExt::ino(&std::fs::metadata(&file).unwrap()),
+            inode,
+            "added to the same file, not written again"
+        );
+        assert_eq!(
+            std::fs::metadata(&file).unwrap().len() as usize,
+            HEADER + 3 * (8 + 3)
+        );
+
+        // A record cut short (a crash while writing) is not used.
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&file)
+            .unwrap()
+            .write_all(&[1, 2, 3])
+            .unwrap();
+        assert!(Mapped::open(&file, 3).is_err());
 
         // A file from another model's width is not used.
         assert!(Mapped::open(&file, 4).is_err());

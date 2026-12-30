@@ -200,7 +200,9 @@ pub fn ask_meaning(words: String, query: String) {
         Some(&(words, 50u32).to_variant()),
         Some(glib::VariantTy::new("(s)").expect("type")),
         gio::DBusCallFlags::NO_AUTO_START,
-        3000,
+        // The first search after the model left memory waits for it to
+        // load again (a few seconds for the larger models, from disk).
+        30_000,
         gio::Cancellable::NONE,
         move |result| {
             let Ok(reply) = result else { return };
@@ -765,9 +767,19 @@ fn edit_folder_list(key: &str, change: &str) {
     let s = crate::settings::get();
     let mut list: Vec<String> = s.strv(key).iter().map(|x| x.to_string()).collect();
     if let Some(path) = change.strip_prefix('+') {
-        let path = crate::paths::expand(path.trim(), None)
-            .display()
-            .to_string();
+        // One spelling per folder, as the index stores paths: absolute (a
+        // relative path is taken from the home), no trailing "/" or "./".
+        let typed = path.trim();
+        let path = if typed.is_empty() {
+            String::new()
+        } else {
+            let home = glib::home_dir();
+            crate::paths::expand(typed, Some(&home))
+                .components()
+                .collect::<std::path::PathBuf>()
+                .display()
+                .to_string()
+        };
         if !path.is_empty() && !list.contains(&path) {
             list.push(path);
         }

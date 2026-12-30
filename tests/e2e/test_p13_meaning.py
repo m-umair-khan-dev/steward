@@ -248,10 +248,12 @@ def test_E14_59_search_by_meaning_reads_the_persons_files_not_software(app_facto
     # person would; out of view, it is not showing.
     reveal(app, "Folder to leave out of search by meaning")
     app.a11y_focus("Folder to leave out of search by meaning", within="Preferences")
-    app.type_text("~/Documents/e1459")
+    # Typed with a trailing "/", as path completion leaves it: the list keeps
+    # the folder itself.
+    app.type_text("~/Documents/e1459/")
     app.press("return")
-    wait_for(lambda: str(own) in gsettings(app, "get", SCHEMA, "smart-search-exclude"),
-             "the folder in smart-search-exclude")
+    wait_for(lambda: f"'{own}'" in gsettings(app, "get", SCHEMA, "smart-search-exclude"),
+             "the folder, without the slash, in smart-search-exclude")
     line(app, str(own))
     wait_for(lambda: not vectors(home)[statement], "the statement's vector gone", timeout=30)
     app.press("escape")
@@ -342,7 +344,12 @@ def test_E14_62_search_reads_the_vectors_from_a_mapped_file(app_factory, home, t
     wait_for(lambda: meaning(app)["state"] == "ready", "the model ready", timeout=90)
     file = home / ".cache" / "steward" / "meaning-vectors.bin"
     wait_for(file.is_file, "the vectors' file")
-    assert file.read_bytes()[:4] == b"SVEC"
+    # "SVE2", the width, then whole records (an id and its numbers) that
+    # only ever join the end (P14-T97).
+    data = file.read_bytes()
+    width = int.from_bytes(data[4:8], "little")
+    assert data[:4] == b"SVE2" and width > 0
+    assert (len(data) - 8) % (8 + width) == 0 and len(data) > 8, len(data)
     maps = "".join(Path(f"/proc/{pid}/maps").read_text() for pid in indexer_pids())
     assert str(file) in maps, "the indexer maps the file"
     app.press("escape")

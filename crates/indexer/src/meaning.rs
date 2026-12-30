@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use steward_core::index::{Index, MeaningScope};
+use steward_core::index::{Index, MeaningScope, Waiting};
 use steward_core::meaning::embed::{Embed, StandIn, similarity};
 use steward_core::meaning::fetch::{self, Installed, Source, Stop};
 use steward_core::meaning::{Choice, Fit, Reason, Specs, Tier, choose, fit, folder};
@@ -88,13 +88,14 @@ struct Reload {
     source: Source,
     /// The model's id, as vectors are stored under it.
     model: String,
+    /// Numbers per vector.
+    width: usize,
 }
 
-/// What the model reads, and how far the index has been checked against it.
+/// What the model reads. Each entry is checked as the model reaches it;
+/// the whole index only at start and when the person's list changes.
 struct Scope {
     scope: MeaningScope,
-    /// The largest entry id checked: later entries are new.
-    checked: i64,
     /// Everything is checked again on the next turn (at start, and when the
     /// person's list changes).
     again: bool,
@@ -123,7 +124,6 @@ impl Meaning {
             facts: Mutex::new(serde_json::json!({})),
             scope: Mutex::new(Scope {
                 scope: MeaningScope::for_home(&glib::home_dir()),
-                checked: 0,
                 again: true,
             }),
             reload: Mutex::new(None),
@@ -189,6 +189,13 @@ impl Meaning {
 
     /// The person's "Leave out of search by meaning" list changed.
     pub fn set_leave_out(&self, folders: Vec<PathBuf>) {
+        // Compared as the index stores paths: no trailing "/" (the list may
+        // have been written by hand with dconf or gsettings).
+        let folders: Vec<PathBuf> = folders
+            .iter()
+            .filter(|f| f.is_absolute())
+            .map(|f| f.components().collect())
+            .collect();
         if let Ok(mut scope) = self.scope.lock()
             && scope.scope.leave_out != folders
         {
@@ -197,57 +204,113 @@ impl Meaning {
         }
     }
 
-    /// Marks what the model leaves out: new entries since the last turn, or
-    /// all of them when the list or the software found changed. Vectors of
-    /// entries now left out go, from the index and from memory.
+    /// Keeps the index to what the model reads. At start and when the
+    /// person's list changed, every entry is checked; when software folders
+    /// appear or go, only those folders. Vectors of entries now left out
+    /// go, from the index and from the vectors' file. New entries are
+    /// checked as the model reaches them ([`Meaning::readable`]).
     fn keep_to_scope(&self, index: &mut Index) {
         let Ok(mut scope) = self.scope.lock() else {
             return;
         };
         let software = index.meaning_software();
-        let everything = scope.again || software != scope.scope.software;
-        if everything {
-            scope.scope.software = software;
-            if let Err(error) = index.meaning_scope_reset() {
-                steward_core::log_warn!("could not reset what search by meaning reads: {error}");
-                return;
-            }
-            scope.checked = 0;
-            scope.again = false;
-        }
         let started = Instant::now();
-        match index.meaning_apply_scope(&scope.scope, scope.checked) {
-            Ok((checked, left_out)) => {
-                scope.checked = checked;
-                if everything {
+        let dropped = if scope.again {
+            scope.scope.software = software;
+            let result = index
+                .meaning_scope_reset()
+                .and_then(|()| index.meaning_apply_scope(&scope.scope));
+            match result {
+                Ok((left_out, dropped)) => {
+                    scope.again = false;
                     steward_core::log_info!(
                         "search by meaning leaves out {left_out} entries (software, code, caches, system and chosen folders; {} software folders), checked in {:?}",
                         scope.scope.software.len(),
                         started.elapsed()
                     );
+                    dropped
                 }
-                if everything && left_out > 0 {
-                    drop(scope);
-                    self.reload_vectors(index);
+                Err(error) => {
+                    steward_core::log_warn!(
+                        "could not apply what search by meaning reads: {error}"
+                    );
+                    return;
                 }
             }
-            Err(error) => {
-                steward_core::log_warn!("could not apply what search by meaning reads: {error}")
+        } else if software != scope.scope.software {
+            let added: Vec<String> = software
+                .iter()
+                .filter(|f| !scope.scope.software.contains(f))
+                .cloned()
+                .collect();
+            let removed: Vec<String> = scope
+                .scope
+                .software
+                .iter()
+                .filter(|f| !software.contains(f))
+                .cloned()
+                .collect();
+            match index.meaning_scope_under(&added, &removed) {
+                Ok(dropped) => {
+                    scope.scope.software = software;
+                    dropped
+                }
+                Err(error) => {
+                    steward_core::log_warn!(
+                        "could not apply what search by meaning reads: {error}"
+                    );
+                    return;
+                }
             }
+        } else {
+            0
+        };
+        drop(scope);
+        if dropped > 0 {
+            self.reload_vectors(index);
         }
     }
 
-    /// The vectors in memory, again from the index.
+    /// Of these waiting entries, the ones the model reads. The others are
+    /// marked as left out, so they are not offered again.
+    fn readable(&self, index: &mut Index, waiting: Vec<Waiting>) -> Vec<Waiting> {
+        let Ok(scope) = self.scope.lock() else {
+            return waiting;
+        };
+        let (out, keep): (Vec<Waiting>, Vec<Waiting>) = waiting
+            .into_iter()
+            .partition(|w| scope.scope.leaves_out(&w.path, &w.name, &w.kind));
+        drop(scope);
+        if !out.is_empty() {
+            let ids: Vec<i64> = out.iter().map(|w| w.id).collect();
+            if let Err(error) = index.meaning_skip(&ids) {
+                steward_core::log_warn!(
+                    "could not leave entries out of search by meaning: {error}"
+                );
+            }
+        }
+        keep
+    }
+
+    /// The vectors in memory and in their file, again from the index. Works
+    /// with the model loaded or left memory while idle.
     fn reload_vectors(&self, index: &Index) {
-        let Some((model, width)) = self
+        let loaded = self
             .engine
             .lock()
             .ok()
-            .and_then(|e| e.as_ref().map(|e| (e.model.clone(), e.embed.width())))
-        else {
+            .and_then(|e| e.as_ref().map(|e| (e.model.clone(), e.embed.width())));
+        let Some((model, width)) = loaded.or_else(|| {
+            self.reload
+                .lock()
+                .ok()
+                .and_then(|r| r.as_ref().map(|r| (r.model.clone(), r.width)))
+        }) else {
             return;
         };
-        self.hold_vectors(index.meaning_all(&model), width);
+        self.hold_vectors(index.meaning_all(&model), width, &|| {
+            self.enabled.load(Ordering::SeqCst)
+        });
     }
 
     pub fn status(&self) -> serde_json::Value {
@@ -279,6 +342,11 @@ impl Meaning {
         });
     }
 
+    /// The model is in memory now (a search answers at once).
+    pub fn loaded(&self) -> bool {
+        self.engine.lock().is_ok_and(|e| e.is_some())
+    }
+
     /// A model is loaded, or left memory while idle and can come back.
     pub fn ready(&self) -> bool {
         self.engine.lock().is_ok_and(|e| e.is_some())
@@ -302,10 +370,12 @@ impl Meaning {
             if let Ok(mut engine) = self.engine.lock() {
                 *engine = None;
             }
+            // Under the vectors' lock: a preparation still running writes
+            // the file only while it holds it, and checks first.
             if let Ok(mut vectors) = self.vectors.lock() {
                 *vectors = Held::default();
+                Held::remove_file(&vectors_file(&index_path));
             }
-            Held::remove_file(&vectors_file(&index_path));
             if let Ok(mut index) = Index::open(&index_path) {
                 let _ = index.meaning_clear();
             }
@@ -450,15 +520,18 @@ impl Meaning {
             facts["msPer64"] = (took.as_millis() as u64).into();
             facts["slow"] = (took > SLOW_BATCH).into();
         }
+        engine.tier = tier;
+        if !self.current(generation) {
+            return;
+        }
         let stored = Index::open(index_path)
             .map(|mut i| {
                 self.keep_to_scope(&mut i);
                 i.meaning_all(&engine.model)
             })
             .unwrap_or_default();
-        self.hold_vectors(stored, engine.embed.width());
-        engine.tier = tier;
-        if !self.current(generation) {
+        // Not if the switch went off or another model was chosen meanwhile.
+        if !self.hold_vectors(stored, engine.embed.width(), &|| self.current(generation)) {
             return;
         }
         if let Ok(mut reload) = self.reload.lock() {
@@ -467,6 +540,7 @@ impl Meaning {
                 installed: installed.clone(),
                 source: source.clone(),
                 model: engine.model.clone(),
+                width: engine.embed.width(),
             });
         }
         if let Ok(mut slot) = self.engine.lock() {
@@ -535,10 +609,12 @@ impl Meaning {
     pub fn remove_download(&self, index_path: &Path) {
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.unload();
+        if let Ok(_vectors) = self.vectors.lock() {
+            Held::remove_file(&vectors_file(index_path));
+        }
         if let Ok(mut index) = Index::open(index_path) {
             let _ = index.meaning_clear();
         }
-        Held::remove_file(&vectors_file(index_path));
         if let Err(error) = fetch::remove(&folder()) {
             steward_core::log_warn!("could not remove the search model: {error}");
         }
@@ -576,20 +652,32 @@ impl Meaning {
             if stop() || self.holding() {
                 return true;
             }
-            // Left memory while idle: it comes back only for new entries.
-            let unloaded = self.engine.lock().is_ok_and(|e| e.is_none());
-            if unloaded {
-                let Some((model, text)) = self
-                    .reload
+            // What waits, without the entries the model leaves out (marked
+            // here, so they are not offered again). Left memory while idle:
+            // the model comes back only if something is left to read.
+            let Some((model, text)) =
+                self.engine
                     .lock()
                     .ok()
-                    .and_then(|r| r.as_ref().map(|r| (r.model.clone(), r.tier.reads_text())))
-                else {
-                    return false;
-                };
-                if index.meaning_waiting(&model, text, 1).is_empty() {
-                    return false;
-                }
+                    .and_then(|e| e.as_ref().map(|e| (e.model.clone(), e.tier.reads_text())))
+                    .or_else(|| {
+                        self.reload.lock().ok().and_then(|r| {
+                            r.as_ref().map(|r| (r.model.clone(), r.tier.reads_text()))
+                        })
+                    })
+            else {
+                return false;
+            };
+            let offered = index.meaning_waiting(&model, text, BATCH);
+            let any = !offered.is_empty();
+            let waiting = self.readable(index, offered);
+            if waiting.is_empty() && any {
+                // A batch of software and the like: the next one.
+                continue;
+            }
+            let unloaded = self.engine.lock().is_ok_and(|e| e.is_none());
+            if unloaded && waiting.is_empty() {
+                return false;
             }
             let Some(mut slot) = self.engine() else {
                 return false;
@@ -598,7 +686,6 @@ impl Meaning {
                 return false;
             };
             self.touch();
-            let waiting = index.meaning_waiting(&engine.model, engine.tier.reads_text(), BATCH);
             if waiting.is_empty() {
                 let model = engine.model.clone();
                 let tier = engine.tier;
@@ -630,7 +717,9 @@ impl Meaning {
                 return false;
             }
             if let Ok(mut held) = self.vectors.lock() {
-                for (id, v) in &rows {
+                // Another model may have taken the vectors' place meanwhile.
+                let width = held.width;
+                for (id, v) in rows.iter().filter(|(_, v)| v.len() == width) {
                     held.push(*id, v);
                 }
                 if held.waiting() >= SNAPSHOT_AFTER {
@@ -682,17 +771,30 @@ impl Meaning {
 }
 
 impl Meaning {
-    /// These vectors, written to the vectors' file and mapped from it.
-    fn hold_vectors(&self, stored: Vec<(i64, Vec<i8>)>, width: usize) {
+    /// These vectors, written to the vectors' file and mapped from it, if
+    /// `still()` holds once the vectors' lock is taken. The file is only
+    /// written under that lock, so two writers never meet. Returns whether
+    /// they were taken.
+    fn hold_vectors(
+        &self,
+        stored: Vec<(i64, Vec<i8>)>,
+        width: usize,
+        still: &dyn Fn() -> bool,
+    ) -> bool {
         let file = self.vectors_file.lock().ok().and_then(|f| f.clone());
+        let Ok(mut vectors) = self.vectors.lock() else {
+            return false;
+        };
+        if !still() {
+            return false;
+        }
         let mut held = Held::new(width, file);
         for (id, v) in stored {
             held.push(id, &v);
         }
         held.snapshot();
-        if let Ok(mut vectors) = self.vectors.lock() {
-            *vectors = held;
-        }
+        *vectors = held;
+        true
     }
 }
 
