@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Merges a .deb's repeated dependencies into one, keeping the strictest
+version:  packaging/merge-depends PACKAGE.deb
+
+cargo-deb works out each program's libraries on its own, so two programs
+needing libstdc++6 at different versions (the app, and the indexer with the
+SentencePiece tokenizer) give "libstdc++6 (>= 13), libstdc++6 (>= 14)",
+which lintian refuses (package-depends-on-multiple-libstdc-versions).
+"""
+
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+def newer(a: str, b: str) -> bool:
+    return subprocess.run(["dpkg", "--compare-versions", a, "gt", b]).returncode == 0
+
+
+def merge(depends: str) -> str:
+    kept: list[str] = []
+    strictest: dict[str, tuple[int, str]] = {}
+    for item in (part.strip() for part in depends.split(",")):
+        found = re.fullmatch(r"([a-z0-9.+-]+(?::[a-z0-9]+)?)\s*\(>=\s*([^)]+)\)", item)
+        if not found:
+            if item not in kept:
+                kept.append(item)
+            continue
+        name, version = found.groups()
+        if name in strictest:
+            at, old = strictest[name]
+            if newer(version, old):
+                kept[at] = item
+                strictest[name] = (at, version)
+            continue
+        strictest[name] = (len(kept), version)
+        kept.append(item)
+    return ", ".join(kept)
+
+
+def main() -> None:
+    deb = Path(sys.argv[1]).resolve()
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp) / "pkg"
+        subprocess.run(["dpkg-deb", "-R", str(deb), str(root)], check=True)
+        control = root / "DEBIAN" / "control"
+        lines = control.read_text().splitlines()
+        out = []
+        for line in lines:
+            if line.startswith(("Depends:", "Recommends:")):
+                field, value = line.split(":", 1)
+                merged = merge(value.strip())
+                if merged != value.strip():
+                    print(f"merge-depends: {field} merged")
+                line = f"{field}: {merged}"
+            out.append(line)
+        control.write_text("\n".join(out) + "\n")
+        subprocess.run(["dpkg-deb", "--root-owner-group", "-Zxz", "--build", str(root), str(deb)],
+                       check=True, stdout=subprocess.DEVNULL)
+
+
+if __name__ == "__main__":
+    main()
