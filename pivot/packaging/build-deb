@@ -29,6 +29,9 @@ install -D -m 0755 dist/pivot "$root/usr/bin/pivot"
 install -D -m 0755 dist/pivot-app "$root/usr/bin/pivot-app"
 install -D -m 0755 dist/pivot-pdf-markdown "$root/usr/libexec/pivot/pivot-pdf-markdown"
 install -D -m 0644 "data/$app_id.desktop" "$root/usr/share/applications/$app_id.desktop"
+# The screens as plain QML (PX-T04a), for a host that loads them without
+# linking Pivot: Steward's Extensions.
+install -D -m 0644 -t "$root/usr/share/pivot/qml/Pivot/Screens" data/screens/qmldir crates/pivot-ui/qml/*.qml
 # The icon: the SVG every desktop scales, and PNGs at 1x and 2x (packaging/render-icons).
 (cd data/icons && find hicolor -type f) | while read -r icon; do
   install -D -m 0644 "data/icons/$icon" "$root/usr/share/icons/$icon"
