@@ -36,8 +36,8 @@ gettext-rs.workspace = true
 gio.workspace = true
 glib.workspace = true
 serde_json.workspace = true
-pivot-core = { git = "https://github.com/m-umair-khan-dev/pivot", rev = "103934d9a48b918ba439620723f77c3d85a29dbb", optional = true }
-pivot-ui = { git = "https://github.com/m-umair-khan-dev/pivot", rev = "103934d9a48b918ba439620723f77c3d85a29dbb", optional = true }
+pivot-core = { git = "https://github.com/m-umair-khan-dev/pivot", rev = "0571b4ce79333788bbd860a7b41f93fe7832c4da", optional = true }
+pivot-ui = { git = "https://github.com/m-umair-khan-dev/pivot", rev = "0571b4ce79333788bbd860a7b41f93fe7832c4da", optional = true }
 
 [build-dependencies]
 cxx-qt-build.workspace = true
