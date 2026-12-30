@@ -3,7 +3,8 @@
 # scenarios (DESIGN.md §10.2). Each test starts its own D-Bus session,
 # compositor and app against a fresh copy of the fixture home.
 #
-# Environment: E2E_MARK (pytest -m), E2E_K (pytest -k), STEWARD_COMPOSITOR.
+# Environment: E2E_MARK (pytest -m), E2E_K (pytest -k), STEWARD_COMPOSITOR,
+# E2E_SHARD (a part of the suite), E2E_BUILD (only|skip; see below).
 set -euo pipefail
 cd /workspace
 
@@ -16,7 +17,12 @@ features=e2e
 [ -n "${STEWARD_OTLP:-}" ] && features="e2e,steward/observe"
 # Pivot inside Steward (PV3): built in when Pivot's crates are here.
 if [ -f pivot/Cargo.toml ]; then features="$features,steward/pivot"; fi
-cargo build --locked -p steward -p steward-indexer -p steward-cli -p steward-cloud --features "$features"
+# Parts run side by side (make e2e jobs=4) share one build, made before
+# they start: E2E_BUILD=only builds and stops, E2E_BUILD=skip uses it.
+if [ "${E2E_BUILD:-}" != skip ]; then
+  cargo build --locked -p steward -p steward-indexer -p steward-cli -p steward-cloud --features "$features"
+fi
+[ "${E2E_BUILD:-}" = only ] && exit 0
 export STEWARD_BIN="$CARGO_TARGET_DIR/debug/steward"
 
 # `run-e2e python3 SCRIPT` runs a helper script (e.g. tests/spikes/*) against

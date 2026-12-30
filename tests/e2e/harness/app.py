@@ -66,6 +66,9 @@ class App:
             "QT_DISABLE_SHADER_DISK_CACHE": "1",
             "QT_LINUX_ACCESSIBILITY_ALWAYS_ON": "1",
             "QT_WAYLAND_DISABLE_WINDOWDECORATION": "1",
+            # app.log names the renderer ("OpenGL VENDOR: ..."), so a run
+            # shows whether a GPU drew (make e2e gpu=..., tests/README.md).
+            "QT_LOGGING_RULES": "qt.rhi.general=true",
         } | self.extra_env
 
     def launch(self, wait: bool = True, timeout: float = 20.0) -> "App":

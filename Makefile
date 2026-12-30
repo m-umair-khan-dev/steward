@@ -9,7 +9,7 @@ include docker/versions.env
 # Values set in the environment win over .env: CI sets UBUNTU_VERSION per
 # matrix job, and .env (made from .env.example when missing, also on CI)
 # would otherwise turn every package job into a 26.10 build.
-FROM_ENV := UBUNTU_VERSION CARGO_BUILD_JOBS E2E_MARK STEWARD_COMPOSITOR BUILD_CACHE
+FROM_ENV := UBUNTU_VERSION CARGO_BUILD_JOBS E2E_MARK STEWARD_COMPOSITOR BUILD_CACHE E2E_JOBS E2E_GPU
 $(foreach v,$(FROM_ENV),$(if $(filter environment,$(origin $(v))),$(eval SAVED_$(v) := $($(v)))))
 -include .env
 $(foreach v,$(FROM_ENV),$(if $(SAVED_$(v)),$(eval $(v) := $(SAVED_$(v)))))
@@ -90,9 +90,16 @@ lockfile: images ## Create or update Cargo.lock
 test: images ## Unit and integration tests
 	$(RUN) test
 
-e2e: images ## End-to-end tests (make e2e k=E0_03 for one, shard=2/4 for a part)
-	$(RUN) -e E2E_K="$(k)" -e E2E_SHARD="$(shard)" -e STEWARD_MONKEY_STEPS="$(steps)" -e STEWARD_MONKEY_SEED="$(seed)" \
-	  -e STEWARD_MODEL_EXAMPLES="$(examples)" -e STEWARD_MODEL_STEPS="$(model_steps)" -e STEWARD_MODEL_RANDOM="$(random)" e2e
+# How the end-to-end tests run on this machine (tests/README.md): parts side
+# by side (jobs=4 or auto) and drawn on a GPU (gpu=auto, intel, amd, nvidia).
+# Both default to off, as on CI; set E2E_JOBS and E2E_GPU in .env to keep them.
+jobs ?= $(or $(E2E_JOBS),1)
+gpu ?= $(or $(E2E_GPU),off)
+
+e2e: images ## End-to-end tests (k=E0_03 for one, shard=2/4 for a part, jobs=auto gpu=auto for speed)
+	E2E_COMPOSE="$(COMPOSE)" E2E_JOBS="$(jobs)" E2E_GPU="$(gpu)" E2E_SHARD="$(shard)" docker/scripts/e2e-run \
+	  -e E2E_K="$(k)" -e E2E_SHARD="$(shard)" -e STEWARD_MONKEY_STEPS="$(steps)" -e STEWARD_MONKEY_SEED="$(seed)" \
+	  -e STEWARD_MODEL_EXAMPLES="$(examples)" -e STEWARD_MODEL_STEPS="$(model_steps)" -e STEWARD_MODEL_RANDOM="$(random)"
 
 # Packaging (P6-T08). One .deb per Ubuntu release, built and tested in Docker.
 # CI uses buildx's own builder (docker-container driver): Docker's built-in
@@ -248,6 +255,7 @@ lint-host:
 	docker run --rm -i $(HADOLINT_IMAGE) hadolint --ignore DL3008 - < docker/flatpak-e2e.Dockerfile
 	$(DC) -f docker/compose.yaml -f docker/compose.test.yaml config -q
 	$(COMPOSE) config -q
+	E2E_RENDER_GID=0 $(COMPOSE) -f docker/compose.gpu.yaml -f docker/compose.gpu-nvidia.yaml config -q
 	$(COMPOSE) --profile build config -q
 	$(DC) -f docker/compose.observe.yaml config -q
 

@@ -10,6 +10,17 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 START_COMPOSITOR = REPO / "docker" / "scripts" / "start-compositor"
+# Which GPU the compositor and the app draw on, set by docker/compose.gpu*.yaml
+# (make e2e gpu=...). Unset, Mesa picks: the processor when the container has
+# no /dev/dri.
+GPU_ENV = (
+    "LIBGL_ALWAYS_SOFTWARE",
+    "DRI_PRIME",
+    "MESA_LOADER_DRIVER_OVERRIDE",
+    "__NV_PRIME_RENDER_OFFLOAD",
+    "__GLX_VENDOR_LIBRARY_NAME",
+    "__EGL_VENDOR_LIBRARY_FILENAMES",
+)
 
 
 class Session:
@@ -37,7 +48,8 @@ class Session:
             "NO_AT_BRIDGE": "0",
         }
         # STEWARD_OTLP: development traces (make observe); off when unset.
-        for key in ("STEWARD_COMPOSITOR", "STEWARD_OTLP"):
+        # The rest choose the GPU (make e2e gpu=..., tests/README.md).
+        for key in ("STEWARD_COMPOSITOR", "STEWARD_OTLP", *GPU_ENV):
             if os.environ.get(key):
                 env[key] = os.environ[key]
         if self.bus_address:

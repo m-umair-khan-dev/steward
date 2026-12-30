@@ -139,6 +139,23 @@ def app_factory(session, home, request):
             app.collect_artifacts(ARTIFACTS / (safe if index == 0 else f"{safe}-{index}"))
     for app in apps:
         app.stop()
+        _count_renderer(app.log_text())
+
+
+# Which renderer drew the scenarios (make e2e gpu=..., tests/README.md),
+# printed at the end of the run.
+RENDERERS: dict[str, int] = {}
+
+
+def _count_renderer(log: str) -> None:
+    found = re.search(r"OpenGL VENDOR: .*? RENDERER: (.*?) VERSION", log)
+    if found:
+        RENDERERS[found.group(1)] = RENDERERS.get(found.group(1), 0) + 1
+
+
+def pytest_terminal_summary(terminalreporter):
+    for renderer, count in sorted(RENDERERS.items(), key=lambda r: -r[1]):
+        terminalreporter.write_line(f"drawn by: {renderer} ({count} app starts)")
 
 
 @pytest.fixture
