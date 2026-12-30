@@ -69,8 +69,12 @@ def search(app, query: str) -> dict:
 def test_E3_01_every_file_is_indexed(app, home):
     app.wait_index_idle()
     # Start-up writes the settings file (.config/dconf/user) after the first
-    # crawl may have passed it. Hidden folders are not watched (P14-T61); the
-    # half-hourly crawl brings them up to date, so a crawl now does the same.
+    # crawl may have passed it, and the look for Pivot once the Pivot layer is
+    # made, after the first frame (P14-T95). Hidden folders are not watched
+    # (P14-T61); the half-hourly crawl brings them up to date, so a crawl now,
+    # after both, does the same.
+    app.wait_for(lambda: (home / ".config" / "steward" / "appearance.json").exists(),
+                 "Steward to write its look for Pivot", timeout=10)
     app.indexer("Rescan")
     status = app.wait_index_idle()
     assert status["complete"]
