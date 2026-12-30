@@ -13,11 +13,12 @@ use std::sync::Arc;
 
 use cxx_qt::{CxxQtThread, CxxQtType, Threading};
 use cxx_qt_lib::QString;
+use gio::prelude::*;
 use pivot_core::queue::Event;
 use pivot_core::{JobInfo, OperationId, Request};
 
 use crate::host::{self, UiSink};
-use crate::{reads, wheel};
+use crate::{reads, settings, wheel};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -46,6 +47,9 @@ pub mod qobject {
         #[qproperty(QString, jobs)]
         /// How many jobs are waiting or running.
         #[qproperty(i32, busy)]
+        /// The host's look to wear (appearance.schema.json), or "" for
+        /// Pivot's own colours (settings::host_look, PX-T06).
+        #[qproperty(QString, host_look)]
         type PivotHost = super::PivotHostRust;
 
         /// A job finished; `result` follows interfaces/job.schema.json.
@@ -280,6 +284,9 @@ pub mod qobject {
 pub struct PivotHostRust {
     jobs: QString,
     busy: i32,
+    host_look: QString,
+    /// Watch the colours choice and the host's look, so a change shows at once.
+    monitors: Vec<gio::FileMonitor>,
     list: Vec<JobInfo>,
     /// Finished jobs the person cleared; they stay in the queue for others.
     hidden: Vec<u64>,
@@ -306,7 +313,33 @@ impl cxx_qt::Initialize for qobject::PivotHost {
             // The object may be gone; then there is nothing to update.
             let _ = events.queue(move |mut this| this.as_mut().apply(event));
         });
-        host::add_sink(Arc::new(Sink(qt)));
+        host::add_sink(Arc::new(Sink(qt.clone())));
+        self.as_mut().watch_look(qt);
+    }
+}
+
+impl qobject::PivotHost {
+    /// Wears the host's look while Pivot follows it (PX-T06), and follows
+    /// both files as they change.
+    fn watch_look(mut self: Pin<&mut Self>, qt: CxxQtThread<qobject::PivotHost>) {
+        let look = settings::host_look().unwrap_or_default();
+        self.as_mut().set_host_look(q(&look));
+        let mut monitors = Vec::new();
+        for path in [settings::file(), settings::host_look_file()] {
+            let file = gio::File::for_path(&path);
+            let Ok(monitor) =
+                file.monitor_file(gio::FileMonitorFlags::NONE, gio::Cancellable::NONE)
+            else {
+                continue;
+            };
+            let qt = qt.clone();
+            monitor.connect_changed(move |_, _, _, _| {
+                let look = settings::host_look().unwrap_or_default();
+                let _ = qt.queue(move |this| this.set_host_look(q(&look)));
+            });
+            monitors.push(monitor);
+        }
+        self.rust_mut().get_mut().monitors = monitors;
     }
 }
 

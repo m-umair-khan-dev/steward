@@ -19,4 +19,5 @@ pub mod bridge;
 pub mod host;
 pub mod reads;
 pub mod service;
+pub mod settings;
 pub mod wheel;

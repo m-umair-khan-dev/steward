@@ -41,11 +41,45 @@ Window {
     property string wheelMode: "convert"   // or "tools"
     property var toolsModel: null
 
+    // Pivot's colours: its host's look while it follows one (Steward, with
+    // "Steward's colours" chosen, PX-T06), else its own.
+    readonly property var hostLook: host.hostLook ? JSON.parse(host.hostLook) : null
+    readonly property QtObject theme: hostLook ? hostTheme : ownTheme
+
     PivotTheme {
-        id: theme
+        id: ownTheme
         // Follows the desktop's light or dark style where Qt can tell
         // (Qt 6.5+); Qt 6.4 keeps light (AGENTS rule 13: probe, don't compare versions).
         dark: Qt.styleHints.colorScheme !== undefined && Qt.styleHints.colorScheme === Qt.Dark
+    }
+
+    // The host's look (appearance.schema.json) under Pivot's token names.
+    PivotTheme {
+        id: hostTheme
+        readonly property var c: win.hostLook ? (win.hostLook.colors || {}) : {}
+        readonly property var t: win.hostLook ? (win.hostLook.text || {}) : {}
+        readonly property var sh: win.hostLook ? (win.hostLook.shape || {}) : {}
+        readonly property var mo: win.hostLook ? (win.hostLook.motion || {}) : {}
+        dark: !!(win.hostLook && win.hostLook.dark)
+        highContrast: !!(win.hostLook && win.hostLook.high_contrast)
+        accent: c.accent || ownTheme.accent
+        accentInk: c.on_accent || ownTheme.accentInk
+        surface: c.surface || ownTheme.surface
+        surfaceRaised: c.surface_raised || ownTheme.surfaceRaised
+        ink: c.on_surface || ownTheme.ink
+        muted: c.muted || ownTheme.muted
+        outline: c.outline || ownTheme.outline
+        focus: c.focus || accent
+        danger: c.danger || ownTheme.danger
+        scrim: c.scrim || ownTheme.scrim
+        textScale: t.scale || 1.0
+        bodyPx: t.body_px || 14 * textScale
+        smallPx: t.small_px || 12.5 * textScale
+        family: t.family || Qt.application.font.family
+        radius: sh.radius_px || 14
+        radiusSmall: sh.radius_small_px || 9
+        motion: mo.enabled !== false
+        duration: mo.duration_ms !== undefined ? mo.duration_ms : 120
     }
 
     PivotHost {
@@ -176,14 +210,14 @@ Window {
                 PivotButton {
                     id: choose
                     objectName: "chooseFiles"
-                    theme: theme
+                    theme: win.theme
                     primary: true
                     text: qsTr("Choose Files…")
                     onClicked: { picker.forTools = false; picker.open() }
                 }
                 PivotButton {
                     objectName: "chooseForTool"
-                    theme: theme
+                    theme: win.theme
                     text: qsTr("Use a Tool…")
                     accessibleName: qsTr("Choose files to use a tool on")
                     onClicked: { picker.forTools = true; picker.open() }
@@ -221,7 +255,7 @@ Window {
     JobsView {
         id: jobs
         objectName: "jobs"
-        theme: theme
+        theme: win.theme
         host: host
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 16 }
         height: Math.min(contentHeight, win.height * 0.45)
@@ -241,7 +275,7 @@ Window {
     Wheel {
         id: wheel
         objectName: "wheel"
-        theme: theme
+        theme: win.theme
         iconsShown: win.wheelMode === "tools"
         title: win.wheelMode === "tools" ? qsTr("File tools") : qsTr("Convert and edit")
         onChosen: (id) => {
@@ -268,7 +302,7 @@ Window {
     ToolWindow {
         id: toolWindow
         objectName: "toolWindow"
-        theme: theme
+        theme: win.theme
         host: host
         onShow: (uri) => Qt.openUrlExternally(uri.substring(0, uri.lastIndexOf("/") + 1))
         onClosed: choose.forceActiveFocus()
@@ -318,13 +352,13 @@ Window {
                     anchors.right: parent.right
                     PivotButton {
                         objectName: "deny"
-                        theme: theme
+                        theme: win.theme
                         text: qsTr("Don’t Allow")
                         onClicked: { host.allowAnswered(win.allowToken, false); win.allowToken = -1 }
                     }
                     PivotButton {
                         objectName: "allow"
-                        theme: theme
+                        theme: win.theme
                         primary: true
                         text: qsTr("Allow")
                         onClicked: { host.allowAnswered(win.allowToken, true); win.allowToken = -1 }
@@ -381,7 +415,7 @@ Window {
             id: dropWheel
             objectName: "dropWheel"
             anchors.fill: parent
-            theme: theme
+            theme: win.theme
             onDropped: (id, uris) => { dropWin.handled = true; host.run(id, JSON.stringify(uris), ""); dropWin.hide() }
             onChosen: (id) => { dropWin.handled = true; host.run(id, JSON.stringify(dropWin.uris), ""); dropWin.hide() }
             onCancelled: dropWin.hide()
