@@ -145,7 +145,7 @@ impl Index {
                     meta.is_dir() && !is_link,
                     hidden,
                     if is_link { 0 } else { meta.len() as i64 },
-                    meta.mtime(),
+                    stored_mtime(meta, is_link),
                     kind,
                     generation,
                     meta.dev() as i64,
@@ -498,6 +498,24 @@ impl Index {
     }
 }
 
+/// The time kept for an entry. Times are whole seconds, so a folder listed
+/// in the same second something was added to it would keep the time it has
+/// after the addition, and a quick crawl would trust it and never see the
+/// new file (seen with the look Steward writes for Pivot at start-up). Such a
+/// folder is kept a second older, so the next crawl lists it again and
+/// stores its real time (git does the same for its "racy" files).
+fn stored_mtime(meta: &Metadata, is_link: bool) -> i64 {
+    let mtime = meta.mtime();
+    if !meta.is_dir() || is_link {
+        return mtime;
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(i64::MAX);
+    if mtime >= now - 1 { mtime - 1 } else { mtime }
+}
+
 #[cfg(test)]
 mod rules_tests {
     use super::*;
@@ -532,11 +550,13 @@ mod quick_tests {
     use super::*;
     use std::time::{Duration, SystemTime};
 
-    /// Moves a folder's time forward, as a change inside it would (a test
-    /// runs within one second, the precision the index keeps).
-    fn touch_later(dir: &Path, secs: u64) {
+    /// Sets a folder's time to `secs` ago. A test runs within one second, the
+    /// precision the index keeps, and a folder changed in the second it is
+    /// listed is listed again next time; times in the past stand for a
+    /// folder changed earlier, and a smaller `secs` for a later change.
+    fn set_time(dir: &Path, secs: u64) {
         let file = std::fs::File::open(dir).unwrap();
-        file.set_modified(SystemTime::now() + Duration::from_secs(secs))
+        file.set_modified(SystemTime::now() - Duration::from_secs(secs))
             .unwrap();
     }
 
@@ -547,6 +567,9 @@ mod quick_tests {
         std::fs::create_dir_all(root.join("a/deep")).unwrap();
         std::fs::write(root.join("a/one.txt"), "1").unwrap();
         std::fs::write(root.join("a/deep/two.txt"), "22").unwrap();
+        for dir in ["", "a", "a/deep"] {
+            set_time(&root.join(dir), 100);
+        }
         let rules = Rules::default();
         let mut index = Index::open_in_memory().unwrap();
         assert!(!index.quick_crawl_ok(&rules), "no full crawl yet");
@@ -566,11 +589,11 @@ mod quick_tests {
         // A new file and a removed one change their folders' times: found.
         std::fs::write(root.join("a/deep/three.txt"), "333").unwrap();
         std::fs::remove_file(root.join("a/one.txt")).unwrap();
-        touch_later(&root.join("a/deep"), 10);
-        touch_later(&root.join("a"), 10);
+        set_time(&root.join("a/deep"), 50);
+        set_time(&root.join("a"), 50);
         // An edit inside an unchanged folder does not change the folder's time.
         std::fs::write(root.join("a/deep/two.txt"), "2222222").unwrap();
-        touch_later(&root.join("a/deep"), 10);
+        set_time(&root.join("a/deep"), 50);
         let stats = index.crawl_with(&root, &rules, &|| true, true).unwrap();
         assert!(stats.finished);
         assert!(
@@ -599,6 +622,30 @@ mod quick_tests {
         assert_eq!(file_count(&index), 3, "quick: the old size is kept");
         index.crawl(&root, &rules, &|| true).unwrap();
         assert_eq!(file_count(&index), 10, "full: the new size");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_file_added_in_the_second_its_folder_was_listed_is_found() {
+        let root = std::env::temp_dir().join(format!("steward-racy-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("config")).unwrap();
+        let rules = Rules::default();
+        let mut index = Index::open_in_memory().unwrap();
+        index.crawl(&root, &rules, &|| true).unwrap();
+        // A file lands in the same second: the folder's time does not move.
+        let folder = root.join("config");
+        let listed = std::fs::metadata(&folder).unwrap().modified().unwrap();
+        std::fs::write(folder.join("appearance.json"), "{}").unwrap();
+        std::fs::File::open(&folder)
+            .unwrap()
+            .set_modified(listed)
+            .unwrap();
+        index.crawl_with(&root, &rules, &|| true, true).unwrap();
+        assert!(
+            index.id_of(&folder.join("appearance.json")).is_some(),
+            "the quick crawl lists the folder again and finds the file"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
