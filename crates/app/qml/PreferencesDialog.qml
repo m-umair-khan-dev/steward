@@ -265,6 +265,7 @@ Sheet {
     }
 
     Flickable {
+        id: pageScroll
         anchors.left: nav.right; anchors.leftMargin: 22
         width: parent.width - nav.width - 22
         height: parent.height
@@ -272,6 +273,32 @@ Sheet {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+        Behavior on contentY { enabled: Theme.motion && !pageScroll.moving; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+
+        // Keyboard focus that lands below or above what shows (Tab through a
+        // long page, or a screen reader moving to a field) scrolls it into
+        // view. Only items on the shown page, and only while visible: a
+        // closing dialog's focus item is not touched (Qt 6.4, P11-T34).
+        function reveal(item) {
+            if (!root.visible || !item || !item.visible || contentHeight <= height)
+                return
+            let up = item
+            while (up && up !== pages)
+                up = up.parent
+            if (!up)
+                return
+            const top = item.mapToItem(pages, 0, 0).y, bottom = top + item.height
+            if (top < contentY)
+                contentY = Math.max(0, top - 12)
+            else if (bottom > contentY + height)
+                contentY = Math.min(contentHeight - height, bottom - height + 12)
+        }
+        Connections {
+            target: pageScroll.Window.window
+            function onActiveFocusItemChanged() {
+                pageScroll.reveal(pageScroll.Window.window.activeFocusItem)
+            }
+        }
 
         Item {
             id: pages
@@ -453,6 +480,7 @@ Sheet {
                 width: parent.width
                 smart: root.prefs.smart || ({})
                 indexPaused: !!root.prefs.indexPaused
+                leaveOut: root.prefs.smartSearchExclude || []
             }
         }
         OptionalCard {

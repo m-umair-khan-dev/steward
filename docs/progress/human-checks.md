@@ -72,8 +72,8 @@
   - install from staging on real 24.04 and 26.04 machines and use it for a
     day;
   - one pass with the Orca screen reader;
-  - measure launch and memory on real hardware (docs/perf.md);
-  - file the performance issues listed in docs/perf.md.
+  - measure launch and memory on real hardware (docs/performance/perf.md);
+  - file the performance issues listed in docs/performance/perf.md.
 - P9-T03 (more languages, hosted translation service) is on hold by the
   product owner's decision (2026-11-23).
 - Website (P6-T10) resumed 2026-12-13 and is on GitHub Pages (ADR 0018).

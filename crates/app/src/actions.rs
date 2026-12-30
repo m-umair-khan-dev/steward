@@ -768,6 +768,11 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.shelf_close())
     });
     simple(&win, "present", || controller::with(|c| c.present()));
+    // A second launch's "present", with its launcher's activation token.
+    with_string(&win, "present-token", |token| {
+        crate::launch::take_activation_token(token);
+        controller::with(|c| c.present())
+    });
     simple(&win, "close-window", || {
         controller::with(|c| c.close_window())
     });
@@ -1132,6 +1137,10 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     });
     with_string(&win, "index-exclude", |change| {
         controller::with(|c| c.edit_index_exclude(change))
+    });
+    // Folders search by meaning leaves out (P14-T90), "+path" or "-path".
+    with_string(&win, "smart-search-exclude", |change| {
+        controller::with(|c| c.edit_meaning_exclude(change))
     });
     simple(&win, "open-selected", || {
         controller::with(|c| c.open_selected())

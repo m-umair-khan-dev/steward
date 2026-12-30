@@ -25,6 +25,7 @@ mod pivot;
 #[cfg(feature = "observe")]
 mod profiling;
 mod report;
+mod rows;
 mod search_provider;
 mod settings;
 mod sidebar;

@@ -3,6 +3,7 @@
 
 import QtQuick
 import QtQuick.Controls.Basic
+import dev.steward.files
 
 // The grid (DESIGN.md §3.3, §3.5): section headers, rows of glass folders and
 // file cards, and kind folders when grouping by kind. Rows are built only near
@@ -11,7 +12,9 @@ import QtQuick.Controls.Basic
 // kind shows it at once (P11-T34).
 Item {
     id: root
-    property var rows: []
+    // A new version of the rows is waiting in the presenter (P14-T88).
+    property string rowsVersion: ""
+    onRowsVersionChanged: rowModel.pull()
     property var selection: ({})
     property var thumbs: ({})
     property var counts: ({})
@@ -27,7 +30,7 @@ Item {
     // Keep the item the keyboard is on (and one being renamed) on screen.
     function reveal(pos) {
         if (pos < 0) return
-        const index = shown.findIndex(r => r.t === "c" && r.items.some(i => i.pos === pos))
+        const index = rowModel.rowOf(pos)
         if (index >= 0) list.positionViewAtIndex(index, ListView.Contain)
     }
     onAnchorChanged: reveal(anchor)
@@ -35,7 +38,6 @@ Item {
 
     readonly property int margin: 22
     readonly property int gap: metrics.gap || 18
-    property var shown: []
     // Rows fade in and out, and the rows below glide, only for a change
     // inside the folder on screen (a kind opening in place, files arriving),
     // never for a new folder or grouping, and not with animations off.
@@ -65,82 +67,50 @@ Item {
         return 0
     }
 
-    onRowsChanged: {
-        let ghosts = []
-        // Only the switch to Kind in the folder on screen animates, once its
-        // rows are there (the presenter sends the folder before its rows).
-        const switched = Theme.motion && groupBy === "kind" && shownGroup !== "kind"
-                         && location === shownLocation && rows.length > 0
-        if (switched)
-            ghosts = captureGhosts()
-        springKinds = switched
-        // A new folder or grouping starts afresh at the top; anything else
-        // (a kind opening in place, files arriving) changes only the rows
-        // that differ, so the view stays where it is.
-        const fresh = location !== shownLocation || groupBy !== shownGroup || switched
-        rowMotion = !fresh && Theme.motion
-        const kindRow = rows.find(r => r.t === "k" && r.kinds.some(k => k.expanded === true))
-        const nowOpen = kindRow ? kindRow.kinds.find(k => k.expanded === true).kind : ""
-        opening = rowMotion && nowOpen !== "" && nowOpen !== openKind
-        openKind = nowOpen
-        if (opening) {
-            cascaded = 0
-            openingOff.restart()
-        }
-        shownGroup = groupBy
-        shownLocation = location
-        syncRows(rows, fresh)
-        shown = rows
-        if (fresh)
-            list.positionViewAtBeginning()
-        Qt.callLater(reveal, anchor)
-        if (ghosts.length)
-            Qt.callLater(launchGhosts, ghosts)
-        if (springKinds)
-            springOff.restart()
-    }
     onWidthChanged: p.resize(width - 2 * margin)
     Timer { id: springOff; interval: 1400; onTriggered: root.springKinds = false }
 
-    function syncRows(next, fresh) {
-        // The list holds each row as its JSON text, so a change touches only
-        // the rows that differ; the old texts are read back from the list
-        // rather than kept twice.
-        const keys = next.map(r => JSON.stringify(r))
-        const count = fresh ? 0 : rowModel.count
-        const old = i => rowModel.get(i).json
-        if (fresh) {
-            rowModel.clear()
-            for (let i = 0; i < keys.length; i++) rowModel.append({ json: keys[i] })
-        } else {
-            // Keep the rows that are the same at the start and the end;
-            // change, take out or put in only what lies between.
-            let a = 0
-            while (a < count && a < keys.length && old(a) === keys[a]) a++
-            let b = 0
-            while (b < count - a && b < keys.length - a
-                   && old(count - 1 - b) === keys[keys.length - 1 - b]) b++
-            const was = count - a - b, now = keys.length - a - b
-            const both = Math.min(was, now)
-            for (let i = 0; i < both; i++) {
-                const at = a + i
-                // A row keeps its delegate only while it stays the same
-                // kind of row. A header that becomes a row of cards gets a
-                // new one: set() would run the header's bindings once on the
-                // cards' data before the Loader swaps, and log a QML error.
-                if (JSON.parse(old(at)).t === next[at].t) {
-                    rowModel.set(at, { json: keys[at] })
-                } else {
-                    rowModel.remove(at)
-                    rowModel.insert(at, { json: keys[at] })
-                }
+    // The rows' list model (P14-T88): Rust compares the rows and tells the
+    // view only what was inserted, removed or changed.
+    property var pendingGhosts: []
+    property bool pendingFresh: false
+    RowModel {
+        id: rowModel
+        // Before the rows change: the cards on screen are still where they
+        // were, so a switch to Kind can fly them into their folders.
+        onAboutToChange: (fresh, nowOpen, count) => {
+            // Only the switch to Kind in the folder on screen animates, once
+            // its rows are there (the presenter sends the folder first).
+            const switched = Theme.motion && root.groupBy === "kind" && root.shownGroup !== "kind"
+                             && root.location === root.shownLocation && count > 0
+            root.pendingGhosts = switched ? root.captureGhosts() : []
+            root.springKinds = switched
+            // A new folder or grouping starts afresh at the top; anything
+            // else (a kind opening in place, files arriving) changes only
+            // the rows that differ, so the view stays where it is.
+            root.pendingFresh = fresh || switched
+            root.rowMotion = !root.pendingFresh && Theme.motion
+            root.opening = root.rowMotion && nowOpen !== "" && nowOpen !== root.openKind
+            root.openKind = nowOpen
+            if (root.opening) {
+                root.cascaded = 0
+                openingOff.restart()
             }
-            if (was > both) rowModel.remove(a + both, was - both)
-            for (let i = both; i < now; i++) rowModel.insert(a + i, { json: keys[a + i] })
+            root.shownGroup = root.groupBy
+            root.shownLocation = root.location
+        }
+        onRowsApplied: (fresh) => {
+            if (root.pendingFresh)
+                list.positionViewAtBeginning()
+            Qt.callLater(root.reveal, root.anchor)
+            if (root.pendingGhosts.length)
+                Qt.callLater(root.launchGhosts, root.pendingGhosts)
+            root.pendingGhosts = []
+            if (root.springKinds)
+                springOff.restart()
         }
     }
 
-    ListModel { id: rowModel }
 
     function captureGhosts() {
         const out = []

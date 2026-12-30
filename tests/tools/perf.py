@@ -8,7 +8,7 @@ measured in the container and writes artifacts/perf/app.json.
 
 Measured: launch to a usable window (cold and warm), opening a folder of
 10,000 items (listing done, and the first cards on screen), and memory with
-one window, idle. Search per keystroke over a million entries is the E3-10
+one window, idle (RSS, PSS and private memory; the target is on private). Search per keystroke over a million entries is the E3-10
 measurement (crates/core/tests/index.rs), run in release by `make perf`.
 """
 
@@ -31,11 +31,23 @@ from harness import App, Home, Session, wait_for  # noqa: E402
 OUT = REPO / "artifacts" / "perf"
 
 
-def rss_mb(pid: int) -> float:
-    for line in Path(f"/proc/{pid}/status").read_text().splitlines():
-        if line.startswith("VmRSS:"):
-            return int(line.split()[1]) / 1024
-    return 0.0
+def memory_mb(pid: int) -> dict:
+    """Resident memory three ways (P14-T94), from /proc/<pid>/smaps_rollup.
+    RSS counts every shared library in full: in the container most of it is
+    Qt and Mesa's llvmpipe, which other programs share. PSS splits shared
+    pages between the processes that use them. USS (private memory) is what
+    Steward alone holds and would give back on exit: the 150 MB target
+    measures that."""
+    fields = {}
+    for line in Path(f"/proc/{pid}/smaps_rollup").read_text().splitlines()[1:]:
+        key, _, value = line.partition(":")
+        fields[key] = int(value.split()[0]) / 1024
+    return {
+        "rss": round(fields.get("Rss", 0.0), 1),
+        "pss": round(fields.get("Pss", 0.0), 1),
+        "uss": round(fields.get("Private_Clean", 0.0) + fields.get("Private_Dirty", 0.0), 1),
+        "anonymous": round(fields.get("Anonymous", 0.0), 1),
+    }
 
 
 def launch(session, home) -> tuple[App, float]:
@@ -84,7 +96,10 @@ def main() -> None:
                 wait_for(lambda: app.folder()["state"] == "ready", "Documents", 10)
                 started = time.monotonic()
                 app.action("win.go-to", GLib.Variant("s", str(big)))
-                wait_for(lambda: (f := app.folder())["path"] == str(big) and f["bound_cards"] > 0, "cards", 20)
+                # A card of this folder, not one of the folder before still on
+                # screen while the grid changes over.
+                wait_for(lambda: (f := app.folder())["path"] == str(big)
+                         and any(c["name"].startswith("file-") for c in f["cards"]), "cards", 20)
                 paints.append((time.monotonic() - started) * 1000)
                 wait_for(lambda: app.folder()["state"] == "ready", "the listing", 20)
                 loads.append(app.folder()["last_load_ms"])
@@ -94,7 +109,7 @@ def main() -> None:
             app.action("win.go-to", GLib.Variant("s", str(home)))
             app.wait_idle(30)
             time.sleep(3)  # noqa: perf script, not a test: let caches settle before reading memory
-            results["memory_idle_mb"] = {"rss": round(rss_mb(app.process.pid), 1), "target": 150}
+            results["memory_idle_mb"] = memory_mb(app.process.pid) | {"target": 150, "target_measures": "uss"}
             app.action("app.quit")
             app.wait_exit(10)
         finally:

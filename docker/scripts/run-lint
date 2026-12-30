@@ -14,5 +14,5 @@ python3 -I tests/tools/check_ops.py
 python3 -I tests/tools/check_qml_tokens.py
 python3 -I tests/tools/check_release_features.py
 python3 -I tests/tools/progress_summary.py --check
-bash -n docker/scripts/start-compositor docker/scripts/headless-run docker/scripts/run-*
+bash -n docker/scripts/start-compositor docker/scripts/headless-run docker/scripts/run-* docker/scripts/e2e-run
 echo "lint: ok"

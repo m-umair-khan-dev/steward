@@ -25,7 +25,7 @@ license=('GPL-3.0-or-later')
 depends=('qt6-base' 'qt6-declarative' 'qt6-wayland' 'qt6-svg' 'qt6-multimedia' 'qt6-webengine'
          'glib2' 'dconf' 'polkit' 'shared-mime-info' 'bubblewrap' 'python' 'libarchive' 'dbus'
          'hicolor-icon-theme')
-makedepends=('cargo' 'gettext')
+makedepends=('cargo' 'gettext' 'cmake')
 optdepends=('gvfs: network places, phones and the Trash on other drives'
             'xdg-user-dirs: the usual folders in the sidebar'
             'poppler: search inside PDF files'
@@ -74,6 +74,7 @@ package() {
   install -Dm644 "data/$id.search-provider.ini" -t "$pkgdir/usr/share/gnome-shell/search-providers"
   install -Dm644 "browser-extension/host/$id.firefox.json" "$pkgdir/usr/lib/mozilla/native-messaging-hosts/$id.json"
   install -Dm644 packaging/debian/steward.1 -t "$pkgdir/usr/share/man/man1"
+  install -Dm644 packaging/licenses/THIRD-PARTY.txt -t "$pkgdir/usr/share/licenses/$pkgname"
   cp -r locale "$pkgdir/usr/share/"
   sed -i 's|/usr/libexec/|/usr/lib/steward/|' "$pkgdir"/usr/lib/systemd/user/*.service \
     "$pkgdir"/usr/share/dbus-1/services/*.service "$pkgdir/usr/lib/mozilla/native-messaging-hosts/$id.json"

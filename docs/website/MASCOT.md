@@ -69,7 +69,7 @@ It is never loud and never in the way.
 | `site/src/components/LiveDemo.astro` | The Try page's demo and its guide (5.9) |
 | `site/tests/inside.spec.ts` | Scenario E6-12: the Inside page and the inspector |
 | `site/tests/news.spec.ts` | The bell and notifications, including the ringing Steward |
-| `docs/WEBSITE-CHECKLIST.md` | What was asked for, and how each item was verified |
+| `docs/website/WEBSITE-CHECKLIST.md` | What was asked for, and how each item was verified |
 
 ## 4. The drawing (`Mascot.astro`)
 

@@ -339,7 +339,7 @@ pub fn sha256_file(path: &Path) -> std::io::Result<String> {
 /// Markdown marks, links and images taken out, at most `limit`. Only that
 /// section: the rest of a release's text is the install steps and the
 /// pull requests for contributors, which are not for the person updating
-/// (docs/releasing.md). A release without the section shows no list.
+/// (docs/release/releasing.md). A release without the section shows no list.
 pub fn highlights(notes: &str, limit: usize) -> Vec<String> {
     let mut out = Vec::new();
     let mut inside = false;

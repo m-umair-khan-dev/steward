@@ -1,6 +1,6 @@
 # Snap of Steward for the Snap Store and Ubuntu App Center (DESIGN.md D6:
 # the .deb stays the main channel). Build with `snapcraft pack` (see
-# docs/snap.md). Strictly confined: like the Flatpak, the sandbox keeps
+# docs/release/snap.md). Strictly confined: like the Flatpak, the sandbox keeps
 # the host's package tools out of reach, and the app says so on the
 # Installed page and in Free Up Space (P9-T01, capability detection).
 name: steward
@@ -108,6 +108,7 @@ parts:
       - libsqlite3-dev
       - libssl-dev
       - build-essential
+      - cmake               # builds the SentencePiece tokenizer
     stage-packages:
       - poppler-utils       # pdftotext, for search inside PDFs
       - libarchive-tools    # bsdtar, for Extract Here
@@ -164,6 +165,7 @@ parts:
       # The app starts the search index and the OneDrive client from beside itself.
       install -Dm755 target/release/steward-indexer "$CRAFT_PART_INSTALL/usr/bin/steward-indexer"
       install -Dm755 target/release/steward-cloud "$CRAFT_PART_INSTALL/usr/bin/steward-cloud"
+      install -Dm644 packaging/licenses/THIRD-PARTY.txt "$CRAFT_PART_INSTALL/usr/share/doc/steward/THIRD-PARTY.txt"
       while read -r lang; do
         [ -n "$lang" ] || continue
         install -d "$CRAFT_PART_INSTALL/usr/share/locale/$lang/LC_MESSAGES"

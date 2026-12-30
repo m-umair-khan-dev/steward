@@ -1080,7 +1080,9 @@ impl Controller {
                 self.search_again();
                 self.mark(dirty::PREFS);
             }
-            "smart-search-model" | "smart-search-paused" => self.mark(dirty::PREFS),
+            "smart-search-model" | "smart-search-paused" | "smart-search-exclude" => {
+                self.mark(dirty::PREFS)
+            }
             "tray-icon" => crate::tray::show(settings.boolean(key)),
             "open-at-login" => crate::desktop::apply_open_at_login(),
             "shelf-shortcut-enabled" | "shelf-shortcut" => {
@@ -2377,6 +2379,18 @@ impl Controller {
         })
     }
 
+    /// The folder and grouping the grid's rows are for: when either
+    /// changes, the grid starts again at the top (P14-T88).
+    pub fn rows_place(&self) -> String {
+        format!(
+            "{}|{}",
+            self.current()
+                .map(|f| f.uri().to_string())
+                .unwrap_or_default(),
+            self.group.id()
+        )
+    }
+
     /// Grid rows: section headers and runs of cards (ADR 0008, §3.3).
     pub fn rows_json(&mut self) -> Value {
         let folder_columns = self.columns(self.row_size.folder_width());
@@ -2832,6 +2846,13 @@ impl Controller {
             // Test hook: force the Qt 6.4 fallbacks on any Qt.
             "legacyFx": std::env::var("STEWARD_LEGACY_FX").is_ok_and(|v| v == "1"),
         });
+        // Folders search by meaning leaves out (P14-T90).
+        prefs["smartSearchExclude"] = s
+            .strv("smart-search-exclude")
+            .iter()
+            .map(|r| r.to_string())
+            .collect::<Vec<_>>()
+            .into();
         // Outside the json! block, which is at the macro's recursion limit.
         // List columns (P11-T45).
         prefs["listFit"] = json!(s.boolean("list-fit"));
@@ -3008,6 +3029,10 @@ impl Controller {
         // Added after: one more key in the block above passes json!'s
         // macro recursion limit.
         state["flights"] = json!(self.flights);
+        // Whether this build has Pivot inside (PV3): E3-01 waits for the look
+        // it writes only then.
+        state["pivot"] = json!(cfg!(feature = "pivot") && !test_without_pivot());
+        state["activation"] = crate::launch::activation_json();
         state["dialog_data"] = self.dialog_data.clone();
         state["tabs"] = self.tabs_json();
         state["update"] = self.update_test_json();

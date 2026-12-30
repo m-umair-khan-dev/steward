@@ -1,0 +1,11 @@
+# End-to-end tests drawn on the machine's GPU (`make e2e gpu=intel`, or
+# gpu=auto; tests/README.md). Added on top of compose.desktop.yaml by
+# docker/scripts/e2e-run. The headless compositor and the app then draw with
+# Mesa on /dev/dri instead of on the processor (llvmpipe). CI has no GPU and
+# keeps the software path tested.
+services:
+  e2e:
+    devices: ["/dev/dri:/dev/dri"]
+    # The render nodes belong to a group of the host (`render` on Ubuntu),
+    # found by e2e-run; the container's user joins it by number.
+    group_add: ["${E2E_RENDER_GID:-0}"]

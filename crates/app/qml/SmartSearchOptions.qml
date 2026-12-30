@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Controls.Basic
 
 // The choices under Plain-language search (P14-T39, ADR 0025 amended
 // 2026-12-18): filters only or one of three models, each with how it fits
@@ -12,6 +13,8 @@ Column {
     id: root
     property var smart: ({})
     property bool indexPaused: false
+    // Folders search by meaning leaves out (smart-search-exclude, P14-T90).
+    property var leaveOut: []
     spacing: 10
 
     readonly property var options: smart.options || []
@@ -191,4 +194,53 @@ Column {
         }
     }
 
+    // What the model reads (P14-T90): software and caches are left out on
+    // their own; the person can leave out more.
+    Text {
+        width: parent.width
+        topPadding: 8
+        text: p.t("Leave out of search by meaning")
+        color: Theme.ink; font.pixelSize: Theme.px(14); font.weight: Font.DemiBold
+    }
+    Text {
+        width: parent.width
+        wrapMode: Text.WordWrap
+        text: p.t("Installed software, code, caches and the system's folders are left out on their own. Search by name still finds everything.")
+        color: Theme.muted; font.pixelSize: Theme.px(12)
+    }
+    Repeater {
+        model: root.leaveOut
+        delegate: Item {
+            required property string modelData
+            width: root.width; height: 34
+            Text { anchors.verticalCenter: parent.verticalCenter; text: parent.modelData; color: Theme.ink
+                   font.pixelSize: Theme.px(13); elide: Text.ElideMiddle; width: parent.width - 40 }
+            IconButton { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                         width: 26; height: 26; iconSize: 12; flat: true; icon: "close"
+                         label: p.t("Stop leaving out ") + parent.modelData
+                         onClicked: p.activate("win.smart-search-exclude", "-" + parent.modelData) }
+        }
+    }
+    Row {
+        width: parent.width
+        spacing: 8
+        TextField {
+            id: meaningExclude
+            width: parent.width - meaningAdd.width - 8
+            placeholderText: p.t("A folder to leave out, e.g. ~/Videos/Raw")
+            Accessible.name: p.t("Folder to leave out of search by meaning")
+            color: Theme.ink
+            background: Rectangle { radius: 9; color: Theme.pane; border.color: Theme.line }
+            onAccepted: meaningAdd.clicked()
+        }
+        PillButton {
+            id: meaningAdd
+            text: p.t("Leave Out")
+            onClicked: {
+                if (meaningExclude.text.trim() !== "")
+                    p.activate("win.smart-search-exclude", "+" + meaningExclude.text)
+                meaningExclude.text = ""
+            }
+        }
+    }
 }

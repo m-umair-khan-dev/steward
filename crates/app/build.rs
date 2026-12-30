@@ -125,7 +125,7 @@ fn main() {
             .qrc("qml/fx.qrc")
             .qrc("qml/local.qrc")
             .qrc("qml/brand.qrc")
-            .files(["src/bridge.rs"]);
+            .files(["src/bridge.rs", "src/rows.rs"]);
     // The QML profiler switch (P14-T69) is built only with the `observe`
     // feature, never in release packages.
     let observe = env::var_os("CARGO_FEATURE_OBSERVE").is_some();

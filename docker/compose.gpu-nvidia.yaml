@@ -1,0 +1,14 @@
+# End-to-end tests drawn on an NVIDIA GPU (`make e2e gpu=nvidia`;
+# tests/README.md). Used with compose.gpu.yaml. Needs the NVIDIA Container
+# Toolkit with CDI (`nvidia-ctk cdi list` shows nvidia.com/gpu=all), which
+# puts the host driver's libraries into the container.
+services:
+  e2e:
+    # Added to compose.gpu.yaml's /dev/dri.
+    devices: ["nvidia.com/gpu=all"]
+    environment:
+      # On a laptop with two GPUs (PRIME), draw on the NVIDIA one.
+      __NV_PRIME_RENDER_OFFLOAD: "1"
+      __GLX_VENDOR_LIBRARY_NAME: nvidia
+      __EGL_VENDOR_LIBRARY_FILENAMES: /usr/share/glvnd/egl_vendor.d/10_nvidia.json
+      NVIDIA_DRIVER_CAPABILITIES: all

@@ -32,6 +32,7 @@ use gio::prelude::*;
 use steward_core::extract::{self, Sandbox};
 use steward_core::index::{Index, Rules};
 
+mod held;
 mod meaning;
 mod watches;
 
@@ -363,8 +364,8 @@ impl Main {
     }
 
     /// Paths most like `query` (P13-T05), as JSON: `[{"path", "score"}]`.
-    fn meaning_search(&mut self, query: &str, limit: usize) -> String {
-        let found = self.shared.meaning.search(query, limit);
+    /// The matches as the app's JSON: paths and scores, best first.
+    fn meaning_hits(&mut self, found: Vec<(i64, f32)>) -> String {
         if found.is_empty() {
             return "[]".into();
         }
@@ -384,8 +385,20 @@ impl Main {
         serde_json::Value::Array(out).to_string()
     }
 
+    /// The folders search by meaning leaves out (P14-T90).
+    fn read_meaning_exclude(&self) {
+        let folders = self
+            .settings
+            .strv("smart-search-exclude")
+            .iter()
+            .map(|f| PathBuf::from(f.as_str()))
+            .collect();
+        self.shared.meaning.set_leave_out(folders);
+    }
+
     /// Plain-language search turned on or off (P13-T05).
     fn switch_meaning(&mut self) {
+        self.read_meaning_exclude();
         let on = self.settings.boolean("smart-search");
         if let Ok(mut choice) = self.shared.meaning.choice.lock() {
             *choice = self.settings.string("smart-search-model").to_string();
@@ -588,9 +601,47 @@ fn register(connection: &gio::DBusConnection) {
             }
             "Meaning" => {
                 let query: String = params.child_get(0);
-                let limit: u32 = params.child_get(1);
-                let json = with(|m| m.meaning_search(&query, limit as usize)).unwrap_or_default();
-                invocation.return_value(Some(&(json,).to_variant()));
+                let limit = params.child_get::<u32>(1) as usize;
+                let Some(meaning) = with(|m| m.shared.meaning.clone()) else {
+                    invocation.return_value(Some(&("[]".to_string(),).to_variant()));
+                    return;
+                };
+                if meaning.loaded() {
+                    let found = meaning.search(&query, limit);
+                    let json = with(|m| m.meaning_hits(found)).unwrap_or_default();
+                    invocation.return_value(Some(&(json,).to_variant()));
+                    return;
+                }
+                // The model left memory while idle: it loads again on a
+                // thread of its own, and the answer follows. The main loop
+                // keeps serving the bus and the watches meanwhile.
+                let (send, receive) = std::sync::mpsc::channel();
+                let spawned = std::thread::Builder::new()
+                    .name("steward-meaning-search".into())
+                    .spawn(move || {
+                        let _ = send.send(meaning.search(&query, limit));
+                    });
+                if spawned.is_err() {
+                    invocation.return_value(Some(&("[]".to_string(),).to_variant()));
+                    return;
+                }
+                glib::timeout_add_local(Duration::from_millis(20), move || {
+                    match receive.try_recv() {
+                        Ok(found) => {
+                            let json = with(|m| m.meaning_hits(found)).unwrap_or_default();
+                            invocation.clone().return_value(Some(&(json,).to_variant()));
+                        }
+                        Err(std::sync::mpsc::TryRecvError::Empty) => {
+                            return glib::ControlFlow::Continue;
+                        }
+                        Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                            invocation
+                                .clone()
+                                .return_value(Some(&("[]".to_string(),).to_variant()));
+                        }
+                    }
+                    glib::ControlFlow::Break
+                });
             }
             "WaitIdle" => {
                 let timeout: u32 = params.child_get(0);
@@ -740,7 +791,41 @@ fn read_contents(index: &mut Index, sandbox: &Sandbox, folders: &[PathBuf], shar
     }
 }
 
+/// glibc's memory settings for the indexer (P14-T92), as `GLIBC_TUNABLES`.
+/// The model's threads each got an arena of their own (measured: five of
+/// about 64 MB, 318 MB in all, held after the reading was done), and glibc
+/// keeps freed memory in them. Two arenas are enough for the indexer's few
+/// threads; blocks from 128 KiB up come straight from the kernel and go
+/// back to it when freed, and free memory above 128 KiB at the top of an
+/// arena is returned.
+const MALLOC_TUNABLES: &str = "glibc.malloc.arena_max=2:glibc.malloc.mmap_threshold=131072:glibc.malloc.trim_threshold=131072";
+
+/// glibc reads its settings only when a process starts, so the indexer
+/// starts itself again once with them (whoever started it: the app,
+/// systemd or D-Bus). Returns only if that failed, or was already done.
+fn apply_malloc_tunables() {
+    const DONE: &str = "STEWARD_MALLOC_TUNED";
+    if std::env::var_os(DONE).is_some() || std::env::var_os("STEWARD_NO_MALLOC_TUNING").is_some() {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let tunables = match std::env::var("GLIBC_TUNABLES") {
+        Ok(own) if !own.is_empty() => format!("{own}:{MALLOC_TUNABLES}"),
+        _ => MALLOC_TUNABLES.to_string(),
+    };
+    use std::os::unix::process::CommandExt;
+    let error = std::process::Command::new(exe)
+        .args(std::env::args_os().skip(1))
+        .env("GLIBC_TUNABLES", tunables)
+        .env(DONE, "1")
+        .exec();
+    eprintln!("steward-indexer: could not apply the memory settings: {error}");
+}
+
 fn main() -> ExitCode {
+    apply_malloc_tunables();
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     if args.len() == 3 && args[1] == "extract" {
         return extract_main(Path::new(&args[2]));
@@ -849,6 +934,16 @@ fn main() -> ExitCode {
                 with(|m| m.switch_meaning());
             });
         }
+        // The folders search by meaning leaves out (P14-T90): applied on the
+        // worker's next turn.
+        "smart-search-exclude" => {
+            glib::idle_add_local_once(|| {
+                with(|m| {
+                    m.read_meaning_exclude();
+                    m.queue(Work::Meaning);
+                });
+            });
+        }
         // GSettings also says "changed" when nothing did (dconf starting
         // at the same moment as us, or a write of the same value), so the
         // values are compared with those in use first.
@@ -884,6 +979,11 @@ fn main() -> ExitCode {
                 m.queue(Work::Crawl);
             }
         });
+        glib::ControlFlow::Continue
+    });
+    // The search model leaves memory when idle (P14-T91).
+    glib::timeout_add_local(meaning::idle_check_every(), || {
+        with(|m| m.shared.meaning.unload_if_idle());
         glib::ControlFlow::Continue
     });
     watch_battery();

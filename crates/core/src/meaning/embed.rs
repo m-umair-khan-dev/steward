@@ -90,7 +90,7 @@ impl Embed for StandIn {
 }
 
 #[cfg(feature = "model")]
-pub use model::Model;
+pub use model::{Model, Vocabulary};
 
 #[cfg(feature = "model")]
 mod model {
@@ -100,7 +100,7 @@ mod model {
     use ort::environment::Environment;
     use ort::session::Session;
     use ort::value::Tensor;
-    use tokenizers::{PaddingParams, PaddingStrategy, Tokenizer, TruncationParams};
+    use sentencepiece::SentencePieceProcessor;
 
     use super::{Embed, Vector, quantise};
 
@@ -124,19 +124,86 @@ mod model {
     /// An e5 model loaded with ONNX Runtime.
     pub struct Model {
         session: Session,
-        tokenizer: Tokenizer,
+        tokenizer: Vocabulary,
         width: usize,
     }
 
+    /// XLM-R's tokenizer, from its SentencePiece model (P14-T99): the same
+    /// ids as the models' `tokenizer.json` (checked on 5,000 names by
+    /// `packaging/models/convert`), in a sixth of the memory (39 MB against
+    /// 243 MB with the `tokenizers` library).
+    pub struct Vocabulary {
+        pieces: SentencePieceProcessor,
+        /// Where a text is cut, counting `<s>` and `</s>`.
+        tokens: usize,
+        /// Trailing whitespace becomes one "▁" piece (e5-small's
+        /// tokenizer.json does this; SentencePiece drops it).
+        trailing_space: bool,
+    }
+
+    /// XLM-R's special ids: SentencePiece's ids are shifted by one to make
+    /// room for them, and its unknown piece (0) is `<unk>`.
+    const START: i64 = 0;
+    const END: i64 = 2;
+    const UNKNOWN: i64 = 3;
+    /// The "▁" piece.
+    const SPACE: i64 = 6;
+    /// What the batch is padded with; the mask leaves it out (the
+    /// `tokenizers` library's default, kept so the vectors stay the same).
+    const PAD: i64 = 0;
+
+    impl Vocabulary {
+        pub fn open(
+            path: &Path,
+            tokens: usize,
+            trailing_space: bool,
+        ) -> Result<Vocabulary, String> {
+            let pieces = SentencePieceProcessor::open(path).map_err(|e| e.to_string())?;
+            Ok(Vocabulary {
+                pieces,
+                tokens: tokens.max(2),
+                trailing_space,
+            })
+        }
+
+        /// The model's ids for `text`, cut at `tokens`.
+        pub fn ids(&self, text: &str) -> Result<Vec<i64>, String> {
+            let mut body: Vec<i64> = self
+                .pieces
+                .encode(text)
+                .map_err(|e| e.to_string())?
+                .iter()
+                .map(|p| {
+                    if p.id == 0 {
+                        UNKNOWN
+                    } else {
+                        i64::from(p.id) + 1
+                    }
+                })
+                .collect();
+            if self.trailing_space && text.trim_end() != text {
+                body.push(SPACE);
+            }
+            body.truncate(self.tokens - 2);
+            let mut ids = Vec::with_capacity(body.len() + 2);
+            ids.push(START);
+            ids.extend(body);
+            ids.push(END);
+            Ok(ids)
+        }
+    }
+
     impl Model {
+        /// `graph`: the model's graph, with its weights beside it.
         /// `tokens`: where each text is cut (64 for names, more for text).
         pub fn load(
             runtime: &Path,
-            weights: &Path,
-            tokenizer: &Path,
+            graph: &Path,
+            vocabulary: &Path,
             width: usize,
             threads: usize,
             tokens: usize,
+            trailing_space: bool,
         ) -> Result<Model, String> {
             let env = environment(runtime)?;
             // The inputs change size with every batch (how many names, how
@@ -156,21 +223,15 @@ mod model {
                 .with_intra_threads(threads.max(1))
                 .map_err(|e| e.to_string())?
                 .with_inter_threads(1)
+                .map_err(|e| e.to_string())?
+                // The weights are read in place from their file, as page
+                // cache; a re-packed copy would put them back in private
+                // memory (P14-T99, docs/performance/perf.md). Measured: the
+                // same speed without it.
+                .with_prepacking(false)
                 .map_err(|e| e.to_string())?;
-            let session = builder
-                .commit_from_file(weights)
-                .map_err(|e| e.to_string())?;
-            let mut tokenizer = Tokenizer::from_file(tokenizer).map_err(|e| e.to_string())?;
-            tokenizer
-                .with_truncation(Some(TruncationParams {
-                    max_length: tokens,
-                    ..Default::default()
-                }))
-                .map_err(|e| e.to_string())?;
-            tokenizer.with_padding(Some(PaddingParams {
-                strategy: PaddingStrategy::BatchLongest,
-                ..Default::default()
-            }));
+            let session = builder.commit_from_file(graph).map_err(|e| e.to_string())?;
+            let tokenizer = Vocabulary::open(vocabulary, tokens, trailing_space)?;
             Ok(Model {
                 session,
                 tokenizer,
@@ -185,18 +246,20 @@ mod model {
                 return Ok(Vec::new());
             }
             let role = if query { "query: " } else { "passage: " };
-            let inputs: Vec<String> = texts.iter().map(|t| format!("{role}{t}")).collect();
-            let encodings = self
-                .tokenizer
-                .encode_batch(inputs, true)
-                .map_err(|e| e.to_string())?;
+            let encodings = texts
+                .iter()
+                .map(|t| self.tokenizer.ids(&format!("{role}{t}")))
+                .collect::<Result<Vec<_>, _>>()?;
+            // Padded to the longest in the batch.
             let batch = encodings.len();
-            let length = encodings.first().map_or(0, |e| e.get_ids().len());
+            let length = encodings.iter().map(Vec::len).max().unwrap_or(0);
             let mut ids = Vec::with_capacity(batch * length);
             let mut mask = Vec::with_capacity(batch * length);
             for e in &encodings {
-                ids.extend(e.get_ids().iter().map(|&i| i as i64));
-                mask.extend(e.get_attention_mask().iter().map(|&m| m as i64));
+                ids.extend(e.iter().copied());
+                ids.extend(std::iter::repeat_n(PAD, length - e.len()));
+                mask.extend(std::iter::repeat_n(1i64, e.len()));
+                mask.extend(std::iter::repeat_n(0i64, length - e.len()));
             }
             let shape = [batch as i64, length as i64];
             let mut named = Vec::new();
@@ -260,6 +323,37 @@ mod tests {
         assert!((similarity(&a, &b) + 1.0).abs() < 0.01);
         let c = quantise(&[4.0, -3.0]);
         assert!(similarity(&a, &c).abs() < 0.01);
+    }
+
+    /// The ids SentencePiece gives match the models' own tokenizers. The
+    /// expected ids come from each model's tokenizer.json; the vocabulary
+    /// (5 MB, `packaging/models/README.md`) is not in the repository, so
+    /// this runs where `STEWARD_TEST_VOCABULARY` names it.
+    #[cfg(feature = "model")]
+    #[test]
+    fn the_vocabulary_gives_the_models_own_ids() {
+        let Some(path) = std::env::var_os("STEWARD_TEST_VOCABULARY") else {
+            eprintln!("STEWARD_TEST_VOCABULARY is not set: skipped");
+            return;
+        };
+        let path = std::path::Path::new(&path);
+        let base = Vocabulary::open(path, 64, false).unwrap();
+        let small = Vocabulary::open(path, 64, true).unwrap();
+        assert_eq!(base.ids("Ñandú").unwrap(), [0, 6, 131022, 66, 37053, 2]);
+        assert_eq!(base.ids("x  y").unwrap(), [0, 1022, 113, 2]);
+        // e5-small keeps trailing whitespace as "▁" (6); e5-base drops it.
+        assert_eq!(
+            small.ids("a  double  spaces ").unwrap(),
+            [0, 10, 41929, 32628, 7, 6, 2]
+        );
+        assert_eq!(
+            base.ids("a  double  spaces ").unwrap(),
+            [0, 10, 41929, 32628, 7, 2]
+        );
+        // Cut at 64 ids with <s> and </s> kept.
+        let long = base.ids(&"word ".repeat(100)).unwrap();
+        assert_eq!(long.len(), 64);
+        assert_eq!((long[0], long[63]), (0, 2));
     }
 
     #[test]

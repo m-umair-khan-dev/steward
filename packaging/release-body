@@ -11,7 +11,7 @@
    (site/src/content/changelog/VERSION.md): the summary, then each line's
    label and its first sentence only, so the dialog stays short; the full
    lines are the What's New dialog after the update and the website's
-   What's New page (docs/releasing.md).
+   What's New page (docs/release/releasing.md).
 2. How to install (packaging/release-notes.md).
 3. "For contributors": the merged pull requests, as GitHub lists them
    (GENERATED.md, from the generate-notes API). Numbered, not bulleted:

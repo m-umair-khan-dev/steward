@@ -5,10 +5,10 @@
 // Inside Steward: accessibility, performance and observability, plus the
 // privacy, reliability and compatibility work that goes with them, and the
 // commands to check each claim. Every number comes from the repository
-// (docs/perf.md, docs/progress/, docs/ux-guidelines.md); misses are shown
+// (docs/performance/perf.md, docs/progress/, docs/ux-guidelines.md); misses are shown
 // as misses.
 //
-// The Steward is the page's inspector (pose "inspect", docs/MASCOT.md 5.8):
+// The Steward is the page's inspector (pose "inspect", docs/website/MASCOT.md 5.8):
 // it stands in the chapter rail and holds the tool for the section in view.
 // It follows keyboard focus, times the numbers as they count up, reads the
 // trace and ticks off the checks. It is aria-hidden and never takes clicks;
@@ -27,7 +27,7 @@ const chapters = [
 ];
 
 // Measured with `make perf`: release build, Ubuntu 26.10 dev container,
-// software OpenGL (docs/perf.md; P14-T64 to T69 in docs/progress/).
+// software OpenGL (docs/performance/perf.md; P14-T64 to T69 in docs/progress/).
 const metrics = [
   { value: 0.53, digits: 2, unit: "s", label: "Warm launch to a usable window", note: "Median of 5. It was 1.1 s before December’s start-up work." },
   { value: 27, digits: 0, unit: "ms", label: "Search per keystroke, 1 million names", note: "95th percentile; the slowest was 33 ms. The goal is under 50 ms." },
@@ -244,7 +244,7 @@ const commands = [
               </tbody>
             </table>
           </div>
-          <p class="ix-small">Measured with <code>make perf</code>: an optimised build in the Ubuntu 26.10 development container, drawing with software OpenGL because the container has no graphics card. About 165 MB of the memory figure is that software renderer, so real hardware will differ. The method and every miss are in <a href={`${REPO}/blob/main/docs/perf.md`}>docs/perf.md</a>.</p>
+          <p class="ix-small">Measured with <code>make perf</code>: an optimised build in the Ubuntu 26.10 development container, drawing with software OpenGL because the container has no graphics card. About 165 MB of the memory figure is that software renderer, so real hardware will differ. The method and every miss are in <a href={`${REPO}/blob/main/docs/performance/perf.md`}>docs/performance/perf.md</a>.</p>
         </div>
 
         <div class="ix-built reveal">
@@ -383,7 +383,7 @@ const commands = [
             </div>
           ))}
         </dl>
-        <p class="ix-small">Then open Jaeger at <code>http://127.0.0.1:16686</code> and Grafana at <code>http://127.0.0.1:3000</code>. <code>make observe-down</code> stops the stack. More in <a href={`${REPO}/blob/main/docs/perf.md`}>docs/perf.md</a> and <a href={`${REPO}/blob/main/docs/ux-guidelines.md`}>docs/ux-guidelines.md</a>.</p>
+        <p class="ix-small">Then open Jaeger at <code>http://127.0.0.1:16686</code> and Grafana at <code>http://127.0.0.1:3000</code>. <code>make observe-down</code> stops the stack. More in <a href={`${REPO}/blob/main/docs/performance/perf.md`}>docs/performance/perf.md</a> and <a href={`${REPO}/blob/main/docs/ux-guidelines.md`}>docs/ux-guidelines.md</a>.</p>
       </section>
 
       <p class="ix-credits">Grafana, Jaeger, OpenTelemetry, Prometheus and Rust are trademarks of their owners. Their logos are shown unchanged, only to name the tools.</p>

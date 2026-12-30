@@ -99,6 +99,7 @@ modules:
       # The OneDrive client, started by the app from beside itself
       # (full sync and browse; on-demand files need FUSE, not in Flatpak)
       - install -Dm755 target/release/steward-cloud /app/bin/steward-cloud
+      - install -Dm644 packaging/licenses/THIRD-PARTY.txt /app/share/licenses/io.github.m_umair_khan_dev.steward/THIRD-PARTY.txt
       - for po in po/*.po; do lang=$(basename "$po" .po); [ "$lang" = "en@pseudo" ] && continue;
         install -d /app/share/locale/$lang/LC_MESSAGES;
         msgfmt -o /app/share/locale/$lang/LC_MESSAGES/steward.mo "$po"; done

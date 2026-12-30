@@ -6,6 +6,7 @@
 crates/core/tests/index.rs, reported in artifacts/perf/E3-10.json."""
 
 import os
+import sqlite3
 import signal
 from pathlib import Path
 
@@ -69,12 +70,32 @@ def search(app, query: str) -> dict:
 def test_E3_01_every_file_is_indexed(app, home):
     app.wait_index_idle()
     # Start-up writes the settings file (.config/dconf/user) after the first
-    # crawl may have passed it. Hidden folders are not watched (P14-T61); the
-    # half-hourly crawl brings them up to date, so a crawl now does the same.
+    # crawl may have passed it, and the look for Pivot once the Pivot layer is
+    # made, after the first frame (P14-T95). Hidden folders are not watched
+    # (P14-T61); the half-hourly crawl brings them up to date, so a crawl now,
+    # after both, does the same.
+    if app.state()["pivot"]:
+        app.wait_for(lambda: (home / ".config" / "steward" / "appearance.json").exists(),
+                     "Steward to write its look for Pivot", timeout=10)
     app.indexer("Rescan")
     status = app.wait_index_idle()
     assert status["complete"]
-    assert status["files"] == expected_files(home)
+    assert status["files"] == expected_files(home), unindexed(home)
+
+
+def unindexed(home) -> str:
+    """On a mismatch, which files on disk the index has not, and the reverse
+    (the folders the index leaves out are left out here too)."""
+    with sqlite3.connect(f"file:{home / '.cache/steward/index.db'}?mode=ro", uri=True) as db:
+        indexed = {row[0] for row in db.execute("SELECT path FROM entry WHERE is_dir = 0")}
+    on_disk = set()
+    for root, dirs, files in os.walk(home.path):
+        rel = Path(root).relative_to(home.path).as_posix()
+        if rel.startswith((".cache", ".vscode/extensions")):
+            dirs.clear()
+            continue
+        on_disk.update(str(Path(root) / f) for f in files)
+    return f"not indexed: {sorted(on_disk - indexed)[:10]}; not on disk: {sorted(indexed - on_disk)[:10]}"
 
 
 def test_E3_02_folder_cards_show_size_and_count(app, home):

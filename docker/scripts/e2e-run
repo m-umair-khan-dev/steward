@@ -1,0 +1,98 @@
+#!/bin/bash
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# `make e2e`, on the host: chooses how the end-to-end tests run on this
+# machine, then starts them in Docker (tests/README.md).
+#
+#   E2E_JOBS  parts of the suite run side by side, each in its own container
+#             with its own screen, home and /tmp: 1 (default), a number, or
+#             auto (from the processor's cores and the memory).
+#   E2E_GPU   what draws: off (default, the processor, as on CI), auto (a GPU
+#             when /dev/dri has one), intel or amd (Mesa on /dev/dri; any
+#             Mesa GPU), or nvidia (the NVIDIA driver through CDI).
+#   E2E_COMPOSE  the docker compose command, from the Makefile.
+#
+# Arguments are passed to `docker compose run` (-e NAME=value ...). With a
+# shard given (E2E_SHARD set by shard=2/4), one part runs and E2E_JOBS is
+# ignored: CI's runners split the suite that way.
+set -euo pipefail
+
+read -r -a compose <<<"${E2E_COMPOSE:?E2E_COMPOSE must be set (run through make e2e)}"
+jobs=${E2E_JOBS:-1}
+gpu=${E2E_GPU:-off}
+shard=${E2E_SHARD:-}
+
+render_nodes() { compgen -G '/dev/dri/renderD*' || true; }
+
+# -- What draws -------------------------------------------------------------
+case "$gpu" in
+  off | "") gpu=off ;;
+  auto)
+    if [ -n "$(render_nodes)" ]; then gpu=mesa; else gpu=off; fi
+    ;;
+  intel | amd | mesa | dri) gpu=mesa ;;
+  nvidia)
+    if ! command -v nvidia-ctk >/dev/null || ! nvidia-ctk cdi list 2>/dev/null | grep -q 'nvidia.com/gpu=all'; then
+      echo "e2e: gpu=nvidia needs the NVIDIA Container Toolkit with CDI (nvidia-ctk cdi list shows nvidia.com/gpu=all); see tests/README.md" >&2
+      exit 2
+    fi
+    ;;
+  *)
+    echo "e2e: E2E_GPU must be off, auto, intel, amd or nvidia (got '$gpu')" >&2
+    exit 2
+    ;;
+esac
+if [ "$gpu" != off ]; then
+  nodes=$(render_nodes)
+  if [ -z "$nodes" ]; then
+    echo "e2e: E2E_GPU=$gpu but this machine has no /dev/dri/renderD*; use gpu=off" >&2
+    exit 2
+  fi
+  E2E_RENDER_GID=$(stat -c %g ${nodes%%$'\n'*})
+  export E2E_RENDER_GID
+  compose+=(-f docker/compose.gpu.yaml)
+  [ "$gpu" = nvidia ] && compose+=(-f docker/compose.gpu-nvidia.yaml)
+fi
+
+# -- How many parts side by side ---------------------------------------------
+if [ "$jobs" = auto ]; then
+  cores=$(nproc)
+  mem_gb=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
+  # A part keeps about one core busy (pytest, the compositor, the app and its
+  # indexer) and needs up to 2 GB; leave half the cores to the rest.
+  jobs=$((cores / 2))
+  [ $((mem_gb / 2)) -lt "$jobs" ] && jobs=$((mem_gb / 2))
+  [ "$jobs" -gt 6 ] && jobs=6
+  [ "$jobs" -lt 1 ] && jobs=1
+fi
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "e2e: E2E_JOBS must be a number or auto (got '$jobs')" >&2; exit 2; }
+
+echo "e2e: drawn by $([ "$gpu" = off ] && echo the processor || echo "the GPU ($gpu)"), $([ -n "$shard" ] && echo "part $shard" || echo "$jobs part(s) side by side")"
+
+if [ -n "$shard" ] || [ "$jobs" = 1 ]; then
+  exec "${compose[@]}" run --rm "$@" e2e
+fi
+
+# -- Parts side by side --------------------------------------------------------
+# One build first, so the parts don't each wait for the same compile.
+"${compose[@]}" run --rm "$@" -e E2E_BUILD=only e2e
+
+mkdir -p artifacts/e2e
+pids=()
+for part in $(seq 1 "$jobs"); do
+  log="artifacts/e2e/part-$part-of-$jobs.log"
+  "${compose[@]}" run --rm -T "$@" -e E2E_BUILD=skip -e E2E_SHARD="$part/$jobs" e2e >"$log" 2>&1 &
+  pids+=($!)
+  echo "e2e: part $part of $jobs started, log in $log"
+done
+
+status=0
+for part in $(seq 1 "$jobs"); do
+  if wait "${pids[$((part - 1))]}"; then result=passed; else result=FAILED; status=1; fi
+  log="artifacts/e2e/part-$part-of-$jobs.log"
+  # pytest's last line: "== 210 passed, 3 skipped in 812.4s ==".
+  echo "e2e: part $part of $jobs $result: $(grep -E '^=+ .* in [0-9.]+s' "$log" | tail -1 | tr -d '=' | xargs)"
+  grep -E '^(FAILED|ERROR) |^drawn by: ' "$log" | sed 's/^/    /' || true
+done
+exit $status

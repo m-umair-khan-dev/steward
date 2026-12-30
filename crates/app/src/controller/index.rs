@@ -200,7 +200,9 @@ pub fn ask_meaning(words: String, query: String) {
         Some(&(words, 50u32).to_variant()),
         Some(glib::VariantTy::new("(s)").expect("type")),
         gio::DBusCallFlags::NO_AUTO_START,
-        3000,
+        // The first search after the model left memory waits for it to
+        // load again (a few seconds for the larger models, from disk).
+        30_000,
         gio::Cancellable::NONE,
         move |result| {
             let Ok(reply) = result else { return };
@@ -382,27 +384,17 @@ impl Controller {
     /// Adds or removes a folder the index leaves out ("+path" or "-path").
     /// The indexer restarts with the new rules.
     pub fn edit_index_exclude(&mut self, change: &str) {
-        let s = crate::settings::get();
-        let mut list: Vec<String> = s
-            .strv("index-exclude")
-            .iter()
-            .map(|x| x.to_string())
-            .collect();
-        if let Some(path) = change.strip_prefix('+') {
-            let path = crate::paths::expand(path.trim(), None)
-                .display()
-                .to_string();
-            if !path.is_empty() && !list.contains(&path) {
-                list.push(path);
-            }
-        } else if let Some(path) = change.strip_prefix('-') {
-            list.retain(|x| x != path);
-        }
-        let refs: Vec<&str> = list.iter().map(String::as_str).collect();
-        let _ = s.set_strv("index-exclude", refs.as_slice());
+        edit_folder_list("index-exclude", change);
         self.mark(dirty::PREFS);
         // It exits to pick up the new rules; start it again shortly.
         glib::timeout_add_local_once(std::time::Duration::from_millis(500), ensure_running);
+    }
+
+    /// Adds or removes a folder search by meaning leaves out ("+path" or
+    /// "-path", P14-T90). The indexer applies it on its next turn.
+    pub fn edit_meaning_exclude(&mut self, change: &str) {
+        edit_folder_list("smart-search-exclude", change);
+        self.mark(dirty::PREFS);
     }
 
     /// A folder card came on screen: show its numbers.
@@ -767,6 +759,35 @@ impl Controller {
             "plan": self.meaning_plan().key(),
         })
     }
+}
+
+/// "+path" adds a folder to a list setting (with `~` expanded), "-path"
+/// removes it.
+fn edit_folder_list(key: &str, change: &str) {
+    let s = crate::settings::get();
+    let mut list: Vec<String> = s.strv(key).iter().map(|x| x.to_string()).collect();
+    if let Some(path) = change.strip_prefix('+') {
+        // One spelling per folder, as the index stores paths: absolute (a
+        // relative path is taken from the home), no trailing "/" or "./".
+        let typed = path.trim();
+        let path = if typed.is_empty() {
+            String::new()
+        } else {
+            let home = glib::home_dir();
+            crate::paths::expand(typed, Some(&home))
+                .components()
+                .collect::<std::path::PathBuf>()
+                .display()
+                .to_string()
+        };
+        if !path.is_empty() && !list.contains(&path) {
+            list.push(path);
+        }
+    } else if let Some(path) = change.strip_prefix('-') {
+        list.retain(|x| x != path);
+    }
+    let refs: Vec<&str> = list.iter().map(String::as_str).collect();
+    let _ = s.set_strv(key, refs.as_slice());
 }
 
 #[cfg(test)]

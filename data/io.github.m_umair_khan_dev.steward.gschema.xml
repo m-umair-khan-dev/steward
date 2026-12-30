@@ -188,6 +188,11 @@
       <default>[]</default>
       <summary>Folders the search index leaves out</summary>
     </key>
+    <key name="smart-search-exclude" type="as">
+      <default>[]</default>
+      <summary>Folders search by meaning leaves out</summary>
+      <description>Search by name still finds what is in them. Installed software, code, caches and the system's folders are left out without being listed here.</description>
+    </key>
     <key name="index-paused" type="b">
       <default>false</default>
       <summary>Indexing is paused</summary>

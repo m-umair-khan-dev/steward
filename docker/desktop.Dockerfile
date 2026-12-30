@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
-      ca-certificates curl git xz-utils build-essential pkg-config mold \
+      ca-certificates curl git xz-utils build-essential pkg-config mold cmake \
       libgtk-4-dev libadwaita-1-dev libgtksourceview-5-dev libwebkitgtk-6.0-dev \
       libpoppler-glib-dev libgtk-4-media-gstreamer gstreamer1.0-plugins-good libgtk-4-bin \
       blueprint-compiler gettext desktop-file-utils appstream \

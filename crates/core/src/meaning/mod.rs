@@ -38,7 +38,21 @@ pub const RUNTIME: Remote = Remote {
 pub const RUNTIME_LIBRARY: &str = "onnxruntime-linux-x64-1.31.1/lib/libonnxruntime.so.1.31.1";
 pub const RUNTIME_FILE: &str = "libonnxruntime.so.1.31.1";
 
-/// A model and its tokenizer, from the pinned upstream revision.
+// The models' files are published on the pre-release `models-1` (P14-T99),
+// made by `packaging/models/convert` from the pinned upstream revisions
+// (packaging/models/README.md). Each model is a small graph and its weights
+// apart, so ONNX Runtime reads the weights in place instead of copying them
+// into memory.
+
+/// The vocabulary both e5 models use (XLM-R's SentencePiece model).
+pub const VOCABULARY: Remote = Remote {
+    url: "https://github.com/m-umair-khan-dev/steward/releases/download/models-1/xlm-roberta-sentencepiece.model",
+    file: "xlm-roberta-sentencepiece.model",
+    size: 5_069_051,
+    sha256: "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865",
+};
+
+/// A model: its graph, its weights and its vocabulary.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Model {
     /// Stored with every vector: vectors from another model are redone.
@@ -48,8 +62,13 @@ pub struct Model {
     pub licence: &'static str,
     /// Numbers per vector.
     pub width: usize,
+    /// The graph; it names the weights' file, which sits beside it.
+    pub graph: Remote,
     pub weights: Remote,
     pub tokenizer: Remote,
+    /// The model's own tokenizer keeps trailing whitespace as one "▁"
+    /// piece, where SentencePiece drops it (e5-small).
+    pub trailing_space: bool,
 }
 
 pub const E5_SMALL: Model = Model {
@@ -57,18 +76,20 @@ pub const E5_SMALL: Model = Model {
     name: "multilingual-e5-small",
     licence: "MIT",
     width: 384,
+    graph: Remote {
+        url: "https://github.com/m-umair-khan-dev/steward/releases/download/models-1/e5-small-614241f.onnx",
+        file: "e5-small-614241f.onnx",
+        size: 669_271,
+        sha256: "6556dc80de0b72ccb3553bc81854c915f972c11562a05a81a38da76a3cdf39ea",
+    },
     weights: Remote {
-        url: "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/model_qint8_avx512_vnni.onnx",
-        file: "e5-small.onnx",
-        size: 118_346_824,
-        sha256: "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88",
+        url: "https://github.com/m-umair-khan-dev/steward/releases/download/models-1/e5-small-614241f.weights",
+        file: "e5-small-614241f.weights",
+        size: 117_691_264,
+        sha256: "d9f20e9c6ac2bcb2abbe1968aab2e6f958e78cecfac9841126b0a8042e0a3127",
     },
-    tokenizer: Remote {
-        url: "https://huggingface.co/intfloat/multilingual-e5-small/resolve/614241f622f53c4eeff9890bdc4f31cfecc418b3/onnx/tokenizer.json",
-        file: "e5-small.tokenizer.json",
-        size: 17_082_730,
-        sha256: "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
-    },
+    tokenizer: VOCABULARY,
+    trailing_space: true,
 };
 
 pub const E5_BASE: Model = Model {
@@ -76,19 +97,30 @@ pub const E5_BASE: Model = Model {
     name: "multilingual-e5-base",
     licence: "MIT",
     width: 768,
+    graph: Remote {
+        url: "https://github.com/m-umair-khan-dev/steward/releases/download/models-1/e5-base-d128750.onnx",
+        file: "e5-base-d128750.onnx",
+        size: 883_559,
+        sha256: "a730d9cc4f1a7dadfa8d33412e382834e8e5527f5c0edc9b08d85082cb041760",
+    },
     weights: Remote {
-        url: "https://huggingface.co/intfloat/multilingual-e5-base/resolve/d128750597153bb5987e10b1c3493a34e5a4502a/onnx/model_qint8_avx512_vnni.onnx",
-        file: "e5-base.onnx",
-        size: 278_686_411,
-        sha256: "2523551878658b305550d8759443822dbfda9ed9c8012ef2c354ba2c5b9de503",
+        url: "https://github.com/m-umair-khan-dev/steward/releases/download/models-1/e5-base-d128750.weights",
+        file: "e5-base-d128750.weights",
+        size: 277_816_320,
+        sha256: "3ed2b38bd5a41cf8556cecf71ff420bd422fa8ef17f44d8ad1ade103f328e4b7",
     },
-    tokenizer: Remote {
-        url: "https://huggingface.co/intfloat/multilingual-e5-base/resolve/d128750597153bb5987e10b1c3493a34e5a4502a/onnx/tokenizer.json",
-        file: "e5-base.tokenizer.json",
-        size: 17_082_660,
-        sha256: "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
-    },
+    tokenizer: VOCABULARY,
+    trailing_space: false,
 };
+
+/// Files of the model format before P14-T99 (one `.onnx` with the weights
+/// inside, and a `tokenizer.json`): removed once the new files are in.
+pub const OLD_FILES: [&str; 4] = [
+    "e5-small.onnx",
+    "e5-small.tokenizer.json",
+    "e5-base.onnx",
+    "e5-base.tokenizer.json",
+];
 
 /// Why a computer gets the word rules only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,8 +176,9 @@ impl Tier {
 
     /// Bytes fetched for this tier: the engine, the weights, the tokenizer.
     pub fn download_size(self) -> u64 {
-        self.model()
-            .map_or(0, |m| RUNTIME.size + m.weights.size + m.tokenizer.size)
+        self.model().map_or(0, |m| {
+            RUNTIME.size + m.graph.size + m.weights.size + m.tokenizer.size
+        })
     }
 
     /// The next tier down, after a slow self-test.
@@ -526,20 +559,37 @@ mod tests {
 
     #[test]
     fn downloads_are_what_the_adr_says() {
-        assert_eq!(Tier::Standard.download_size() / 1_000_000, 146);
-        assert_eq!(Tier::Better.download_size() / 1_000_000, 307);
+        // P14-T99: the 17 MB tokenizer.json gave way to the 5 MB vocabulary.
+        assert_eq!(Tier::Standard.download_size() / 1_000_000, 134);
+        assert_eq!(Tier::Better.download_size() / 1_000_000, 295);
         assert_eq!(Tier::WordsOnly(Reason::TooSlow).download_size(), 0);
         for remote in [
             RUNTIME,
+            E5_SMALL.graph,
             E5_SMALL.weights,
             E5_SMALL.tokenizer,
+            E5_BASE.graph,
             E5_BASE.weights,
             E5_BASE.tokenizer,
         ] {
             assert_eq!(remote.sha256.len(), 64);
             assert!(
                 remote.url.starts_with("https://github.com/microsoft/")
-                    || remote.url.starts_with("https://huggingface.co/intfloat/")
+                    || remote.url.starts_with(
+                        "https://github.com/m-umair-khan-dev/steward/releases/download/models-1/"
+                    ),
+                "{}",
+                remote.url
+            );
+            assert!(
+                remote.url.ends_with(&format!("/{}", remote.file)) || remote.file == RUNTIME.file
+            );
+        }
+        // The graph names its weights' file, which sits beside it.
+        for model in [E5_SMALL, E5_BASE] {
+            assert_eq!(
+                model.graph.file.trim_end_matches(".onnx"),
+                model.weights.file.trim_end_matches(".weights")
             );
         }
     }

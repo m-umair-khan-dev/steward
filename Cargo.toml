@@ -25,7 +25,7 @@ glib = "0.22"
 gio = "0.22"
 rusqlite = { version = "0.41", features = ["bundled"] }
 # Safe syscalls the standard library lacks: renameat2(RENAME_NOREPLACE), getuid.
-rustix = { version = "1", features = ["fs", "process", "system", "time"] }
+rustix = { version = "1", features = ["fs", "mm", "process", "system", "time"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Git branch and changes for the path bar (P7-T01), read-only.
@@ -57,7 +57,8 @@ fuser = { version = "0.15", default-features = false }
 # Search by meaning (P13-T05, ADR 0025): ONNX Runtime is loaded at run time
 # from the downloaded library, so no package links it.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic"] }
-tokenizers = { version = "0.23.2", default-features = false, features = ["fancy-regex"] }
+# SentencePiece built in (static): no library for the packages to carry (P14-T99).
+sentencepiece = { version = "0.14.0", features = ["static"] }
 
 [workspace.lints.rust]
 # Denied, not forbidden: the cxx-qt bridge module needs `unsafe extern "C++"` (ADR 0009).
@@ -81,5 +82,8 @@ debug = false
 opt-level = 3
 
 [profile.release]
-lto = "thin"
-codegen-units = 4
+# One unit, optimised across crates (P14-T94): a smaller, tighter binary that
+# faults in fewer pages at start-up, for a slower release build. Symbols
+# stay (packages strip them), so a panic's backtrace still names functions.
+lto = "fat"
+codegen-units = 1
