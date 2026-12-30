@@ -63,7 +63,11 @@ and performance pass (rows P14-T63 to P14-T70, in the Phase 15 file):
 
   The analysis, the reasons and the measurements are in
   `docs/ENGINEERING_AUDIT_REPORT.md` section 13 (kept local: listed in
-  `.git/info/exclude`). Testing each task on the Dell is next.
+  `.git/info/exclude`). Tested on the Dell: the full suite (422 of 423, the one
+  failure fixed and run again), lint and unit tests pass. On its real home, Steward's
+  private memory fell from 154 to 61 MB and the indexer's from 1,154 to 582 MB with
+  the model loaded; the model reads 1,472 of the person's files instead of ~205,000.
+  All but T94 are done; next, its `make perf` result, then the pull request.
 
 ## Release targets
 
@@ -90,7 +94,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | Phase 11: Feedback from GitHub issues (product owner's request, 2026-11-26) | 47 of 49 | [phase-11-feedback-from-github-issues.md](progress/phase-11-feedback-from-github-issues.md) |
 | Phase 12: OneDrive (product owner's request, 2026-12-02) | 15 of 16 | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | Phase 13: Opt-in assistants, search and versions (product owner, 2026-12-14) | 29 of 29 | [phase-13-opt-in-assistants-search-and.md](progress/phase-13-opt-in-assistants-search-and.md) |
-| Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 66 of 75 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
+| Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 72 of 75 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 46 of 56 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Tasks not done yet
@@ -108,13 +112,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | P12-T02 | Sign-in end to end and the keyring | waiting (HUMAN) | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | P14-T09 | Flatpak test lanes: the released bundle, and the whole suite inside a… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | P14-T11 | Ubuntu 26.04: the whole suite, and switches flipped the way a screen… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T88 | The grid's rows come from a Rust list model, not a JSON text parsed i… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T90 | Search by meaning reads the person's files, not software, caches or t… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T91 | The search model leaves memory after a long idle and comes back for t… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T92 | The indexer runs with glibc memory settings that give freed memory ba… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T93 | Search by meaning reads its vectors from a mapped file, not a copy in… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | P14-T94 | `make perf` measures private memory (USS) and PSS beside RSS, with th… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
-| P14-T95 | Start-up: parts hidden at first are made after the first frame (task… | in progress | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | P14-T75 | A kind opens in place without moving the view, with a short animation | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T76 | Show sizes on folders, a choice in Appearance, off by default | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 | P14-T77 | The homepage's screenshots, captured again from 1.16, and a gallery t… | in review | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
