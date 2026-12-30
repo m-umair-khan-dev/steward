@@ -11,7 +11,8 @@ documents whose text, headings and tables are known: Pandoc's Word test
 files, the Pandoc manual, a whole book, a chapter of the Rust book, the GPL
 and a report written for this (report-source.md). Real PDFs (papers, a
 government standard, tax forms, a software manual) have no answer but their
-own text, read by pdftotext.
+own text, read by pdftotext, without their running headers and footers
+(which are left out of every Markdown too, see running_lines).
 
 The PDFs come in two sets. The helper's rules are worked out on the first
 ("tuning") and checked on the second ("held out"), which they were not
@@ -137,6 +138,29 @@ def share(want: collections.Counter, have: collections.Counter) -> float | None:
 
 def pairs(ws):
     return collections.Counter(zip(ws, ws[1:]))
+
+
+def line_key(line: str) -> str:
+    return " ".join(words(line))
+
+
+def running_lines(text: str) -> frozenset:
+    """A real PDF's running headers and footers, from pdftotext's pages:
+    lines of two words or more among the first or last three of at least
+    three pages (numbers do not count, so "Chapter 3: sed scripts 15" is
+    one line). They are left out of the answer and of every Markdown, so a
+    converter that drops them, as a reader would want, loses nothing for it
+    and one that keeps them gains nothing."""
+    seen = collections.Counter()
+    for page in text.split("\f"):
+        lines = [line for line in page.splitlines() if line.strip()]
+        edges = {line_key(line) for line in lines[:3] + lines[-3:]}
+        seen.update(k for k in edges if len(k.split()) >= 2)
+    return frozenset(k for k, n in seen.items() if n >= 3)
+
+
+def without(text: str, running: frozenset) -> str:
+    return "\n".join(line for line in text.splitlines() if line_key(line) not in running)
 
 
 def norm(text: str) -> str:
@@ -290,8 +314,8 @@ def ranks(levels: list[int]) -> dict[int, int]:
     return {level: i for i, level in enumerate(sorted(set(levels)))}
 
 
-def score(answer, markdown: str, known: bool) -> dict:
-    have = view(markdown=markdown)
+def score(answer, markdown: str, known: bool, running: frozenset = frozenset()) -> dict:
+    have = view(markdown=without(markdown, running))
     a = words(" ".join(answer.text)) if known else words(answer)
     m = words(" ".join(have.text))
     row = {
@@ -336,10 +360,13 @@ def main() -> int:
     results = {}
     for cases in sets.values():
         for name, pdf, answer, known in cases:
+            running = frozenset() if known else running_lines(answer)
+            if running:
+                answer = without(answer, running)
             for converter in CONVERTERS:
                 try:
                     markdown = convert(converter, pdf, OUT / converter / name)
-                    results[(name, converter)] = score(answer, markdown, known)
+                    results[(name, converter)] = score(answer, markdown, known, running)
                 except Exception as e:  # a failure is a result too
                     results[(name, converter)] = {"error": str(e)[:200]}
     write(sets, results)
