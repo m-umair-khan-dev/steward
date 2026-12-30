@@ -127,42 +127,52 @@ show no difference larger than the noise between two rounds of the same
 build (up to 700 ms on this laptop, which throttles when hot), so compare
 `make perf` results only within one run.
 
-### The search model's own memory
+### The search model's own memory (measured 2026-12-30)
 
-What the indexer holds with the larger model (multilingual-e5-base, 279 MB
-on disk), from `/proc/<pid>/smaps`:
+The larger model (multilingual-e5-base, 279 MB on disk) loaded the way the
+indexer loads it today, in a fresh process, one batch of 64 names, four
+threads, on the test laptop:
 
-| What | Size | Why |
-|---|---|---|
-| The word table | ~190 MB | One row of 768 numbers for each of the model's 250,000 words, about 100 languages, read into memory in full |
-| Heap | ~290 MB | ONNX Runtime's working copy of the weights (re-packed at load for speed, size estimated) and the tokenizer's 250,000-word vocabulary, parsed from a 17 MB JSON file |
-| The rest | ~100 MB | The runtime, threads, buffers |
+| Loaded as | Private memory | Reclaimable (page cache) | Batch | Load |
+|---|---|---|---|---|
+| Today: `.onnx` with the weights inside | 602 MB | 45 MB | 444 ms | 0.48 s |
+| Weights in a separate file, no re-packed copy | **291 MB** | 173 MB | 446 ms | **0.07 s** |
 
-File names use a small part of the word table, but all of it is in memory.
-What can be done, best first:
+Of the private memory, **243 MB is the tokenizer** (the `tokenizers`
+library's Unigram model, parsed from a 17 MB JSON file, with a trie of
+250,000 words); `malloc_trim` gives none of it back. The same vocabulary in
+the model's own SentencePiece file (5 MB) holds **39 MB**, and gives exactly
+the same token ids: 5,000 names in many scripts, with emoji, tabs and
+compatibility characters, matched one for one (SentencePiece's ids plus one,
+with `<s>` = 0, `</s>` = 2, `<unk>` = 3).
 
-1. **Run the model from its file instead of a copy.** Convert it once, in
-   CI, to a format ONNX Runtime reads in place (its `.ort` format, or the
-   weights in a separate file), and turn off its re-packed copy. The word
-   table then sits in the page cache: only the rows in use are read, and
-   the kernel can drop them. Results stay the same (the same model). Cost:
-   we host the converted files (GitHub release assets; the model is MIT).
-   Expected: 582 MB to roughly 150–250 MB while reading, to be measured
-   first; reading may get a little slower without the re-packed copy.
-2. **Read in a short-lived helper process.** It loads the model, reads what
-   waits and exits, giving all its memory back. Searches load the model in
-   the indexer when needed. This also keeps a stream of new files (a
-   virtual machine's logs, for example) from keeping the model loaded all
-   day.
-3. **A compact tokenizer vocabulary.** Loading a binary vocabulary instead
-   of the parsed JSON saves tens of MB (estimated), with the same results.
-4. **Trim the vocabulary to Steward's languages.** Search by meaning would
-   get worse for file names in other languages. Not recommended: with
-   option 1, unused words cost almost nothing anyway.
+What can be done, by what it saves:
 
-ONNX Runtime cannot map the `.onnx` files we download today: they hold
+1. **The weights in a separate file** (ONNX "external data"), read in place,
+   without ONNX Runtime's re-packed copy (`session.disable_prepacking`):
+   about 310 MB less private memory, the same speed, a 7× faster load. The
+   173 MB it uses instead is page cache the kernel can drop. Search results
+   stay the same: the same model. It needs the model converted once (in CI)
+   and the files hosted by us, for example as GitHub release assets (the
+   model is MIT); today the `.onnx` files come from Hugging Face as they are.
+2. **SentencePiece instead of the `tokenizers` library:** about 200 MB less,
+   the same ids. It adds a native library (`libsentencepiece`, in Ubuntu
+   24.04 and later; the Snap and the Flatpak would bundle it).
+3. **Read in a short-lived helper process.** It loads the model, reads what
+   waits and exits, giving all its memory back; searches load the model in
+   the indexer. A stream of new files (a virtual machine's logs, for
+   example) then no longer keeps the model loaded all day.
+4. **Trim the vocabulary to Steward's languages.** Not recommended: search
+   by meaning would get worse in other languages, and with 1 and 2 the
+   unused words cost almost nothing.
+
+With 1 and 2 together, the indexer would hold an estimated 150–200 MB while
+reading instead of 582 MB.
+
+ONNX Runtime does not read our current `.onnx` files in place: they hold
 their weights inside, and only weights kept in a separate file are mapped.
-That is why option 1 needs a converted copy.
+Its own `.ort` format can be used in place too, but only when the program
+maps the file itself; the separate-file form needs no code for that.
 
 ## How to repeat
 
