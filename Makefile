@@ -117,9 +117,9 @@ deb: deb-base ## Build the .deb for UBUNTU_VERSION into dist/
 	$(DEB_BUILD) $(call CI_CACHE_FROM,debtools) --target artifact --output type=local,dest=dist/$(UBUNTU_VERSION) .
 	@ls -l dist/$(UBUNTU_VERSION)
 
-deb-dev: ## A .deb for testing that can send traces to make observe (set STEWARD_OTLP to use them); never for release
-	$(MAKE) deb DEB_FEATURES=steward/observe
-	@echo "Not for release: built with steward/observe, in dist/$(UBUNTU_VERSION)"
+deb-dev: ## A .deb for testing: Pivot inside (with Pivot's own .deb installed) and traces to make observe (STEWARD_OTLP); never for release
+	$(MAKE) deb DEB_FEATURES=steward/observe,steward/pivot
+	@echo "Not for release: built with steward/observe and steward/pivot, in dist/$(UBUNTU_VERSION)"
 
 deb-test: ## Install the .deb in a clean Ubuntu and run the smoke scenarios (deb=FILE: one you have)
 	$(if $(deb),rm -rf dist/given && mkdir -p dist/given && cp "$(deb)" dist/given/)
