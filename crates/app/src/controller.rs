@@ -2377,6 +2377,18 @@ impl Controller {
         })
     }
 
+    /// The folder and grouping the grid's rows are for: when either
+    /// changes, the grid starts again at the top (P14-T88).
+    pub fn rows_place(&self) -> String {
+        format!(
+            "{}|{}",
+            self.current()
+                .map(|f| f.uri().to_string())
+                .unwrap_or_default(),
+            self.group.id()
+        )
+    }
+
     /// Grid rows: section headers and runs of cards (ADR 0008, §3.3).
     pub fn rows_json(&mut self) -> Value {
         let folder_columns = self.columns(self.row_size.folder_width());

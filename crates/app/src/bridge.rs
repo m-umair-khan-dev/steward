@@ -215,6 +215,11 @@ impl cxx_qt::Initialize for qobject::Presenter {
     }
 }
 
+thread_local! {
+    /// Counts the grid's row updates; the number is what `rows` publishes.
+    static ROWS_VERSION: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
 /// The JSON of each part named in `flags`, in publishing order.
 fn build_parts(c: &mut controller::Controller, flags: u32) -> Vec<(u32, String)> {
     let mut updates: Vec<(u32, String)> = Vec::new();
@@ -229,7 +234,40 @@ fn build_parts(c: &mut controller::Controller, flags: u32) -> Vec<(u32, String)>
         };
     }
     push!(dirty::FOLDER, c.folder_json());
-    push!(dirty::ROWS, c.rows_json());
+    if flags & dirty::ROWS != 0 {
+        // The grid's rows go to its list model (P14-T88): staged here, and
+        // only a version number is published, for the grid to take them.
+        let _part = steward_core::log::busy(format!("building {}", dirty::names(dirty::ROWS)));
+        let rows = c.rows_json();
+        let rows = rows
+            .as_array()
+            .map(|rows| {
+                rows.iter()
+                    .map(|row| crate::rows::Row {
+                        json: row.to_string(),
+                        kind: row["t"].as_str().unwrap_or("").to_string(),
+                        positions: row["items"]
+                            .as_array()
+                            .map(|items| items.iter().filter_map(|i| i["pos"].as_i64()).collect())
+                            .unwrap_or_default(),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        crate::rows::stage(crate::rows::Staged {
+            rows,
+            place: c.rows_place(),
+            open_kind: c
+                .expanded_kind
+                .map(|k| k.id().to_string())
+                .unwrap_or_default(),
+        });
+        let version = ROWS_VERSION.with(|v| {
+            v.set(v.get() + 1);
+            v.get()
+        });
+        updates.push((dirty::ROWS, version.to_string()));
+    }
     push!(dirty::ITEMS, c.items_json());
     push!(dirty::SELECTION, c.selection_json());
     push!(dirty::THUMBS, c.thumbs_json());

@@ -102,7 +102,6 @@ Window {
         try { const value = JSON.parse(text); return value === null ? fallback : value } catch (e) { return fallback }
     }
     readonly property var folder: parse(p.folder, ({}))
-    readonly property var rows: parse(p.rows, [])
     readonly property var items: parse(p.items, [])
     readonly property var selection: parse(p.selection, ({}))
     readonly property var thumbs: parse(p.thumbs, ({}))
@@ -618,7 +617,9 @@ Window {
                     anchors.bottom: parent.bottom
                     width: parent.width
                     visible: win.folder.page === "grid"
-                    rows: win.rows
+                    // Rows come from the grid's own list model (P14-T88);
+                    // this is the version it takes them at.
+                    rowsVersion: p.rows
                     selection: win.selection
                     thumbs: win.thumbs
                     counts: win.counts
