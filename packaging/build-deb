@@ -37,4 +37,7 @@ variant=()
 [ "$release" = "24.04" ] && variant=(--variant ubuntu2404)
 cargo deb --no-build -p steward "${variant[@]}" --deb-version "${version}-1~ubuntu${release}" \
   --output "$out/steward_${version}-1~ubuntu${release}_amd64.deb"
+# Two programs needing one library at different versions are listed twice
+# by cargo-deb; lintian refuses that for libstdc++6 (P14-T104).
+python3 -I packaging/merge-depends "$out/steward_${version}-1~ubuntu${release}_amd64.deb"
 ls -l "$out"
