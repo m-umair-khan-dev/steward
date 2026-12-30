@@ -2815,7 +2815,6 @@ impl Controller {
             "downloadsFolder": crate::paths::display_path(&downloads_folder()),
             "indexRoots": s.strv("index-roots").iter().map(|r| r.to_string()).collect::<Vec<_>>(),
             "indexExclude": s.strv("index-exclude").iter().map(|r| r.to_string()).collect::<Vec<_>>(),
-            "smartSearchExclude": s.strv("smart-search-exclude").iter().map(|r| r.to_string()).collect::<Vec<_>>(),
             "indexPaused": s.boolean("index-paused"),
             "indexPauseOnBattery": s.boolean("index-pause-on-battery"),
             "indexRunning": self.index.running,
@@ -2847,6 +2846,13 @@ impl Controller {
             // Test hook: force the Qt 6.4 fallbacks on any Qt.
             "legacyFx": std::env::var("STEWARD_LEGACY_FX").is_ok_and(|v| v == "1"),
         });
+        // Folders search by meaning leaves out (P14-T90).
+        prefs["smartSearchExclude"] = s
+            .strv("smart-search-exclude")
+            .iter()
+            .map(|r| r.to_string())
+            .collect::<Vec<_>>()
+            .into();
         // Outside the json! block, which is at the macro's recursion limit.
         // List columns (P11-T45).
         prefs["listFit"] = json!(s.boolean("list-fit"));
