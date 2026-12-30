@@ -96,7 +96,10 @@ def main() -> None:
                 wait_for(lambda: app.folder()["state"] == "ready", "Documents", 10)
                 started = time.monotonic()
                 app.action("win.go-to", GLib.Variant("s", str(big)))
-                wait_for(lambda: (f := app.folder())["path"] == str(big) and f["bound_cards"] > 0, "cards", 20)
+                # A card of this folder, not one of the folder before still on
+                # screen while the grid changes over.
+                wait_for(lambda: (f := app.folder())["path"] == str(big)
+                         and any(c["name"].startswith("file-") for c in f["cards"]), "cards", 20)
                 paints.append((time.monotonic() - started) * 1000)
                 wait_for(lambda: app.folder()["state"] == "ready", "the listing", 20)
                 loads.append(app.folder()["last_load_ms"])
