@@ -12,6 +12,8 @@
 //! view which rows were inserted, removed or changed. Each delegate still
 //! parses its own row, and only the delegates near the screen exist.
 
+#![allow(unsafe_code)] // cxx-qt bridges need `unsafe extern "C++"`.
+
 use std::cell::RefCell;
 use std::pin::Pin;
 
@@ -61,32 +63,22 @@ pub mod qobject {
     unsafe extern "RustQt" {
         #[inherit]
         #[cxx_name = "beginInsertRows"]
-        unsafe fn begin_insert_rows(
-            self: Pin<&mut RowModel>,
-            parent: &QModelIndex,
-            first: i32,
-            last: i32,
-        );
+        fn begin_insert_rows(self: Pin<&mut RowModel>, parent: &QModelIndex, first: i32, last: i32);
         #[inherit]
         #[cxx_name = "endInsertRows"]
-        unsafe fn end_insert_rows(self: Pin<&mut RowModel>);
+        fn end_insert_rows(self: Pin<&mut RowModel>);
         #[inherit]
         #[cxx_name = "beginRemoveRows"]
-        unsafe fn begin_remove_rows(
-            self: Pin<&mut RowModel>,
-            parent: &QModelIndex,
-            first: i32,
-            last: i32,
-        );
+        fn begin_remove_rows(self: Pin<&mut RowModel>, parent: &QModelIndex, first: i32, last: i32);
         #[inherit]
         #[cxx_name = "endRemoveRows"]
-        unsafe fn end_remove_rows(self: Pin<&mut RowModel>);
+        fn end_remove_rows(self: Pin<&mut RowModel>);
         #[inherit]
         #[cxx_name = "beginResetModel"]
-        unsafe fn begin_reset_model(self: Pin<&mut RowModel>);
+        fn begin_reset_model(self: Pin<&mut RowModel>);
         #[inherit]
         #[cxx_name = "endResetModel"]
-        unsafe fn end_reset_model(self: Pin<&mut RowModel>);
+        fn end_reset_model(self: Pin<&mut RowModel>);
         #[inherit]
         fn index(self: &RowModel, row: i32, column: i32, parent: &QModelIndex) -> QModelIndex;
 
@@ -274,15 +266,13 @@ impl qobject::RowModel {
             .about_to_change(fresh, QString::from(staged.open_kind.as_str()), count);
         let root = QModelIndex::default();
         if fresh {
-            // SAFETY: begin and end are paired around the change, on the
-            // object's own thread.
-            unsafe { self.as_mut().begin_reset_model() };
+            self.as_mut().begin_reset_model();
             {
                 let mut this = self.as_mut().rust_mut();
                 this.rows = staged.rows;
                 this.place = Some(staged.place);
             }
-            unsafe { self.as_mut().end_reset_model() };
+            self.as_mut().end_reset_model();
         } else {
             let steps = diff(&self.rows, &staged.rows);
             // Changes and removals name places in the old list, insertions
@@ -302,27 +292,21 @@ impl qobject::RowModel {
                         self.as_mut().data_changed(&top, &bottom, &roles);
                     }
                     Step::Remove { first, last } => {
-                        // SAFETY: paired, on the object's own thread.
-                        unsafe {
-                            self.as_mut()
-                                .begin_remove_rows(&root, first as i32, last as i32)
-                        };
+                        self.as_mut()
+                            .begin_remove_rows(&root, first as i32, last as i32);
                         self.as_mut().rust_mut().rows.drain(first..=last);
-                        unsafe { self.as_mut().end_remove_rows() };
+                        self.as_mut().end_remove_rows();
                     }
                     Step::Insert { first, last } => {
-                        // SAFETY: paired, on the object's own thread.
-                        unsafe {
-                            self.as_mut()
-                                .begin_insert_rows(&root, first as i32, last as i32)
-                        };
+                        self.as_mut()
+                            .begin_insert_rows(&root, first as i32, last as i32);
                         {
                             let mut this = self.as_mut().rust_mut();
                             let tail = this.rows.split_off(first);
                             this.rows.extend_from_slice(&staged.rows[first..=last]);
                             this.rows.extend(tail);
                         }
-                        unsafe { self.as_mut().end_insert_rows() };
+                        self.as_mut().end_insert_rows();
                     }
                 }
             }
