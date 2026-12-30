@@ -908,6 +908,11 @@ fn main() -> ExitCode {
         });
         glib::ControlFlow::Continue
     });
+    // The search model leaves memory when idle (P14-T91).
+    glib::timeout_add_local(meaning::idle_check_every(), || {
+        with(|m| m.shared.meaning.unload_if_idle());
+        glib::ControlFlow::Continue
+    });
     watch_battery();
     gio::NetworkMonitor::default().connect_network_metered_notify(|_| {
         with(|m| m.effective_pause());

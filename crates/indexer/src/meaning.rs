@@ -27,6 +27,27 @@ const PER_TURN: usize = 2048;
 /// would then take over five minutes in the background).
 const SLOW_BATCH: Duration = Duration::from_secs(2);
 
+/// With nothing left to read and no search for this long, the model leaves
+/// memory (P14-T91): its weights and working memory are most of the
+/// indexer's (measured: about 470 MB of 1.1 GB with the Better model). The
+/// next search loads it again, which takes about a second.
+/// `STEWARD_MEANING_IDLE_S` changes it (tests).
+/// How often [`Meaning::unload_if_idle`] runs: every half minute, or
+/// sooner when the idle time is shorter.
+pub fn idle_check_every() -> Duration {
+    idle_unload()
+        .min(Duration::from_secs(30))
+        .max(Duration::from_secs(1))
+}
+
+fn idle_unload() -> Duration {
+    std::env::var("STEWARD_MEANING_IDLE_S")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .map(Duration::from_secs)
+        .unwrap_or(Duration::from_secs(15 * 60))
+}
+
 /// Everything about the model the indexer shares between its threads.
 pub struct Meaning {
     /// Plain-language search is on.
@@ -49,6 +70,19 @@ pub struct Meaning {
     facts: Mutex<serde_json::Value>,
     /// What the model reads (P14-T90).
     scope: Mutex<Scope>,
+    /// How to load the model again after it left memory while idle.
+    reload: Mutex<Option<Reload>>,
+    /// The last search or reading.
+    used: Mutex<Instant>,
+}
+
+/// What loading the model again needs (P14-T91).
+struct Reload {
+    tier: Tier,
+    installed: Installed,
+    source: Source,
+    /// The model's id, as vectors are stored under it.
+    model: String,
 }
 
 /// What the model reads, and how far the index has been checked against it.
@@ -93,6 +127,64 @@ impl Meaning {
                 checked: 0,
                 again: true,
             }),
+            reload: Mutex::new(None),
+            used: Mutex::new(Instant::now()),
+        }
+    }
+
+    fn touch(&self) {
+        if let Ok(mut used) = self.used.lock() {
+            *used = Instant::now();
+        }
+    }
+
+    /// Called every half minute: the model leaves memory when the reading
+    /// is done and nobody searched for [`idle_unload`]. The vectors stay,
+    /// so the next search only waits for the model.
+    pub fn unload_if_idle(&self) {
+        let idle = self.used.lock().map(|u| u.elapsed()).unwrap_or_default();
+        if idle < idle_unload() || self.status()["state"].as_str() != Some("ready") {
+            return;
+        }
+        let Ok(mut engine) = self.engine.lock() else {
+            return;
+        };
+        if engine.is_none() || !self.reload.lock().is_ok_and(|r| r.is_some()) {
+            return;
+        }
+        *engine = None;
+        drop(engine);
+        steward_core::log_info!("search model left memory after {idle:?} idle");
+        let mut state = self.status();
+        state["loaded"] = false.into();
+        self.set(state);
+    }
+
+    /// The model, loaded again if it left memory while idle. `None` when
+    /// there is no model, or it failed to load.
+    fn engine(&self) -> Option<std::sync::MutexGuard<'_, Option<Engine>>> {
+        let mut slot = self.engine.lock().ok()?;
+        if slot.is_some() {
+            return Some(slot);
+        }
+        let reload = self.reload.lock().ok()?;
+        let reload = reload.as_ref()?;
+        let started = Instant::now();
+        match load(reload.tier, &reload.installed, &reload.source) {
+            Ok(engine) => {
+                steward_core::log_info!("search model loaded again in {:?}", started.elapsed());
+                *slot = Some(engine);
+                let mut state = self.status();
+                if let Some(map) = state.as_object_mut() {
+                    map.remove("loaded");
+                }
+                self.set(state);
+                Some(slot)
+            }
+            Err(message) => {
+                steward_core::log_warn!("search model did not load again: {message}");
+                None
+            }
         }
     }
 
@@ -197,8 +289,10 @@ impl Meaning {
         });
     }
 
+    /// A model is loaded, or left memory while idle and can come back.
     pub fn ready(&self) -> bool {
         self.engine.lock().is_ok_and(|e| e.is_some())
+            || self.reload.lock().is_ok_and(|r| r.is_some())
     }
 
     /// The switch changed. On: prepare in the background, then `nudge` asks
@@ -212,6 +306,9 @@ impl Meaning {
         let generation = self.generation.fetch_add(1, Ordering::SeqCst) + 1;
         self.enabled.store(on, Ordering::SeqCst);
         if !on {
+            if let Ok(mut reload) = self.reload.lock() {
+                *reload = None;
+            }
             if let Ok(mut engine) = self.engine.lock() {
                 *engine = None;
             }
@@ -378,9 +475,18 @@ impl Meaning {
         if !self.current(generation) {
             return;
         }
+        if let Ok(mut reload) = self.reload.lock() {
+            *reload = Some(Reload {
+                tier,
+                installed: installed.clone(),
+                source: source.clone(),
+                model: engine.model.clone(),
+            });
+        }
         if let Ok(mut slot) = self.engine.lock() {
             *slot = Some(engine);
         }
+        self.touch();
         self.set(
             serde_json::json!({ "state": "reading", "tier": tier.key(), "model": model.name }),
         );
@@ -427,6 +533,9 @@ impl Meaning {
 
     /// The model stops; its files stay.
     fn unload(&self) {
+        if let Ok(mut reload) = self.reload.lock() {
+            *reload = None;
+        }
         if let Ok(mut engine) = self.engine.lock() {
             *engine = None;
         }
@@ -480,12 +589,28 @@ impl Meaning {
             if stop() || self.holding() {
                 return true;
             }
-            let Ok(mut slot) = self.engine.lock() else {
+            // Left memory while idle: it comes back only for new entries.
+            let unloaded = self.engine.lock().is_ok_and(|e| e.is_none());
+            if unloaded {
+                let Some((model, text)) = self
+                    .reload
+                    .lock()
+                    .ok()
+                    .and_then(|r| r.as_ref().map(|r| (r.model.clone(), r.tier.reads_text())))
+                else {
+                    return false;
+                };
+                if index.meaning_waiting(&model, text, 1).is_empty() {
+                    return false;
+                }
+            }
+            let Some(mut slot) = self.engine() else {
                 return false;
             };
             let Some(engine) = slot.as_mut() else {
                 return false;
             };
+            self.touch();
             let waiting = index.meaning_waiting(&engine.model, engine.tier.reads_text(), BATCH);
             if waiting.is_empty() {
                 let model = engine.model.clone();
@@ -531,8 +656,9 @@ impl Meaning {
 
     /// Entry ids most like `query`, best first, with their similarity.
     pub fn search(&self, query: &str, limit: usize) -> Vec<(i64, f32)> {
+        self.touch();
         let (vector, floor) = {
-            let Ok(mut slot) = self.engine.lock() else {
+            let Some(mut slot) = self.engine() else {
                 return Vec::new();
             };
             let Some(engine) = slot.as_mut() else {

@@ -274,3 +274,32 @@ def test_E14_59_search_by_meaning_reads_the_persons_files_not_software(app_facto
     for path in software:
         assert path.name not in names, names
 
+
+def test_E14_60_an_idle_model_leaves_memory_and_comes_back_for_a_search(app_factory, home, tmp_path):
+    """P14-T91: with the reading done and no search for a while, the model
+    leaves the indexer's memory; its vectors stay, and the next search loads
+    it again and finds the file."""
+    own = home / "Documents" / "e1460"
+    plant(own / "Income statement 2025.pdf", 40_000, 3)
+    plant(own / "Beach holiday.pdf", 40_000, 3)
+    app = app_factory(extra_env={"STEWARD_MEANING_SPECS": specs(tmp_path),
+                                 "STEWARD_MEANING_SOURCE": model_source(tmp_path),
+                                 "STEWARD_MEANING_IDLE_S": "3"})
+    app.wait_index_idle()
+    open_optional(app)
+    app.a11y_click("Plain-language search", within="Preferences")
+    wait_for(lambda: meaning(app)["state"] == "ready", "the model ready", timeout=90)
+    app.press("escape")
+    wait_for(lambda: not app.state()["active_window"]["dialog"], "Preferences to close")
+
+    wait_for(lambda: meaning(app).get("loaded") is False, "the model to leave memory", timeout=30)
+    assert meaning(app)["state"] == "ready", "still ready: only the model left"
+
+    search(app, "tax papers")
+    found = wait_for(lambda: (r := app.state()["search"]) and r["meant"] and r,
+                     "the matches by meaning", timeout=20)
+    names = [r["name"] for r in found["results"]]
+    # Only a loaded model can read the query, so the match shows it came
+    # back (it may leave again 3 s later, so its state is not checked).
+    assert "Income statement 2025.pdf" in names, names
+
