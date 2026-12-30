@@ -210,29 +210,60 @@ def test_E10_03_main_menu_style(app):
 
 # --- E14-63: the keyboard keeps the focused control in view -------------------
 
+CONTROLS = ("push button", "toggle button", "check box", "radio button", "text", "combo box",
+            "spin button", "slider")
+
+
 def _in_view(node, top, bottom):
     ext = node["extents"]
     return top <= ext[1] and ext[1] + ext[3] <= bottom
 
 
+def _controls(node, found):
+    if node.get("role") in CONTROLS and node.get("name") and node.get("extents"):
+        found.append(node)
+    for child in node.get("children", []):
+        _controls(child, found)
+    return found
+
+
+def _preferences(node):
+    if node.get("role") == "dialog" and node.get("name") == "Preferences":
+        return node
+    for child in node.get("children", []):
+        if (found := _preferences(child)) is not None:
+            return found
+    return None
+
+
 def test_E14_63_tab_scrolls_the_focused_preference_into_view(app):
-    """P14-T100: Tab through the long Search and Index page reaches the
-    leave-out field below the fold, and the page scrolls so the field is
-    fully in view. Before, it took the keyboard out of sight."""
-    field = "Folder to leave out"
-    _pref_page(app, "Search and Index")
-    box = app.find_node("Preferences", role="dialog")["extents"]
-    # The page starts under the title row; leave a little room at the foot.
-    top, bottom = box[1] + 40, box[1] + box[3] - 8
-    node = app.find_node(field)
-    assert node and not _in_view(node, top, bottom), "the field starts below the fold"
-    for _ in range(80):
+    """P14-T100: Tab through a long Preferences page reaches controls below
+    the fold, and the page scrolls so the focused one is fully in view.
+    Before, the keyboard went out of sight."""
+    open_preferences(app)
+    for tab in PREFERENCE_PAGES:
+        app.mouse_click(tab, role="button", within="Preferences pages")
+        wait_for(lambda t=tab: app.find_node(PREFERENCE_PAGES[t]) is not None, f"the {tab} page")
+        dialog_node = _preferences(app.a11y_tree())
+        box = dialog_node["extents"]
+        # The page starts under the title row; a little room at the foot.
+        top, bottom = box[1] + 40, box[1] + box[3] - 8
+        controls = _controls(dialog_node, [])
+        names = [c["name"] for c in controls]
+        below = [c for c in controls if c["extents"][1] >= bottom and names.count(c["name"]) == 1]
+        if below:
+            break
+    else:
+        raise AssertionError("no Preferences page is longer than the window: nothing to test")
+    target = min(below, key=lambda c: c["extents"][1])
+    # From the page list into the page, then on through its controls.
+    for _ in range(120):
         app.press("Tab")
-        node = app.find_node(field)
+        node = app.find_node(target["name"], role=target["role"])
         if node and node.get("focused"):
             break
     else:
-        raise AssertionError(f"Tab never reached {field!r}")
-    wait_for(lambda: _in_view(app.find_node(field), top, bottom),
-             "the focused field scrolled into view", timeout=5)
+        raise AssertionError(f"Tab never reached {target['name']!r} on {tab}")
+    wait_for(lambda: _in_view(app.find_node(target["name"], role=target["role"]), top, bottom),
+             f"{target['name']!r} scrolled into view", timeout=5)
     assert dialog(app) == "preferences"
