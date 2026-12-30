@@ -202,6 +202,7 @@ Sheet {
         { id: "search", label: p.t("Search and Index"), icon: "search" }]
         .concat(root.cloud.supported === false ? [] : [{ id: "cloud", label: p.t("Cloud"), icon: "cloud" }])
         .concat([{ id: "optional", label: p.t("Optional"), a11y: p.t("Optional Features"), icon: "star" },
+                 { id: "extensions", label: p.t("Extensions"), icon: "package" },
                  { id: "news", label: p.t("What’s New"), icon: "tips" }])
     Rectangle {
         id: nav
@@ -281,6 +282,7 @@ Sheet {
                             + (cloudPage.visible ? cloudPage.implicitHeight : 0)
                             + (newsPage.visible ? newsPage.implicitHeight : 0)
                             + (optionalPage.visible ? optionalPage.implicitHeight : 0)
+                            + (extensionsPage.visible ? extensionsPage.implicitHeight : 0)
 
     // What's New: every version, newest first, as in the dialog after an update.
     Column {
@@ -335,6 +337,43 @@ Sheet {
                     }
                 }
             }
+        }
+    }
+
+    // Extensions (PX-T01): programs of their own that Steward can use once
+    // they are installed and turned on here. Pivot is the first.
+    Column {
+        id: extensionsPage
+        visible: root.page === "extensions"
+        width: parent.width
+        spacing: 12
+        Column {
+            width: parent.width
+            spacing: 3
+            Text { text: p.t("Extensions"); color: Theme.ink; font.pixelSize: Theme.px(17); font.weight: Font.DemiBold
+                   Accessible.role: Accessible.Heading; Accessible.name: text }
+            Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.pixelSize: Theme.px(13)
+                   text: p.t("Programs of their own that work inside Steward once they are installed and turned on. Steward shows nothing of one that is off.") }
+        }
+        OptionalCard {
+            // Built in (the pivot build feature), installed on its own, or
+            // missing; only one Steward can use can be turned on.
+            readonly property bool builtIn: root.prefs.pivot === true
+            title: p.t("Pivot")
+            icon: "convert"
+            tint: Theme.feature("pivot")
+            switchable: builtIn
+            checked: builtIn && root.prefs.pivotEnabled !== false
+            text: p.t("Converts and edits pictures, video, sound, documents and PDFs. Convert… in the menus and the command palette opens a wheel of formats; the original stays, and Undo removes what was made.")
+            status: builtIn ? p.t("Part of this Steward.")
+                    : root.prefs.pivotInstalled === true
+                      ? p.t("Installed, but this Steward cannot use it yet. A later Steward will.")
+                      : p.t("Not installed.")
+            onToggled: (on) => p.setpref("pivot-enabled", on ? "true" : "false")
+            PrefSwitch { label: p.t("Tap Shift while dragging to convert"); key: "pivot-drag-wheel"
+                         width: parent.width
+                         note: p.t("While you drag files in Steward, press and release Shift to open the wheel, then drop on a format.")
+                         on: root.prefs.pivotDragWheel !== false }
         }
     }
 
@@ -961,15 +1000,6 @@ Sheet {
         PrefSwitch { label: p.t("Open kind folders in place"); key: "ui-expand-kinds"
                      note: p.t("With Group by Kind, a kind folder shows its files right below it, and the rest of the folder stays in view. Off: it shows only that kind.")
                      on: root.prefs.uiExpandKinds === true }
-        // Pivot inside Steward (PV3): only in builds that have it.
-        PrefSwitch { label: p.t("Convert files"); key: "pivot-enabled"
-                     visible: root.prefs.pivot === true
-                     note: p.t("Convert… in the menus and the command palette opens a wheel of formats, such as JPEG, MP3 or PDF. The original stays, and Undo removes what was made.")
-                     on: root.prefs.pivotEnabled !== false }
-        PrefSwitch { label: p.t("Tap Shift while dragging to convert"); key: "pivot-drag-wheel"
-                     visible: root.prefs.pivot === true && root.prefs.pivotEnabled !== false
-                     note: p.t("While you drag files in Steward, press and release Shift to open the wheel, then drop on a format.")
-                     on: root.prefs.pivotDragWheel !== false }
 
         // Layout (UX_GUIDELINES T48): each change from the UX pass can be
         // turned off to get the earlier look back. The section is folded

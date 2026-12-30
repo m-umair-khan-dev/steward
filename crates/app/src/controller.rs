@@ -1464,6 +1464,11 @@ impl Controller {
     }
 
     pub fn show_dialog(&mut self, kind: &str) {
+        if kind == "preferences" {
+            // What it shows of the computer (Pivot installed or not, PX-T01)
+            // is looked at again each time it opens.
+            self.mark(dirty::PREFS);
+        }
         self.dialog = kind.to_string();
         self.emit(Event::Dialog(kind.to_string()));
     }
@@ -2850,7 +2855,9 @@ impl Controller {
         }
         prefs["listColumns"] = json!(s.string("list-columns").to_string());
         // Pivot inside Steward (PV3): only builds with the feature offer it.
-        prefs["pivot"] = json!(cfg!(feature = "pivot"));
+        prefs["pivot"] = json!(cfg!(feature = "pivot") && !test_without_pivot());
+        // Pivot installed on its own (PX-T01): its D-Bus service is there.
+        prefs["pivotInstalled"] = json!(pivot_installed());
         prefs["features"] = self.features_prefs();
         // Check for Updates (P14-T05).
         prefs["update"] = self.update_json();
@@ -3059,6 +3066,21 @@ fn tint_symbol(kind: Kind) -> &'static str {
 
 /// GNOME's interface settings, when the schema is installed.
 /// Flatpak or Snap (P9-T01). Test builds can simulate one (E9-01).
+/// Pivot installed as a program of its own (PX-T01): its D-Bus service
+/// file is in the user's or the system's data folders, as its packages and
+/// `make install` put it.
+fn pivot_installed() -> bool {
+    const SERVICE: &str = "dbus-1/services/io.github.m_umair_khan_dev.pivot.service";
+    std::iter::once(glib::user_data_dir())
+        .chain(glib::system_data_dirs())
+        .any(|dir| dir.join(SERVICE).is_file())
+}
+
+/// Test hook (e2e builds): Steward as built without Pivot.
+fn test_without_pivot() -> bool {
+    cfg!(feature = "e2e") && std::env::var_os("STEWARD_TEST_NO_PIVOT").is_some()
+}
+
 fn detect_sandbox() -> Option<steward_core::sandbox::Sandbox> {
     let simulate = cfg!(feature = "e2e") && std::env::var_os("STEWARD_SIMULATE_SANDBOX").is_some();
     steward_core::sandbox::detect(
