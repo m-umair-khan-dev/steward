@@ -109,7 +109,9 @@ def test_E14_06_save_and_revert_a_markdown_file(app, home):
     doc.write_text("# Plan\n\nFirst.\n")
     app.open_folder(notes)
     app.select("plan.md")
-    app.press("return")
+    # The command Return runs: a key sent before the list has the keyboard
+    # focus opened nothing on CI (P14-T87).
+    app.action("win.open-selected")
     wait_for(lambda: app.state()["tools"]["page"] == "markdown", "the Markdown page")
     md = lambda: app.state()["markdown"]  # noqa: E731
     wait_for(lambda: md()["buffer"] == doc.read_text(), "the file in the editor")
