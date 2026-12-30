@@ -321,3 +321,36 @@ def test_E14_61_the_indexer_runs_with_memory_settings_that_give_memory_back(app_
     found = search(app, "Income statement")
     assert "Income statement 2025.pdf" in [r["name"] for r in found["results"]]
 
+
+def test_E14_62_search_reads_the_vectors_from_a_mapped_file(app_factory, home, tmp_path):
+    """P14-T93: once read, the vectors are written beside the index and
+    mapped, not copied into the indexer's memory; search finds through
+    them, and turning the feature off deletes the file."""
+    own = home / "Documents" / "e1462"
+    plant(own / "Income statement 2025.pdf", 40_000, 3)
+    plant(own / "Beach holiday.pdf", 40_000, 3)
+    app = app_factory(extra_env={"STEWARD_MEANING_SPECS": specs(tmp_path),
+                                 "STEWARD_MEANING_SOURCE": model_source(tmp_path)})
+    app.wait_index_idle()
+    open_optional(app)
+    app.a11y_click("Plain-language search", within="Preferences")
+    wait_for(lambda: meaning(app)["state"] == "ready", "the model ready", timeout=90)
+    file = home / ".cache" / "steward" / "meaning-vectors.bin"
+    wait_for(file.is_file, "the vectors' file")
+    assert file.read_bytes()[:4] == b"SVEC"
+    maps = "".join(Path(f"/proc/{pid}/maps").read_text() for pid in indexer_pids())
+    assert str(file) in maps, "the indexer maps the file"
+    app.press("escape")
+    wait_for(lambda: not app.state()["active_window"]["dialog"], "Preferences to close")
+
+    search(app, "tax papers")
+    found = wait_for(lambda: (r := app.state()["search"]) and r["meant"] and r,
+                     "the matches by meaning")
+    assert "Income statement 2025.pdf" in [r["name"] for r in found["results"]]
+    app.press("escape")
+    wait_for(lambda: not app.state()["search"]["open"], "the overlay to close")
+
+    open_optional(app)
+    app.a11y_click("Plain-language search", within="Preferences")
+    wait_for(lambda: meaning(app)["state"] == "off", "the feature off")
+    wait_for(lambda: not file.exists(), "the vectors' file deleted")

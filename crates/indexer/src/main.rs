@@ -32,6 +32,7 @@ use gio::prelude::*;
 use steward_core::extract::{self, Sandbox};
 use steward_core::index::{Index, Rules};
 
+mod held;
 mod meaning;
 mod watches;
 

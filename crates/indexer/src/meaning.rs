@@ -7,7 +7,8 @@
 //! the model on sample names. The person's choice in Preferences decides
 //! the model; the timing only advises (ADR 0025). Then the worker
 //! embeds the index a batch at a time after its other work, and `Meaning`
-//! on D-Bus answers queries from the vectors held in memory.
+//! on D-Bus answers queries from the vectors, mapped from a file beside the
+//! index (`held`).
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -18,6 +19,8 @@ use steward_core::index::{Index, MeaningScope};
 use steward_core::meaning::embed::{Embed, StandIn, similarity};
 use steward_core::meaning::fetch::{self, Installed, Source, Stop};
 use steward_core::meaning::{Choice, Fit, Reason, Specs, Tier, choose, fit, folder};
+
+use crate::held::{Held, SNAPSHOT_AFTER};
 
 /// Entries embedded per batch; the self-test times one batch.
 pub const BATCH: usize = 64;
@@ -57,7 +60,9 @@ pub struct Meaning {
     /// What Preferences shows, as the Status JSON's "meaning".
     state: Mutex<serde_json::Value>,
     engine: Mutex<Option<Engine>>,
-    vectors: Mutex<Vectors>,
+    vectors: Mutex<Held>,
+    /// The vectors' file (P14-T93), beside the index.
+    vectors_file: Mutex<Option<PathBuf>>,
     /// On battery with the pause setting, or on a metered connection.
     pub hold: AtomicBool,
     /// "Pause Reading" in Preferences.
@@ -103,13 +108,6 @@ struct Engine {
     floor: f32,
 }
 
-#[derive(Default)]
-struct Vectors {
-    ids: Vec<i64>,
-    data: Vec<i8>,
-    width: usize,
-}
-
 impl Meaning {
     pub fn new() -> Meaning {
         Meaning {
@@ -117,7 +115,8 @@ impl Meaning {
             generation: AtomicU64::new(0),
             state: Mutex::new(serde_json::json!({ "state": "off" })),
             engine: Mutex::new(None),
-            vectors: Mutex::new(Vectors::default()),
+            vectors: Mutex::new(Held::default()),
+            vectors_file: Mutex::new(None),
             hold: AtomicBool::new(false),
             reading_paused: AtomicBool::new(false),
             choice: Mutex::new("auto".into()),
@@ -248,16 +247,7 @@ impl Meaning {
         else {
             return;
         };
-        let stored = index.meaning_all(&model);
-        if let Ok(mut vectors) = self.vectors.lock() {
-            *vectors = Vectors {
-                width,
-                ..Vectors::default()
-            };
-            for (id, v) in stored {
-                vectors.push(id, &v);
-            }
-        }
+        self.hold_vectors(index.meaning_all(&model), width);
     }
 
     pub fn status(&self) -> serde_json::Value {
@@ -313,8 +303,9 @@ impl Meaning {
                 *engine = None;
             }
             if let Ok(mut vectors) = self.vectors.lock() {
-                *vectors = Vectors::default();
+                *vectors = Held::default();
             }
+            Held::remove_file(&vectors_file(&index_path));
             if let Ok(mut index) = Index::open(&index_path) {
                 let _ = index.meaning_clear();
             }
@@ -323,6 +314,9 @@ impl Meaning {
             }
             self.set(serde_json::json!({ "state": "off" }));
             return;
+        }
+        if let Ok(mut file) = self.vectors_file.lock() {
+            *file = Some(vectors_file(&index_path));
         }
         let this = self.clone();
         let _ = std::thread::Builder::new()
@@ -462,15 +456,7 @@ impl Meaning {
                 i.meaning_all(&engine.model)
             })
             .unwrap_or_default();
-        if let Ok(mut vectors) = self.vectors.lock() {
-            *vectors = Vectors {
-                width: engine.embed.width(),
-                ..Vectors::default()
-            };
-            for (id, v) in stored {
-                vectors.push(id, &v);
-            }
-        }
+        self.hold_vectors(stored, engine.embed.width());
         engine.tier = tier;
         if !self.current(generation) {
             return;
@@ -540,7 +526,7 @@ impl Meaning {
             *engine = None;
         }
         if let Ok(mut vectors) = self.vectors.lock() {
-            *vectors = Vectors::default();
+            *vectors = Held::default();
         }
     }
 
@@ -552,6 +538,7 @@ impl Meaning {
         if let Ok(mut index) = Index::open(index_path) {
             let _ = index.meaning_clear();
         }
+        Held::remove_file(&vectors_file(index_path));
         if let Err(error) = fetch::remove(&folder()) {
             steward_core::log_warn!("could not remove the search model: {error}");
         }
@@ -616,6 +603,9 @@ impl Meaning {
                 let model = engine.model.clone();
                 let tier = engine.tier;
                 drop(slot);
+                if let Ok(mut held) = self.vectors.lock() {
+                    held.snapshot();
+                }
                 self.set(serde_json::json!({
                     "state": "ready", "tier": tier.key(),
                     "model": tier.model().map(|m| m.name).unwrap_or_default(),
@@ -642,6 +632,9 @@ impl Meaning {
             if let Ok(mut held) = self.vectors.lock() {
                 for (id, v) in &rows {
                     held.push(*id, v);
+                }
+                if held.waiting() >= SNAPSHOT_AFTER {
+                    held.snapshot();
                 }
             }
             let (done, total) = index.meaning_counts(&model);
@@ -675,26 +668,37 @@ impl Meaning {
         if held.width == 0 || vector.len() != held.width {
             return Vec::new();
         }
-        let mut scored: Vec<(i64, f32)> = held
-            .ids
-            .iter()
-            .zip(held.data.chunks_exact(held.width))
-            .map(|(id, v)| (*id, similarity(&vector, v)))
-            .filter(|(_, s)| *s >= floor)
-            .collect();
+        let mut scored: Vec<(i64, f32)> = Vec::new();
+        held.each(|id, v| {
+            let score = similarity(&vector, v);
+            if score >= floor {
+                scored.push((id, score));
+            }
+        });
         scored.sort_by(|a, b| b.1.total_cmp(&a.1));
         scored.truncate(limit);
         scored
     }
 }
 
-impl Vectors {
-    fn push(&mut self, id: i64, v: &[i8]) {
-        if v.len() == self.width {
-            self.ids.push(id);
-            self.data.extend_from_slice(v);
+impl Meaning {
+    /// These vectors, written to the vectors' file and mapped from it.
+    fn hold_vectors(&self, stored: Vec<(i64, Vec<i8>)>, width: usize) {
+        let file = self.vectors_file.lock().ok().and_then(|f| f.clone());
+        let mut held = Held::new(width, file);
+        for (id, v) in stored {
+            held.push(id, &v);
+        }
+        held.snapshot();
+        if let Ok(mut vectors) = self.vectors.lock() {
+            *vectors = held;
         }
     }
+}
+
+/// The vectors' file, beside the index.
+fn vectors_file(index_path: &Path) -> PathBuf {
+    index_path.with_file_name("meaning-vectors.bin")
 }
 
 /// Processor time used by this process so far (all its threads).
