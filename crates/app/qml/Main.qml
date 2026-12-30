@@ -1121,10 +1121,13 @@ Window {
 
     // Pivot inside Steward (PV3): the conversion wheel, above everything.
     // Only builds with the `pivot` feature have the layer (prefs.pivot).
+    // Hidden until a drag or a command opens it, so it is made in the
+    // background after the first frame, not before it (P14-T95).
     Loader {
         id: pivotLayer
         anchors.fill: parent
         z: 1000
+        asynchronous: true
         active: !!win.prefs.pivot
         source: "qrc:/pivot/PivotLayer.qml"
         onLoaded: {
