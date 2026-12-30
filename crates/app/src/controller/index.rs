@@ -759,6 +759,25 @@ impl Controller {
     }
 }
 
+/// "+path" adds a folder to a list setting (with `~` expanded), "-path"
+/// removes it.
+fn edit_folder_list(key: &str, change: &str) {
+    let s = crate::settings::get();
+    let mut list: Vec<String> = s.strv(key).iter().map(|x| x.to_string()).collect();
+    if let Some(path) = change.strip_prefix('+') {
+        let path = crate::paths::expand(path.trim(), None)
+            .display()
+            .to_string();
+        if !path.is_empty() && !list.contains(&path) {
+            list.push(path);
+        }
+    } else if let Some(path) = change.strip_prefix('-') {
+        list.retain(|x| x != path);
+    }
+    let refs: Vec<&str> = list.iter().map(String::as_str).collect();
+    let _ = s.set_strv(key, refs.as_slice());
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Activation, activation};
@@ -792,23 +811,4 @@ mod tests {
             Activation::Failed("exit 1".into())
         );
     }
-}
-
-/// "+path" adds a folder to a list setting (with `~` expanded), "-path"
-/// removes it.
-fn edit_folder_list(key: &str, change: &str) {
-    let s = crate::settings::get();
-    let mut list: Vec<String> = s.strv(key).iter().map(|x| x.to_string()).collect();
-    if let Some(path) = change.strip_prefix('+') {
-        let path = crate::paths::expand(path.trim(), None)
-            .display()
-            .to_string();
-        if !path.is_empty() && !list.contains(&path) {
-            list.push(path);
-        }
-    } else if let Some(path) = change.strip_prefix('-') {
-        list.retain(|x| x != path);
-    }
-    let refs: Vec<&str> = list.iter().map(String::as_str).collect();
-    let _ = s.set_strv(key, refs.as_slice());
 }
