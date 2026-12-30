@@ -1157,6 +1157,10 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     simple(&win, "update-notes", || {
         controller::with(|c| c.update_notes())
     });
+    // Preferences › Extensions (PX-T02): "pivot".
+    with_string(&win, "extension-install", |id| {
+        controller::with(|c| c.extension_install(id))
+    });
     simple(&win, "update-restart", || {
         controller::with(|c| c.update_restart())
     });

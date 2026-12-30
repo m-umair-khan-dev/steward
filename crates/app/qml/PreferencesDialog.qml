@@ -365,15 +365,28 @@ Sheet {
             switchable: builtIn
             checked: builtIn && root.prefs.pivotEnabled !== false
             text: p.t("Converts and edits pictures, video, sound, documents and PDFs. Convert… in the menus and the command palette opens a wheel of formats; the original stays, and Undo removes what was made.")
+            readonly property var ext: root.prefs.extension || ({})
             status: builtIn ? p.t("Part of this Steward.")
                     : root.prefs.pivotInstalled === true
                       ? p.t("Installed, but this Steward cannot use it yet. A later Steward will.")
+                      : ext.installing ? p.t("Installing Pivot and the programs it converts with…")
+                      : ext.failed ? p.t("Pivot was not installed. Try again, or install it from its release page.")
                       : p.t("Not installed.")
+            busy: !!ext.installing
             onToggled: (on) => p.setpref("pivot-enabled", on ? "true" : "false")
             PrefSwitch { label: p.t("Tap Shift while dragging to convert"); key: "pivot-drag-wheel"
                          width: parent.width
                          note: p.t("While you drag files in Steward, press and release Shift to open the wheel, then drop on a format.")
                          on: root.prefs.pivotDragWheel !== false }
+        }
+        // Missing (PX-T02): the .deb installs it from Pivot's own releases
+        // after the administrator password; the others open its page.
+        PillButton {
+            visible: root.prefs.pivot !== true && root.prefs.pivotInstalled !== true
+            enabled: !(root.prefs.extension || {}).installing
+            primary: true
+            text: (root.prefs.extension || {}).here ? p.t("Install Pivot") : p.t("Get Pivot")
+            onClicked: p.activate("win.extension-install", "pivot")
         }
     }
 

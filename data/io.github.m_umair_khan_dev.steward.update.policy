@@ -48,4 +48,18 @@
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/steward-update-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">disable</annotate>
   </action>
+
+  <!-- PX-T02 (ADR 0030): installing Pivot from Preferences › Extensions.
+       Always the administrator password: no rule lets it through. -->
+  <action id="io.github.m_umair_khan_dev.steward.extension.install">
+    <description>Install Pivot for Steward</description>
+    <message>Steward wants to install Pivot from Pivot’s own releases</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/steward-update-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install-pivot</annotate>
+  </action>
 </policyconfig>

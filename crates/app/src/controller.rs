@@ -2858,6 +2858,7 @@ impl Controller {
         prefs["pivot"] = json!(cfg!(feature = "pivot") && !test_without_pivot());
         // Pivot installed on its own (PX-T01): its D-Bus service is there.
         prefs["pivotInstalled"] = json!(pivot_installed());
+        prefs["extension"] = self.extension_json();
         prefs["features"] = self.features_prefs();
         // Check for Updates (P14-T05).
         prefs["update"] = self.update_json();

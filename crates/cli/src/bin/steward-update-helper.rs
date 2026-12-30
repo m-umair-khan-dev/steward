@@ -14,8 +14,14 @@
 //!                                   the published checksum and its package
 //!                                   name, and installs it with apt.
 //!
+//!   steward-update-helper install-pivot
+//!                                   installs Pivot (PX-T02, ADR 0030) the
+//!                                   same way, from Pivot's own releases,
+//!                                   with the engines it recommends.
+//!
 //! It takes no file, address or version from its caller: whoever runs it can
-//! only bring this Steward up to date from its own releases.
+//! only bring this Steward up to date from its own releases, or install
+//! Pivot from Pivot's.
 
 use std::path::Path;
 use std::process::{Command, ExitCode};
@@ -41,7 +47,8 @@ fn main() -> ExitCode {
         ["enable"] => enable(),
         ["disable"] => disable(),
         ["install"] => install(),
-        _ => Err("usage: steward-update-helper enable|disable|install".into()),
+        ["install-pivot"] => install_pivot(),
+        _ => Err("usage: steward-update-helper enable|disable|install|install-pivot".into()),
     };
     match result {
         Ok(message) => {
@@ -218,6 +225,45 @@ fn install() -> Result<String, String> {
         return Err(format!("apt could not install Steward {}", latest.version));
     }
     Ok(format!("installed Steward {}", latest.version))
+}
+
+/// Pivot's newest release for this Ubuntu, checked like Steward's own
+/// (checksum, then package name and version), installed with apt with its
+/// Recommends: the engines it converts with.
+fn install_pivot() -> Result<String, String> {
+    let release = this_release()?;
+    let latest = update::check(
+        &update::pivot_latest_url(),
+        Some(&update::pivot_latest_page_url()),
+    )
+    .map_err(|problem| problem.to_string())?;
+    let (package, sums) = update::pick_deb(&latest, "pivot", &release).ok_or_else(|| {
+        format!(
+            "Pivot {} has no package for Ubuntu {release}",
+            latest.version
+        )
+    })?;
+    let file = update::download(&package, &sums, Path::new(CACHE), |_, _| {})?;
+    let name = deb_field(&file, "Package")?;
+    let version = deb_field(&file, "Version")?;
+    if name != "pivot" || upstream(&version) != latest.version {
+        let _ = std::fs::remove_file(&file); // E2-13 allow: the helper's own download
+        return Err(format!(
+            "{} is {name} {version}, not Pivot {}",
+            package.name, latest.version
+        ));
+    }
+    let status = Command::new("apt-get")
+        .args(["install", "-y"])
+        .arg(&file)
+        .env("DEBIAN_FRONTEND", "noninteractive")
+        .status()
+        .map_err(|e| e.to_string())?;
+    let _ = std::fs::remove_file(&file); // E2-13 allow: the helper's own download
+    if !status.success() {
+        return Err(format!("apt could not install Pivot {}", latest.version));
+    }
+    Ok(format!("installed Pivot {}", latest.version))
 }
 
 #[cfg(test)]
