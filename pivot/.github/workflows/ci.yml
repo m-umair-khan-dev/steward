@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# Every push to main and every pull request: lint, the unit and engine
+# tests (the sandbox on and off), the Pivot1 D-Bus contract against a real
+# pivot-app, and the .deb, all in Pivot's Docker image, as `make` runs them
+# on a developer's machine.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: lint, tests, D-Bus contract, package (Ubuntu ${{ matrix.ubuntu }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        # Ubuntu 24.04 and 26.04 join once Pivot is tested on their Qt.
+        ubuntu: ["26.10"]
+    env:
+      UBUNTU_VERSION: ${{ matrix.ubuntu }}
+    steps:
+      - uses: actions/checkout@v4
+      # The sandbox (bubblewrap) makes user namespaces inside Docker, which
+      # Ubuntu's runners forbid by default.
+      - name: Allow user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the image
+        run: make image
+      - name: Lint
+        run: make lint
+      - name: Tests
+        run: make test
+      - name: D-Bus contract
+        run: make dbus-test
+      - name: Package
+        run: make deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pivot-deb-${{ matrix.ubuntu }}
+          path: dist/*.deb
+          if-no-files-found: error

@@ -1,0 +1,82 @@
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+# A release: push a tag vX.Y.Z whose version matches Cargo.toml's
+# ([workspace.package] version). This tests and builds the .deb for each
+# Ubuntu release, then makes a GitHub Release with the .debs and SHA256SUMS.
+# Steward's Preferences › Extensions installs Pivot from the newest release:
+# it takes only pivot_<version>-1~ubuntu<release>_amd64.deb and checks it
+# against SHA256SUMS, so both must keep these names.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "An existing tag to release, e.g. v0.2.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: .deb for Ubuntu ${{ matrix.ubuntu }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        ubuntu: ["26.10"]
+    env:
+      UBUNTU_VERSION: ${{ matrix.ubuntu }}
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: The tag matches the version
+        run: |
+          version="$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          test "v$version" = "$TAG" || { echo "tag $TAG but Cargo.toml says $version"; exit 1; }
+      - name: Allow user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Build the image
+        run: make image
+      - name: Tests
+        run: make test
+      - name: Package
+        run: make deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pivot-deb-${{ matrix.ubuntu }}
+          path: dist/*.deb
+          if-no-files-found: error
+
+  publish:
+    name: GitHub Release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: pivot-deb-*
+          path: out
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          (cd out && sha256sum *.deb > SHA256SUMS)
+          ls -l out && cat out/SHA256SUMS
+      - name: Publish
+        run: |
+          gh release create "$TAG" out/*.deb out/SHA256SUMS \
+            --title "Pivot ${TAG#v}" --generate-notes --verify-tag

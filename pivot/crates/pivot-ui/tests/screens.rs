@@ -47,6 +47,10 @@ fn the_screens_need_only_qt_quick() {
                 path.display()
             );
         }
-        assert!(!text.contains("qrc:"), "{}: a compiled-in resource", path.display());
+        assert!(
+            !text.contains("qrc:"),
+            "{}: a compiled-in resource",
+            path.display()
+        );
     }
 }

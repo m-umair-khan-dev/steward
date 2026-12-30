@@ -3,7 +3,9 @@
 
 # Everything runs in Docker, as in Steward: no toolchain on the host.
 
-IMAGE := pivot-dev-qt:26.10
+# The Ubuntu release Pivot is built and packaged on (CI and releases set it).
+UBUNTU_VERSION ?= 26.10
+IMAGE := pivot-dev-qt:$(UBUNTU_VERSION)
 # seccomp and AppArmor unconfined let bubblewrap make its namespaces inside
 # Docker, as Steward's containers do (Steward's ADR 0005); without them the
 # sandbox cannot start and the engine tests fail.
@@ -19,8 +21,9 @@ RUN := docker run --rm -i --security-opt seccomp=unconfined --security-opt appar
 help: ## This list
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/'
 
-image: ## Build the development image
-	docker build -t $(IMAGE) -f docker/Dockerfile .
+image: ## Build the development image (Ubuntu UBUNTU_VERSION, Rust, Qt 6, the engines)
+	docker build -t $(IMAGE) -f docker/Dockerfile --build-arg UBUNTU_IMAGE=ubuntu:$(UBUNTU_VERSION) \
+	  --build-arg HOST_UID=$(shell id -u) --build-arg HOST_GID=$(shell id -g) .
 
 volumes:
 	@docker volume create pivot-cargo-target >/dev/null
