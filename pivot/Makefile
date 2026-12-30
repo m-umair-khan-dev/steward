@@ -71,6 +71,8 @@ install: dist ## Install the command, the app, its desktop entry, D-Bus activati
 	install -D -m 0755 dist/pivot-app $(PREFIX)/bin/pivot-app
 	install -D -m 0755 dist/pivot-pdf-markdown $(PREFIX)/libexec/pivot/pivot-pdf-markdown
 	install -D -m 0644 data/$(APP_ID).desktop $(DATA)/applications/$(APP_ID).desktop
+	cd data/icons && find hicolor -type f -exec install -D -m 0644 {} $(DATA)/icons/{} \;
+	-gtk-update-icon-cache -q -t $(DATA)/icons/hicolor 2>/dev/null
 	install -d $(DATA)/dbus-1/services
 	sed 's|@BINDIR@|$(PREFIX)/bin|' data/$(APP_ID).service.in > $(DATA)/dbus-1/services/$(APP_ID).service
 	install -D -m 0755 "data/integrations/nautilus/Convert with Pivot" "$(DATA)/nautilus/scripts/Convert with Pivot"
@@ -87,6 +89,7 @@ uninstall: ## Remove everything install put in place
 	rm -f $(PREFIX)/bin/pivot $(PREFIX)/bin/pivot-app $(PREFIX)/libexec/pivot/pivot-pdf-markdown
 	-rmdir $(PREFIX)/libexec/pivot 2>/dev/null
 	rm -f $(DATA)/applications/$(APP_ID).desktop $(DATA)/dbus-1/services/$(APP_ID).service
+	cd data/icons && find hicolor -type f -exec rm -f $(DATA)/icons/{} \;
 	rm -f "$(DATA)/nautilus/scripts/Convert with Pivot" $(DATA)/kio/servicemenus/pivot.desktop $(DATA)/nemo/actions/pivot.nemo_action
 	-update-desktop-database $(DATA)/applications 2>/dev/null
 
