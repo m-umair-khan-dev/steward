@@ -752,7 +752,41 @@ fn read_contents(index: &mut Index, sandbox: &Sandbox, folders: &[PathBuf], shar
     }
 }
 
+/// glibc's memory settings for the indexer (P14-T92), as `GLIBC_TUNABLES`.
+/// The model's threads each got an arena of their own (measured: five of
+/// about 64 MB, 318 MB in all, held after the reading was done), and glibc
+/// keeps freed memory in them. Two arenas are enough for the indexer's few
+/// threads; blocks from 128 KiB up come straight from the kernel and go
+/// back to it when freed, and free memory above 128 KiB at the top of an
+/// arena is returned.
+const MALLOC_TUNABLES: &str = "glibc.malloc.arena_max=2:glibc.malloc.mmap_threshold=131072:glibc.malloc.trim_threshold=131072";
+
+/// glibc reads its settings only when a process starts, so the indexer
+/// starts itself again once with them (whoever started it: the app,
+/// systemd or D-Bus). Returns only if that failed, or was already done.
+fn apply_malloc_tunables() {
+    const DONE: &str = "STEWARD_MALLOC_TUNED";
+    if std::env::var_os(DONE).is_some() || std::env::var_os("STEWARD_NO_MALLOC_TUNING").is_some() {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return;
+    };
+    let tunables = match std::env::var("GLIBC_TUNABLES") {
+        Ok(own) if !own.is_empty() => format!("{own}:{MALLOC_TUNABLES}"),
+        _ => MALLOC_TUNABLES.to_string(),
+    };
+    use std::os::unix::process::CommandExt;
+    let error = std::process::Command::new(exe)
+        .args(std::env::args_os().skip(1))
+        .env("GLIBC_TUNABLES", tunables)
+        .env(DONE, "1")
+        .exec();
+    eprintln!("steward-indexer: could not apply the memory settings: {error}");
+}
+
 fn main() -> ExitCode {
+    apply_malloc_tunables();
     let args: Vec<std::ffi::OsString> = std::env::args_os().collect();
     if args.len() == 3 && args[1] == "extract" {
         return extract_main(Path::new(&args[2]));

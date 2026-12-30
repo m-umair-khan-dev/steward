@@ -303,3 +303,21 @@ def test_E14_60_an_idle_model_leaves_memory_and_comes_back_for_a_search(app_fact
     # back (it may leave again 3 s later, so its state is not checked).
     assert "Income statement 2025.pdf" in names, names
 
+
+def test_E14_61_the_indexer_runs_with_memory_settings_that_give_memory_back(app_factory, home):
+    """P14-T92: the indexer starts itself again with glibc's memory settings
+    (two arenas, large blocks straight from the kernel), so memory freed
+    after reading goes back to the system. It still indexes."""
+    plant(home / "Documents" / "e1461" / "Income statement 2025.pdf", 40_000, 3)
+    app = app_factory()
+    app.wait_index_idle()
+    pids = indexer_pids()
+    assert pids, "the indexer runs"
+    for pid in pids:
+        environ = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
+        tunables = next((v for v in environ if v.startswith(b"GLIBC_TUNABLES=")), b"")
+        assert b"glibc.malloc.arena_max=2" in tunables, tunables
+        assert b"STEWARD_MALLOC_TUNED=1" in environ
+    found = search(app, "Income statement")
+    assert "Income statement 2025.pdf" in [r["name"] for r in found["results"]]
+
