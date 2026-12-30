@@ -94,6 +94,7 @@ assets = [
     ["../../target/package/locale/**/*.mo", "usr/share/locale/", "644"],
     ["../../target/package/steward.1.gz", "usr/share/man/man1/", "644"],
     ["../../packaging/debian/copyright", "usr/share/doc/steward/", "644"],
+    ["../../packaging/licenses/THIRD-PARTY.txt", "usr/share/doc/steward/", "644"],
 ]
 
 # Ubuntu 24.04 (GNOME 46, Qt 6.4): no qml6-module-qtquick-effects (the app falls

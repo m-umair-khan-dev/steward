@@ -11,6 +11,12 @@ branch up to date before merging. The owner can bypass it.
 | Every pull request, every push to `main` | CI | Lint, unit and integration tests, every end-to-end scenario (26.10); the .deb for 24.04, 26.04 and 26.10, installed in a clean Ubuntu. `gate` is green only if all of it passed |
 | Every push to `main` | Release | Nothing, unless `Cargo.toml` holds a version that has no tag yet |
 
+The files search by meaning downloads (the models, split into graph and
+weights, and their vocabulary) are not part of an app release. They live on
+pre-releases of their own, `models-1` and later, made by hand with
+`packaging/models/convert`; see [packaging/models/README.md](../../packaging/models/README.md).
+The update check and the website ignore pre-releases.
+
 ## Making a release
 
 1. In a pull request, raise `version` in `Cargo.toml` (for example

@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Makes the search models' files that Steward downloads (P14-T99).
+
+The models come from Hugging Face at pinned revisions, as one `.onnx` file
+each with the weights inside. ONNX Runtime reads weights in place only when
+they sit in a file of their own, so this writes each model as a small graph
+(`<id>.onnx`) and its weights (`<id>.weights`), and adds the models' shared
+SentencePiece vocabulary. Steward then holds the weights as page cache, not
+as a private copy (docs/performance/perf.md, "The search model's own
+memory").
+
+It checks what it makes before anything is published:
+- the converted model gives the same output as the original;
+- SentencePiece gives the same token ids as each model's tokenizer.json;
+- SHA256SUMS lists every file, for crates/core/src/meaning/mod.rs.
+
+Run it in a throwaway container (it needs onnx, onnxruntime, tokenizers,
+sentencepiece and numpy):
+
+    docker run --rm -v "$PWD:/w" -w /w python:3.12-slim bash -c \\
+      'pip install -q onnx onnxruntime "tokenizers==0.21.1" sentencepiece numpy &&
+       packaging/models/convert artifacts/models'
+
+The files then go to the pre-release `models-1` on GitHub (see
+packaging/models/README.md).
+"""
+
+import hashlib
+import json
+import random
+import sys
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+import onnx
+import onnxruntime as ort
+import sentencepiece as spm
+from tokenizers import Tokenizer
+
+HF = "https://huggingface.co/intfloat"
+MODELS = [
+    {
+        "id": "e5-small-614241f",
+        "repo": "multilingual-e5-small",
+        "revision": "614241f622f53c4eeff9890bdc4f31cfecc418b3",
+        "onnx_sha256": "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88",
+        "tokenizer_sha256": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39",
+        # Its tokenizer.json keeps a text's trailing whitespace as one "▁"
+        # piece (id 6), where SentencePiece drops it.
+        "trailing_space": True,
+    },
+    {
+        "id": "e5-base-d128750",
+        "repo": "multilingual-e5-base",
+        "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+        "onnx_sha256": "2523551878658b305550d8759443822dbfda9ed9c8012ef2c354ba2c5b9de503",
+        "tokenizer_sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626",
+        "trailing_space": False,
+    },
+]
+VOCABULARY = "xlm-roberta-sentencepiece.model"
+VOCABULARY_SHA256 = "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+
+# Names in many scripts, with the characters that trip tokenizers up.
+WORDS = ["Income", "statement", "2025", "Rechnung", "請求書", "factura", "IMG", "0412", "jpg", "pdf",
+         "Ürün", "фото", "отпуск", "سفر", "صور", "हॉलिडे", "휴가", "写真", "été", "Ñandú", "naïve",
+         "budget_final-v2", "Screenshot from 2026-12-30 21-57-03", "~$temp", "README", "x86_64",
+         "😀", "émoji 🎉", "  double  spaces ", "TAB\there", "ÅÄÖ", "ß", "ﬁle", "Ⅻ", "½"]
+
+
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def fetch(url: str, to: Path, expected: str) -> Path:
+    if not to.exists() or sha256(to) != expected:
+        print(f"fetching {url}", flush=True)
+        urllib.request.urlretrieve(url, to)
+    actual = sha256(to)
+    if actual != expected:
+        sys.exit(f"{to.name}: sha256 {actual}, expected {expected}")
+    return to
+
+
+def ids_of(vocabulary: spm.SentencePieceProcessor, text: str, trailing_space: bool = False) -> list[int]:
+    """XLM-R's ids: SentencePiece's plus one, <s> = 0, </s> = 2, <unk> = 3,
+    and for e5-small a "▁" (6) for trailing whitespace. Steward's tokenizer
+    (crates/core/src/meaning/embed.rs) does the same."""
+    pieces = [i + 1 if i != 0 else 3 for i in vocabulary.encode(text)]
+    if trailing_space and text != text.rstrip():
+        pieces.append(6)
+    return [0] + pieces + [2]
+
+
+def feed(session: ort.InferenceSession, rows: list[list[int]]) -> dict:
+    width = max(len(r) for r in rows)
+    ids = np.array([r + [1] * (width - len(r)) for r in rows], dtype=np.int64)
+    mask = np.array([[1] * len(r) + [0] * (width - len(r)) for r in rows], dtype=np.int64)
+    out = {"input_ids": ids, "attention_mask": mask}
+    if any(i.name == "token_type_ids" for i in session.get_inputs()):
+        out["token_type_ids"] = np.zeros_like(ids)
+    return out
+
+
+def main() -> None:
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "artifacts/models")
+    work = out / "upstream"
+    work.mkdir(parents=True, exist_ok=True)
+    vocabulary_file = fetch(f"{HF}/{MODELS[0]['repo']}/resolve/{MODELS[0]['revision']}/sentencepiece.bpe.model",
+                            out / VOCABULARY, VOCABULARY_SHA256)
+    vocabulary = spm.SentencePieceProcessor(model_file=str(vocabulary_file))
+    random.seed(7)
+    names = [" / ".join(random.choice(WORDS) for _ in range(random.randint(1, 6))) for _ in range(5000)]
+
+    for model in MODELS:
+        base = f"{HF}/{model['repo']}/resolve/{model['revision']}"
+        original = fetch(f"{base}/onnx/model_qint8_avx512_vnni.onnx", work / f"{model['id']}.original.onnx",
+                         model["onnx_sha256"])
+        tokenizer = fetch(f"{base}/onnx/tokenizer.json", work / f"{model['id']}.tokenizer.json",
+                          model["tokenizer_sha256"])
+
+        # The same ids as the model's own tokenizer, for every name.
+        hf = Tokenizer.from_file(str(tokenizer))
+        trailing = model["trailing_space"]
+        different = [n for n in names + [" ", "x\t", "x\n", "x\u3000", "x\u00a0"]
+                     if hf.encode(n).ids != ids_of(vocabulary, n, trailing)]
+        if different:
+            sys.exit(f"{model['id']}: SentencePiece differs on {len(different)} names, e.g. {different[0]!r}")
+
+        # The graph and its weights, apart. ONNX Runtime finds the weights
+        # by the name stored in the graph, in the graph's folder.
+        graph = out / f"{model['id']}.onnx"
+        weights = f"{model['id']}.weights"
+        onnx.save_model(onnx.load(str(original)), str(graph), save_as_external_data=True,
+                        all_tensors_to_one_file=True, location=weights, size_threshold=1024)
+
+        # The same output, loaded as Steward loads it (no re-packed copy).
+        options = ort.SessionOptions()
+        options.add_session_config_entry("session.disable_prepacking", "1")
+        before = ort.InferenceSession(str(original), providers=["CPUExecutionProvider"])
+        after = ort.InferenceSession(str(graph), options, providers=["CPUExecutionProvider"])
+        rows = [ids_of(vocabulary, n, trailing)[:128] for n in names[:64]]
+        a = before.run(None, feed(before, rows))[0]
+        b = after.run(None, feed(after, rows))[0]
+        largest = float(np.max(np.abs(a - b)))
+        if largest > 1e-3:
+            sys.exit(f"{model['id']}: the converted model differs by {largest}")
+        print(f"{model['id']}: same ids on {len(names)} names, outputs within {largest:.2e}", flush=True)
+
+    files = sorted(p for p in out.iterdir() if p.is_file() and p.name != "SHA256SUMS")
+    sums = "".join(f"{sha256(p)}  {p.name}\n" for p in files)
+    (out / "SHA256SUMS").write_text(sums)
+    print(json.dumps({p.name: {"size": p.stat().st_size, "sha256": sha256(p)} for p in files}, indent=1))
+
+
+if __name__ == "__main__":
+    main()

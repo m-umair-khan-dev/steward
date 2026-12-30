@@ -34,9 +34,9 @@ def specs(tmp_path, **facts) -> str:
 
 
 def model_source(tmp_path) -> str:
-    """A download folder for the Standard tier: the engine archive, a model
-    and its tokenizer (stand-ins), their manifest, and the concepts the
-    stand-in model knows."""
+    """A download folder for the Standard tier: the engine archive, a model's
+    graph and weights and the vocabulary (stand-ins), their manifest, and the
+    concepts the stand-in model knows."""
     folder = tmp_path / "source"
     folder.mkdir()
     archive = io.BytesIO()
@@ -47,8 +47,9 @@ def model_source(tmp_path) -> str:
         tar.addfile(info, io.BytesIO(data))
     files = {
         "onnxruntime-linux-x64-1.31.1.tgz": archive.getvalue(),
-        "e5-small.onnx": b"stand-in model " * 64,
-        "e5-small.tokenizer.json": b"{}",
+        "e5-small-614241f.onnx": b"stand-in graph " * 8,
+        "e5-small-614241f.weights": b"stand-in weights " * 64,
+        "xlm-roberta-sentencepiece.model": b"stand-in vocabulary",
     }
     manifest = {}
     for name, data in files.items():
@@ -131,12 +132,19 @@ def test_E13_08_tax_papers_finds_the_income_statement(app_factory, home, tmp_pat
     said = line(app, "multilingual-e5-small")
     assert "MIT" in said and "MB" in said, said
 
-    # On: it downloads, tests itself and reads the files' names.
+    # On: it downloads, tests itself and reads the files' names. Files an
+    # earlier version downloaded (one model file, a tokenizer.json) go.
+    model = home / ".local/share/steward/model"
+    model.mkdir(parents=True)
+    for old in ("e5-small.onnx", "e5-small.tokenizer.json"):
+        (model / old).write_bytes(b"from an earlier version")
     app.a11y_click("Plain-language search", within="Preferences")
     wait_for(lambda: meaning(app)["state"] == "ready", "the model ready", timeout=90)
-    model = home / ".local/share/steward/model"
-    for name in ("libonnxruntime.so.1.31.1", "e5-small.onnx", "e5-small.tokenizer.json"):
+    for name in ("libonnxruntime.so.1.31.1", "e5-small-614241f.onnx",
+                 "e5-small-614241f.weights", "xlm-roberta-sentencepiece.model"):
         assert (model / name).is_file(), name
+    for old in ("e5-small.onnx", "e5-small.tokenizer.json"):
+        assert not (model / old).exists(), old
     line(app, "Ready")
     app.press("escape")
     wait_for(lambda: not app.state()["active_window"]["dialog"], "Preferences to close")
@@ -156,7 +164,7 @@ def test_E13_08_tax_papers_finds_the_income_statement(app_factory, home, tmp_pat
     open_optional(app)
     app.a11y_click("Filters only", role="radio button", within="Preferences")
     wait_for(lambda: meaning(app)["state"] == "filters", "filters only")
-    assert (model / "e5-small.onnx").is_file(), "the files stay"
+    assert (model / "e5-small-614241f.weights").is_file(), "the files stay"
     remove = line(app, "Remove Download")
     app.a11y_click(remove, role="button", within="Preferences")
     wait_for(lambda: not model.exists(), "the model folder removed")

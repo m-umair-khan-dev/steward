@@ -2,6 +2,14 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Steward
 Upstream-Contact: Steward contributors <maintainers@example.invalid>
 Source: https://github.com/m-umair-khan-dev/steward
+Comment: steward-indexer links the SentencePiece tokenizer statically, with
+ the libraries SentencePiece bundles: SentencePiece (2016 Google Inc.) and
+ Abseil (2017 The Abseil Authors) under the Apache License 2.0, Protocol
+ Buffers lite (2008 Google Inc.) and darts-clone (2008-2011 Susumu Yata)
+ under BSD-3-clause, and esaxx (2010 Daisuke Okanohara) under the MIT
+ licence. Their full notices and licence texts are in
+ /usr/share/doc/steward/THIRD-PARTY.txt. On Debian systems the Apache
+ License 2.0 is also in "/usr/share/common-licenses/Apache-2.0".
 
 Files: *
 Copyright: 2026 Steward contributors

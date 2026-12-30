@@ -184,7 +184,9 @@ pub fn unpack_runtime(archive: &Path, dir: &Path) -> Result<PathBuf, Stop> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Installed {
     pub runtime: PathBuf,
-    pub weights: PathBuf,
+    /// The model's graph; its weights sit beside it, where it names them.
+    pub graph: PathBuf,
+    /// The SentencePiece vocabulary.
     pub tokenizer: PathBuf,
 }
 
@@ -215,24 +217,27 @@ pub fn install(
         unpack_runtime(&archive, dir)?
     };
     before += RUNTIME.size;
-    let weights = fetch(
-        &model.weights,
-        dir,
-        source,
-        &mut |d| progress(before + d, total),
-        keep_going,
-    )?;
-    before += model.weights.size;
-    let tokenizer = fetch(
-        &model.tokenizer,
-        dir,
-        source,
-        &mut |d| progress(before + d, total),
-        keep_going,
-    )?;
+    let mut paths = Vec::new();
+    for remote in [&model.graph, &model.weights, &model.tokenizer] {
+        paths.push(fetch(
+            remote,
+            dir,
+            source,
+            &mut |d| progress(before + d, total),
+            keep_going,
+        )?);
+        before += remote.size;
+    }
+    // The files of the format before P14-T99 go once the new ones are in.
+    for old in crate::meaning::OLD_FILES {
+        let _ = std::fs::remove_file(dir.join(old)); // E2-13 allow: Steward's model folder
+    }
+    let tokenizer = paths.pop().unwrap_or_default();
+    let _weights = paths.pop();
+    let graph = paths.pop().unwrap_or_default();
     Ok(Installed {
         runtime,
-        weights,
+        graph,
         tokenizer,
     })
 }
@@ -244,8 +249,9 @@ pub fn remove_others(dir: &Path, keep: &Model) {
         if other.id == keep.id {
             continue;
         }
-        for file in [other.weights.file, other.tokenizer.file] {
-            if file != keep.weights.file && file != keep.tokenizer.file {
+        let kept = [keep.graph.file, keep.weights.file, keep.tokenizer.file];
+        for file in [other.graph.file, other.weights.file, other.tokenizer.file] {
+            if !kept.contains(&file) {
                 let removed = std::fs::remove_file(dir.join(file)); // E2-13 allow: Steward's model folder
                 let _ = removed;
             }

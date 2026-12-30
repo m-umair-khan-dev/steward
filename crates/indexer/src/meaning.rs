@@ -829,11 +829,12 @@ fn load(tier: Tier, installed: &Installed, source: &Source) -> Result<Engine, St
     let tokens = if tier.reads_text() { 128 } else { 64 };
     let embed = steward_core::meaning::embed::Model::load(
         &installed.runtime,
-        &installed.weights,
+        &installed.graph,
         &installed.tokenizer,
         model.width,
         tier.threads(),
         tokens,
+        model.trailing_space,
     )?;
     Ok(Engine {
         embed: Box::new(embed),

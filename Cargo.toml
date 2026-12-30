@@ -57,7 +57,8 @@ fuser = { version = "0.15", default-features = false }
 # Search by meaning (P13-T05, ADR 0025): ONNX Runtime is loaded at run time
 # from the downloaded library, so no package links it.
 ort = { version = "=2.0.0-rc.15", default-features = false, features = ["load-dynamic"] }
-tokenizers = { version = "0.23.2", default-features = false, features = ["fancy-regex"] }
+# SentencePiece built in (static): no library for the packages to carry (P14-T99).
+sentencepiece = { version = "0.14.0", features = ["static"] }
 
 [workspace.lints.rust]
 # Denied, not forbidden: the cxx-qt bridge module needs `unsafe extern "C++"` (ADR 0009).
