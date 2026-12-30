@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The homepage Steward. Full guide to its behaviour and rules: docs/MASCOT.md.
+// The homepage Steward. Full guide to its behaviour and rules: docs/website/MASCOT.md.
 //
 // The Steward on the homepage (P6-T36): it lives behind the page and plays
 // peek-a-boo with it. Each section names a block to hide behind (a card or

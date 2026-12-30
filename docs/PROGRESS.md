@@ -48,7 +48,7 @@ and performance pass (rows P14-T63 to P14-T70, in the Phase 15 file):
 - **Observability (P14-T68 in #146), development only:**
   - OTLP spans (`STEWARD_OTLP`) and a local Collector, Jaeger, Prometheus and Grafana stack (`make observe`);
   - Qt's QML profiler (`make qml-profile`);
-  - built only with the cargo feature `observe`; release packages never turn it on, and `make lint` checks that. See [perf.md](perf.md).
+  - built only with the cargo feature `observe`; release packages never turn it on, and `make lint` checks that. See [performance/perf.md](performance/perf.md).
 - **This overview (P14-T70, #147):** each phase's rows are now in [progress/](progress/).
 - **Real hardware, memory and tests (P14-T88 to T95, branch `perf-tasks`, 2026-12-30):**
   measured on the Dell test laptop with the observability stack, then eight tasks:
@@ -62,7 +62,7 @@ and performance pass (rows P14-T63 to P14-T70, in the Phase 15 file):
   - `make perf` measures private memory, fat-LTO release builds (T94); start-up (T95).
 
   The analysis, the reasons and the measurements are in
-  `docs/ENGINEERING_AUDIT_REPORT.md` section 13 (kept local: listed in
+  `docs/performance/ENGINEERING_AUDIT_REPORT.md` section 13 (kept local: listed in
   `.git/info/exclude`). Tested on the Dell: the full suite (422 of 423, the one
   failure fixed and run again), lint and unit tests pass. On its real home, Steward's
   private memory fell from 154 to 61 MB and the indexer's from 1,154 to 582 MB with
@@ -95,7 +95,7 @@ the whole project is complete. Code stays within the 24.04 APIs (ADR 0001).
 | Phase 11: Feedback from GitHub issues (product owner's request, 2026-11-26) | 47 of 49 | [phase-11-feedback-from-github-issues.md](progress/phase-11-feedback-from-github-issues.md) |
 | Phase 12: OneDrive (product owner's request, 2026-12-02) | 15 of 16 | [phase-12-onedrive.md](progress/phase-12-onedrive.md) |
 | Phase 13: Opt-in assistants, search and versions (product owner, 2026-12-14) | 29 of 29 | [phase-13-opt-in-assistants-search-and.md](progress/phase-13-opt-in-assistants-search-and.md) |
-| Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 73 of 75 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
+| Phase 14: Ubuntu 24.04 in full, state models and Check for Updates (product own… | 74 of 76 | [phase-14-ubuntu-24-04-in-full.md](progress/phase-14-ubuntu-24-04-in-full.md) |
 | Phase 15: OneDrive that never loses an edit (product owner, 2026-12-21) | 46 of 56 | [phase-15-onedrive-that-never-loses-an.md](progress/phase-15-onedrive-that-never-loses-an.md) |
 
 ## Tasks not done yet

@@ -11,7 +11,7 @@
 #   - then the website is rebuilt, so its download page has the new files
 # The pull request already passed the full gate (ci.yml) against an
 # up-to-date main, so the end-to-end suite is not run again here.
-# The snap upload needs the secret SNAPCRAFT_STORE_CREDENTIALS (docs/snap.md);
+# The snap upload needs the secret SNAPCRAFT_STORE_CREDENTIALS (docs/release/snap.md);
 # without it the snap is built but not uploaded. The apt repository and the
 # website return when they are hosted (P6-T10 is on hold).
 name: Release
@@ -155,7 +155,7 @@ jobs:
         run: |
           # What's new (for the person using Steward; the update dialog shows
           # only this), then how to install, then the pull requests for
-          # contributors (docs/releasing.md).
+          # contributors (docs/release/releasing.md).
           gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
             -f tag_name="v$VERSION" -f target_commitish="$GITHUB_SHA" --jq .body > generated.md
           python3 -I packaging/release-body "$VERSION" generated.md > notes.md
@@ -304,4 +304,4 @@ jobs:
           snapcraft upload snap-out/*.snap --release=edge
       - name: No store credentials
         if: env.SNAPCRAFT_STORE_CREDENTIALS == ''
-        run: echo "::warning::SNAPCRAFT_STORE_CREDENTIALS is not set; the snap was built but not uploaded (docs/snap.md)"
+        run: echo "::warning::SNAPCRAFT_STORE_CREDENTIALS is not set; the snap was built but not uploaded (docs/release/snap.md)"

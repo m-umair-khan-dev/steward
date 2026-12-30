@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 """The release notes are written for the person using Steward (P14-T52;
-docs/releasing.md, "What's New"). They appear in the What's New dialog,
+docs/release/releasing.md, "What's New"). They appear in the What's New dialog,
 Steward's update dialog, the website and the top of each GitHub Release.
 
 Checks what a machine can check: the form, the formatting the dialogs

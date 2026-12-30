@@ -1,6 +1,6 @@
 # Snap of Steward for the Snap Store and Ubuntu App Center (DESIGN.md D6:
 # the .deb stays the main channel). Build with `snapcraft pack` (see
-# docs/snap.md). Strictly confined: like the Flatpak, the sandbox keeps
+# docs/release/snap.md). Strictly confined: like the Flatpak, the sandbox keeps
 # the host's package tools out of reach, and the app says so on the
 # Installed page and in Free Up Space (P9-T01, capability detection).
 name: steward

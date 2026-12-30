@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// What every Steward (the website's mascot, docs/MASCOT.md) does the same
+// What every Steward (the website's mascot, docs/website/MASCOT.md) does the same
 // way, wherever it stands: it is still when motion is off, it blinks now and
 // then, its eyes turn toward something, and a short act or a hop can be
 // played again. The homepage companion (home-steward.js), the Inside page's
