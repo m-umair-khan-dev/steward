@@ -100,12 +100,13 @@ fn pv2_20_the_client_reads_what_pivot_serves() {
     let Some(s) = service("read") else { return };
     zbus::block_on(async {
         let pivot = Pivot::connect(Target::Default).await.unwrap();
-        assert_eq!(pivot.version().await.unwrap(), 1);
+        // 2: Wheel, Tools and Read (PX-T03).
+        assert_eq!(pivot.version().await.unwrap(), 2);
         assert_eq!(pivot.host().await.unwrap(), "standalone");
         pivot.require(1).await.unwrap();
         assert!(matches!(
             pivot.require(9).await,
-            Err(Error::TooOld { have: 1, need: 9 })
+            Err(Error::TooOld { have: 2, need: 9 })
         ));
         // The mirrors parse the real documents.
         let caps = pivot.capabilities(None).await.unwrap();

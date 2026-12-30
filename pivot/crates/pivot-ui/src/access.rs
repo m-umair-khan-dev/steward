@@ -74,6 +74,18 @@ pub fn app_of_pid(pid: u32) -> String {
         .unwrap_or_default()
 }
 
+/// Whether the process runs in a Flatpak or a snap (PX-T03). Such a
+/// program may see only some of the person's files, so Pivot reads nothing
+/// it names for it until the person has allowed it.
+pub fn sandboxed_pid(pid: u32) -> bool {
+    let proc = PathBuf::from(format!("/proc/{pid}"));
+    proc.join("root/.flatpak-info").exists()
+        || std::fs::read_to_string(proc.join("cgroup"))
+            .ok()
+            .and_then(|cgroup| snap_name(&cgroup))
+            .is_some()
+}
+
 fn flatpak_name(info: &str) -> Option<String> {
     let mut in_app = false;
     for line in info.lines() {

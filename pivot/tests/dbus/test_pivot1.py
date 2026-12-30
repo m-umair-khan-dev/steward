@@ -16,7 +16,8 @@ from conftest import (APP, JOB, PATH, PIVOT1, call, error_name, png, prop,
 
 
 def test_PV2_01_version_and_host(bus, service):
-    assert prop(bus, PATH, PIVOT1, "Version") == 1
+    # 2: Wheel, Tools and Read (PX-T03).
+    assert prop(bus, PATH, PIVOT1, "Version") == 2
     assert prop(bus, PATH, PIVOT1, "Host") == "standalone"
 
 
@@ -192,8 +193,25 @@ def test_PV2_11_the_interface_file_matches_what_is_served(bus, service):
     served = node.lookup_interface(PIVOT1)
     assert served is not None
     names = sorted(m.name for m in served.methods)
-    assert names == ["GetAppearance", "GetCapabilities", "OperationsFor", "Run", "RunFds", "ShowWheel"]
+    assert names == ["GetAppearance", "GetCapabilities", "OperationsFor", "Read", "Run", "RunFds", "ShowWheel",
+                     "Tools", "Wheel"]
     assert node.lookup_interface("org.freedesktop.Application") is not None
+
+
+def test_PV2_12_another_host_gets_what_the_screens_ask(bus, service, home):
+    """PX-T03: Wheel, Tools and Read give a host that loads Pivot's screens
+    the same answers PivotHost gives Pivot's own window."""
+    picture = png(home / "files" / "red.png")
+    wheel = json.loads(call(bus, "Wheel", "(asb)", ([uri(picture)], False), "(s)")[0])
+    ids = [p["id"] for p in wheel["petals"] + wheel["more"]]
+    assert "convert:image/jpeg" in ids and wheel["count"] == 1 and wheel["centre"]
+    tools = json.loads(call(bus, "Tools", "(asb)", ([uri(picture)], False), "(s)")[0])
+    assert [f["name"] for f in tools["files"]] == ["red.png"] and tools["bytes"] > 0
+    preview = json.loads(call(bus, "Read", "(sss)", ("preview", uri(picture), "{}"), "(s)")[0])
+    assert preview.get("source", "").startswith("file://") or "error" in preview
+    with pytest.raises(GLib.Error) as e:
+        call(bus, "Read", "(sss)", ("everything", uri(picture), "{}"), "(s)")
+    assert error_name(e.value).endswith(".InvalidArgs")
 
 
 def test_PV4_01_the_shell_extension_door(bus, service):

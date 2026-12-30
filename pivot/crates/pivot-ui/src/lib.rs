@@ -17,5 +17,6 @@ pub mod access;
 pub mod appearance;
 pub mod bridge;
 pub mod host;
+pub mod reads;
 pub mod service;
 pub mod wheel;
