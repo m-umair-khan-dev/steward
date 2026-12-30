@@ -88,8 +88,10 @@ const SYSTEM_FOLDERS: [&str; 18] = [
     "/lost+found",
 ];
 
-/// Folders in the home that programs fill with their own software.
-const HOME_SOFTWARE: [&str; 3] = ["snap", "go/pkg", "Android/Sdk"];
+/// Folders in the home that programs fill with their own software, and
+/// virtual machines' folders: disk images and logs written all day, which
+/// would keep the model loaded for files nobody searches by meaning.
+const HOME_SOFTWARE: [&str; 5] = ["snap", "go/pkg", "Android/Sdk", "VirtualBox VMs", "vmware"];
 
 /// Compiled files and package metadata: their names say nothing a person
 /// would search for by meaning.
@@ -530,6 +532,8 @@ mod tests {
             "lib/python3/site-packages/requests-2.0.dist-info/METADATA",
             // Caches and software folders programs make in the home.
             "snap/firefox/common/places.txt",
+            "VirtualBox VMs/CachyOS/Logs/VBox.log",
+            "vmware/Ubuntu/vmware.log",
             "Downloads/app/GPUCache/data_0",
             "Downloads/app/Cache/index.txt",
             // Code and compiled files.
