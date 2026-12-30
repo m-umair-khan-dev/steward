@@ -69,6 +69,19 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.17.0" date="2026-12-31">
+      <description>
+        <p>Big folders show sooner, plain-language search reads only your own files in a fifth of the memory, and the busy pointer is gone.</p>
+        <ul>
+          <li>A folder of 10,000 files shows its first files 40% sooner, Steward uses less than half the memory, and it opens about a fifth faster</li>
+          <li>Plain-language search leaves out programs, code, caches, system folders and virtual machines, uses a fifth of the memory, and has its own list of folders to leave out</li>
+          <li>Folders can show how much space they take, with Show sizes on folders in Appearance</li>
+          <li>A new Extensions page in Preferences installs Pivot, which converts pictures, video, sound, documents and PDFs</li>
+          <li>Moving with Tab in Preferences keeps the control you reach in view</li>
+          <li>Fixed: a busy pointer stayed for up to half a minute after clicking the icon, opening a kind folder jumped to the top, a file saved during a scan could be missing from search, and OneDrive sync did not restart if its helper stopped</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.16.0" date="2026-12-27">
       <description>
         <p>Steward opens faster, works from the keyboard and with a screen reader, and lets you shape how it looks.</p>
