@@ -93,3 +93,33 @@ def test_report_a_bug_fills_in_version_and_release(app):
     release = next(line.split("=", 1)[1].strip().strip('"') for line in open("/etc/os-release")
                    if line.startswith("PRETTY_NAME="))
     assert release in body
+
+
+# --- E14-64: the launch's busy pointer ends when the window comes up ----------
+
+TOKEN = "e2e-launch-token"
+
+
+def test_E14_64_a_second_launch_hands_its_token_to_the_window(app):
+    """P14-T102: GNOME shows a busy pointer from a click on the icon until a
+    window hands back the launch's activation token. Steward already runs,
+    so the launched process passes the click and the token to it and exits;
+    the window gives the token to Qt, which hands it to the compositor.
+    Before, the token was dropped and the pointer spun until the shell's
+    timeout (20-30 s)."""
+    second = subprocess.run([app.binary], env=app.env() | {"XDG_ACTIVATION_TOKEN": TOKEN},
+                            capture_output=True, text=True, timeout=20)
+    assert second.returncode == 0, second.stderr
+    app.wait_for(lambda: app.state()["activation"]["received"] == TOKEN, "the token at the running window")
+    app.wait_for(lambda: not app.state()["activation"]["pending"],
+                 "Qt to hand the token to the compositor")
+    # A launch without a token (a terminal) still brings the window up.
+    plain = run_steward(app)
+    assert plain.returncode == 0, plain.stderr
+
+
+def test_E14_64_a_first_launch_uses_its_token(app_factory):
+    """The same on a cold start: Steward's own window uses the token."""
+    app = app_factory(extra_env={"XDG_ACTIVATION_TOKEN": TOKEN})
+    app.wait_for(lambda: not app.state()["activation"]["pending"],
+                 "Qt to hand the token to the compositor")

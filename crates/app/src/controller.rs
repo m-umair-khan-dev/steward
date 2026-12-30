@@ -3032,6 +3032,7 @@ impl Controller {
         // Whether this build has Pivot inside (PV3): E3-01 waits for the look
         // it writes only then.
         state["pivot"] = json!(cfg!(feature = "pivot") && !test_without_pivot());
+        state["activation"] = crate::launch::activation_json();
         state["dialog_data"] = self.dialog_data.clone();
         state["tabs"] = self.tabs_json();
         state["update"] = self.update_test_json();

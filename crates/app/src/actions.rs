@@ -768,6 +768,11 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
         controller::with(|c| c.shelf_close())
     });
     simple(&win, "present", || controller::with(|c| c.present()));
+    // A second launch's "present", with its launcher's activation token.
+    with_string(&win, "present-token", |token| {
+        crate::launch::take_activation_token(token);
+        controller::with(|c| c.present())
+    });
     simple(&win, "close-window", || {
         controller::with(|c| c.close_window())
     });

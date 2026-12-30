@@ -158,6 +158,14 @@ pub fn running(bus: &gio::DBusConnection) -> bool {
     .unwrap_or(false)
 }
 
+/// The token a Wayland launcher (the shell, another app) gave this launch,
+/// for the window it should activate (xdg-activation).
+fn activation_token() -> Option<String> {
+    std::env::var("XDG_ACTIVATION_TOKEN")
+        .ok()
+        .filter(|token| !token.is_empty())
+}
+
 /// Sends `requests` to the running Steward. Returns false when none is
 /// running; errors are printed with `program` as the prefix.
 pub fn forward(requests: &[Request], program: &str) -> bool {
@@ -177,8 +185,14 @@ pub fn forward(requests: &[Request], program: &str) -> bool {
     });
     // A plain launch (the app icon, `steward` alone) shows the window of
     // the running Steward, which may be in the background (started by
-    // Activities search or at login).
-    let present = (window || requests.is_empty()).then(|| win("present", None));
+    // Activities search or at login). The launcher's activation token goes
+    // with it: the window that comes up hands it back, which ends GNOME's
+    // busy pointer and lets the window take the focus. Without it the
+    // pointer spun until the shell's timeout (P14-T102).
+    let present = (window || requests.is_empty()).then(|| match activation_token() {
+        Some(token) => win("present-token", Some(token)),
+        None => win("present", None),
+    });
     for request in requests.iter().chain(present.as_ref()) {
         let path = if request.scope == "app" {
             APP_OBJECT_PATH.to_string()
