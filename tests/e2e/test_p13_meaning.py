@@ -20,6 +20,7 @@ from pathlib import Path
 
 from harness.settings import SCHEMA, gsettings
 from harness.wait import wait_for
+from test_p11_sidebar import reveal
 from test_p13_search import plant, search
 
 RUNTIME_MEMBER = "onnxruntime-linux-x64-1.31.1/lib/libonnxruntime.so.1.31.1"
@@ -242,7 +243,10 @@ def test_E14_59_search_by_meaning_reads_the_persons_files_not_software(app_facto
         assert not read[str(path)], f"{path} is left out of search by meaning"
     assert not read[str(home / "miniconda3")], "the software folder itself too"
 
-    # The list in Preferences: a folder left out loses its vectors...
+    # The list in Preferences: a folder left out loses its vectors. The field
+    # sits below the model choices, so it is scrolled into view first, as a
+    # person would; out of view, it is not showing.
+    reveal(app, "Folder to leave out of search by meaning")
     app.a11y_focus("Folder to leave out of search by meaning", within="Preferences")
     app.type_text("~/Documents/e1459")
     app.press("return")
@@ -260,6 +264,7 @@ def test_E14_59_search_by_meaning_reads_the_persons_files_not_software(app_facto
 
     # ...and taken off the list, it is read again and found by meaning.
     open_optional(app)
+    reveal(app, f"Stop leaving out {own}")
     app.a11y_click(f"Stop leaving out {own}", within="Preferences")
     wait_for(lambda: gsettings(app, "get", SCHEMA, "smart-search-exclude") in ("@as []", "[]"),
              "the list empty")
