@@ -97,7 +97,7 @@ impl Held {
 
     fn write(&self, file: &Path, count: usize) -> std::io::Result<()> {
         let part = file.with_extension("part");
-        let mut out = std::io::BufWriter::new(std::fs::File::create(&part)?);
+        let mut out = std::io::BufWriter::new(std::fs::File::create(&part)?); // E2-13 allow: the index's own files
         out.write_all(MAGIC)?;
         out.write_all(&(self.width as u32).to_le_bytes())?;
         out.write_all(&(count as u64).to_le_bytes())?;
@@ -114,12 +114,12 @@ impl Held {
         out.into_inner().map_err(|e| e.into_error())?.sync_all()?;
         // A rename replaces the file whole; a mapping of the old one stays
         // valid until it is dropped.
-        std::fs::rename(&part, file)
+        std::fs::rename(&part, file) // E2-13 allow: the index's own files
     }
 
     /// The feature is off, or its download removed.
     pub fn remove_file(file: &Path) {
-        let _ = std::fs::remove_file(file);
+        let _ = std::fs::remove_file(file); // E2-13 allow: the index's own files
     }
 }
 
