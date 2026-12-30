@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import QtQuick
+import QtQuick.Controls.Basic
 
 // The choices under Plain-language search (P14-T39, ADR 0025 amended
 // 2026-12-18): filters only or one of three models, each with how it fits
