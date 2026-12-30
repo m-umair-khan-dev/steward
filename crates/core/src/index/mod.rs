@@ -20,7 +20,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 pub use content::{ContentHit, Pending};
 pub use crawl::{Control, CrawlStats, Rules};
 pub use query::{Hit, rank};
-pub use vectors::Waiting;
+pub use vectors::{MeaningScope, Waiting};
 
 /// Bump when the schema changes: an index with another version is rebuilt.
 pub const SCHEMA_VERSION: i64 = 4;

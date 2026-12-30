@@ -1133,6 +1133,10 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     with_string(&win, "index-exclude", |change| {
         controller::with(|c| c.edit_index_exclude(change))
     });
+    // Folders search by meaning leaves out (P14-T90), "+path" or "-path".
+    with_string(&win, "smart-search-exclude", |change| {
+        controller::with(|c| c.edit_meaning_exclude(change))
+    });
     simple(&win, "open-selected", || {
         controller::with(|c| c.open_selected())
     });

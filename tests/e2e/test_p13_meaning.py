@@ -14,7 +14,9 @@ import hashlib
 import io
 import json
 import sqlite3
+import subprocess
 import tarfile
+from pathlib import Path
 
 from harness.settings import SCHEMA, gsettings
 from harness.wait import wait_for
@@ -194,3 +196,81 @@ def test_E13_17_a_slow_model_is_kept_and_offers_light(app_factory, home, tmp_pat
     wait_for(lambda: not model.exists(), "the model folder removed")
     with sqlite3.connect(f"file:{home / '.cache/steward/index.db'}?mode=ro", uri=True) as db:
         assert db.execute("SELECT count(*) FROM meaning").fetchone()[0] == 0
+
+
+def vectors(home) -> dict[str, bool]:
+    """Every indexed path, and whether the model has read it."""
+    with sqlite3.connect(f"file:{home / '.cache/steward/index.db'}?mode=ro", uri=True) as db:
+        return {path: read for path, read in db.execute(
+            "SELECT e.path, m.entry_id IS NOT NULL FROM entry e"
+            " LEFT JOIN meaning m ON m.entry_id = e.id")}
+
+
+def indexer_pids() -> list[int]:
+    found = subprocess.run(["pgrep", "-x", "steward-indexer"], capture_output=True, text=True)
+    return [int(p) for p in found.stdout.split()]
+
+
+def test_E14_59_search_by_meaning_reads_the_persons_files_not_software(app_factory, home, tmp_path):
+    """P14-T90: the model leaves out installed software, code, caches and
+    the folders the person lists in Preferences; search by name still has
+    them. Every planted name means money to the stand-in model, so only the
+    scope keeps the software out of the results."""
+    own = home / "Documents" / "e1459"
+    plant(own / "Income statement 2025.pdf", 40_000, 3)
+    plant(own / "Beach holiday.pdf", 40_000, 3)
+    software = [
+        home / "miniconda3" / "pkgs" / "income-tax" / "income tax statement.txt",
+        home / "Projects" / "site" / "node_modules" / "tax" / "income.txt",
+        home / "Projects" / "tool" / "tax_statement.py",
+        home / "Downloads" / "app" / "Cache" / "tax statement.txt",
+    ]
+    plant(home / "miniconda3" / "conda-meta" / "history", 100, 3)
+    for path in software:
+        plant(path, 100, 3)
+    app = app_factory(extra_env={"STEWARD_MEANING_SPECS": specs(tmp_path),
+                                 "STEWARD_MEANING_SOURCE": model_source(tmp_path)})
+    app.wait_index_idle()
+    open_optional(app)
+    app.a11y_click("Plain-language search", within="Preferences")
+    wait_for(lambda: meaning(app)["state"] == "ready", "the model ready", timeout=90)
+    statement = str(own / "Income statement 2025.pdf")
+    read = vectors(home)
+    assert read[statement], "the person's file is read"
+    for path in software:
+        assert str(path) in read, f"{path} is in the index, for search by name"
+        assert not read[str(path)], f"{path} is left out of search by meaning"
+    assert not read[str(home / "miniconda3")], "the software folder itself too"
+
+    # The list in Preferences: a folder left out loses its vectors...
+    app.a11y_focus("Folder to leave out of search by meaning", within="Preferences")
+    app.type_text("~/Documents/e1459")
+    app.press("return")
+    wait_for(lambda: str(own) in gsettings(app, "get", SCHEMA, "smart-search-exclude"),
+             "the folder in smart-search-exclude")
+    line(app, str(own))
+    wait_for(lambda: not vectors(home)[statement], "the statement's vector gone", timeout=30)
+    app.press("escape")
+    wait_for(lambda: not app.state()["active_window"]["dialog"], "Preferences to close")
+    found = search(app, "income statement")
+    assert "Income statement 2025.pdf" in [r["name"] for r in found["results"]], \
+        "search by name still finds it"
+    app.press("escape")
+    wait_for(lambda: not app.state()["search"]["open"], "the overlay to close")
+
+    # ...and taken off the list, it is read again and found by meaning.
+    open_optional(app)
+    app.a11y_click(f"Stop leaving out {own}", within="Preferences")
+    wait_for(lambda: gsettings(app, "get", SCHEMA, "smart-search-exclude") in ("@as []", "[]"),
+             "the list empty")
+    wait_for(lambda: vectors(home)[statement], "the statement read again", timeout=60)
+    app.press("escape")
+    wait_for(lambda: not app.state()["active_window"]["dialog"], "Preferences to close")
+    search(app, "tax papers")
+    found = wait_for(lambda: (r := app.state()["search"]) and r["meant"] and r,
+                     "the matches by meaning")
+    names = [r["name"] for r in found["results"]]
+    assert "Income statement 2025.pdf" in names, names
+    for path in software:
+        assert path.name not in names, names
+

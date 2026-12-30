@@ -384,8 +384,20 @@ impl Main {
         serde_json::Value::Array(out).to_string()
     }
 
+    /// The folders search by meaning leaves out (P14-T90).
+    fn read_meaning_exclude(&self) {
+        let folders = self
+            .settings
+            .strv("smart-search-exclude")
+            .iter()
+            .map(|f| PathBuf::from(f.as_str()))
+            .collect();
+        self.shared.meaning.set_leave_out(folders);
+    }
+
     /// Plain-language search turned on or off (P13-T05).
     fn switch_meaning(&mut self) {
+        self.read_meaning_exclude();
         let on = self.settings.boolean("smart-search");
         if let Ok(mut choice) = self.shared.meaning.choice.lock() {
             *choice = self.settings.string("smart-search-model").to_string();
@@ -847,6 +859,16 @@ fn main() -> ExitCode {
         "smart-search" | "smart-search-model" => {
             glib::idle_add_local_once(|| {
                 with(|m| m.switch_meaning());
+            });
+        }
+        // The folders search by meaning leaves out (P14-T90): applied on the
+        // worker's next turn.
+        "smart-search-exclude" => {
+            glib::idle_add_local_once(|| {
+                with(|m| {
+                    m.read_meaning_exclude();
+                    m.queue(Work::Meaning);
+                });
             });
         }
         // GSettings also says "changed" when nothing did (dconf starting

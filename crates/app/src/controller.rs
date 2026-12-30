@@ -1080,7 +1080,9 @@ impl Controller {
                 self.search_again();
                 self.mark(dirty::PREFS);
             }
-            "smart-search-model" | "smart-search-paused" => self.mark(dirty::PREFS),
+            "smart-search-model" | "smart-search-paused" | "smart-search-exclude" => {
+                self.mark(dirty::PREFS)
+            }
             "tray-icon" => crate::tray::show(settings.boolean(key)),
             "open-at-login" => crate::desktop::apply_open_at_login(),
             "shelf-shortcut-enabled" | "shelf-shortcut" => {
@@ -2813,6 +2815,7 @@ impl Controller {
             "downloadsFolder": crate::paths::display_path(&downloads_folder()),
             "indexRoots": s.strv("index-roots").iter().map(|r| r.to_string()).collect::<Vec<_>>(),
             "indexExclude": s.strv("index-exclude").iter().map(|r| r.to_string()).collect::<Vec<_>>(),
+            "smartSearchExclude": s.strv("smart-search-exclude").iter().map(|r| r.to_string()).collect::<Vec<_>>(),
             "indexPaused": s.boolean("index-paused"),
             "indexPauseOnBattery": s.boolean("index-pause-on-battery"),
             "indexRunning": self.index.running,

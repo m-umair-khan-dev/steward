@@ -14,7 +14,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use steward_core::index::Index;
+use steward_core::index::{Index, MeaningScope};
 use steward_core::meaning::embed::{Embed, StandIn, similarity};
 use steward_core::meaning::fetch::{self, Installed, Source, Stop};
 use steward_core::meaning::{Choice, Fit, Reason, Specs, Tier, choose, fit, folder};
@@ -47,6 +47,18 @@ pub struct Meaning {
     /// Added to every state: how each model fits this computer, and the
     /// self-test's time.
     facts: Mutex<serde_json::Value>,
+    /// What the model reads (P14-T90).
+    scope: Mutex<Scope>,
+}
+
+/// What the model reads, and how far the index has been checked against it.
+struct Scope {
+    scope: MeaningScope,
+    /// The largest entry id checked: later entries are new.
+    checked: i64,
+    /// Everything is checked again on the next turn (at start, and when the
+    /// person's list changes).
+    again: bool,
 }
 
 struct Engine {
@@ -76,6 +88,83 @@ impl Meaning {
             reading_paused: AtomicBool::new(false),
             choice: Mutex::new("auto".into()),
             facts: Mutex::new(serde_json::json!({})),
+            scope: Mutex::new(Scope {
+                scope: MeaningScope::for_home(&glib::home_dir()),
+                checked: 0,
+                again: true,
+            }),
+        }
+    }
+
+    /// The person's "Leave out of search by meaning" list changed.
+    pub fn set_leave_out(&self, folders: Vec<PathBuf>) {
+        if let Ok(mut scope) = self.scope.lock()
+            && scope.scope.leave_out != folders
+        {
+            scope.scope.leave_out = folders;
+            scope.again = true;
+        }
+    }
+
+    /// Marks what the model leaves out: new entries since the last turn, or
+    /// all of them when the list or the software found changed. Vectors of
+    /// entries now left out go, from the index and from memory.
+    fn keep_to_scope(&self, index: &mut Index) {
+        let Ok(mut scope) = self.scope.lock() else {
+            return;
+        };
+        let software = index.meaning_software();
+        let everything = scope.again || software != scope.scope.software;
+        if everything {
+            scope.scope.software = software;
+            if let Err(error) = index.meaning_scope_reset() {
+                steward_core::log_warn!("could not reset what search by meaning reads: {error}");
+                return;
+            }
+            scope.checked = 0;
+            scope.again = false;
+        }
+        let started = Instant::now();
+        match index.meaning_apply_scope(&scope.scope, scope.checked) {
+            Ok((checked, left_out)) => {
+                scope.checked = checked;
+                if everything {
+                    steward_core::log_info!(
+                        "search by meaning leaves out {left_out} entries (software, code, caches, system and chosen folders; {} software folders), checked in {:?}",
+                        scope.scope.software.len(),
+                        started.elapsed()
+                    );
+                }
+                if everything && left_out > 0 {
+                    drop(scope);
+                    self.reload_vectors(index);
+                }
+            }
+            Err(error) => {
+                steward_core::log_warn!("could not apply what search by meaning reads: {error}")
+            }
+        }
+    }
+
+    /// The vectors in memory, again from the index.
+    fn reload_vectors(&self, index: &Index) {
+        let Some((model, width)) = self
+            .engine
+            .lock()
+            .ok()
+            .and_then(|e| e.as_ref().map(|e| (e.model.clone(), e.embed.width())))
+        else {
+            return;
+        };
+        let stored = index.meaning_all(&model);
+        if let Ok(mut vectors) = self.vectors.lock() {
+            *vectors = Vectors {
+                width,
+                ..Vectors::default()
+            };
+            for (id, v) in stored {
+                vectors.push(id, &v);
+            }
         }
     }
 
@@ -271,7 +360,10 @@ impl Meaning {
             facts["slow"] = (took > SLOW_BATCH).into();
         }
         let stored = Index::open(index_path)
-            .map(|i| i.meaning_all(&engine.model))
+            .map(|mut i| {
+                self.keep_to_scope(&mut i);
+                i.meaning_all(&engine.model)
+            })
             .unwrap_or_default();
         if let Ok(mut vectors) = self.vectors.lock() {
             *vectors = Vectors {
@@ -383,6 +475,7 @@ impl Meaning {
     /// The worker's turn: embed up to [`PER_TURN`] waiting entries. Returns
     /// true when more are waiting.
     pub fn embed_some(&self, index: &mut Index, stop: &dyn Fn() -> bool) -> bool {
+        self.keep_to_scope(index);
         for _ in 0..PER_TURN / BATCH {
             if stop() || self.holding() {
                 return true;

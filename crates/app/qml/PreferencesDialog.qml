@@ -453,6 +453,7 @@ Sheet {
                 width: parent.width
                 smart: root.prefs.smart || ({})
                 indexPaused: !!root.prefs.indexPaused
+                leaveOut: root.prefs.smartSearchExclude || []
             }
         }
         OptionalCard {
