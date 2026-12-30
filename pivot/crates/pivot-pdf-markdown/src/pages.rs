@@ -202,12 +202,18 @@ impl Edges {
 
     /// Page `i` without what it repeats at its top and bottom: from each
     /// end, lines go while they are repeated, and the first that is not
-    /// stays with all after it.
+    /// stays with all after it. A page that would lose all its text loses
+    /// only the lines it shares word for word with half the pages (a title
+    /// at every top): what is left is its own, even if it looks like a
+    /// page number ("Page 1" alone) or a numbered line ("Section 3 …").
     fn trim<'a>(&self, page: &[&'a str], i: usize) -> Vec<&'a str> {
-        let start = page
-            .iter()
-            .position(|l| !self.repeated(l, i))
-            .unwrap_or(page.len());
+        let Some(start) = page.iter().position(|l| !self.repeated(l, i)) else {
+            return page
+                .iter()
+                .copied()
+                .filter(|l| !key(l).is_some_and(|k| !k.contains('#') && self.running.contains(&k)))
+                .collect();
+        };
         let end = page
             .iter()
             .rposition(|l| !self.repeated(l, i))
@@ -252,6 +258,12 @@ mod tests {
         );
         // A list or table at the break is not joined.
         assert_eq!(one_text("- one\n---\n\nmore\n", 2), "- one\n\nmore\n");
+    }
+
+    #[test]
+    fn a_page_whose_only_text_looks_like_a_page_number_keeps_it() {
+        let md = "Page 1\n\n---\n\nPage 2\n\n---\n\nPage 3\n";
+        assert_eq!(one_text(md, 3), "Page 1\n\nPage 2\n\nPage 3\n");
     }
 
     #[test]

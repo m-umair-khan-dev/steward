@@ -75,18 +75,18 @@ and checked on the held-out set.
 | gpl | pivot | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | – |
 | gpl | pdf_oxide | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | – |
 | gpl | shipped | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 | – |
-| nist-800-63b (real) | pivot | 93.7 | 99.9 | 91.6 | – | – | – |
-| nist-800-63b (real) | pdf_oxide | 99.5 | 99.4 | 97.1 | – | – | – |
-| nist-800-63b (real) | shipped | 94.0 | 99.7 | 92.1 | – | – | – |
+| nist-800-63b (real) | pivot | 99.2 | 99.8 | 97.3 | – | – | – |
+| nist-800-63b (real) | pdf_oxide | 99.9 | 94.1 | 97.8 | – | – | – |
+| nist-800-63b (real) | shipped | 99.5 | 99.6 | 97.8 | – | – | – |
 | fw4 (real) | pivot | 99.7 | 99.9 | 93.7 | – | – | – |
 | fw4 (real) | pdf_oxide | 99.9 | 99.8 | 98.0 | – | – | – |
 | fw4 (real) | shipped | 99.6 | 99.8 | 97.9 | – | – | – |
-| sed (real) | pivot | 100.0 | 100.0 | 98.7 | – | – | – |
-| sed (real) | pdf_oxide | 100.0 | 99.9 | 99.5 | – | – | – |
-| sed (real) | shipped | 98.3 | 99.9 | 97.5 | – | – | – |
-| gpt3 (real) | pivot | 99.8 | 99.8 | 97.2 | – | – | – |
-| gpt3 (real) | pdf_oxide | 99.8 | 99.8 | 97.4 | – | – | – |
-| gpt3 (real) | shipped | 99.8 | 99.8 | 97.4 | – | – | – |
+| sed (real) | pivot | 99.9 | 99.8 | 98.5 | – | – | – |
+| sed (real) | pdf_oxide | 100.0 | 99.7 | 99.4 | – | – | – |
+| sed (real) | shipped | 100.0 | 99.7 | 99.4 | – | – | – |
+| gpt3 (real) | pivot | 99.8 | 99.0 | 97.6 | – | – | – |
+| gpt3 (real) | pdf_oxide | 99.8 | 99.4 | 97.6 | – | – | – |
+| gpt3 (real) | shipped | 99.8 | 99.4 | 97.6 | – | – | – |
 
 ## Averages
 
@@ -95,9 +95,9 @@ and checked on the held-out set.
 | tuning | pivot | 98.6 | 98.7 | 93.2 | 54.9 | 88.3 | 0.0 |
 | tuning | pdf_oxide | 99.8 | 99.8 | 99.0 | 100.0 | 99.9 | 98.4 |
 | tuning | shipped | 99.8 | 99.8 | 98.9 | 100.0 | 99.9 | 98.4 |
-| held out | pivot | 99.5 | 100.0 | 97.5 | 44.6 | 100.0 | 0.0 |
-| held out | pdf_oxide | 99.9 | 99.9 | 99.4 | 100.0 | 100.0 | 100.0 |
-| held out | shipped | 99.4 | 99.9 | 98.9 | 100.0 | 100.0 | 100.0 |
+| held out | pivot | 99.9 | 99.9 | 98.0 | 44.6 | 100.0 | 0.0 |
+| held out | pdf_oxide | 100.0 | 99.5 | 99.5 | 100.0 | 100.0 | 100.0 |
+| held out | shipped | 99.9 | 99.9 | 99.5 | 100.0 | 100.0 | 100.0 |
 
 ## Decision
 

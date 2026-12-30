@@ -168,7 +168,7 @@ def test_PV3_05_steward_serves_pivot1_and_its_results_undo(app, home):
     app.open_folder(folder)
     wait_for(lambda: "talk.srt" in app.folder()["items"], "the file listed")
     assert prop(app, "Host") == "steward"
-    assert prop(app, "Version") == 1
+    assert prop(app, "Version") == 2  # 2: Wheel, Tools and Read (PX-T03)
     uri = Gio.File.new_for_path(str(folder / "talk.srt")).get_uri()
     ops = json.loads(pivot1(app, "OperationsFor", "(as)", ([uri],), "(s)")[0])
     assert [o["id"] for o in ops][:1] == ["convert:text/vtt"]

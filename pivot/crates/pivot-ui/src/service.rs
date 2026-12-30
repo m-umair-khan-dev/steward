@@ -22,7 +22,7 @@ use gio::prelude::*;
 use glib::variant::{Handle, ObjectPath};
 use glib::{Variant, VariantDict, VariantTy};
 
-use crate::{access, appearance, host};
+use crate::{access, appearance, host, reads};
 use pivot_core::job::formats_of;
 use pivot_core::queue::Event;
 use pivot_core::tool::{OptionValue, Options};
@@ -68,7 +68,7 @@ const JOB: &str = "io.github.m_umair_khan_dev.Pivot1.Job";
 const APPLICATION: &str = "org.freedesktop.Application";
 const ERROR: &str = "io.github.m_umair_khan_dev.Pivot1.Error";
 /// Minor version of Pivot1 this build serves.
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 /// How long a finished job's object stays on the bus.
 const JOB_LINGER_SECONDS: u32 = 60;
 
@@ -409,6 +409,39 @@ fn pivot1_call(
                 Err(r) => error(invocation, r.name, &r.message),
             }
         }
+        "Wheel" | "Tools" | "Read" if !may_read(connection, sender) => error(
+            invocation,
+            "NotAllowed",
+            "this program has not been allowed to use Pivot",
+        ),
+        "Wheel" | "Tools" => {
+            let uris: Vec<String> = params.child_get(0);
+            let rtl: bool = params.child_get(1);
+            let model = if method == "Wheel" {
+                reads::wheel(&uris, rtl)
+            } else {
+                reads::tools(&uris, rtl)
+            };
+            invocation.return_value(Some(&(model.to_string(),).to_variant()));
+        }
+        "Read" => {
+            let kind: String = params.child_get(0);
+            let uri: String = params.child_get(1);
+            let args: String = params.child_get(2);
+            let args = serde_json::from_str(&args).unwrap_or(serde_json::Value::Null);
+            // The engines take their time: they read on a thread, and the
+            // answer goes back from the main loop (an invocation stays there).
+            glib::MainContext::default().spawn_local(async move {
+                let read = gio::spawn_blocking(move || reads::read(&kind, &uri, &args)).await;
+                match read {
+                    Ok(Some(result)) => {
+                        invocation.return_value(Some(&(result.to_string(),).to_variant()))
+                    }
+                    Ok(None) => error(invocation, "InvalidArgs", "no reader by that name"),
+                    Err(_) => error(invocation, "Failed", "the reader stopped"),
+                }
+            });
+        }
         "GetAppearance" => {
             let json = (config().appearance)();
             invocation.return_value(Some(&(json,).to_variant()));
@@ -660,9 +693,23 @@ fn prepare(
 
 /// The program behind a caller's bus name.
 fn caller(connection: &gio::DBusConnection, sender: Option<&str>) -> String {
-    let Some(sender) = sender else {
-        return String::new();
-    };
+    caller_pid(connection, sender)
+        .map(access::app_of_pid)
+        .unwrap_or_default()
+}
+
+/// Whether a caller may have Pivot read files it names (`Wheel`, `Tools`,
+/// `Read`): a program outside a sandbox could read them itself; a Flatpak
+/// or snap only once the person has allowed it (as for `Run` without the
+/// window). One that cannot be told may not.
+fn may_read(connection: &gio::DBusConnection, sender: Option<&str>) -> bool {
+    caller_pid(connection, sender).is_some_and(|pid| {
+        !access::sandboxed_pid(pid) || access::is_allowed(&access::app_of_pid(pid))
+    })
+}
+
+fn caller_pid(connection: &gio::DBusConnection, sender: Option<&str>) -> Option<u32> {
+    let sender = sender?;
     connection
         .call_sync(
             Some("org.freedesktop.DBus"),
@@ -675,8 +722,8 @@ fn caller(connection: &gio::DBusConnection, sender: Option<&str>) -> String {
             2000,
             None::<&gio::Cancellable>,
         )
-        .map(|v| access::app_of_pid(v.child_get::<u32>(0)))
-        .unwrap_or_default()
+        .ok()
+        .map(|v| v.child_get::<u32>(0))
 }
 
 /// Starts a checked request. With `interactive` (the default) the window

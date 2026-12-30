@@ -17,7 +17,7 @@ use pivot_core::queue::Event;
 use pivot_core::{JobInfo, OperationId, Request};
 
 use crate::host::{self, UiSink};
-use crate::wheel;
+use crate::{reads, wheel};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -357,70 +357,18 @@ impl qobject::PivotHost {
     }
 
     fn wheel(&self, uris: &QString, rtl: bool) -> QString {
-        let uris = uris_of(uris);
-        let value = match host::fit(&uris) {
-            Ok(fit) => {
-                let w = wheel::wheel(&fit.operations, rtl);
-                serde_json::json!({
-                    "petals": w.petals,
-                    "more": w.more,
-                    "centre": wheel::centre(fit.count, fit.bytes),
-                    "count": fit.count,
-                })
-            }
-            Err(file) => serde_json::json!({ "error": file }),
-        };
-        q(&value.to_string())
+        q(&reads::wheel(&uris_of(uris), rtl).to_string())
     }
 
     fn tools(&self, uris: &QString, rtl: bool) -> QString {
-        let uris = uris_of(uris);
-        let value = match host::tools_fit(&uris) {
-            Ok(fit) => {
-                let w = wheel::wheel(&fit.operations, rtl);
-                let files: Vec<_> = uris
-                    .iter()
-                    .zip(&fit.sizes)
-                    .map(|(uri, bytes)| {
-                        let path = host::to_path(uri);
-                        serde_json::json!({
-                            "uri": uri,
-                            "name": path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-                            "bytes": bytes,
-                            "size": wheel::size(*bytes),
-                            "pdf": matches!(
-                                pivot_core::format::sniff(&path),
-                                Ok(Some(pivot_core::Format::Pdf))
-                            ),
-                        })
-                    })
-                    .collect();
-                serde_json::json!({
-                    "petals": w.petals,
-                    "more": w.more,
-                    "centre": wheel::centre(fit.count, fit.bytes),
-                    "count": fit.count,
-                    "bytes": fit.bytes,
-                    "size": wheel::size(fit.bytes),
-                    "operations": fit.operations,
-                    "files": files,
-                })
-            }
-            Err(file) => serde_json::json!({ "error": file }),
-        };
-        q(&value.to_string())
+        q(&reads::tools(&uris_of(uris), rtl).to_string())
     }
 
     fn read_metadata(&self, uri: &QString) {
         let uri = uri.to_string();
         let qt = self.qt_thread();
-        let queue = host::queue();
         std::thread::spawn(move || {
-            let path = host::to_path(&uri);
-            let result = match queue.runner().read_metadata(&path) {
-                Ok(fields) => serde_json::json!({ "fields": fields }),
-                Err(e) => serde_json::json!({ "error": e.message }),
-            };
+            let result = reads::metadata(&uri);
             // The window may be gone; then nobody is waiting.
             let _ = qt.queue(move |this| this.metadata_read(q(&uri), q(&result.to_string())));
         });
@@ -429,15 +377,8 @@ impl qobject::PivotHost {
     fn read_preview(&self, uri: &QString) {
         let uri = uri.to_string();
         let qt = self.qt_thread();
-        let queue = host::queue();
         std::thread::spawn(move || {
-            let path = host::to_path(&uri);
-            let result = match queue.runner().preview(&path) {
-                Ok(picture) => {
-                    serde_json::json!({ "source": pivot_core::uri::from_path(&picture) })
-                }
-                Err(e) => serde_json::json!({ "error": e.message }),
-            };
+            let result = reads::preview(&uri);
             let _ = qt.queue(move |this| this.preview_read(q(&uri), q(&result.to_string())));
         });
     }
@@ -445,15 +386,8 @@ impl qobject::PivotHost {
     fn read_frame(&self, uri: &QString, seconds: f64) {
         let uri = uri.to_string();
         let qt = self.qt_thread();
-        let queue = host::queue();
         std::thread::spawn(move || {
-            let path = host::to_path(&uri);
-            let result = match queue.runner().preview_at(&path, Some(seconds)) {
-                Ok(picture) => {
-                    serde_json::json!({ "source": pivot_core::uri::from_path(&picture) })
-                }
-                Err(e) => serde_json::json!({ "error": e.message }),
-            };
+            let result = reads::frame(&uri, seconds);
             let _ = qt.queue(move |this| this.frame_read(q(&uri), seconds, q(&result.to_string())));
         });
     }
@@ -467,14 +401,11 @@ impl qobject::PivotHost {
         let call = LATEST.fetch_add(1, Ordering::SeqCst) + 1;
         let uri = uri.to_string();
         let qt = self.qt_thread();
-        let queue = host::queue();
         std::thread::spawn(move || {
-            let path = host::to_path(&uri);
-            let runner = queue.runner();
-            let count = runner.page_count(&path);
+            let count = reads::page_count(&uri);
             let result = match &count {
                 Ok(n) => serde_json::json!({ "count": n }),
-                Err(e) => serde_json::json!({ "error": e.message }),
+                Err(error) => error.clone(),
             };
             let told = uri.clone();
             let _ = qt.queue(move |this| this.pages_read(q(&told), q(&result.to_string())));
@@ -483,12 +414,7 @@ impl qobject::PivotHost {
                 if LATEST.load(Ordering::SeqCst) != call {
                     return;
                 }
-                let result = match runner.page_picture(&path, page) {
-                    Ok(picture) => {
-                        serde_json::json!({ "source": pivot_core::uri::from_path(&picture) })
-                    }
-                    Err(e) => serde_json::json!({ "error": e.message }),
-                };
+                let result = reads::page(&uri, page);
                 let told = uri.clone();
                 let _ = qt.queue(move |this| {
                     this.page_read(q(&told), page as i32, q(&result.to_string()))
@@ -500,19 +426,8 @@ impl qobject::PivotHost {
     fn read_page_picture(&self, uri: &QString, page: i32, size: i32) {
         let uri = uri.to_string();
         let qt = self.qt_thread();
-        let queue = host::queue();
         std::thread::spawn(move || {
-            let path = host::to_path(&uri);
-            let result =
-                match queue
-                    .runner()
-                    .page_picture_at(&path, page.max(1) as u32, size.max(1) as u32)
-                {
-                    Ok(picture) => {
-                        serde_json::json!({ "source": pivot_core::uri::from_path(&picture) })
-                    }
-                    Err(e) => serde_json::json!({ "error": e.message }),
-                };
+            let result = reads::page_picture(&uri, page.max(1) as u32, size.max(1) as u32);
             let _ =
                 qt.queue(move |this| this.page_picture_read(q(&uri), page, q(&result.to_string())));
         });
@@ -521,17 +436,8 @@ impl qobject::PivotHost {
     fn read_timeline(&self, uri: &QString) {
         let uri = uri.to_string();
         let qt = self.qt_thread();
-        let queue = host::queue();
         std::thread::spawn(move || {
-            let path = host::to_path(&uri);
-            let result = match queue.runner().timeline(&path) {
-                Ok(line) => serde_json::json!({
-                    "duration": line.duration,
-                    "strip": line.strip.as_deref().map(pivot_core::uri::from_path),
-                    "video": line.video,
-                }),
-                Err(e) => serde_json::json!({ "error": e.message }),
-            };
+            let result = reads::timeline(&uri);
             let _ = qt.queue(move |this| this.timeline_read(q(&uri), q(&result.to_string())));
         });
     }

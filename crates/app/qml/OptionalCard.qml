@@ -19,6 +19,8 @@ Rectangle {
     property string status: ""
     property real progress: -1
     property bool busy: false
+    // False for something that cannot be turned on here (not installed).
+    property bool switchable: true
     default property alias extra: more.data
     signal toggled(bool on)
 
@@ -64,7 +66,8 @@ Rectangle {
             Column {
                 id: words
                 anchors.left: tile.right; anchors.leftMargin: 14
-                anchors.right: toggle.left; anchors.rightMargin: 12
+                anchors.right: card.switchable ? toggle.left : parent.right
+                anchors.rightMargin: card.switchable ? 12 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 3
                 Row {
@@ -84,6 +87,7 @@ Rectangle {
             }
             Switch {
                 id: toggle
+                visible: card.switchable
                 anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 checked: card.checked
                 Accessible.name: card.title

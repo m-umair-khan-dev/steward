@@ -44,6 +44,31 @@ pub fn latest_page_url() -> String {
     format!("https://github.com/{REPOSITORY}/releases/latest")
 }
 
+/// Pivot's own repository (PX-T02, ADR 0030), where the Extensions page
+/// installs Pivot from. Its final name is the owner's to settle.
+pub const PIVOT_REPOSITORY: &str = "m-umair-khan-dev/pivot";
+
+/// GitHub's latest release of Pivot, and its web page (the fallback).
+pub fn pivot_latest_url() -> String {
+    format!("https://api.github.com/repos/{PIVOT_REPOSITORY}/releases/latest")
+}
+
+pub fn pivot_latest_page_url() -> String {
+    format!("https://github.com/{PIVOT_REPOSITORY}/releases/latest")
+}
+
+/// The .deb of `package` for Ubuntu `ubuntu` in a release
+/// (`pivot_0.2.0-1~ubuntu26.10_amd64.deb`), with the release's
+/// SHA256SUMS. Another package's .deb in the same release is not taken.
+pub fn pick_deb(release: &Release, package: &str, ubuntu: &str) -> Option<(Asset, Asset)> {
+    let prefix = format!("{package}_");
+    let tag = format!("ubuntu{ubuntu}_");
+    let find = |test: &dyn Fn(&str) -> bool| release.assets.iter().find(|a| test(&a.name)).cloned();
+    let deb = find(&|n| n.starts_with(&prefix) && n.ends_with("_amd64.deb") && n.contains(&tag))?;
+    let sums = find(&|n| n == "SHA256SUMS")?;
+    Some((deb, sums))
+}
+
 /// Why a check found no release. The dialog shows one plain message for
 /// now; the reason is logged and kept in the app's state.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -711,6 +736,33 @@ mod tests {
             "assets": names.iter().map(|n| json!({"name": n, "browser_download_url": format!("https://example.invalid/{n}"), "size": 10})).collect::<Vec<_>>(),
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn pivots_deb_for_this_release_only() {
+        let r = release(&[
+            "steward_1.7.0-1~ubuntu26.10_amd64.deb",
+            "pivot_1.7.0-1~ubuntu24.04_amd64.deb",
+            "pivot_1.7.0-1~ubuntu26.10_amd64.deb",
+            "SHA256SUMS",
+        ]);
+        let (deb, sums) = pick_deb(&r, "pivot", "26.10").unwrap();
+        assert_eq!(deb.name, "pivot_1.7.0-1~ubuntu26.10_amd64.deb");
+        assert_eq!(sums.name, "SHA256SUMS");
+        assert!(
+            pick_deb(&r, "pivot", "26.04").is_none(),
+            "no package for that release"
+        );
+        let unsummed = release(&["pivot_1.7.0-1~ubuntu26.10_amd64.deb"]);
+        assert!(
+            pick_deb(&unsummed, "pivot", "26.10").is_none(),
+            "nothing without checksums"
+        );
+        let other = release(&["pivotal_1.7.0-1~ubuntu26.10_amd64.deb", "SHA256SUMS"]);
+        assert!(
+            pick_deb(&other, "pivot", "26.10").is_none(),
+            "another package"
+        );
     }
 
     #[test]

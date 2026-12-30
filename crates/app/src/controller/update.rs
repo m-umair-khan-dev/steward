@@ -76,6 +76,10 @@ pub struct UpdateState {
     /// Turning automatic updates on or off is waiting for the helper (the
     /// .deb's password question).
     auto_pending: bool,
+    /// Installing Pivot from Preferences › Extensions (PX-T02): running,
+    /// and whether the last try failed.
+    pivot_installing: bool,
+    pivot_install_failed: bool,
 }
 
 thread_local! {
@@ -498,6 +502,37 @@ impl Controller {
         }
     }
 
+    /// Install Pivot (PX-T02, ADR 0030). The .deb editions run the helper
+    /// (the administrator password each time), which fetches and checks
+    /// Pivot's newest release itself; the others open Pivot's release page,
+    /// as their own installer brings it.
+    pub fn extension_install(&mut self, id: &str) {
+        if id != "pivot" || self.update.pivot_installing {
+            return;
+        }
+        if let Edition::Deb(_) = edition() {
+            self.update.pivot_installing = true;
+            self.update.pivot_install_failed = false;
+            self.update_helper("install-pivot", |c, ok| {
+                c.update.pivot_installing = false;
+                c.update.pivot_install_failed = !ok;
+            });
+        } else {
+            self.open_page(update::pivot_latest_page_url());
+        }
+        self.mark(dirty::PREFS);
+    }
+
+    /// For the Extensions page: whether Pivot is being installed, the last
+    /// try failed, and this edition installs it itself.
+    pub fn extension_json(&self) -> Value {
+        json!({
+            "installing": self.update.pivot_installing,
+            "failed": self.update.pivot_install_failed,
+            "here": matches!(edition(), Edition::Deb(_)),
+        })
+    }
+
     /// Skip This Version: no reminder until a newer one comes out.
     pub fn update_skip(&mut self) {
         if let Some(release) = &self.update.release {
@@ -518,6 +553,11 @@ impl Controller {
             .unwrap_or_else(|| {
                 format!("https://github.com/{}/releases/latest", update::REPOSITORY)
             });
+        self.open_page(page);
+    }
+
+    /// A release page in the browser (test builds note it instead).
+    fn open_page(&mut self, page: String) {
         #[cfg(feature = "e2e")]
         {
             self.update_opened = page;

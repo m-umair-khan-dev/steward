@@ -113,6 +113,48 @@
     </method>
 
     <!--
+      Wheel, Tools, Read (Version 2): what Pivot's own screens ask, for a
+      host that loads them in its own window (Steward, PX-T03). A program in
+      a Flatpak or snap gets .NotAllowed until the person has allowed it.
+
+      Wheel: the wheel for these files. JSON: "petals" and "more" (each an
+        operation with its angle), "centre" (the text in the middle),
+        "count"; or "error" with the file that does not fit.
+      @rtl: true for a right-to-left layout (the petals run the other way).
+    -->
+    <method name="Wheel">
+      <arg name="uris" type="as" direction="in"/>
+      <arg name="rtl" type="b" direction="in"/>
+      <arg name="model" type="s" direction="out"/>
+    </method>
+
+    <!--
+      Tools: as Wheel, for the tool window: also "operations", "bytes",
+      "size" and "files" (each with "uri", "name", "bytes", "size", "pdf").
+    -->
+    <method name="Tools">
+      <arg name="uris" type="as" direction="in"/>
+      <arg name="rtl" type="b" direction="in"/>
+      <arg name="model" type="s" direction="out"/>
+    </method>
+
+    <!--
+      Read: one reader of the tool window, answered when the engine is done.
+      @kind: "metadata" ("fields"), "preview" ("source", a file:// picture),
+        "frame" (args "seconds"), "pages" ("count"), "page" (args "page"),
+        "page-picture" (args "page", "size"), "timeline" ("duration",
+        "strip", "video"). Any of them may answer "error" instead.
+      @args: JSON object of the reader's numbers, or "{}".
+      Errors: .InvalidArgs for an unknown kind, .NotAllowed.
+    -->
+    <method name="Read">
+      <arg name="kind" type="s" direction="in"/>
+      <arg name="uri" type="s" direction="in"/>
+      <arg name="args" type="s" direction="in"/>
+      <arg name="result" type="s" direction="out"/>
+    </method>
+
+    <!--
       GetAppearance: the look the host uses now, so a client can draw parts
       that match. JSON, appearance.schema.json.
     -->
@@ -127,7 +169,7 @@
     <!-- Engines were installed or removed; capabilities may differ. -->
     <signal name="CapabilitiesChanged"/>
 
-    <!-- Minor version of Pivot1. Starts at 1. -->
+    <!-- Minor version of Pivot1. Starts at 1; 2 adds Wheel, Tools and Read. -->
     <property name="Version" type="u" access="read"/>
 
     <!-- "standalone" or "steward": which host answers. -->
