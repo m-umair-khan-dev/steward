@@ -206,3 +206,33 @@ def test_E10_03_main_menu_style(app):
     wait_for(lambda: app.state()["dark"], "the dark style")
     _menu(app, "Light", opener="Main menu")
     wait_for(lambda: not app.state()["dark"], "the light style")
+
+
+# --- E14-63: the keyboard keeps the focused control in view -------------------
+
+def _in_view(node, top, bottom):
+    ext = node["extents"]
+    return top <= ext[1] and ext[1] + ext[3] <= bottom
+
+
+def test_E14_63_tab_scrolls_the_focused_preference_into_view(app):
+    """P14-T100: Tab through the long Search and Index page reaches the
+    leave-out field below the fold, and the page scrolls so the field is
+    fully in view. Before, it took the keyboard out of sight."""
+    field = "Folder to leave out"
+    _pref_page(app, "Search and Index")
+    box = app.find_node("Preferences", role="dialog")["extents"]
+    # The page starts under the title row; leave a little room at the foot.
+    top, bottom = box[1] + 40, box[1] + box[3] - 8
+    node = app.find_node(field)
+    assert node and not _in_view(node, top, bottom), "the field starts below the fold"
+    for _ in range(80):
+        app.press("Tab")
+        node = app.find_node(field)
+        if node and node.get("focused"):
+            break
+    else:
+        raise AssertionError(f"Tab never reached {field!r}")
+    wait_for(lambda: _in_view(app.find_node(field), top, bottom),
+             "the focused field scrolled into view", timeout=5)
+    assert dialog(app) == "preferences"
