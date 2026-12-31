@@ -661,9 +661,22 @@ td {
   color: var(--ink);
   text-decoration: none;
   font-size: 0.92rem;
+  max-width: 100%;
+}
+
+/* The release's summary stays on one line, so a longer summary never pushes
+   the hero window below the fold; the whole of it is the link's text and its
+   tooltip, and the changelog. */
+.pill-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pill b {
+  flex: none;
+  white-space: nowrap;
   background: var(--button);
   color: #fff;
   border-radius: 999px;
