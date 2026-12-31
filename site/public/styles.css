@@ -3217,6 +3217,11 @@ pre.cmd .copy.done {
   rotate: 45deg;
 }
 
+.sf-note {
+  margin: 0.9rem 0 0;
+  color: var(--sf-dim);
+}
+
 .sf-specs {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -3673,6 +3678,313 @@ pre.cmd .copy.done {
 .js[data-motion="on"] .sf-query.is-playing .sf-results li {
   opacity: calc(clamp(0, (var(--q) - var(--a)) * 30, 1) * clamp(0, (0.98 - var(--q)) * 40, 1));
   scale: calc(0.9 + 0.1 * clamp(0, (var(--q) - var(--a)) * 30, 1));
+}
+
+/* Search by meaning, acted out (AiMeaning.astro, P14-T107). Without motion,
+   or with motion on but off screen, every part rests where the search ends. */
+@property --m {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes sf-mclock {
+  from {
+    --m: 0;
+  }
+
+  to {
+    --m: 1;
+  }
+}
+
+.sf-meaning {
+  display: grid;
+  gap: 0.9rem;
+  container-type: inline-size;
+}
+
+.sm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+@container (max-width: 640px) {
+  .sm-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The map: a picture, laid out left to right in every language. */
+.sm-map {
+  position: relative;
+  direction: ltr;
+  aspect-ratio: 16 / 10;
+  border-radius: 18px;
+  border: 1px solid var(--sf-line);
+  background:
+    radial-gradient(circle at calc(var(--qx) * 1%) calc(var(--qy) * 1%), color-mix(in srgb, var(--ai-a) 12%, transparent), transparent 45%),
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--sf-line) 45%, transparent) 0 1px, transparent 1px 12.5%),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--sf-line) 45%, transparent) 0 1px, transparent 1px 10%),
+    var(--card);
+  overflow: hidden;
+}
+
+.sm-map .g-a { --g: var(--ai-a); }
+.sm-map .g-b { --g: var(--ai-wait); }
+.sm-map .g-c { --g: var(--ai-b); }
+.sm-map .g-d { --g: var(--ai-ok); }
+
+.sm-group {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  width: 38%;
+  aspect-ratio: 1.5;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--g) 22%, transparent), transparent);
+}
+
+.sm-group em {
+  position: absolute;
+  left: 50%;
+  bottom: 2%;
+  translate: -50% 0;
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sf-dim);
+}
+
+.sm-file {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  translate: -0.4rem -50%;
+  font-size: 0.74rem;
+  color: var(--sf-dim);
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.sm-file i {
+  flex: none;
+  width: 0.62rem;
+  height: 0.62rem;
+  border-radius: 50%;
+  background: var(--g);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--g) 22%, transparent);
+}
+
+/* Names on the right half hang to the left of their dot. */
+.sm-file.left {
+  flex-direction: row-reverse;
+  translate: calc(-100% + 0.4rem) -50%;
+}
+
+.sm-file.hit {
+  color: var(--sf-ink);
+  font-weight: 650;
+  --lit: 1;
+}
+
+.sm-file.hit i {
+  box-shadow: 0 0 0 calc(3px + 3px * var(--lit)) color-mix(in srgb, var(--ai-a) 30%, transparent);
+}
+
+.sm-score {
+  font-size: 0.68rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--ai-a);
+  color: var(--card);
+  opacity: var(--lit);
+}
+
+.sm-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.sm-links line {
+  stroke: var(--ai-a);
+  stroke-width: 2;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.sm-query {
+  --p: 1;
+  position: absolute;
+  left: calc((50 + (var(--qx) - 50) * var(--p)) * 1%);
+  top: calc((50 + (var(--qy) - 50) * var(--p)) * 1%);
+  translate: -50% -50%;
+  z-index: 2;
+}
+
+.sm-query i {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  rotate: 45deg;
+  border-radius: 3px;
+  background: linear-gradient(135deg, var(--ai-a), var(--ai-b));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--ai-a) 25%, transparent), 0 4px 14px color-mix(in srgb, var(--ai-a) 40%, transparent);
+}
+
+.sm-ring {
+  --r: 1;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9rem;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  scale: var(--r);
+  border-radius: 50%;
+  border: 1.5px dashed color-mix(in srgb, var(--ai-a) 55%, transparent);
+  opacity: 0.8;
+}
+
+/* What each way of searching found. */
+.sm-side {
+  display: grid;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.sm-row {
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  border: 1px solid var(--sf-line);
+  background: var(--card);
+}
+
+.sm-head {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sf-dim);
+}
+
+.sm-none {
+  margin: 0;
+  color: var(--sf-dim);
+  font-style: italic;
+}
+
+.sm-results {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.sm-results li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.2rem auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.sm-results li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sm-bar {
+  height: 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sf-line) 70%, transparent);
+  overflow: hidden;
+}
+
+.sm-bar span {
+  display: block;
+  height: 100%;
+  width: calc(var(--s) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ai-a), var(--ai-b));
+}
+
+.sm-results b {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
+}
+
+@container (max-width: 520px) {
+  .sm-map {
+    aspect-ratio: 4 / 3;
+  }
+
+  .sm-file:not(.hit) .sm-name,
+  .sm-group em {
+    display: none;
+  }
+}
+
+/* The clock: type (0.04–0.22), no words (0.24), fly in (0.30–0.42), reach
+   out (0.42–0.50), then the three nearest one by one (--a), and rest. */
+.js[data-motion="on"] .sf-meaning.is-playing {
+  animation: sf-mclock 12s linear infinite;
+  --out: clamp(0, (0.98 - var(--m)) * 40, 1);
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sf-typed {
+  width: calc(var(--len) * 1ch * clamp(0, (var(--m) - 0.04) * 5.6, 1));
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sf-caret {
+  animation: sf-blink 0.9s steps(1) infinite;
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sm-words {
+  opacity: calc(0.35 + 0.65 * clamp(0, (var(--m) - 0.24) * 30, 1) * var(--out));
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sm-none {
+  opacity: calc(clamp(0, (var(--m) - 0.24) * 30, 1) * var(--out));
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sm-query {
+  --t: clamp(0, (var(--m) - 0.3) * 8.4, 1);
+  --p: calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
+  opacity: calc(clamp(0, (var(--m) - 0.27) * 30, 1) * var(--out));
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sm-ring {
+  --r: clamp(0.1, (var(--m) - 0.42) * 12.5, 1);
+  opacity: calc(0.8 * clamp(0, (var(--m) - 0.42) * 30, 1));
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sm-links line {
+  opacity: calc(clamp(0, (var(--m) - var(--a)) * 20, 1) * var(--out));
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sm-file.hit {
+  --lit: calc(clamp(0, (var(--m) - var(--a) - 0.04) * 30, 1) * var(--out));
+}
+
+.js[data-motion="on"] .sf-meaning.is-playing .sm-results li {
+  opacity: calc(clamp(0, (var(--m) - var(--a) - 0.04) * 30, 1) * var(--out));
+  translate: 0 calc(0.4rem * (1 - clamp(0, (var(--m) - var(--a) - 0.04) * 30, 1)));
 }
 
 /* The AI page's hero. */

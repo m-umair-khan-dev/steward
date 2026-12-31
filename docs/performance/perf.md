@@ -169,6 +169,10 @@ What can be done, by what it saves:
 With 1 and 2 together, the indexer would hold an estimated 150–200 MB while
 reading instead of 582 MB.
 
+**Measured after P14-T99** (both done), on the test laptop's real desktop with
+the larger model loaded: the indexer holds **216 MB** private (232 MB RSS);
+the first search takes 52 ms, the next 21 ms.
+
 ONNX Runtime does not read our current `.onnx` files in place: they hold
 their weights inside, and only weights kept in a separate file are mapped.
 Its own `.ort` format can be used in place too, but only when the program

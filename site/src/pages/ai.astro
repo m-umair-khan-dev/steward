@@ -5,6 +5,7 @@
 import Base from "../layouts/Base.astro";
 import AiGate from "../components/AiGate.astro";
 import AiQuery from "../components/AiQuery.astro";
+import AiMeaning from "../components/AiMeaning.astro";
 import { u } from "../lib/url";
 
 const langs = [
@@ -32,7 +33,7 @@ const config = `{
     <ul class="sf-status" aria-label="Status">
       <li>Plain-language search · in 1.6</li>
       <li>AI assistant gate · in 1.6</li>
-      <li class="dev">Meaning model · in development</li>
+      <li>Search by meaning · in 1.9</li>
     </ul>
 
     <div class="sf-section">
@@ -57,13 +58,17 @@ const config = `{
         </div>
       </div>
       <div class="hud" style="margin-top: 1.2rem">
-        <p class="hud-label">Next · in development</p>
+        <p class="hud-label">Search by meaning · optional</p>
         <h3>A small model that understands meaning</h3>
-        <p>A second, optional step: a model that finds “rental contract” in a file called “Lease agreement.pdf”, or “Rechnung” when you typed “invoice”. It runs on your processor, with no cloud and no account. It is downloaded only after you agree, with its size and source shown, and deleted when you turn it off.</p>
+        <p>Words only find words. A small model reads each file name and places it by what it means, so “rental contract” finds a file called “Lease agreement.pdf”, and “invoice” finds “Rechnung”. It runs on your processor, with no cloud and no account.</p>
+        <AiMeaning />
+        <p class="sf-note">Each name becomes a list of numbers that holds its meaning: 384 of them with the smaller model, 768 with the larger. Names with similar meaning get similar numbers, in any of about a hundred languages, and a search finds the names closest to it.</p>
         <dl class="sf-specs">
-          <dt>Model</dt><dd>multilingual-e5-small (MIT licence)</dd>
-          <dt>Size</dt><dd>about 120 MB, downloaded only with your consent</dd>
+          <dt>Model</dt><dd>multilingual-e5-small or -base (MIT licence); Steward picks the one your computer runs well</dd>
+          <dt>Size</dt><dd>134 MB or 295 MB, downloaded only after you agree, with its size and source shown</dd>
+          <dt>Reads</dt><dd>your own files’ names: not installed software, caches, system folders or what you leave out</dd>
           <dt>Runs on</dt><dd>your CPU, in the background, at the lowest priority</dd>
+          <dt>Memory</dt><dd>about 216 MB while reading with the larger model, read in place from disk; the model leaves memory after a long idle</dd>
           <dt>Removed</dt><dd>the moment you turn it off, with everything it made</dd>
         </dl>
       </div>

@@ -27,11 +27,16 @@ test("the AI page shows both optional features, honestly, and its scenes rest wh
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("ai/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("AI that asks first");
-  await expect(page.getByText("Meaning model · in development")).toBeVisible();
+  await expect(page.getByText("Search by meaning · in 1.9")).toBeVisible();
   await expect(page.getByRole("img", { name: /^Animation: an AI assistant reaches Steward/ })).toBeVisible();
   await expect(page.getByRole("img", { name: /^Animation: typing “pdf from last week/ })).toBeVisible();
   // With motion off the log is all there to read.
   await expect(page.getByText("✕ REFUSED · secret file")).toBeVisible();
+  // Search by meaning rests on its result: no word matches, three by meaning.
+  const meaning = page.getByRole("img", { name: /^Animation: typing “rental contract” finds no file by its words/ });
+  await expect(meaning).toBeVisible();
+  await expect(meaning.locator(".sm-results li")).toHaveText([/Lease agreement\.pdf/, /Mietvertrag 2025\.pdf/, /Tenancy terms\.odt/]);
+  await expect(meaning.locator(".sm-results li").first()).toHaveCSS("opacity", "1");
   await expect(page.getByText("Steward guards its own door")).toBeVisible();
   expect(errors).toEqual([]);
   // The home page's band leads here.
