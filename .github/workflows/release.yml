@@ -20,6 +20,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      arch_for:
+        description: "Attach the Arch package to this existing release (e.g. 1.17.0), built from its tag with main's packaging/arch; empty for a normal run"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -225,6 +230,43 @@ jobs:
           name="steward-file-manager-${VERSION}-1-x86_64.pkg.tar.zst"
           (cd dist/arch && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
           gh release upload "v$VERSION" "dist/arch/$name" "dist/arch/$name.sha256" --clobber
+
+  arch-again:
+    name: Arch package for an existing release
+    # By hand (Actions › Release › Run workflow › arch_for), when a release's
+    # Arch job failed after the release was made: the tag stays as it is, the
+    # package is built from it with main's packaging/arch (where the fix is)
+    # and attached, as the arch job would have done (P14-T105).
+    if: github.event_name == 'workflow_dispatch' && inputs.arch_for != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      actions: write
+    env:
+      VERSION: ${{ inputs.arch_for }}
+      GH_TOKEN: ${{ github.token }}
+      STEWARD_ONEDRIVE_CLIENT_ID: ${{ vars.STEWARD_ONEDRIVE_CLIENT_ID }}
+      STEWARD_ONEDRIVE_TENANT: ${{ vars.STEWARD_ONEDRIVE_TENANT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The release's tag, with main's Arch packaging
+        run: |
+          gh release view "v$VERSION" >/dev/null
+          git checkout "v$VERSION"
+          git checkout origin/main -- packaging/arch
+          git -c user.name=ci -c user.email=ci@localhost commit -qm "main's packaging/arch on v$VERSION"
+      - name: Build, install and start it in a clean Arch Linux
+        run: make arch-test
+      - name: Sum it and attach it to the release
+        run: |
+          name="steward-file-manager-${VERSION}-1-x86_64.pkg.tar.zst"
+          (cd dist/arch && sha256sum "$name" > "$name.sha256" && cat "$name.sha256")
+          gh release upload "v$VERSION" "dist/arch/$name" "dist/arch/$name.sha256" --clobber
+      - name: The website lists the new download
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   website:
     name: website with the new downloads
