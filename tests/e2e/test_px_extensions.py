@@ -12,6 +12,8 @@ from harness.wait import wait_for
 
 from test_pv3_pivot import open_with_selection, subtitles, wheel_showing
 
+INSTALLED = "Installed. Pivot works in Files and in its own window; a later Steward will use it inside Steward too."
+
 # How Qt's Switch reaches the accessibility tree, by release.
 SWITCH = ("check box", "toggle button", "switch")
 
@@ -68,8 +70,7 @@ def test_PVX_02_a_steward_without_pivot_says_whether_it_is_installed(app_factory
     service.parent.mkdir(parents=True, exist_ok=True)
     service.write_text("[D-BUS Service]\nName=io.github.m_umair_khan_dev.pivot\nExec=/bin/false\n")
     open_extensions(app)
-    wait_for(lambda: app.find_node("Installed, but this Steward cannot use it yet. A later Steward will.",
-                                   within="Preferences"), "the card sees the installed Pivot")
+    wait_for(lambda: app.find_node(INSTALLED, within="Preferences"), "the card sees the installed Pivot")
 
 
 def stand_in(tmp_path, home, works: bool):
@@ -106,8 +107,7 @@ def test_PVX_03_install_pivot_from_the_card(app_factory, home, tmp_path):
                                  "STEWARD_UPDATE_HELPER": str(works)})
     open_extensions(app)
     app.a11y_click("Install Pivot", role="button", within="Preferences")
-    wait_for(lambda: app.find_node("Installed, but this Steward cannot use it yet. A later Steward will.",
-                                   within="Preferences"), "the card sees Pivot once it is in")
+    wait_for(lambda: app.find_node(INSTALLED, within="Preferences"), "the card sees Pivot once it is in")
     assert not app.find_node("Install Pivot", role="button", within="Preferences"), "no button once installed"
     assert log2.read_text().split() == ["install-pivot"]
 
@@ -148,3 +148,30 @@ def test_PVX_06_pivot_opens_its_window_for_other_apps_only_when_chosen(app, home
     assert json.loads(settings.read_text())["opens"] == "window", "each setting keeps the other"
     app.a11y_click(label, within="Preferences")
     wait_for(lambda: json.loads(settings.read_text()).get("opens") == "wheel", "back to the wheel")
+
+
+def test_PVX_07_a_pivot_installed_alone_shows_its_window_setting(app_factory, home):
+    """A Steward without Pivot inside still shows Pivot's own setting once
+    Pivot is installed, and saves it in Pivot's settings file; Steward's
+    colours and the Shift drag need Pivot inside, so they stay hidden
+    (P14-T112)."""
+    settings = home / ".config" / "pivot" / "settings.json"
+    app = app_factory(extra_env={"STEWARD_TEST_NO_PIVOT": "1"})
+    label = "Open files from other apps in Pivot’s window"
+    open_extensions(app)
+    assert app.find_node("Not installed.", within="Preferences")
+    assert not app.find_node(label, within="Preferences"), "nothing to set without Pivot"
+    app.press("escape")
+    wait_for(lambda: not app.state()["active_window"]["dialog"], "Preferences to close")
+
+    service = home / ".local" / "share" / "dbus-1" / "services" / "io.github.m_umair_khan_dev.pivot.service"
+    service.parent.mkdir(parents=True, exist_ok=True)
+    service.write_text("[D-BUS Service]\nName=io.github.m_umair_khan_dev.pivot\nExec=/bin/false\n")
+    open_extensions(app)
+    wait_for(lambda: app.find_node(INSTALLED, within="Preferences"), "the card sees the installed Pivot")
+    wait_for(lambda: app.find_node(label, within="Preferences"), "Pivot's window setting")
+    assert not app.find_node("Pivot’s own", role="button", within="Preferences"), "no colours without Pivot inside"
+    assert not app.find_node("Tap Shift while dragging to convert", within="Preferences"), "no Shift drag either"
+    app.a11y_click(label, within="Preferences")
+    wait_for(lambda: settings.exists() and json.loads(settings.read_text()).get("opens") == "window",
+             "saved in Pivot's settings")

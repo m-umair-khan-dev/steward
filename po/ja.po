@@ -2192,8 +2192,8 @@ msgid "Installed software, code, caches and the system's folders are left out on
 msgstr "インストールされたソフトウェア、コード、キャッシュ、システムのフォルダーは自動的に除外されます。名前での検索では引き続きすべて見つかります。"
 
 #: crates/app/qml/PreferencesDialog.qml:399
-msgid "Installed, but this Steward cannot use it yet. A later Steward will."
-msgstr "インストール済みですが、この Steward ではまだ使えません。今後の Steward で使えるようになります。"
+msgid "Installed. Pivot works in Files and in its own window; a later Steward will use it inside Steward too."
+msgstr "インストール済みです。Pivot は「ファイル」と専用のウィンドウで動作します。今後の Steward では Steward の中でも使えるようになります。"
 
 #: crates/app/src/controller/clean.rs:81
 msgid "Installer packages for apps that are already installed. Ticked only when they are in Downloads or on the Desktop, more than a week old, and not newer than what is installed."

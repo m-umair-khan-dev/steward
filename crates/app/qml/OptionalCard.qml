@@ -21,6 +21,9 @@ Rectangle {
     property bool busy: false
     // False for something that cannot be turned on here (not installed).
     property bool switchable: true
+    // Whether the settings under the card show: while it is on, unless the
+    // card says otherwise (an extension installed on its own, P14-T112).
+    property bool showExtra: checked
     default property alias extra: more.data
     signal toggled(bool on)
 
@@ -152,7 +155,7 @@ Rectangle {
 
         Column {
             id: more
-            visible: card.checked && children.length > 0
+            visible: card.showExtra && children.length > 0
             width: parent.width
             spacing: 8
         }

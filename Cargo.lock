@@ -2524,8 +2524,8 @@ checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
 name = "pivot-core"
-version = "0.1.0"
-source = "git+https://github.com/m-umair-khan-dev/pivot?rev=bd70b0b57b7e8690b2a61d20162a0d03781b3c08#bd70b0b57b7e8690b2a61d20162a0d03781b3c08"
+version = "0.2.0"
+source = "git+https://github.com/m-umair-khan-dev/pivot?rev=b4e9b42867568ad3b433141c94f7faff5ad0fce4#b4e9b42867568ad3b433141c94f7faff5ad0fce4"
 dependencies = [
  "rustix",
  "serde",
@@ -2534,8 +2534,8 @@ dependencies = [
 
 [[package]]
 name = "pivot-ui"
-version = "0.1.0"
-source = "git+https://github.com/m-umair-khan-dev/pivot?rev=bd70b0b57b7e8690b2a61d20162a0d03781b3c08#bd70b0b57b7e8690b2a61d20162a0d03781b3c08"
+version = "0.2.0"
+source = "git+https://github.com/m-umair-khan-dev/pivot?rev=b4e9b42867568ad3b433141c94f7faff5ad0fce4#b4e9b42867568ad3b433141c94f7faff5ad0fce4"
 dependencies = [
  "cxx",
  "cxx-qt",
@@ -2551,8 +2551,8 @@ dependencies = [
 
 [[package]]
 name = "pivot-update"
-version = "0.1.0"
-source = "git+https://github.com/m-umair-khan-dev/pivot?rev=bd70b0b57b7e8690b2a61d20162a0d03781b3c08#bd70b0b57b7e8690b2a61d20162a0d03781b3c08"
+version = "0.2.0"
+source = "git+https://github.com/m-umair-khan-dev/pivot?rev=b4e9b42867568ad3b433141c94f7faff5ad0fce4#b4e9b42867568ad3b433141c94f7faff5ad0fce4"
 dependencies = [
  "gio",
  "glib",
@@ -3008,7 +3008,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 
 [[package]]
 name = "steward"
-version = "1.18.0"
+version = "1.18.1"
 dependencies = [
  "cxx",
  "cxx-qt",
@@ -3025,14 +3025,14 @@ dependencies = [
 
 [[package]]
 name = "steward-cli"
-version = "1.18.0"
+version = "1.18.1"
 dependencies = [
  "steward-core",
 ]
 
 [[package]]
 name = "steward-cloud"
-version = "1.18.0"
+version = "1.18.1"
 dependencies = [
  "base64",
  "fuser",
@@ -3051,7 +3051,7 @@ dependencies = [
 
 [[package]]
 name = "steward-core"
-version = "1.18.0"
+version = "1.18.1"
 dependencies = [
  "ammonia",
  "blake3",
@@ -3073,7 +3073,7 @@ dependencies = [
 
 [[package]]
 name = "steward-indexer"
-version = "1.18.0"
+version = "1.18.1"
 dependencies = [
  "gio",
  "glib",
