@@ -102,7 +102,9 @@ Menu {
         quickNatural = next
     }
     readonly property real quickLabel: buttons.reduce((w, e) => Math.max(w, quickNatural[e.text || ""] || 0), 0)
-    readonly property real quickWidth: Math.min(112, Math.max(66, Math.ceil(quickLabel) + 8))
+    // A label's room is its button less the button's padding (2 a side)
+    // and the label's inset (2 a side), plus 2 to spare.
+    readonly property real quickWidth: Math.min(112, Math.max(66, Math.ceil(quickLabel) + 10))
     readonly property real quickRow: buttons.length * quickWidth + leftPadding + rightPadding
 
     width: Math.min(Math.max(220, quickRow, Math.ceil(wanted)),
@@ -252,7 +254,7 @@ Menu {
             id: bar
             readonly property real each: Math.floor(width / Math.max(1, root.buttons.length))
             // A label too long for one line gets a second: the row grows by it.
-            readonly property bool twoLines: root.quickLabel > each - 4
+            readonly property bool twoLines: root.quickLabel > each - 8
             width: root.availableWidth
             height: 64 + (twoLines ? Math.ceil(quickMetrics.lineSpacing) : 0)
             Row {
@@ -265,6 +267,10 @@ Menu {
                         required property var modelData
                         width: bar.each
                         height: bar.height - 8
+                        // The style pads a menu item's sides; the label's room
+                        // is counted with this padding (quickWidth).
+                        leftPadding: 2
+                        rightPadding: 2
                         text: modelData.text || ""
                         enabled: modelData.enabled !== false
                         // Read by tests and screen readers as the command it is.
