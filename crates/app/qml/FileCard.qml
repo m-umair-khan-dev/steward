@@ -115,8 +115,9 @@ Item {
                 source: root.appIcon && !root.thumb ? "file://" + root.appIcon : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
-                sourceSize.width: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
-                sourceSize.height: sourceSize.width
+                // Square, set whole: one side bound to the other is a loop.
+                readonly property int side: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
+                sourceSize: Qt.size(side, side)
             }
             Image {
                 id: image

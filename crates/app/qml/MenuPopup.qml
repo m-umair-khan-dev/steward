@@ -92,8 +92,16 @@ Menu {
     // label is read from the labels themselves, as drawn: FontMetrics came
     // out narrower than the text (E11-45).
     FontMetrics { id: quickMetrics; font.pixelSize: Theme.px(12) }
-    property real quickLabel: 0
-    function noteQuickLabel(natural) { if (natural > quickLabel) quickLabel = natural }
+    // Natural width by label text, noted by each label as it is made; the
+    // list's own buttons pick theirs (rebuilt when undo or paste changes).
+    property var quickNatural: ({})
+    function noteQuickLabel(text, natural) {
+        if (quickNatural[text] === natural) return
+        const next = Object.assign({}, quickNatural)
+        next[text] = natural
+        quickNatural = next
+    }
+    readonly property real quickLabel: buttons.reduce((w, e) => Math.max(w, quickNatural[e.text || ""] || 0), 0)
     readonly property real quickWidth: Math.min(112, Math.max(66, Math.ceil(quickLabel) + 8))
     readonly property real quickRow: buttons.length * quickWidth + leftPadding + rightPadding
 
@@ -289,8 +297,8 @@ Menu {
                                 visible: false
                                 text: button.text
                                 font: label.font
-                                onImplicitWidthChanged: root.noteQuickLabel(implicitWidth)
-                                Component.onCompleted: root.noteQuickLabel(implicitWidth)
+                                onImplicitWidthChanged: root.noteQuickLabel(text, implicitWidth)
+                                Component.onCompleted: root.noteQuickLabel(text, implicitWidth)
                             }
                             Text {
                                 id: label
@@ -449,8 +457,6 @@ Menu {
     property Item quickBar: null
     readonly property int offset: quickBar ? 1 : 0
     onButtonsChanged: {
-        // Measured again from the new labels.
-        quickLabel = 0
         if (buttons.length && !quickBar) {
             quickBar = quickComponent.createObject(root.contentItem)
             insertItem(0, quickBar)
