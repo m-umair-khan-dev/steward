@@ -283,6 +283,15 @@ Menu {
                                 size: 20
                                 color: button.enabled ? Theme.ink : Theme.disabled
                             }
+                            // The label on one line and unconstrained, in the
+                            // label's own font: how wide it wants to be.
+                            Text {
+                                visible: false
+                                text: button.text
+                                font: label.font
+                                onImplicitWidthChanged: root.noteQuickLabel(implicitWidth)
+                                Component.onCompleted: root.noteQuickLabel(implicitWidth)
+                            }
                             Text {
                                 id: label
                                 anchors.horizontalCenter: parent.horizontalCenter
@@ -292,9 +301,6 @@ Menu {
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
-                                // Its natural width, unwrapped, whatever its own width.
-                                onImplicitWidthChanged: root.noteQuickLabel(implicitWidth)
-                                Component.onCompleted: root.noteQuickLabel(implicitWidth)
                                 text: button.text
                                 color: button.enabled ? Theme.muted : Theme.disabled
                                 font.pixelSize: Theme.px(12)

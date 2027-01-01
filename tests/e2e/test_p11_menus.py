@@ -12,7 +12,7 @@ open in submenus. The background menu groups View and Sort By as submenus.
 import pytest
 from gi.repository import GLib
 
-from harness.wait import wait_for
+from harness.wait import WaitTimeout, wait_for
 from test_p14_coverage import LANGUAGES, translations
 
 
@@ -118,10 +118,22 @@ def test_E11_45_quick_button_labels_are_never_cut_short(app_factory, home, lang)
     app.open_folder(home / "Downloads")
 
     def cut_short(names):
+        """The buttons still cut short once the row has settled: the width
+        follows the labels a frame after the menu opens."""
         names = [t.get(n, n) for n in names]
-        found = wait_for(lambda: (b := _quick_buttons(app, names)) and len(b) == len(names) and b,
-                         f"the quick buttons {names}")
-        return {n: node["description"] for n, node in found.items() if node["description"]}
+        wait_for(lambda: len(_quick_buttons(app, names)) == len(names), f"the quick buttons {names}")
+        cut = {}
+
+        def settled():
+            cut.clear()
+            cut.update({n: node["description"] for n, node in _quick_buttons(app, names).items()
+                        if node["description"]})
+            return not cut
+        try:
+            wait_for(settled, "every quick label whole", 5)
+        except WaitTimeout:
+            pass
+        return cut
 
     app.mouse_click(t.get("Main menu", "Main menu"), role="button")
     assert not cut_short(["Undo", "Redo", "New Folder", "Paste", "Select All"])
