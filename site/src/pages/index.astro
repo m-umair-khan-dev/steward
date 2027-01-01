@@ -97,7 +97,7 @@ const faq = [
 ---
 <Base title="Steward" description="Steward is the file manager for Ubuntu that keeps folders tidy: tabs, a column view, colour tags, a command palette, Tidy with a plan first, and Undo for everything." wide>
   <section class="hero">
-    <a class="pill reveal" href={u(`changelog/#v${latest.data.version}`)}><b>New in {minor}</b> {latest.data.summary.replace(/\.$/, "")} →</a>
+    <a class="pill reveal" href={u(`changelog/#v${latest.data.version}`)} title={latest.data.summary}><b>New in {minor}</b> <span class="pill-text">{latest.data.summary.replace(/\.$/, "")}</span> →</a>
     <h1 class="reveal" style="--delay: .05s">Your files, <span class="glow">calm and in order.</span></h1>
     <p class="lead reveal" style="--delay: .1s">Steward is the file manager for Ubuntu that tidies the mess, shows you the plan before anything moves, and puts everything back with one Undo.</p>
     <p class="actions reveal" style="--delay: .15s">

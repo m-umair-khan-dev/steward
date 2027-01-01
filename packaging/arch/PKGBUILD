@@ -47,6 +47,11 @@ build() {
   export RUSTUP_TOOLCHAIN=stable CARGO_TARGET_DIR=target QMAKE=qmake6
   # Software Update fetches the next Arch package from GitHub's releases.
   export STEWARD_EDITION=arch
+  # Thin LTO in four units, as every release was built before P14-T94: fat
+  # LTO in one unit compiles Steward's two largest crates side by side in
+  # more than 6 GB, and many people build this package on an 8 GB laptop
+  # (P14-T105). Measured, thin and fat differ in binary size only (8%).
+  export CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4
   cargo build --frozen --release --ignore-rust-version -p steward -p steward-indexer -p steward-cloud
   while read -r lang; do
     [ -n "$lang" ] && [ "$lang" != "en@pseudo" ] || continue

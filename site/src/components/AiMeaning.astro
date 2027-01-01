@@ -1,0 +1,80 @@
+---
+// SPDX-FileCopyrightText: 2026 Muhammad Umair Khan <umair.ims19@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// Search by meaning, acted out (P14-T107; checked in site/tests/site.spec.ts): file names sit on a map where
+// names that mean the same are close, whatever their language. A search is
+// typed, finds no file by its words, then drops onto the map beside the
+// names it means and links the three nearest. Its own 12-second clock
+// (--m, styles.css); with motion off it rests on the finished search.
+const query = "rental contract";
+// x and y in per cent of the map. `hit` is the rank among the results.
+const files = [
+  { name: "Lease agreement.pdf", x: 63, y: 24, group: "a", hit: 1, score: "0.91" },
+  { name: "Mietvertrag 2025.pdf", x: 85, y: 17, group: "a", hit: 2, score: "0.88", lang: "de" },
+  { name: "Tenancy terms.odt", x: 80, y: 41, group: "a", hit: 3, score: "0.84" },
+  { name: "Flights to Lisbon.pdf", x: 17, y: 20, group: "b" },
+  { name: "Packing list.txt", x: 30, y: 33, group: "b" },
+  { name: "Hotel booking.pdf", x: 12, y: 42, group: "b" },
+  { name: "Invoice 0412.pdf", x: 66, y: 70, group: "c" },
+  { name: "Rechnung März.pdf", x: 84, y: 80, group: "c", lang: "de" },
+  { name: "Bank statement.pdf", x: 60, y: 87, group: "c" },
+  { name: "Lasagne recipe.md", x: 20, y: 68, group: "d" },
+  { name: "Pancakes.txt", x: 34, y: 80, group: "d" },
+  { name: "Shopping list.txt", x: 13, y: 88, group: "d" },
+];
+const groups = [
+  { id: "a", label: "Home", x: 76, y: 28 },
+  { id: "b", label: "Travel", x: 20, y: 31 },
+  { id: "c", label: "Money", x: 70, y: 79 },
+  { id: "d", label: "Cooking", x: 22, y: 79 },
+];
+const hits = files.filter((f) => f.hit).sort((a, b) => a.hit! - b.hit!);
+// Where the search lands: between its three nearest names.
+const at = { x: 72, y: 28 };
+---
+<div class="sf-scene sf-meaning demo" role="img"
+     aria-label={`Animation: typing “${query}” finds no file by its words. By meaning it finds ${hits.map((h) => `${h.name} (${h.score})`).join(", ")}: names that mean a rental contract, one of them in German, placed close to the search on a map of file names grouped by meaning.`}
+     style={`--qx: ${at.x}; --qy: ${at.y}`}>
+  <div class="sf-box">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+    <span class="sf-typed" style={`--len: ${query.length}`}>{query}</span><span class="sf-caret"></span>
+  </div>
+
+  <div class="sm-body">
+    <div class="sm-map">
+      {groups.map((g) => (
+        <span class={`sm-group g-${g.id}`} style={`--x: ${g.x}; --y: ${g.y}`}><em>{g.label}</em></span>
+      ))}
+      <svg class="sm-links" viewBox="0 0 100 100" preserveAspectRatio="none">
+        {hits.map((h, i) => (
+          <line x1={at.x} y1={at.y} x2={h.x} y2={h.y} style={`--a: ${0.5 + i * 0.06}`} />
+        ))}
+      </svg>
+      {files.map((f) => (
+        <span class={`sm-file g-${f.group}${f.hit ? " hit" : ""}${f.x > 55 ? " left" : ""}`} lang={f.lang}
+              style={`--x: ${f.x}; --y: ${f.y}${f.hit ? `; --a: ${0.5 + (f.hit - 1) * 0.06}` : ""}`}>
+          <i></i><span class="sm-name">{f.name}</span>{f.hit && <b class="sm-score">{f.score}</b>}
+        </span>
+      ))}
+      <span class="sm-query"><i></i><span class="sm-ring"></span></span>
+    </div>
+
+    <div class="sm-side">
+      <div class="sm-row sm-words">
+        <p class="sm-head">By its words</p>
+        <p class="sm-none">No name has “rental” or “contract”</p>
+      </div>
+      <div class="sm-row">
+        <p class="sm-head">By meaning</p>
+        <ol class="sm-results">
+          {hits.map((h, i) => (
+            <li style={`--a: ${0.5 + i * 0.06}; --s: ${h.score}`} lang={h.lang}>
+              <span>{h.name}</span><span class="sm-bar"><span></span></span><b>{h.score}</b>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>

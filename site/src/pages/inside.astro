@@ -27,24 +27,29 @@ const chapters = [
 ];
 
 // Measured with `make perf`: release build, Ubuntu 26.10 dev container,
-// software OpenGL (docs/performance/perf.md; P14-T64 to T69 in docs/progress/).
+// software OpenGL; memory on a test laptop's real desktop, as private memory
+// (USS). docs/performance/perf.md; P14-T64 to T69 and T84 to T101 in
+// docs/progress/.
 const metrics = [
-  { value: 0.53, digits: 2, unit: "s", label: "Warm launch to a usable window", note: "Median of 5. It was 1.1 s before December’s start-up work." },
+  { value: 0.29, digits: 2, unit: "s", label: "Warm launch to a usable window", note: "Median of 5. It was 1.1 s at the start of December." },
   { value: 27, digits: 0, unit: "ms", label: "Search per keystroke, 1 million names", note: "95th percentile; the slowest was 33 ms. The goal is under 50 ms." },
   { value: 0.41, digits: 2, unit: "s", label: "Copy 1,500 small files", note: "At most. One disk sync per job instead of one per file; it took up to 8.9 s." },
-  { value: 100, digits: 0, unit: "ms", label: "Longest wait for a burst of changes", note: "Changes in an open folder are applied in batches, so 3,000 new files no longer freeze the window." },
+  { value: 61, digits: 0, unit: "MB", label: "Steward’s own memory, one window", note: "Private memory on a real desktop, idle. It was 154 MB before the memory work." },
 ];
 const before = [
-  { label: "Warm launch", was: 1107, now: 531, text: "1,107 → 531 ms" },
-  { label: "Cold launch", was: 1897, now: 1404, text: "1,897 → 1,404 ms" },
+  { label: "Warm launch", was: 1107, now: 287, text: "1,107 → 287 ms" },
+  { label: "Cold launch", was: 1897, now: 818, text: "1,897 → 818 ms" },
+  { label: "10,000-file folder: first cards", was: 1447, now: 878, text: "1,447 → 878 ms" },
+  { label: "Steward’s memory, real desktop", was: 154, now: 61, text: "154 → 61 MB" },
+  { label: "Search model’s memory", was: 1154, now: 216, text: "1,154 → 216 MB" },
   { label: "Copy 1,500 small files", was: 8900, now: 410, text: "2.7–8.9 s → 0.29–0.41 s" },
   { label: "1,000 changes in an open folder", was: 920, now: 127, text: "920 → 116–127 ms" },
 ];
 const targets = [
-  { what: "Launch to a usable window, warm", goal: "under 0.5 s", got: "0.53 s", status: "close", word: "Close" },
+  { what: "Launch to a usable window, warm", goal: "under 0.5 s", got: "0.29 s", status: "met", word: "Met" },
   { what: "Search as you type, 1 million entries", goal: "under 50 ms a keystroke", got: "27 ms (p95)", status: "met", word: "Met" },
-  { what: "A folder of 10,000 items: first cards", goal: "under 150 ms", got: "1.0 s", status: "missed", word: "Missed" },
-  { what: "Memory, idle, one window", goal: "under 150 MB", got: "401 MB in the container", status: "open", word: "Not known on real hardware" },
+  { what: "A folder of 10,000 items: first cards", goal: "under 150 ms", got: "0.88 s", status: "missed", word: "Missed" },
+  { what: "Memory, idle, one window", goal: "under 150 MB", got: "61 MB private, real desktop", status: "met", word: "Met" },
   { what: "First index of a large home folder", goal: "in the background, app usable", got: "nice 19, idle I/O", status: "open", word: "Not timed yet" },
 ];
 
@@ -71,6 +76,8 @@ const commands = [
   { what: "Start the local stack (Collector, Jaeger, Prometheus, Grafana)", cmd: "make observe" },
   { what: "Run Steward with its spans going to the stack", cmd: "STEWARD_OTLP=http://localhost:4318 make app" },
   { what: "Rank the QML components by start-up cost", cmd: "make qml-profile" },
+  { what: "Build a test .deb whose traces go to the stack", cmd: "make deb-dev" },
+  { what: "Run the end-to-end suite in four parts on the GPU", cmd: "make e2e jobs=4 gpu=auto" },
   { what: "Write everything to the log", cmd: "STEWARD_LOG=debug make app" },
   { what: "Check the layout at 1.5× text and right to left", cmd: "STEWARD_TEXT_SCALE=1.5 STEWARD_RTL=1 make app" },
   { what: "Force the Qt 6.4 fallbacks on a newer Qt", cmd: "STEWARD_LEGACY_FX=1 make app" },
@@ -83,8 +90,8 @@ const commands = [
     <p class="lead">How Steward works with a keyboard and a screen reader, how fast it is and how that is measured, and what a developer can switch on to see what it is doing. With the real numbers, and the targets it still misses.</p>
     <ul class="ix-facts" aria-label="At a glance">
       <li><b>4.5:1</b> contrast for text, 7:1 on request</li>
-      <li><b>0.53 s</b> warm launch</li>
-      <li><b>305</b> end-to-end scenarios</li>
+      <li><b>0.29 s</b> warm launch</li>
+      <li><b>400+</b> end-to-end scenarios</li>
       <li><b>0</b> bytes of telemetry</li>
     </ul>
   </section>
@@ -228,6 +235,8 @@ const commands = [
               <li><b>One sync per job.</b> A copy flushes the disk once at the end, not after every file.</li>
               <li><b>At the back of the queue.</b> The search index runs at the lowest CPU priority, with idle I/O.</li>
               <li><b>Compiled ahead.</b> The interface is compiled when Steward is built, not when it starts.</li>
+              <li><b>A real list.</b> A folder’s rows reach the interface as a list that adds and removes rows, not as one long text read again for every change.</li>
+              <li><b>Memory given back.</b> The search model is read in place from disk, leaves memory after a long idle, and comes back for the next search.</li>
             </ul>
           </div>
         </div>
@@ -244,7 +253,7 @@ const commands = [
               </tbody>
             </table>
           </div>
-          <p class="ix-small">Measured with <code>make perf</code>: an optimised build in the Ubuntu 26.10 development container, drawing with software OpenGL because the container has no graphics card. About 165 MB of the memory figure is that software renderer, so real hardware will differ. The method and every miss are in <a href={`${REPO}/blob/main/docs/performance/perf.md`}>docs/performance/perf.md</a>.</p>
+          <p class="ix-small">Times are measured with <code>make perf</code>: an optimised build in the Ubuntu 26.10 development container, drawing with software OpenGL. Memory is Steward’s private memory (what it alone holds) on a test laptop’s real desktop with Intel graphics; in the container the software renderer adds more than 100 MB. The method and every miss are in <a href={`${REPO}/blob/main/docs/performance/perf.md`}>docs/performance/perf.md</a>.</p>
         </div>
 
         <div class="ix-built reveal">
@@ -312,6 +321,14 @@ const commands = [
               <p><code>make qml-profile</code> records one start-up with Qt’s QML profiler and ranks the components by the time spent creating and compiling them and running their bindings. That is how December’s start-up work was found.</p>
             </article>
             <article class="card reveal">
+              <h3>Memory that counts</h3>
+              <p><code>make perf</code> reports each program’s private memory (what it alone holds) and its fair share of what it shares, beside the usual resident size. The target is set on private memory, so shared libraries and the graphics driver no longer hide what Steward itself uses.</p>
+            </article>
+            <article class="card reveal">
+              <h3>On a real desktop</h3>
+              <p><code>make deb-dev</code> builds a .deb with the tracing in it. Installed on a test laptop, it sends spans from the real desktop, drawn on the real graphics card, to the same stack. That is how the memory work in December was found and checked.</p>
+            </article>
+            <article class="card reveal">
               <h3>The log, in every build</h3>
               <p>This part is in the Steward you install. It keeps <code>~/.local/state/steward/steward.log</code>, starts afresh at 1 MiB and keeps the one before. Panics are written with a backtrace, and a watchdog notes when the window stops responding. <code>STEWARD_LOG=debug</code> writes more.</p>
             </article>
@@ -357,7 +374,7 @@ const commands = [
         <h2 id="rel-title">Tested the way you use it</h2>
         <p class="ix-intro">The end-to-end tests start the real app under GNOME’s own compositor, Mutter, and drive it through the same accessibility tree a screen reader uses. So a control without a name cannot be tested, and the tests keep the accessibility honest too.</p>
         <ul class="ix-checks reveal">
-          <li><b>305 end-to-end scenarios</b> run before every merge, on Ubuntu 26.10, with earlier phases’ scenarios kept as the regression suite.</li>
+          <li><b>Over 400 end-to-end scenarios</b> run before every merge, on Ubuntu 26.10, with earlier phases’ scenarios kept as the regression suite.</li>
           <li><b>One door for file changes.</b> Only one module may move, copy, rename, trash or delete, and a static check fails the build if anything else tries.</li>
           <li><b>A journal for every step.</b> File operations are written to a journal as they run, which is what Undo reads. A batch cut short by a crash is found and reported at the next start.</li>
           <li><b>Never a real home folder.</b> Development and test builds refuse to start unless their home folder carries a marker file.</li>

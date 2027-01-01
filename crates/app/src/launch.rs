@@ -37,6 +37,7 @@ pub fn take_activation_token(token: &str) {
 }
 
 /// For the tests: the last token passed on, and whether Qt has not used it yet.
+#[cfg(feature = "e2e")]
 pub fn activation_json() -> serde_json::Value {
     serde_json::json!({
         "received": ACTIVATION.with(|a| a.borrow().clone()),

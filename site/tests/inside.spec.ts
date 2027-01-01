@@ -55,7 +55,7 @@ test("with reduced motion the numbers and bars are shown finished", async ({ pag
   await page.goto("inside/");
   const first = page.locator(".ix-count").first();
   await first.scrollIntoViewIfNeeded();
-  await expect(first).toHaveText("0.53");
+  await expect(first).toHaveText("0.29");
   const bar = page.locator(".ix-bar.now").first();
   expect(await bar.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
 });
