@@ -69,6 +69,17 @@
     <color type="primary" scheme_preference="dark">#661c5f</color>
   </branding>
   <releases>
+    <release version="1.18.0" date="2027-01-01">
+      <description>
+        <p>Pivot's wheel opens under the pointer and wears the colours you pick, menu buttons show their whole labels, and KDE launchers look right.</p>
+        <ul>
+          <li>Convert with Pivot… in another file manager opens Pivot's wheel under the pointer, sized for every screen, with Pivot's window as an option in Extensions</li>
+          <li>Pivot's windows can use Steward's colours or Pivot's own</li>
+          <li>Fixed: the large buttons at the top of the menu were cut short in some fonts and languages</li>
+          <li>Fixed: under KDE Plasma, a desktop launcher showed its file name and a plain icon</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.17.0" date="2026-12-31">
       <description>
         <p>Big folders show sooner, plain-language search reads only your own files in a fifth of the memory, and the busy pointer is gone.</p>
