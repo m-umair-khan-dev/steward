@@ -86,8 +86,29 @@ Menu {
                                    + (hasSub ? 22 : 0) + 10 + leftPadding + rightPadding
     readonly property real room: (parent && parent.Window.window ? parent.Window.window.width : 1000) - 2 * margins
 
-    width: Math.min(Math.max(220, buttons.length * 66 + leftPadding + rightPadding, Math.ceil(wanted)),
-                    Math.max(220, Math.min(420, room)))
+    // The large buttons are 66 wide, or wider when a label needs it in the
+    // font this desktop uses (Noto Sans on KDE, longer words in German), up
+    // to 112; a label longer than that goes onto a second line. The widest
+    // label is read from the labels themselves, as drawn: FontMetrics came
+    // out narrower than the text (E11-45).
+    FontMetrics { id: quickMetrics; font.pixelSize: Theme.px(12) }
+    // Natural width by label text, noted by each label as it is made; the
+    // list's own buttons pick theirs (rebuilt when undo or paste changes).
+    property var quickNatural: ({})
+    function noteQuickLabel(text, natural) {
+        if (quickNatural[text] === natural) return
+        const next = Object.assign({}, quickNatural)
+        next[text] = natural
+        quickNatural = next
+    }
+    readonly property real quickLabel: buttons.reduce((w, e) => Math.max(w, quickNatural[e.text || ""] || 0), 0)
+    // A label's room is its button less the button's padding (2 a side)
+    // and the label's inset (2 a side), plus 2 to spare.
+    readonly property real quickWidth: Math.min(112, Math.max(66, Math.ceil(quickLabel) + 10))
+    readonly property real quickRow: buttons.length * quickWidth + leftPadding + rightPadding
+
+    width: Math.min(Math.max(220, quickRow, Math.ceil(wanted)),
+                    Math.max(220, Math.min(Math.max(420, quickRow), room)))
     padding: 6
     margins: 8
     overlap: 4
@@ -231,8 +252,11 @@ Menu {
         id: quickComponent
         Item {
             id: bar
+            readonly property real each: Math.floor(width / Math.max(1, root.buttons.length))
+            // A label too long for one line gets a second: the row grows by it.
+            readonly property bool twoLines: root.quickLabel > each - 8
             width: root.availableWidth
-            height: 64
+            height: 64 + (twoLines ? Math.ceil(quickMetrics.lineSpacing) : 0)
             Row {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -241,13 +265,20 @@ Menu {
                     delegate: MenuItem {
                         id: button
                         required property var modelData
-                        width: Math.floor(bar.width / Math.max(1, root.buttons.length))
-                        height: 56
+                        width: bar.each
+                        height: bar.height - 8
+                        // The style pads a menu item's sides; the label's room
+                        // is counted with this padding (quickWidth).
+                        leftPadding: 2
+                        rightPadding: 2
                         text: modelData.text || ""
                         enabled: modelData.enabled !== false
                         // Read by tests and screen readers as the command it is.
                         Accessible.name: modelData.a11y || text
-                        ToolTip.visible: hovered && (keys !== "" || (modelData.a11y || "") !== "")
+                        // Empty unless the label had to be cut short: then the
+                        // whole of it, here and in the tooltip (E11-51).
+                        Accessible.description: label.truncated ? text : ""
+                        ToolTip.visible: hovered && (keys !== "" || (modelData.a11y || "") !== "" || label.truncated)
                         ToolTip.delay: 600
                         ToolTip.text: (modelData.a11y || text) + (keys !== "" ? "  (" + keys + ")" : "")
                         readonly property string keys: root.keysFor(modelData)
@@ -266,11 +297,23 @@ Menu {
                                 size: 20
                                 color: button.enabled ? Theme.ink : Theme.disabled
                             }
+                            // The label on one line and unconstrained, in the
+                            // label's own font: how wide it wants to be.
                             Text {
+                                visible: false
+                                text: button.text
+                                font: label.font
+                                onImplicitWidthChanged: root.noteQuickLabel(text, implicitWidth)
+                                Component.onCompleted: root.noteQuickLabel(text, implicitWidth)
+                            }
+                            Text {
+                                id: label
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: 31
                                 width: parent.width - 4
                                 horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
                                 elide: Text.ElideRight
                                 text: button.text
                                 color: button.enabled ? Theme.muted : Theme.disabled

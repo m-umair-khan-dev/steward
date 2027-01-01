@@ -190,7 +190,7 @@ Item {
             radius: 9
             color: selected ? Theme.alpha(Theme.accent, 0.22) : (hover.hovered ? Theme.hover : (index % 2 ? Theme.alpha(Theme.ink, 0.025) : "transparent"))
             Accessible.role: Accessible.ListItem
-            Accessible.name: modelData.name
+            Accessible.name: modelData.label || modelData.name
             Accessible.description: modelData.meta || ""
             Accessible.selectable: true
             Accessible.selected: selected
@@ -231,7 +231,7 @@ Item {
             CloudBadge { x: root.flip(root.kindX - 34, width, line.width); anchors.verticalCenter: parent.verticalCenter; state: line.modelData.cloud || "" }
             Text { id: nameText
                    x: root.flip(42, width, line.width); width: root.kindX - 54 - (line.modelData.cloud ? 22 : 0) - (rowTags.visible ? rowTags.width + 8 : 0)
-                   anchors.verticalCenter: parent.verticalCenter; text: line.modelData.name
+                   anchors.verticalCenter: parent.verticalCenter; text: line.modelData.label || line.modelData.name
                    elide: Text.ElideMiddle; font.pixelSize: Theme.px(13); color: Theme.ink
                    visible: root.renaming !== line.modelData.uri }
             TagDots {

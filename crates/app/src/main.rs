@@ -19,6 +19,7 @@ mod icons;
 extern crate pivot_ui;
 
 mod launch;
+mod launcher;
 mod paths;
 #[cfg(feature = "pivot")]
 mod pivot;

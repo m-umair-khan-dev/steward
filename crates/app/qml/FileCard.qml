@@ -10,6 +10,11 @@ Item {
     id: root
 
     property string name: ""
+    // A launcher under KDE (P14-T109): its own name and icon file, shown in
+    // place of the file name and the art; `name` stays the file's.
+    property string label: ""
+    property string appIcon: ""
+    readonly property string shownName: label || name
     property string meta: ""
     property string badge: ""
     property string kind: "other"
@@ -39,7 +44,7 @@ Item {
     // A selectable item in the folder's list, not a button: Orca says
     // "selected" and reads the kind and size (WCAG 4.1.2; UX_GUIDELINES F4).
     Accessible.role: Accessible.ListItem
-    Accessible.name: name
+    Accessible.name: shownName
     Accessible.description: meta
     Accessible.selectable: true
     Accessible.selected: selected
@@ -92,7 +97,7 @@ Item {
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 14; color: parent.color }
 
             Rectangle {
-                visible: image.status !== Image.Ready
+                visible: image.status !== Image.Ready && appImage.status !== Image.Ready
                 anchors.centerIn: parent
                 width: parent.width * 0.6; height: parent.height * 0.62; radius: Theme.radiusMedium
                 gradient: Gradient {
@@ -102,6 +107,17 @@ Item {
                 }
                 opacity: 0.85
                 Icon { anchors.centerIn: parent; name: root.symbol; size: Math.round(parent.height * 0.42); color: Theme.accentInk }
+            }
+            Image {
+                id: appImage
+                anchors.centerIn: parent
+                width: Math.round(Math.min(parent.height * 0.62, 96)); height: width
+                source: root.appIcon && !root.thumb ? "file://" + root.appIcon : ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                // Square, set whole: one side bound to the other is a loop.
+                readonly property int side: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
+                sourceSize: Qt.size(side, side)
             }
             Image {
                 id: image
@@ -138,7 +154,7 @@ Item {
             flat: true
             icon: "more"
             rotation: 90
-            label: p.t("More for ") + root.name
+            label: p.t("More for ") + root.shownName
             // One Tab stop for the whole folder: the Menu key opens this.
             activeFocusOnTab: false
             opacity: root.lifted || root.selected ? 1 : 0.55
@@ -151,7 +167,7 @@ Item {
             y: preview.height + 12
             Text {
                 id: nameText
-                width: parent.width; text: root.name; color: Theme.ink
+                width: parent.width; text: root.shownName; color: Theme.ink
                 // Two lines, cut at the end; off (T48), one line cut in the middle.
                 wrapMode: Theme.wrapNames ? Text.Wrap : Text.NoWrap
                 maximumLineCount: Theme.wrapNames ? 2 : 1
@@ -160,7 +176,7 @@ Item {
                 // The whole name when it doesn't fit.
                 HoverHandler { id: nameHover; enabled: nameText.truncated }
                 ToolTip.visible: nameHover.hovered && nameText.truncated
-                ToolTip.text: root.name
+                ToolTip.text: root.shownName
                 ToolTip.delay: 600
             }
             Loader {
