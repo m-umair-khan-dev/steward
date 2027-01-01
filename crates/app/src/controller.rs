@@ -64,7 +64,7 @@ pub fn releases() -> String {
 
 use crate::sidebar::{self, SidebarEntry};
 use crate::thumbnails::{self, Thumbnailer};
-use crate::{actions, app_data, format, paths, settings, tint};
+use crate::{actions, app_data, format, launcher, paths, settings, tint};
 
 // --- view options ---------------------------------------------------------------
 
@@ -282,6 +282,9 @@ pub struct Controller {
     free: Option<u64>,
     home_space: Option<(u64, u64)>,
     thumbs: HashMap<String, String>,
+    /// Desktop launchers in the folder on screen, by URI: their own name and
+    /// icon, under KDE Plasma only (P14-T109).
+    launchers: HashMap<String, launcher::Launcher>,
     /// The entry each thumbnail is watched on. A file that changes gets a
     /// new entry, which is watched in its turn.
     thumb_watch: HashMap<String, glib::WeakRef<FileEntry>>,
@@ -422,6 +425,7 @@ pub fn init(notifier: impl Fn() + 'static) {
         free: None,
         home_space: None,
         thumbs: HashMap::new(),
+        launchers: HashMap::new(),
         thumb_watch: HashMap::new(),
         pixel_ratio: 1.0,
         counts: HashMap::new(),
@@ -720,6 +724,7 @@ impl Controller {
         // sent to the view each time a thumbnail arrives. The new folder's
         // listing fills them again from its own items.
         self.thumbs.clear();
+        self.launchers.clear();
         self.thumb_watch.clear();
         self.counts.clear();
         self.counting.clear();
@@ -1147,6 +1152,20 @@ impl Controller {
         for entry in &visible {
             if let Some(path) = entry.thumbnail_path() {
                 self.thumbs.entry(entry.data().uri()).or_insert(path);
+            }
+        }
+        if launcher::wanted() {
+            for entry in &visible {
+                let data = entry.data();
+                if data.is_dir
+                    || !data.name.ends_with(".desktop")
+                    || self.launchers.contains_key(&data.uri())
+                {
+                    continue;
+                }
+                if let Some(found) = data.file.path().as_deref().and_then(launcher::read) {
+                    self.launchers.insert(data.uri(), found);
+                }
             }
         }
         // Drop selected items that are gone, but only once the listing is
@@ -2379,7 +2398,7 @@ impl Controller {
                 format::size(data.size)
             ),
         };
-        json!({
+        let mut item = json!({
             "pos": position,
             "name": self.shown_name(entry),
             "fresh": self.fresh.contains(&data.uri()),
@@ -2392,7 +2411,14 @@ impl Controller {
             "symbol": look.0,
             "color": look.1,
             "tags": self.tags_here(&data.name),
-        })
+        });
+        // A launcher under KDE: its own name and icon on the card, while
+        // "name" stays the file's for renaming and the menus.
+        if let Some(found) = self.launchers.get(&data.uri()) {
+            item["label"] = json!(found.name);
+            item["appIcon"] = json!(found.icon);
+        }
+        item
     }
 
     /// The folder and grouping the grid's rows are for: when either
@@ -2968,6 +2994,11 @@ impl Controller {
                 "expanded_kind": folder["expandedKind"],
                 "name_filter": folder["nameFilter"],
                 "items": names(self.visible.iter().collect()),
+                // P14-T109: file name -> the launcher name and icon shown.
+                "launchers": self.visible.iter()
+                    .filter_map(|e| self.launchers.get(&e.data().uri())
+                        .map(|l| (e.name().to_string(), json!({ "name": l.name, "icon": l.icon }))))
+                    .collect::<serde_json::Map<_, _>>(),
                 "fresh": self.visible.iter().filter(|e| self.fresh.contains(&e.data().uri()))
                     .map(|e| e.display_name()).collect::<Vec<_>>(),
                 "status_action": folder["statusAction"],

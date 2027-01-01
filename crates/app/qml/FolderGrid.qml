@@ -120,7 +120,7 @@ Item {
             const at = card.mapToItem(root, 0, 0)
             if (at.y + card.height < 0 || at.y > root.height) continue
             out.push({ name: card.name, meta: card.meta, badge: card.badge, kind: card.kind, symbol: card.symbol,
-                       thumb: card.thumb, x: at.x, y: at.y, w: card.width })
+                       thumb: card.thumb, label: card.label, appIcon: card.appIcon, x: at.x, y: at.y, w: card.width })
             if (out.length >= 60) break
         }
         out.sort((a, b) => a.y - b.y || a.x - b.x)
@@ -151,7 +151,7 @@ Item {
             property int delay
             z: 10
             name: ghost.name; meta: ghost.meta; badge: ghost.badge; kind: ghost.kind
-            symbol: ghost.symbol; thumb: ghost.thumb
+            symbol: ghost.symbol; thumb: ghost.thumb; label: ghost.label; appIcon: ghost.appIcon
             Accessible.ignored: true
             enabled: false
             Component.onCompleted: root.inFlight += 1
@@ -251,6 +251,8 @@ Item {
                     sourceComponent: modelData.dir ? folderCard : fileCard
                     readonly property bool isFolder: modelData.dir
                     readonly property string name: modelData.name
+                    readonly property string label: modelData.label || ""
+                    readonly property string appIcon: modelData.appIcon || ""
                     readonly property string meta: modelData.meta
                     readonly property string badge: modelData.badge
                     readonly property string kind: modelData.kind
@@ -338,6 +340,8 @@ Item {
         FileCard {
             width: root.metrics.file || 240
             name: parent.name
+            label: parent.label
+            appIcon: parent.appIcon
             meta: parent.meta
             badge: parent.badge
             kind: parent.kind
