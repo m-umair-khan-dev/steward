@@ -405,6 +405,10 @@ Sheet {
             // Pivot's own setting, shared with Pivot's windows (PX-T06).
             Choice { label: p.t("Colours"); key: "pivot-colours"
                      options: [{ id: "host", label: p.t("Steward’s") }, { id: "own", label: p.t("Pivot’s own") }] }
+            PrefSwitch { label: p.t("Open files from other apps in Pivot’s window"); key: "pivot-opens-window"
+                         width: parent.width
+                         note: p.t("Off, a file manager’s Convert with Pivot… opens the wheel on its own, where you clicked.")
+                         on: root.prefs.pivotOpensWindow === true }
             PrefSwitch { label: p.t("Tap Shift while dragging to convert"); key: "pivot-drag-wheel"
                          width: parent.width
                          note: p.t("While you drag files in Steward, press and release Shift to open the wheel, then drop on a format.")

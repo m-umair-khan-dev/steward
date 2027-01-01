@@ -510,6 +510,10 @@ impl qobject::Presenter {
             controller::with(|c| c.pivot_set_colours(&value));
             return;
         }
+        if key == "pivot-opens-window" {
+            controller::with(|c| c.pivot_set_opens_window(value == "true"));
+            return;
+        }
         let s = settings::get();
         let result = match value.as_str() {
             "true" | "false" => s.set_boolean(&key, value == "true"),

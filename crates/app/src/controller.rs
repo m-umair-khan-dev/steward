@@ -1468,7 +1468,16 @@ impl Controller {
     /// Preferences › Extensions: Pivot in Steward's colours ("host") or
     /// its own ("own"), Pivot's setting (PX-T06).
     pub fn pivot_set_colours(&mut self, choice: &str) {
-        save_pivot_colours(choice);
+        let choice = if choice == "own" { "own" } else { "host" };
+        save_pivot_setting("colours", choice);
+        self.mark(dirty::PREFS);
+    }
+
+    /// Preferences › Extensions: files another file manager sends to Pivot
+    /// open its window ("window") or the wheel on its own under the pointer
+    /// ("wheel", the default). Pivot's setting (Pivot's PV2-T15).
+    pub fn pivot_set_opens_window(&mut self, window: bool) {
+        save_pivot_setting("opens", if window { "window" } else { "wheel" });
         self.mark(dirty::PREFS);
     }
 
@@ -2887,6 +2896,7 @@ impl Controller {
         // Pivot installed on its own (PX-T01): its D-Bus service is there.
         prefs["pivotInstalled"] = json!(pivot_installed());
         prefs["pivotColours"] = json!(pivot_colours());
+        prefs["pivotOpensWindow"] = json!(pivot_opens_window());
         prefs["extension"] = self.extension_json();
         prefs["features"] = self.features_prefs();
         // Check for Updates (P14-T05).
@@ -3116,36 +3126,40 @@ fn pivot_settings_file() -> std::path::PathBuf {
 }
 
 /// "host" (Pivot wears Steward's colours, the default) or "own".
-fn pivot_colours() -> &'static str {
-    let value: Option<Value> = std::fs::read(pivot_settings_file())
+/// One text setting from Pivot's settings file.
+fn pivot_setting(key: &str) -> Option<String> {
+    let value: Value = std::fs::read(pivot_settings_file())
         .ok()
-        .and_then(|bytes| serde_json::from_slice(&bytes).ok());
-    match value
-        .as_ref()
-        .and_then(|v| v.get("colours"))
-        .and_then(Value::as_str)
-    {
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())?;
+    value.get(key)?.as_str().map(str::to_owned)
+}
+
+fn pivot_colours() -> &'static str {
+    match pivot_setting("colours").as_deref() {
         Some("own") => "own",
         _ => "host",
     }
 }
 
-/// Saves the colours choice in Pivot's settings, keeping its other keys.
-fn save_pivot_colours(choice: &str) {
-    let choice = if choice == "own" { "own" } else { "host" };
+fn pivot_opens_window() -> bool {
+    pivot_setting("opens").as_deref() == Some("window")
+}
+
+/// Saves one of Pivot's settings in its file, keeping its other keys.
+fn save_pivot_setting(key: &str, choice: &str) {
     let path = pivot_settings_file();
     let mut value: Value = std::fs::read(&path)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .filter(Value::is_object)
         .unwrap_or_else(|| json!({}));
-    value["colours"] = json!(choice);
+    value[key] = json!(choice);
     let saved = path
         .parent()
         .map_or(Ok(()), std::fs::create_dir_all) // E2-13 allow: Pivot's settings folder
         .and_then(|()| steward_core::ops::save_text(&path, &value.to_string()));
     if let Err(error) = saved {
-        steward_core::log_warn!("could not save Pivot's colours: {error}");
+        steward_core::log_warn!("could not save Pivot's {key}: {error}");
     }
 }
 

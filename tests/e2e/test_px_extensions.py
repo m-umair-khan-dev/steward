@@ -130,3 +130,21 @@ def test_PVX_05_pivot_wears_stewards_colours_or_its_own(app, home):
              "saved in Pivot's settings")
     app.a11y_click("Steward’s", role="button", within="Preferences")
     wait_for(lambda: json.loads(settings.read_text()).get("colours") == "host", "back to Steward's")
+
+
+def test_PVX_06_pivot_opens_its_window_for_other_apps_only_when_chosen(app, home):
+    """Pivot's floating wheel is the default for files from other file
+    managers; the switch on Pivot's card is Pivot's own setting, kept with
+    the colours in Pivot's settings file (Pivot's PV2-T15)."""
+    settings = home / ".config" / "pivot" / "settings.json"
+    open_extensions(app)
+    label = "Open files from other apps in Pivot’s window"
+    assert not settings.exists(), "the wheel unless chosen"
+    app.a11y_click(label, within="Preferences")
+    wait_for(lambda: settings.exists() and json.loads(settings.read_text()).get("opens") == "window",
+             "saved in Pivot's settings")
+    app.a11y_click("Pivot’s own", role="button", within="Preferences")
+    wait_for(lambda: json.loads(settings.read_text()).get("colours") == "own", "the colours saved too")
+    assert json.loads(settings.read_text())["opens"] == "window", "each setting keeps the other"
+    app.a11y_click(label, within="Preferences")
+    wait_for(lambda: json.loads(settings.read_text()).get("opens") == "wheel", "back to the wheel")
