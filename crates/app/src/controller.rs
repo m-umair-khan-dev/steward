@@ -1465,6 +1465,13 @@ impl Controller {
         settings::get().reset("toolbar-items");
     }
 
+    /// Preferences › Extensions: Pivot in Steward's colours ("host") or
+    /// its own ("own"), Pivot's setting (PX-T06).
+    pub fn pivot_set_colours(&mut self, choice: &str) {
+        save_pivot_colours(choice);
+        self.mark(dirty::PREFS);
+    }
+
     pub fn show_dialog(&mut self, kind: &str) {
         if kind == "preferences" {
             // What it shows of the computer (Pivot installed or not, PX-T01)
@@ -2879,6 +2886,7 @@ impl Controller {
         prefs["pivot"] = json!(cfg!(feature = "pivot") && !test_without_pivot());
         // Pivot installed on its own (PX-T01): its D-Bus service is there.
         prefs["pivotInstalled"] = json!(pivot_installed());
+        prefs["pivotColours"] = json!(pivot_colours());
         prefs["extension"] = self.extension_json();
         prefs["features"] = self.features_prefs();
         // Check for Updates (P14-T05).
@@ -3100,6 +3108,45 @@ fn pivot_installed() -> bool {
     std::iter::once(glib::user_data_dir())
         .chain(glib::system_data_dirs())
         .any(|dir| dir.join(SERVICE).is_file())
+}
+
+/// Pivot's settings file, shared with Pivot (PX-T06).
+fn pivot_settings_file() -> std::path::PathBuf {
+    glib::user_config_dir().join("pivot").join("settings.json")
+}
+
+/// "host" (Pivot wears Steward's colours, the default) or "own".
+fn pivot_colours() -> &'static str {
+    let value: Option<Value> = std::fs::read(pivot_settings_file())
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+    match value
+        .as_ref()
+        .and_then(|v| v.get("colours"))
+        .and_then(Value::as_str)
+    {
+        Some("own") => "own",
+        _ => "host",
+    }
+}
+
+/// Saves the colours choice in Pivot's settings, keeping its other keys.
+fn save_pivot_colours(choice: &str) {
+    let choice = if choice == "own" { "own" } else { "host" };
+    let path = pivot_settings_file();
+    let mut value: Value = std::fs::read(&path)
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .filter(Value::is_object)
+        .unwrap_or_else(|| json!({}));
+    value["colours"] = json!(choice);
+    let saved = path
+        .parent()
+        .map_or(Ok(()), std::fs::create_dir_all) // E2-13 allow: Pivot's settings folder
+        .and_then(|()| steward_core::ops::save_text(&path, &value.to_string()));
+    if let Err(error) = saved {
+        steward_core::log_warn!("could not save Pivot's colours: {error}");
+    }
 }
 
 /// Test hook (e2e builds): Steward as built without Pivot.

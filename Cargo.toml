@@ -2,8 +2,7 @@
 resolver = "3"
 members = ["crates/core", "crates/app", "crates/indexer", "crates/cli", "crates/cloud"]
 # Throwaway proofs build on their own (see spikes/*/README.md).
-# Pivot (PV3) is its own workspace, used by the app's `pivot` feature.
-exclude = ["spikes", "pivot"]
+exclude = ["spikes"]
 
 [workspace.package]
 version = "1.17.0"
