@@ -384,6 +384,7 @@ Sheet {
                    text: p.t("Programs of their own that work inside Steward once they are installed and turned on. Steward shows nothing of one that is off.") }
         }
         OptionalCard {
+            id: pivotCard
             // Built in (the pivot build feature), installed on its own, or
             // missing; only one Steward can use can be turned on.
             readonly property bool builtIn: root.prefs.pivot === true
@@ -392,25 +393,29 @@ Sheet {
             tint: Theme.feature("pivot")
             switchable: builtIn
             checked: builtIn && root.prefs.pivotEnabled !== false
+            // Pivot's own settings (its window) also show for a Pivot installed
+            // on its own; Steward's colours and the Shift drag need Pivot inside (P14-T112).
+            readonly property bool installedAlone: !builtIn && root.prefs.pivotInstalled === true
+            showExtra: checked || installedAlone
             text: p.t("Converts and edits pictures, video, sound, documents and PDFs. Convert… in the menus and the command palette opens a wheel of formats; the original stays, and Undo removes what was made.")
             readonly property var ext: root.prefs.extension || ({})
             status: builtIn ? p.t("Part of this Steward.")
                     : root.prefs.pivotInstalled === true
-                      ? p.t("Installed, but this Steward cannot use it yet. A later Steward will.")
+                      ? p.t("Installed. Pivot works in Files and in its own window; a later Steward will use it inside Steward too.")
                       : ext.installing ? p.t("Installing Pivot and the programs it converts with…")
                       : ext.failed ? p.t("Pivot was not installed. Try again, or install it from its release page.")
                       : p.t("Not installed.")
             busy: !!ext.installing
             onToggled: (on) => p.setpref("pivot-enabled", on ? "true" : "false")
             // Pivot's own setting, shared with Pivot's windows (PX-T06).
-            Choice { label: p.t("Colours"); key: "pivot-colours"
+            Choice { label: p.t("Colours"); key: "pivot-colours"; visible: pivotCard.builtIn
                      options: [{ id: "host", label: p.t("Steward’s") }, { id: "own", label: p.t("Pivot’s own") }] }
             PrefSwitch { label: p.t("Open files from other apps in Pivot’s window"); key: "pivot-opens-window"
                          width: parent.width
                          note: p.t("Off, a file manager’s Convert with Pivot… opens the wheel on its own, where you clicked.")
                          on: root.prefs.pivotOpensWindow === true }
             PrefSwitch { label: p.t("Tap Shift while dragging to convert"); key: "pivot-drag-wheel"
-                         width: parent.width
+                         width: parent.width; visible: pivotCard.builtIn
                          note: p.t("While you drag files in Steward, press and release Shift to open the wheel, then drop on a format.")
                          on: root.prefs.pivotDragWheel !== false }
         }
