@@ -5,6 +5,8 @@
 this Steward, installed on its own or missing; only a Pivot Steward can use
 has a switch, and the switch is the one that turns Convert… off and on."""
 
+import json
+
 from harness.settings import steward
 from harness.wait import wait_for
 
@@ -115,3 +117,34 @@ def test_PVX_04_where_steward_cannot_install_it_the_page_opens(app_factory, home
     open_extensions(app)
     app.a11y_click("Get Pivot", role="button", within="Preferences")
     wait_for(lambda: app.state()["update"]["opened"].endswith("/pivot/releases/latest"), "Pivot's release page")
+
+
+def test_PVX_05_pivot_wears_stewards_colours_or_its_own(app, home):
+    """The choice is Pivot's own setting, kept in Pivot's settings file, so
+    Pivot's windows make the same choice (PX-T06)."""
+    settings = home / ".config" / "pivot" / "settings.json"
+    open_extensions(app)
+    assert not settings.exists(), "Steward's colours unless chosen"
+    app.a11y_click("Pivot’s own", role="button", within="Preferences")
+    wait_for(lambda: settings.exists() and json.loads(settings.read_text()).get("colours") == "own",
+             "saved in Pivot's settings")
+    app.a11y_click("Steward’s", role="button", within="Preferences")
+    wait_for(lambda: json.loads(settings.read_text()).get("colours") == "host", "back to Steward's")
+
+
+def test_PVX_06_pivot_opens_its_window_for_other_apps_only_when_chosen(app, home):
+    """Pivot's floating wheel is the default for files from other file
+    managers; the switch on Pivot's card is Pivot's own setting, kept with
+    the colours in Pivot's settings file (Pivot's PV2-T15)."""
+    settings = home / ".config" / "pivot" / "settings.json"
+    open_extensions(app)
+    label = "Open files from other apps in Pivot’s window"
+    assert not settings.exists(), "the wheel unless chosen"
+    app.a11y_click(label, within="Preferences")
+    wait_for(lambda: settings.exists() and json.loads(settings.read_text()).get("opens") == "window",
+             "saved in Pivot's settings")
+    app.a11y_click("Pivot’s own", role="button", within="Preferences")
+    wait_for(lambda: json.loads(settings.read_text()).get("colours") == "own", "the colours saved too")
+    assert json.loads(settings.read_text())["opens"] == "window", "each setting keeps the other"
+    app.a11y_click(label, within="Preferences")
+    wait_for(lambda: json.loads(settings.read_text()).get("opens") == "wheel", "back to the wheel")

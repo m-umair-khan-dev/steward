@@ -22,8 +22,9 @@ e2e = []
 # (tests/tools/check_release_features.py); without it none of that code is built.
 observe = ["steward-core/observe"]
 # Pivot inside Steward (PV3): converting files through the wheel, Convert…
-# and the Pivot1 D-Bus API. Pivot's crates live in pivot/ (not yet a
-# repository of its own); without the feature Steward is unchanged.
+# and the Pivot1 D-Bus API. Pivot's crates come from its own repository
+# (https://github.com/m-umair-khan-dev/pivot) at a fixed commit; without
+# the feature Steward is unchanged. PX-T04 replaces the link with Pivot1.
 pivot = ["dep:pivot-core", "dep:pivot-ui"]
 
 [dependencies]
@@ -35,8 +36,8 @@ gettext-rs.workspace = true
 gio.workspace = true
 glib.workspace = true
 serde_json.workspace = true
-pivot-core = { path = "../../pivot/crates/pivot-core", optional = true }
-pivot-ui = { path = "../../pivot/crates/pivot-ui", optional = true }
+pivot-core = { git = "https://github.com/m-umair-khan-dev/pivot", rev = "a85c0cacff7b21781783daa0b733ed6c10fae74d", optional = true }
+pivot-ui = { git = "https://github.com/m-umair-khan-dev/pivot", rev = "a85c0cacff7b21781783daa0b733ed6c10fae74d", optional = true }
 
 [build-dependencies]
 cxx-qt-build.workspace = true

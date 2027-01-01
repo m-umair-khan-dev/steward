@@ -54,6 +54,17 @@ Item {
         property int duration: Theme.motion ? 120 : 0
     }
 
+    // Pivot's own colours, light or dark with Steward, for someone who chose
+    // them in Preferences › Extensions (PX-T06); else Steward's.
+    PivotTheme {
+        id: pivotOwn
+        dark: Theme.dark
+        highContrast: Theme.strictContrast
+        textScale: Theme.textScale
+        motion: Theme.motion
+    }
+    readonly property QtObject theme_: prefs.pivotColours === "own" ? pivotOwn : stewardTheme
+
     function hex(c) {
         const h = v => ("0" + Math.round(v * 255).toString(16)).slice(-2)
         return "#" + h(c.r) + h(c.g) + h(c.b) + (c.a < 1 ? h(c.a) : "")
@@ -260,7 +271,7 @@ Item {
         id: wheel
         objectName: "pivotWheel"
         anchors.fill: parent
-        theme: stewardTheme
+        theme: layer.theme_
         iconsShown: layer.wheelMode === "tools"
         title: layer.wheelMode === "tools" ? p.t("File tools") : p.t("Convert and edit")
         onChosen: (id) => {
@@ -283,7 +294,7 @@ Item {
     ToolWindow {
         id: toolWindow
         objectName: "pivotTool"
-        theme: stewardTheme
+        theme: layer.theme_
         host: host
         onShow: (uri) => {
             p.activate("win.files-reveal", decodeURIComponent(String(uri).replace(/^file:\/\//, "")))
@@ -363,14 +374,14 @@ Item {
                     spacing: 8
                     layoutDirection: Qt.application.layoutDirection
                     PivotButton {
-                        theme: stewardTheme
+                        theme: layer.theme_
                         text: p.t("Don’t Allow")
                         objectName: "pivotDeny"
                         onClicked: allow.answer(false)
                     }
                     PivotButton {
                         id: allowYes
-                        theme: stewardTheme
+                        theme: layer.theme_
                         primary: true
                         text: p.t("Allow")
                         objectName: "pivotAllowYes"

@@ -15,8 +15,8 @@ export CARGO_TARGET_DIR="$CARGO_TARGET_DIR/e2e"
 # its development tracing so the scenarios' work shows up in Jaeger.
 features=e2e
 [ -n "${STEWARD_OTLP:-}" ] && features="e2e,steward/observe"
-# Pivot inside Steward (PV3): built in when Pivot's crates are here.
-if [ -f pivot/Cargo.toml ]; then features="$features,steward/pivot"; fi
+# Pivot inside Steward (PV3), its crates from Pivot's own repository.
+features="$features,steward/pivot"
 # Parts run side by side (make e2e jobs=4) share one build, made before
 # they start: E2E_BUILD=only builds and stops, E2E_BUILD=skip uses it.
 if [ "${E2E_BUILD:-}" != skip ]; then

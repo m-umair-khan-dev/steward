@@ -505,6 +505,15 @@ impl qobject::Presenter {
     /// Preferences dialog: writes one setting ("true"/"false" for switches).
     pub fn setpref(self: Pin<&mut Self>, key: &QString, value: &QString) {
         let (key, value) = (key.to_string(), value.to_string());
+        if key == "pivot-colours" {
+            // Pivot's own setting, kept in its file (PX-T06).
+            controller::with(|c| c.pivot_set_colours(&value));
+            return;
+        }
+        if key == "pivot-opens-window" {
+            controller::with(|c| c.pivot_set_opens_window(value == "true"));
+            return;
+        }
         let s = settings::get();
         let result = match value.as_str() {
             "true" | "false" => s.set_boolean(&key, value == "true"),
