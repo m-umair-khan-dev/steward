@@ -86,8 +86,16 @@ Menu {
                                    + (hasSub ? 22 : 0) + 10 + leftPadding + rightPadding
     readonly property real room: (parent && parent.Window.window ? parent.Window.window.width : 1000) - 2 * margins
 
-    width: Math.min(Math.max(220, buttons.length * 66 + leftPadding + rightPadding, Math.ceil(wanted)),
-                    Math.max(220, Math.min(420, room)))
+    // The large buttons are 66 wide, or wider when a label needs it in the
+    // font this desktop uses (Noto Sans on KDE, longer words in German), up
+    // to 112; a label longer than that goes onto a second line.
+    FontMetrics { id: quickMetrics; font.pixelSize: Theme.px(12) }
+    readonly property real quickLabel: buttons.reduce((w, e) => Math.max(w, quickMetrics.advanceWidth(e.text || "")), 0)
+    readonly property real quickWidth: Math.min(112, Math.max(66, Math.ceil(quickLabel) + 8))
+    readonly property real quickRow: buttons.length * quickWidth + leftPadding + rightPadding
+
+    width: Math.min(Math.max(220, quickRow, Math.ceil(wanted)),
+                    Math.max(220, Math.min(Math.max(420, quickRow), room)))
     padding: 6
     margins: 8
     overlap: 4
@@ -231,8 +239,11 @@ Menu {
         id: quickComponent
         Item {
             id: bar
+            readonly property real each: Math.floor(width / Math.max(1, root.buttons.length))
+            // A label too long for one line gets a second: the row grows by it.
+            readonly property bool twoLines: root.quickLabel > each - 4
             width: root.availableWidth
-            height: 64
+            height: 64 + (twoLines ? Math.ceil(quickMetrics.lineSpacing) : 0)
             Row {
                 anchors.top: parent.top
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -241,13 +252,16 @@ Menu {
                     delegate: MenuItem {
                         id: button
                         required property var modelData
-                        width: Math.floor(bar.width / Math.max(1, root.buttons.length))
-                        height: 56
+                        width: bar.each
+                        height: bar.height - 8
                         text: modelData.text || ""
                         enabled: modelData.enabled !== false
                         // Read by tests and screen readers as the command it is.
                         Accessible.name: modelData.a11y || text
-                        ToolTip.visible: hovered && (keys !== "" || (modelData.a11y || "") !== "")
+                        // Empty unless the label had to be cut short: then the
+                        // whole of it, here and in the tooltip (E11-51).
+                        Accessible.description: label.truncated ? text : ""
+                        ToolTip.visible: hovered && (keys !== "" || (modelData.a11y || "") !== "" || label.truncated)
                         ToolTip.delay: 600
                         ToolTip.text: (modelData.a11y || text) + (keys !== "" ? "  (" + keys + ")" : "")
                         readonly property string keys: root.keysFor(modelData)
@@ -267,10 +281,13 @@ Menu {
                                 color: button.enabled ? Theme.ink : Theme.disabled
                             }
                             Text {
+                                id: label
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 y: 31
                                 width: parent.width - 4
                                 horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
                                 elide: Text.ElideRight
                                 text: button.text
                                 color: button.enabled ? Theme.muted : Theme.disabled

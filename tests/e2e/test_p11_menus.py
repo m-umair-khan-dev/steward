@@ -9,9 +9,11 @@ what does not apply to the selection is left out, and less common commands
 open in submenus. The background menu groups View and Sort By as submenus.
 """
 
+import pytest
 from gi.repository import GLib
 
 from harness.wait import wait_for
+from test_p14_coverage import LANGUAGES, translations
 
 
 def _menu_names(app):
@@ -86,3 +88,45 @@ def test_E11_16_background_menu_view_and_sort_submenus(app):
     app.mouse_click("Sort By", role="menu item")
     app.mouse_click("Size", role="menu item")
     wait_for(lambda: app.folder()["sort"] == "size", "sorting by size")
+
+
+def _quick_buttons(app, names):
+    """The showing menu items with these names: name -> node."""
+    out = {}
+    stack = [app.a11y_tree()]
+    while stack:
+        node = stack.pop()
+        if node["showing"] and node["role"] == "menu item" and node["name"] in names:
+            out[node["name"]] = node
+        stack.extend(node["children"])
+    return out
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_E11_45_quick_button_labels_are_never_cut_short(app_factory, home, lang):
+    """The large buttons on top of a menu are as wide as their labels need
+    in the font in use, and a long label takes a second line, so none is cut
+    short: "New F…" under Noto Sans on KDE, or German's longer words. A
+    button whose label is cut carries the whole label as its description."""
+    if lang == "en":
+        app = app_factory()
+        t = {}
+    else:
+        locale = f"{LANGUAGES[lang]}.UTF-8"
+        app = app_factory(extra_env={"LANG": locale, "LC_ALL": locale, "LANGUAGE": lang})
+        t = translations(lang)
+    app.open_folder(home / "Downloads")
+
+    def cut_short(names):
+        names = [t.get(n, n) for n in names]
+        found = wait_for(lambda: (b := _quick_buttons(app, names)) and len(b) == len(names) and b,
+                         f"the quick buttons {names}")
+        return {n: node["description"] for n, node in found.items() if node["description"]}
+
+    app.mouse_click(t.get("Main menu", "Main menu"), role="button")
+    assert not cut_short(["Undo", "Redo", "New Folder", "Paste", "Select All"])
+    app.press("escape")
+    wait_for(lambda: app.find_node_role(("menu", "popup menu")) is None, "the main menu to close")
+
+    _right_click(app, _first_file_on_screen(app))
+    assert not cut_short(["Cut", "Copy", "Rename…", "Move to Trash"])
