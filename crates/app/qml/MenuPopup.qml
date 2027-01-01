@@ -93,7 +93,6 @@ Menu {
     // out narrower than the text (E11-45).
     FontMetrics { id: quickMetrics; font.pixelSize: Theme.px(12) }
     property real quickLabel: 0
-    onButtonsChanged: quickLabel = 0
     function noteQuickLabel(natural) { if (natural > quickLabel) quickLabel = natural }
     readonly property real quickWidth: Math.min(112, Math.max(66, Math.ceil(quickLabel) + 8))
     readonly property real quickRow: buttons.length * quickWidth + leftPadding + rightPadding
@@ -444,6 +443,8 @@ Menu {
     property Item quickBar: null
     readonly property int offset: quickBar ? 1 : 0
     onButtonsChanged: {
+        // Measured again from the new labels.
+        quickLabel = 0
         if (buttons.length && !quickBar) {
             quickBar = quickComponent.createObject(root.contentItem)
             insertItem(0, quickBar)
