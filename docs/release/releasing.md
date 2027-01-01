@@ -39,6 +39,12 @@ The update check and the website ignore pre-releases.
 If the release workflow stops because the metainfo has no entry for the
 new version, add it in a new pull request; the release runs on that merge.
 
+If the Arch package or the Flatpak fails after the release is made, fix it
+in a pull request, merge it, then run Actions › Release › Run workflow with
+`arch_for` or `flatpak_for` set to the release's version (for example
+1.18.1). It builds from that release's tag with main's packaging and
+attaches the file to the release.
+
 ## Release messages
 
 A release speaks to people in four places. Each has its own reader and
