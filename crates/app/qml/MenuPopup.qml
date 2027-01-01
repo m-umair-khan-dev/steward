@@ -88,9 +88,13 @@ Menu {
 
     // The large buttons are 66 wide, or wider when a label needs it in the
     // font this desktop uses (Noto Sans on KDE, longer words in German), up
-    // to 112; a label longer than that goes onto a second line.
+    // to 112; a label longer than that goes onto a second line. The widest
+    // label is read from the labels themselves, as drawn: FontMetrics came
+    // out narrower than the text (E11-45).
     FontMetrics { id: quickMetrics; font.pixelSize: Theme.px(12) }
-    readonly property real quickLabel: buttons.reduce((w, e) => Math.max(w, quickMetrics.advanceWidth(e.text || "")), 0)
+    property real quickLabel: 0
+    onButtonsChanged: quickLabel = 0
+    function noteQuickLabel(natural) { if (natural > quickLabel) quickLabel = natural }
     readonly property real quickWidth: Math.min(112, Math.max(66, Math.ceil(quickLabel) + 8))
     readonly property real quickRow: buttons.length * quickWidth + leftPadding + rightPadding
 
@@ -289,6 +293,9 @@ Menu {
                                 wrapMode: Text.WordWrap
                                 maximumLineCount: 2
                                 elide: Text.ElideRight
+                                // Its natural width, unwrapped, whatever its own width.
+                                onImplicitWidthChanged: root.noteQuickLabel(implicitWidth)
+                                Component.onCompleted: root.noteQuickLabel(implicitWidth)
                                 text: button.text
                                 color: button.enabled ? Theme.muted : Theme.disabled
                                 font.pixelSize: Theme.px(12)
