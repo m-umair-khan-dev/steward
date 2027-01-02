@@ -23,6 +23,7 @@ mod launcher;
 mod paths;
 #[cfg(feature = "pivot")]
 mod pivot;
+mod pivot_link;
 #[cfg(feature = "observe")]
 mod profiling;
 mod report;

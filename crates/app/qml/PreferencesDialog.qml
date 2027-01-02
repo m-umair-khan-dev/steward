@@ -391,17 +391,21 @@ Sheet {
             title: p.t("Pivot")
             icon: "convert"
             tint: Theme.feature("pivot")
-            switchable: builtIn
-            checked: builtIn && root.prefs.pivotEnabled !== false
-            // Pivot's own settings (its window) also show for a Pivot installed
-            // on its own; Steward's colours and the Shift drag need Pivot inside (P14-T112).
+            // Pivot installed on its own has the switch too: it turns Convert
+            // with Pivot… in Steward's menus off and on (P14-T116). Pivot's own
+            // settings (its window) show with it; Steward's colours and the
+            // Shift drag inside Steward need Pivot inside (P14-T112).
             readonly property bool installedAlone: !builtIn && root.prefs.pivotInstalled === true
+            switchable: builtIn || installedAlone
+            checked: (builtIn || installedAlone) && root.prefs.pivotEnabled !== false
             showExtra: checked || installedAlone
-            text: p.t("Converts and edits pictures, video, sound, documents and PDFs. Convert… in the menus and the command palette opens a wheel of formats; the original stays, and Undo removes what was made.")
+            text: installedAlone
+                  ? p.t("Converts and edits pictures, video, sound, documents and PDFs. Convert with Pivot… in the menus and the command palette opens Pivot’s wheel of formats where you clicked; the original stays.")
+                  : p.t("Converts and edits pictures, video, sound, documents and PDFs. Convert… in the menus and the command palette opens a wheel of formats; the original stays, and Undo removes what was made.")
             readonly property var ext: root.prefs.extension || ({})
             status: builtIn ? p.t("Part of this Steward.")
                     : root.prefs.pivotInstalled === true
-                      ? p.t("Installed. Pivot works in Files and in its own window; a later Steward will use it inside Steward too.")
+                      ? p.t("Installed. Steward uses the Pivot installed on this computer.")
                       : ext.installing ? p.t("Installing Pivot and the programs it converts with…")
                       : ext.failed ? p.t("Pivot was not installed. Try again, or install it from its release page.")
                       : p.t("Not installed.")

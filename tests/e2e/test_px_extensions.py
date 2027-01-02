@@ -6,13 +6,16 @@ this Steward, installed on its own or missing; only a Pivot Steward can use
 has a switch, and the switch is the one that turns Convert… off and on."""
 
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 from harness.settings import steward
 from harness.wait import wait_for
 
 from test_pv3_pivot import open_with_selection, subtitles, wheel_showing
 
-INSTALLED = "Installed. Pivot works in Files and in its own window; a later Steward will use it inside Steward too."
+INSTALLED = "Installed. Steward uses the Pivot installed on this computer."
 
 # How Qt's Switch reaches the accessibility tree, by release.
 SWITCH = ("check box", "toggle button", "switch")
@@ -175,3 +178,77 @@ def test_PVX_07_a_pivot_installed_alone_shows_its_window_setting(app_factory, ho
     app.a11y_click(label, within="Preferences")
     wait_for(lambda: settings.exists() and json.loads(settings.read_text()).get("opens") == "window",
              "saved in Pivot's settings")
+
+
+def palette_offers_convert(app) -> bool:
+    """Whether the command palette lists Convert the selection."""
+    app.action("win.palette")
+    wait_for(lambda: app.state()["active_window"]["dialog"], "the command palette")
+    app.type_text("Convert the")
+    app.wait_idle()
+    found = "Convert the selection" in app.a11y_names()
+    app.press("escape")
+    wait_for(lambda: not app.state()["active_window"]["dialog"], "the palette to close")
+    return found
+
+
+def test_PVX_08_convert_with_pivot_hands_the_files_to_the_installed_pivot(app_factory, session, home, tmp_path):
+    """A Steward without Pivot inside offers Convert with Pivot… once Pivot
+    is installed: the right-click menu item sends the selection to Pivot
+    over D-Bus (org.freedesktop.Application.Open), as other file managers
+    do, and Pivot opens its wheel. The card's switch turns it off and on,
+    and without Pivot there is nothing (P14-T116)."""
+    folder = subtitles(home)
+    app = app_factory(extra_env={"STEWARD_TEST_NO_PIVOT": "1"})
+    open_with_selection(app, folder, "talk.srt")
+    app.mouse_click("talk.srt", role="list item", button="right")
+    app.wait_idle()
+    assert not app.find_node("Convert with Pivot…", role="menu item"), "nothing of Pivot without it"
+    app.press("escape")
+    assert not palette_offers_convert(app), "not in the command palette either"
+    app.stop()
+
+    log = tmp_path / "pivot.log"
+    log.write_text("")
+    pivot = subprocess.Popen([sys.executable, "-I", str(Path(__file__).parent / "harness" / "fake_pivot.py"), str(log)],
+                             env=session.base_env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        wait_for(lambda: "READY" in log.read_text(), "the stand-in Pivot", timeout=10)
+        service = home / ".local" / "share" / "dbus-1" / "services" / "io.github.m_umair_khan_dev.pivot.service"
+        service.parent.mkdir(parents=True, exist_ok=True)
+        service.write_text("[D-BUS Service]\nName=io.github.m_umair_khan_dev.pivot\nExec=/bin/false\n")
+        app = app_factory(extra_env={"STEWARD_TEST_NO_PIVOT": "1"})
+        open_with_selection(app, folder, "talk.srt")
+        # The real right-click menu.
+        app.mouse_click("talk.srt", role="list item", button="right")
+        app.mouse_click("Convert with Pivot…", role="menu item")
+        uri = (folder / "talk.srt").as_uri()
+        wait_for(lambda: uri in log.read_text().split(), "Pivot is handed the selected file")
+        assert palette_offers_convert(app), "in the command palette"
+
+        # Off on the card: no menu item, and the action does nothing.
+        open_extensions(app)
+        assert app.find_node(INSTALLED, within="Preferences")
+        flip_pivot(app)
+        wait_for(lambda: steward(app, "get", "pivot-enabled") == "false", "Pivot off")
+        app.press("escape")
+        wait_for(lambda: not app.state()["active_window"]["dialog"], "Preferences to close")
+        calls = log.read_text()
+        app.mouse_click("talk.srt", role="list item", button="right")
+        app.wait_idle()
+        assert not app.find_node("Convert with Pivot…", role="menu item"), "gone while off"
+        app.press("escape")
+        app.action("win.pivot-convert")
+        app.wait_idle()
+        assert log.read_text() == calls, "nothing sent while off"
+
+        open_extensions(app)
+        flip_pivot(app)
+        wait_for(lambda: steward(app, "get", "pivot-enabled") == "true", "Pivot on again")
+        app.press("escape")
+        wait_for(lambda: not app.state()["active_window"]["dialog"], "Preferences to close")
+        app.action("win.pivot-convert")
+        wait_for(lambda: log.read_text().count(uri) == 2, "handed over again once it is on")
+    finally:
+        pivot.terminate()
+        pivot.wait(5)

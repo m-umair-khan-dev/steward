@@ -3144,7 +3144,7 @@ fn tint_symbol(kind: Kind) -> &'static str {
 /// Pivot installed as a program of its own (PX-T01): its D-Bus service
 /// file is in the user's or the system's data folders, as its packages and
 /// `make install` put it.
-fn pivot_installed() -> bool {
+pub(crate) fn pivot_installed() -> bool {
     const SERVICE: &str = "dbus-1/services/io.github.m_umair_khan_dev.pivot.service";
     std::iter::once(glib::user_data_dir())
         .chain(glib::system_data_dirs())
@@ -3195,7 +3195,7 @@ fn save_pivot_setting(key: &str, choice: &str) {
 }
 
 /// Test hook (e2e builds): Steward as built without Pivot.
-fn test_without_pivot() -> bool {
+pub(crate) fn test_without_pivot() -> bool {
     cfg!(feature = "e2e") && std::env::var_os("STEWARD_TEST_NO_PIVOT").is_some()
 }
 

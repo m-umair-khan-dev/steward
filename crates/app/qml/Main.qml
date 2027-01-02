@@ -929,8 +929,9 @@ Window {
                   visible: itemMenuPopup.one && !!win.folder.selectionArchives },
                 { text: p.t("Extract Here"), icon: "extract", action: "win.extract-here", param: "", visible: !!win.folder.selectionArchives },
                 { text: p.t("Compress…"), icon: "box", action: "win.compress-ask", param: "" },
-                { text: p.t("Convert…"), icon: "convert", action: "win.pivot-convert", param: "",
-                  visible: !!win.prefs.pivot && win.prefs.pivotEnabled !== false },
+                // Pivot inside Steward, or installed on its own (P14-T116).
+                { text: win.prefs.pivot ? p.t("Convert…") : p.t("Convert with Pivot…"), icon: "convert", action: "win.pivot-convert", param: "",
+                  visible: (!!win.prefs.pivot || win.prefs.pivotInstalled === true) && win.prefs.pivotEnabled !== false },
                 { text: p.t("Tools…"), icon: "tools", action: "win.pivot-tools", param: "",
                   visible: !!win.prefs.pivot && win.prefs.pivotEnabled !== false },
                 { separator: true },

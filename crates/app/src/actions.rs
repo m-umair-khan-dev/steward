@@ -376,12 +376,22 @@ pub fn palette_json() -> Value {
         if !exists {
             continue;
         }
+        // Convert with Pivot… only once Pivot is installed (P14-T116).
+        if action == "win.pivot-convert" && !builtin_pivot() && !crate::pivot_link::offered() {
+            continue;
+        }
         out.push(json!({
             "action": action, "param": param, "keys": keys,
             "title": gettextrs::gettext(title), "enabled": enabled(action),
         }));
     }
     Value::Array(out)
+}
+
+/// Pivot is part of this Steward (the `pivot` build feature), not only
+/// installed beside it. The tests can start a build with it as one without.
+fn builtin_pivot() -> bool {
+    cfg!(feature = "pivot") && !crate::controller::test_without_pivot()
 }
 
 /// Activates `scope.name` (e.g. "win.back") with an optional string parameter.
@@ -603,7 +613,7 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
     // Pivot inside Steward (PV3): the wheel for the selection. Off in
     // Preferences, the action is disabled and the menus hide it.
     #[cfg(feature = "pivot")]
-    {
+    if builtin_pivot() {
         simple(&win, "pivot-convert", crate::pivot::convert_selection);
         simple(&win, "pivot-tools", crate::pivot::tools_selection);
         for name in ["pivot-convert", "pivot-tools"] {
@@ -613,6 +623,17 @@ fn create() -> (gio::SimpleActionGroup, gio::SimpleActionGroup) {
                     .get_only()
                     .build();
             }
+        }
+    }
+    // Pivot installed on its own (P14-T116): Convert with Pivot… hands the
+    // selection to it. The same switch in Preferences turns it off.
+    if !builtin_pivot() {
+        simple(&win, "pivot-convert", crate::pivot_link::convert_selection);
+        if let Some(action) = win.lookup_action("pivot-convert") {
+            crate::settings::get()
+                .bind("pivot-enabled", &action, "enabled")
+                .get_only()
+                .build();
         }
     }
     with_string(&win, "new-file", |template| {
