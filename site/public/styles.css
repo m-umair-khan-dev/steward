@@ -10367,7 +10367,7 @@ main .section-head {
   fill: #f6a31b;
 }
 
-.hs-mascot :is(.x-zz, .x-think, .x-joy, .x-alert, .x-sweat, .a-wave, .a-point, .a-chin) {
+.hs-mascot :is(.x-zz, .x-think, .x-joy, .x-alert, .x-sweat, .x-magic, .x-tag, .a-wave, .a-point, .a-chin, .a-wand) {
   display: none;
 }
 
@@ -12376,3 +12376,165 @@ html.steward-chase body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Pivot, Steward's companion (P14-T115): the words on one side, the wheel
+   opening on the other; stacked on narrow screens. The file managers it
+   works in come in one after another as the section arrives. */
+.pivot {
+  margin-top: 5rem;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: center;
+}
+
+.pivot .kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pivot .kicker img {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.pivot h2 {
+  margin: 0.4rem 0 0.8rem;
+  font-size: clamp(1.7rem, 3.4vw, 2.5rem);
+  line-height: 1.15;
+}
+
+.pv-lead {
+  color: var(--muted);
+  margin: 0 0 1.1rem;
+}
+
+.pv-works {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.4rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.pv-works li {
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.pv-works li.soon {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.js[data-motion="on"] .pv-works li {
+  opacity: 0;
+  translate: 0 10px;
+  transition: opacity 0.5s ease, translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(0.35s + var(--i) * 0.09s);
+}
+
+.js[data-motion="on"] .pv-text.in .pv-works li {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.pivot .actions {
+  justify-content: flex-start;
+}
+
+.pv-demo {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .pivot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* The magic act at Pivot's section (P14-T115): the Steward raises a wand,
+   sparkles come off its tip, and a little JPG tag turns into PNG, as Pivot
+   does. With motion off it holds the wand up and the tag already says PNG. */
+.hs-mascot .m-wand {
+  fill: none;
+  stroke: #3a2a33;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+
+.hs-mascot .m-wand-star,
+.hs-mascot .x-magic path {
+  fill: #f6a31b;
+}
+
+.hs-mascot .x-tag rect.tag-jpg { fill: #3f6f9f; }
+.hs-mascot .x-tag rect.tag-png { fill: #1f6f7a; }
+.hs-mascot .x-tag text { font: 800 10px var(--font); fill: #fff; text-anchor: middle; letter-spacing: 0.04em; }
+.hs-mascot .x-tag .tag-jpg { opacity: 0; }
+/* The Steward turns to face left by mirroring; the tag's words turn back. */
+.hs-mascot.face-left .x-tag text { transform: scaleX(-1); transform-box: fill-box; transform-origin: center; }
+
+[data-act="magic"] .hs-mascot :is(.a-wand, .x-magic, .x-tag) {
+  display: inline;
+}
+
+[data-act="magic"] .hs-mascot .a-rest {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js[data-motion="on"] [data-act="magic"] .hs-mascot .a-wand {
+    animation: hs-wand 2.4s ease-in-out infinite;
+    transform-origin: 114px 96px;
+  }
+
+  .js[data-motion="on"] [data-act="magic"] .hs-mascot .x-magic path {
+    animation: hs-sparkle 2.4s ease-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .js[data-motion="on"] [data-act="magic"] .hs-mascot .x-magic path:nth-child(2) { animation-delay: 0.12s; }
+  .js[data-motion="on"] [data-act="magic"] .hs-mascot .x-magic path:nth-child(3) { animation-delay: 0.24s; }
+
+  .js[data-motion="on"] [data-act="magic"] .hs-mascot .x-tag .tag-jpg {
+    animation: hs-tag-jpg 2.4s ease-in-out infinite;
+  }
+
+  .js[data-motion="on"] [data-act="magic"] .hs-mascot .x-tag .tag-png {
+    animation: hs-tag-png 2.4s ease-in-out infinite;
+  }
+
+  .js[data-motion="on"] [data-act="magic"] .hs-mascot .x-tag {
+    animation: hs-tag-pop 2.4s cubic-bezier(0.3, 1.5, 0.5, 1) infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+}
+
+/* One swish a cycle: the wand dips back, flicks forward at 40%, settles. */
+@keyframes hs-wand {
+  0%, 20% { transform: rotate(0deg); }
+  32% { transform: rotate(-16deg); }
+  42% { transform: rotate(10deg); }
+  52%, 100% { transform: rotate(0deg); }
+}
+
+@keyframes hs-sparkle {
+  0%, 38% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  46% { opacity: 1; transform: scale(1.2) rotate(30deg); }
+  70% { opacity: 0.9; transform: scale(0.9) rotate(60deg); }
+  85%, 100% { opacity: 0; transform: scale(0.4) rotate(90deg); }
+}
+
+@keyframes hs-tag-jpg { 0%, 38% { opacity: 1; } 44%, 92% { opacity: 0; } 98%, 100% { opacity: 1; } }
+@keyframes hs-tag-png { 0%, 38% { opacity: 0; } 44%, 92% { opacity: 1; } 98%, 100% { opacity: 0; } }
+@keyframes hs-tag-pop { 0%, 40% { transform: scale(1); } 45% { transform: scale(1.18); } 52%, 100% { transform: scale(1); } }

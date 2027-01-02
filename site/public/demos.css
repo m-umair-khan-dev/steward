@@ -705,3 +705,79 @@
 [data-motion="off"] .d-undo * { animation-delay: -3.2s !important; }
 [data-motion="off"] .d-peek * { animation-delay: -4s !important; }
 [data-motion="off"] .d-switches *, [data-motion="off"] .d-switches .sw::after { animation-delay: -6s !important; }
+
+/* Pivot on the home page (P14-T115), a 10 s loop on a 960x600 stage: the
+   photo is picked up, Shift shows, the wheel opens under the pointer, PNG
+   is chosen, the ring fills, and holiday.png lands next to the original
+   while the other files make room. */
+.pv-stage { width: 960px; height: 600px; --pv-pick: #1f6f7a; }
+[data-theme="dark"] .pv-stage { --pv-pick: #2b8a96; }
+.pv-wbtns { right: 22px; top: 22px; display: flex; gap: 10px; }
+.pv-wbtns i { width: 22px; height: 22px; border-radius: 50%; background: var(--sunken); }
+.pv-title { left: 32px; top: 18px; font-size: 24px; }
+.pv-path { left: 32px; top: 62px; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.pv-path i { font-style: normal; color: var(--faint); margin: 0 3px; }
+.pv-path b { color: var(--ink); }
+.pv-rule { left: 0; right: 0; top: 98px; height: 1px; background: var(--line); }
+.pv-file { top: 124px; font-size: 12px; }
+.pv-below { top: 328px; }
+.pv-orig { animation: pv-orig 10s infinite; }
+.pv-shift { animation: pv-shift 10s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.pv-new { opacity: 0; z-index: 1; animation: pv-new 10s cubic-bezier(0.3, 0.8, 0.2, 1) infinite, pv-glow 10s ease-out infinite; }
+.pv-ghost { left: 0; top: 0; z-index: 7; width: 76px; height: 58px; border-radius: 10px; opacity: 0;
+  background: radial-gradient(circle at 72% 32%, rgba(255, 255, 255, 0.75) 0 6px, transparent 7px), linear-gradient(135deg, #a9c6e4, #3f6f9f);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.45); animation: pv-ghost 10s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
+.pv-wheel { left: 410px; top: 230px; width: 300px; height: 300px; z-index: 6; opacity: 0;
+  filter: drop-shadow(0 18px 30px rgba(38, 25, 31, 0.28)); animation: pv-wheel 10s cubic-bezier(0.3, 0.8, 0.2, 1) infinite; }
+.pv-wheel svg { width: 100%; height: 100%; overflow: visible; }
+.pv-ring { fill: var(--card); stroke: var(--line); stroke-width: 2; }
+.pv-slice { transform-box: fill-box; transform-origin: center; animation: pv-slice 10s cubic-bezier(0.3, 0.8, 0.2, 1) infinite;
+  animation-delay: calc(var(--i) * 0.07s); }
+.pv-slice path { fill: var(--sunken); stroke: var(--sunken); stroke-width: 12; stroke-linejoin: round; }
+.pv-slice text, .pv-size-text { font: 800 19px var(--font); fill: var(--ink); text-anchor: middle; letter-spacing: 0.04em; }
+.pv-slice.pick path { animation: pv-pick 10s infinite; }
+.pv-slice.pick text { animation: pv-pick-text 10s infinite; }
+.pv-hub { fill: var(--card); stroke: var(--line); stroke-width: 2; }
+.pv-progress { fill: none; stroke: var(--pv-pick); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1;
+  transform-box: view-box; transform-origin: 150px 150px; transform: rotate(-90deg); animation: pv-progress 10s linear infinite; }
+.pv-size { fill: var(--bg); stroke: var(--line); stroke-width: 1.5; }
+.pv-size-text { font-size: 15px; font-weight: 700; letter-spacing: 0; }
+.pv-keys { left: 444px; top: 540px; z-index: 8; animation: pv-keys 10s infinite; }
+.pv-toast { z-index: 8; left: 270px; top: 536px; height: 42px; padding: 0 18px 0 8px; border-radius: 21px; background: #2b2026; color: #f3ede8;
+  display: flex; align-items: center; gap: 10px; font-size: 15px; opacity: 0; box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.5);
+  animation: pv-toast 10s cubic-bezier(0.3, 0.8, 0.2, 1) infinite; }
+.pv-toast img { width: 28px; height: 28px; }
+.pv-cursor { left: 0; top: 0; width: 28px; height: 28px; z-index: 9; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35)); transform-origin: 5px 2px;
+  animation: pv-cursor 10s cubic-bezier(0.45, 0, 0.2, 1) infinite; }
+@keyframes pv-cursor {
+  0% { translate: 815px 538px; scale: 1; }
+  8% { translate: 135px 212px; scale: 1; }
+  10% { translate: 135px 212px; scale: 0.86; }
+  12% { translate: 135px 212px; scale: 0.92; }
+  22%, 28% { translate: 555px 378px; scale: 0.92; }
+  37% { translate: 555px 276px; scale: 0.92; }
+  40% { translate: 555px 276px; scale: 0.82; }
+  43% { translate: 555px 276px; scale: 1; }
+  70% { translate: 870px 560px; scale: 1; }
+  100% { translate: 815px 538px; scale: 1; }
+}
+@keyframes pv-ghost {
+  0%, 10% { opacity: 0; translate: 140px 214px; scale: 0.6; }
+  12% { opacity: 0.92; translate: 149px 230px; scale: 1; }
+  22%, 28% { opacity: 0.92; translate: 569px 396px; scale: 1; }
+  37%, 40% { opacity: 0.92; translate: 569px 294px; scale: 1; }
+  43%, 100% { opacity: 0; translate: 569px 294px; scale: 0.5; }
+}
+@keyframes pv-orig { 0%, 10% { opacity: 1; } 12%, 41% { opacity: 0.5; } 44%, 100% { opacity: 1; } }
+@keyframes pv-keys { 0%, 14% { opacity: 0; scale: 0.9; } 17%, 40% { opacity: 1; scale: 1; } 44%, 100% { opacity: 0; scale: 0.9; } }
+@keyframes pv-wheel { 0%, 19% { opacity: 0; scale: 0.55; } 24% { opacity: 1; scale: 1.03; } 27%, 56% { opacity: 1; scale: 1; } 61%, 100% { opacity: 0; scale: 0.85; } }
+@keyframes pv-slice { 0%, 19% { opacity: 0; scale: 0.6; } 26%, 100% { opacity: 1; scale: 1; } }
+@keyframes pv-pick { 0%, 33% { fill: var(--sunken); stroke: var(--sunken); } 36%, 58% { fill: var(--pv-pick); stroke: var(--pv-pick); } 62%, 100% { fill: var(--sunken); stroke: var(--sunken); } }
+@keyframes pv-pick-text { 0%, 33% { fill: var(--ink); } 36%, 58% { fill: #fff; } 62%, 100% { fill: var(--ink); } }
+@keyframes pv-progress { 0%, 41% { stroke-dashoffset: 1; opacity: 1; } 54%, 57% { stroke-dashoffset: 0; opacity: 1; } 60%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pv-shift { 0%, 57% { translate: 0 0; } 62%, 88% { translate: 232px 0; } 94%, 100% { translate: 0 0; } }
+@keyframes pv-new { 0%, 58% { opacity: 0; scale: 0.8; } 63% { opacity: 1; scale: 1.04; } 66%, 88% { opacity: 1; scale: 1; } 93%, 100% { opacity: 0; scale: 0.9; } }
+@keyframes pv-glow { 0%, 62% { box-shadow: 0 0 0 0 transparent; } 65% { box-shadow: 0 0 0 4px var(--pv-pick), 0 0 34px 6px color-mix(in srgb, var(--pv-pick) 45%, transparent); }
+  82%, 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes pv-toast { 0%, 62% { opacity: 0; translate: 0 18px; } 66%, 84% { opacity: 1; translate: 0 0; } 88%, 100% { opacity: 0; translate: 0 18px; } }
+[data-motion="off"] .pv-stage *, [data-motion="off"] .pv-stage .pv-slice path { animation-delay: -3.75s !important; }

@@ -109,7 +109,7 @@ when you add gradients.
 | `search` | Search found nothing | A magnifying glass over the right eye (`.m-glass`) |
 | `lost` | 404 page | The orange layer is missing, drawn as a dashed outline (`.m-missing`), with a question mark (`.m-ask`) and both arms raised |
 | `inspect` | The Inside page | One tool at a time in the right glove, chosen by `data-tool` on the wrapper: `.t-focus` (a focus ring held like a frame), `.t-watch` (a stopwatch, hand `.t-hand`), `.t-lens` (a lens), `.t-lock` (a padlock), `.t-clip` (a clipboard with ticks `.t-tick`), `.t-point` (points, `.m-finger`) |
-| `home` | Homepage and welcome | Shoes (`.m-feet` `.f1` `.f2`), arms for each act (`.a-rest`, `.a-wave`, `.a-point` with `.m-finger`, `.a-chin`), and marks (`.x-zz` sleep, `.x-think` dots, `.x-joy` sparks, `.x-alert` "!", `.x-sweat` sweat drop) |
+| `home` | Homepage and welcome | Shoes (`.m-feet` `.f1` `.f2`), arms for each act (`.a-rest`, `.a-wave`, `.a-point` with `.m-finger`, `.a-chin`, `.a-wand` with `.m-wand` and `.m-wand-star`), and marks (`.x-zz` sleep, `.x-think` dots, `.x-joy` sparks, `.x-alert` "!", `.x-sweat` sweat drop, `.x-magic` sparkles, `.x-tag` the JPG/PNG tag) |
 
 ## 5. Where it appears
 
@@ -224,6 +224,7 @@ smaller on phones and bigger on wide screens. Set as `--hs-size`.
 | `#features` | the tour | top | 0.9 | point |
 | `.spot` | the open tab's window or card | left | 0.4 | look |
 | `.promises` | the second promise card | top | 0.5 | sit |
+| `#pivot` | Pivot's window | top | 0.82 | magic |
 | `.scifi` | the AI section | top | 0.88 | think |
 | `.duo` | the FAQ | top | 0.85 | point |
 | `#reviews` | the review list | top | 0.12 | joy |
@@ -240,7 +241,9 @@ of the head and eyes over the edge, about 66% showing) and `out`
 (standing on the edge, about 90% showing).
 
 **Acts** (`data-act`): `rest`, `wave`, `point`, `look`, `sit`, `think`,
-`joy`, `walk`, `sleep`, `startle` and `sneak`, plus the chase's `run`,
+`magic` (a wand swish every 2.4 s, sparkles off its tip and a JPG tag
+that turns into PNG, at Pivot's section; with motion off the wand is up
+and the tag says PNG), `joy`, `walk`, `sleep`, `startle` and `sneak`, plus the chase's `run`,
 `grab`, `stumble`, `huff` and `tired` (5.7). CSS shows the right arm and
 marks for each act.
 
@@ -474,6 +477,10 @@ Scenario **E6-11** in `site/tests/mascot.spec.ts`:
   huff, and it ends tired and goes back to waving. A second shake straight
   away does nothing;
 - the chase never starts from touch or with reduced motion.
+
+- the magic act at Pivot's section: wand, sparkles and the JPG/PNG tag,
+  over Pivot's window and clear of its words, and still with motion off
+  (P14-T115).
 
 Scenario **E6-17** (same file): the Try page's guide, beside the window
 and never over it, its wave, hop, think, point and joy, and stillness with

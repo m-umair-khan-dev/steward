@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Pivot: the turning page: a page swings on a pin and becomes another. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f2ea"/><stop offset="1" stop-color="#e2d5c5"/></linearGradient>
+    <linearGradient id="aub" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a2a81"/><stop offset="1" stop-color="#651c5e"/></linearGradient>
+    <linearGradient id="coral" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4806f"/><stop offset="1" stop-color="#e35a4a"/></linearGradient>
+  </defs>
+  <rect x="10" y="14" width="108" height="108" rx="26" fill="#8f7c67" opacity=".35"/>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#tile)"/>
+  <rect x="10.5" y="10.5" width="107" height="107" rx="25.5" fill="none" stroke="#a8957f" stroke-opacity=".6"/>
+  <g transform="rotate(-26 63 97)">
+    <path d="M45.0 40H72.0L85.0 53V93a4 4 0 0 1-4 4H45.0a4 4 0 0 1-4-4V44a4 4 0 0 1 4-4Z" fill="url(#aub)"/>
+    <path d="M72.0 40V50a3 3 0 0 0 3 3H85.0Z" fill="#fff" opacity=".35"/>
+    <rect x="50.0" y="60" width="26" height="3.5" rx="1.75" fill="#fff" opacity=".7"/>
+    <rect x="50.0" y="68" width="26" height="3.5" rx="1.75" fill="#fff" opacity=".7"/>
+    <rect x="50.0" y="76" width="16" height="3.5" rx="1.75" fill="#fff" opacity=".7"/>
+  </g>
+  <g transform="rotate(18 63 97)">
+    <path d="M45.0 40H72.0L85.0 53V93a4 4 0 0 1-4 4H45.0a4 4 0 0 1-4-4V44a4 4 0 0 1 4-4Z" fill="url(#coral)"/>
+    <path d="M72.0 40V50a3 3 0 0 0 3 3H85.0Z" fill="#fff" opacity=".35"/>
+    <circle cx="69.0" cy="62" r="4" fill="#fff" opacity=".85"/>
+    <path d="M49.0 80l9-11 7 7 4-4 9 8Z" fill="#fff" opacity=".85"/>
+  </g>
+  <path d="M23.9 39.0A70 70 0 0 1 79.9 29.1" fill="none" stroke="#77216f" stroke-width="7" stroke-linecap="round"/>
+  <path d="M10 0L-6.0 -8.0L-6.0 8.0Z" fill="#e35a4a" stroke="#e35a4a" stroke-width="2.5" stroke-linejoin="round" transform="translate(79.9 29.1) rotate(14.0)"/>
+  <circle cx="63" cy="94" r="5" fill="#f8f2ea" stroke="#651c5e" stroke-width="3"/>
+</svg>

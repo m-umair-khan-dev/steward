@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import Shot from "../components/Shot.astro";
 import ThemeCompare from "../components/ThemeCompare.astro";
 import HeroDemo from "../components/HeroDemo.astro";
+import PivotDemo from "../components/PivotDemo.astro";
 import FeatureDemo from "../components/FeatureDemo.astro";
 import AiGate from "../components/AiGate.astro";
 import Reviews from "../components/Reviews.astro";
@@ -250,6 +251,24 @@ const faq = [
     </div>
   </section>
 
+  <section class="pivot" id="pivot" aria-labelledby="pivot-title">
+    <div class="pv-text reveal">
+      <p class="kicker"><img src={u("pivot.svg")} alt="" />Companion app · Pivot</p>
+      <h2 id="pivot-title">Turn any file into another, <span class="glow">right where it is</span></h2>
+      <p class="pv-lead">Pivot converts pictures, video, sound, documents and PDFs. Right-click a file and choose Convert with Pivot…, or on most desktops hold Shift while you drag it: a wheel of formats opens under your pointer, and the new file lands next to the original. Nothing leaves your computer.</p>
+      <ul class="pv-works" aria-label="Works in these file managers">
+        {["Files", "Dolphin", "Nemo", "Caja", "PCManFM"].map((n, i) => <li style={`--i:${i}`}>{n}</li>)}
+        <li class="soon" style="--i:5">Steward · soon</li>
+      </ul>
+      <p class="actions">
+        <a class="button magnet" href="https://github.com/m-umair-khan-dev/pivot/releases/latest">Get Pivot</a>
+        <a class="button plain magnet" href="https://github.com/m-umair-khan-dev/pivot#with-steward">How it works with Steward</a>
+      </p>
+      <p class="fine">In Steward today, Preferences › Extensions shows Pivot's settings. Converting inside Steward comes in a later release.</p>
+    </div>
+    <PivotDemo />
+  </section>
+
   <section class="scifi reveal" id="optional" aria-labelledby="ai-title">
     <p class="sf-kicker">Optional · off until you turn them on</p>
     <h2 class="sf-glitch" id="ai-title">AI that asks first</h2>
@@ -303,7 +322,7 @@ const faq = [
   </section>
 
   {/* The Steward plays peek-a-boo behind the page (P6-T36, public/home-steward.js). */}
-  <div class="home-steward" aria-hidden="true" hidden data-stations={JSON.stringify([{"at": ".hero", "hide": ".hero-demo .win, .hero-demo", "edge": "top", "along": 0.86, "act": "wave"}, {"at": "#features", "hide": ".tour-stage, .tour", "edge": "top", "along": 0.9, "act": "point"}, {"at": ".spot", "hide": ".spot [role=tabpanel]:not([hidden]) .win, .spot [role=tabpanel]:not([hidden]) .card, .spot [role=tabpanel]:not([hidden])", "edge": "left", "along": 0.4, "act": "look"}, {"at": ".promises", "hide": ".pillars .card:nth-child(2), .pillars", "edge": "top", "along": 0.5, "act": "sit"}, {"at": ".scifi", "hide": ".scifi", "edge": "top", "along": 0.88, "act": "think"}, {"at": ".duo", "hide": ".duo .faq, .duo", "edge": "top", "along": 0.85, "act": "point"}, {"at": "#reviews", "hide": ".review-list, .reviews", "edge": "top", "along": 0.12, "act": "joy"}, {"at": ".closing", "hide": ".closing", "edge": "top", "along": 0.5, "act": "wave"}])}>
+  <div class="home-steward" aria-hidden="true" hidden data-stations={JSON.stringify([{"at": ".hero", "hide": ".hero-demo .win, .hero-demo", "edge": "top", "along": 0.86, "act": "wave"}, {"at": "#features", "hide": ".tour-stage, .tour", "edge": "top", "along": 0.9, "act": "point"}, {"at": ".spot", "hide": ".spot [role=tabpanel]:not([hidden]) .win, .spot [role=tabpanel]:not([hidden]) .card, .spot [role=tabpanel]:not([hidden])", "edge": "left", "along": 0.4, "act": "look"}, {"at": ".promises", "hide": ".pillars .card:nth-child(2), .pillars", "edge": "top", "along": 0.5, "act": "sit"}, {"at": "#pivot", "hide": ".pv-demo .win, .pv-demo", "edge": "top", "along": 0.82, "act": "magic"}, {"at": ".scifi", "hide": ".scifi", "edge": "top", "along": 0.88, "act": "think"}, {"at": ".duo", "hide": ".duo .faq, .duo", "edge": "top", "along": 0.85, "act": "point"}, {"at": "#reviews", "hide": ".review-list, .reviews", "edge": "top", "along": 0.12, "act": "joy"}, {"at": ".closing", "hide": ".closing", "edge": "top", "along": 0.5, "act": "wave"}])}>
     <div class="hs-move"><div class="hs-hop"><Mascot pose="home" class="hs-mascot" /></div></div>
   </div>
   <script is:inline defer src={u("home-steward.js")}></script>
