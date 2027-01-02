@@ -1,0 +1,83 @@
+---
+// Pivot on the home page (P14-T115): a file manager window, drawn, where a
+// photo is picked up with Shift held, Pivot's wheel of formats opens under
+// the pointer, PNG is chosen, and holiday.png lands next to holiday.jpg.
+// A plain window, not Steward's: released Steward does not convert inside
+// itself yet, so the picture shows what people get today, in any file
+// manager. Our own drawing on a 960x600 stage, scaled like the hero.
+import Glyph from "./Glyph.astro";
+import FileCard from "./FileCard.astro";
+import KeyHint from "./KeyHint.astro";
+import { u } from "../lib/url";
+
+const grad = (a: string, b: string) => `linear-gradient(135deg, ${a}, ${b})`;
+const photo = grad("#a9c6e4", "#3f6f9f");
+const slotX = (i: number) => 32 + i * 232;
+const files = [
+  { name: "recipe.docx", meta: "Word document · 24 kB", badge: "DOCX", tile: grad("#a8c5fb", "#3f73dc"), symbol: "doc", slot: 1 },
+  { name: "song.flac", meta: "FLAC audio · 28 MB", badge: "FLAC", tile: grad("#f6c27a", "#c25b34"), symbol: "music", slot: 2 },
+];
+// A second row, so the window looks like a real folder. It stays put.
+const below = [
+  { name: "invoice.pdf", meta: "PDF document · 88 kB", badge: "PDF", tile: grad("#f0a37f", "#c25b34"), symbol: "doc" },
+  { name: "mountains.heic", meta: "HEIF image · 3.8 MB", badge: "HEIC", tile: grad("#c9d8b6", "#4f7a4a"), photo: true },
+  { name: "talk.mp4", meta: "MP4 video · 64 MB", badge: "MP4", tile: grad("#c8b6e6", "#6a4fa3"), symbol: "video" },
+  { name: "notes.txt", meta: "Plain text · 2 kB", badge: "TXT", tile: grad("#a8c5fb", "#3f73dc"), symbol: "doc" },
+];
+
+// The wheel, as Pivot draws it: five rounded slices round a centre that
+// shows the new file's size. 0 degrees is straight up, clockwise.
+const C = 150;
+const at = (r: number, deg: number) => {
+  const a = (deg * Math.PI) / 180;
+  return `${(C + r * Math.sin(a)).toFixed(1)} ${(C - r * Math.cos(a)).toFixed(1)}`;
+};
+const slice = (mid: number) => {
+  const a0 = mid - 29, a1 = mid + 29, r1 = 78, r2 = 122;
+  return `M${at(r2, a0)} A${r2} ${r2} 0 0 1 ${at(r2, a1)} L${at(r1, a1)} A${r1} ${r1} 0 0 0 ${at(r1, a0)} Z`;
+};
+const formats = ["PNG", "WEBP", "TIFF", "AVIF", "BMP"].map((name, i) => {
+  const mid = i * 72, a = (mid * Math.PI) / 180;
+  return { name, d: slice(mid), x: C + 100 * Math.sin(a), y: C - 100 * Math.cos(a) + 6, i };
+});
+---
+<figure class="pv-demo demo reveal">
+  <div class="win pv-win" role="img" aria-label="Animation: in a file manager, a photo called holiday.jpg is picked up with Shift held. Pivot's wheel of formats opens under the pointer, PNG is chosen, and holiday.png appears next to the original">
+    <div class="stage pv-stage">
+      <span class="pv-wbtns"><i></i><i></i><i></i></span>
+      <b class="pv-title">Pictures</b>
+      <span class="pv-path"><Glyph name="home" size={15} />Home <i>›</i> <b>Pictures</b></span>
+      <i class="pv-rule"></i>
+
+      <FileCard name="holiday.jpg" meta="JPEG image · 2.4 MB" badge="JPG" tile={photo} photo class="pv-file pv-orig" style={`left:${slotX(0)}px`} />
+      <FileCard name="holiday.png" meta="PNG image · 53 kB" badge="PNG" tile={photo} photo class="pv-file pv-new" style={`left:${slotX(1)}px`} />
+      {files.map((f) => (
+        <FileCard {...f} class="pv-file pv-shift" style={`left:${slotX(f.slot)}px`} />
+      ))}
+      {below.map((f, i) => (
+        <FileCard {...f} class="pv-file pv-below" style={`left:${slotX(i)}px`} />
+      ))}
+
+      <i class="pv-ghost"></i>
+      <div class="pv-wheel">
+        <svg viewBox="0 0 300 300" aria-hidden="true">
+          <circle class="pv-ring" cx="150" cy="150" r="146" />
+          {formats.map((f) => (
+            <g class:list={["pv-slice", { pick: f.name === "PNG" }]} style={`--i:${f.i}`}>
+              <path d={f.d} />
+              <text x={f.x.toFixed(1)} y={f.y.toFixed(1)}>{f.name}</text>
+            </g>
+          ))}
+          <circle class="pv-hub" cx="150" cy="150" r="62" />
+          <circle class="pv-progress" cx="150" cy="150" r="62" pathLength="1" />
+          <rect class="pv-size" x="114" y="136" width="72" height="28" rx="14" />
+          <text class="pv-size-text" x="150" y="155">53 kB</text>
+        </svg>
+      </div>
+
+      <KeyHint keys={["Shift"]} class="pv-keys" />
+      <div class="pv-toast"><img src={u("pivot.svg")} alt="" />Saved holiday.png next to the original</div>
+      <svg class="pv-cursor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v16.4l4.1-3.9 2.9 6.2 2.9-1.3-2.8-6h5.8z" fill="#fff" stroke="#26191f" stroke-width="1.5" stroke-linejoin="round" /></svg>
+    </div>
+  </div>
+</figure>

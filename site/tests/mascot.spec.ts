@@ -148,6 +148,40 @@ test("with reduced motion the homepage Steward stands still at each spot", async
   await context.close();
 });
 
+test("at Pivot's section the homepage Steward does magic with a wand: JPG turns into PNG (P14-T115)", async ({ page, browser }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1680, height: 950 });
+  await page.goto("./");
+  const steward = page.locator(".home-steward");
+  await expect(steward).toHaveAttribute("data-act", "wave", { timeout: 8000 });
+  await page.evaluate(() => document.querySelector("#pivot")!.scrollIntoView({ block: "center" }));
+  await expect(steward).toHaveAttribute("data-act", "magic", { timeout: 12000 });
+  await expect(steward.locator(".a-wand")).toBeVisible();
+  await expect(steward.locator(".a-rest")).toBeHidden();
+  expect(await steward.locator(".a-wand").evaluate((el) => getComputedStyle(el).animationName)).toBe("hs-wand");
+  expect(await steward.locator(".x-tag text.tag-png").evaluate((el) => getComputedStyle(el).animationName)).toBe("hs-tag-png");
+  // It stands over Pivot's window, behind the page, and never over the words.
+  const s = (await steward.locator(".hs-mascot").boundingBox())!;
+  const win = (await page.locator(".pv-demo .win").boundingBox())!;
+  const words = (await page.locator(".pv-text").boundingBox())!;
+  expect(s.x + s.width / 2).toBeGreaterThan(win.x);
+  expect(s.x + s.width / 2).toBeLessThan(win.x + win.width);
+  expect(s.x).toBeGreaterThanOrEqual(words.x + words.width - 4);
+
+  // Motion off: wand up, the tag already says PNG, nothing moves.
+  const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1680, height: 950 } });
+  const still = await context.newPage();
+  await still.goto("./");
+  await still.evaluate(() => document.querySelector("#pivot")!.scrollIntoView({ block: "center" }));
+  const quiet = still.locator(".home-steward");
+  await expect(quiet).toHaveAttribute("data-act", "magic", { timeout: 5000 });
+  await expect(quiet.locator(".a-wand")).toBeVisible();
+  expect(await quiet.locator(".x-tag text.tag-png").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+  expect(await quiet.locator(".x-tag text.tag-jpg").evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+  expect(await quiet.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await context.close();
+});
+
 test("the homepage Steward walks from block to block, feet moving, facing the way it goes", async ({ page }) => {
   await page.setViewportSize({ width: 1680, height: 950 });
   await page.goto("./");

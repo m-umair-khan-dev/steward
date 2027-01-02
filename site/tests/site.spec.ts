@@ -341,6 +341,29 @@ test("with reduced motion the page starts still and every section is there", asy
   expect(hidden).toBe(0);
 });
 
+test("Pivot's section shows the wheel, says plainly what works today, and rests on the wheel when paused (P14-T115)", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const section = page.locator("#pivot");
+  await section.scrollIntoViewIfNeeded();
+  await expect(section.getByRole("heading", { level: 2 })).toContainText("Turn any file into another");
+  await expect(section.getByRole("img", { name: /Pivot's wheel of formats opens under the pointer/ })).toBeVisible();
+  await expect(section.getByRole("list", { name: "Works in these file managers" }).getByRole("listitem")).toHaveText(
+    ["Files", "Dolphin", "Nemo", "Caja", "PCManFM", "Steward · soon"]);
+  await expect(section).toContainText("Converting inside Steward comes in a later release.");
+  await expect(section.getByRole("link", { name: "Get Pivot" })).toHaveAttribute("href", "https://github.com/m-umair-khan-dev/pivot/releases/latest");
+  await expect(section.getByRole("link", { name: "How it works with Steward" })).toHaveAttribute("href", /github\.com\/m-umair-khan-dev\/pivot#with-steward$/);
+  // Motion off: the picture rests with the wheel open and PNG chosen.
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+  await expect.poll(() => section.locator(".pv-wheel").evaluate((e) => getComputedStyle(e).opacity)).toBe("1");
+  const pick = await section.locator(".pv-slice.pick path").evaluate((e) => getComputedStyle(e).fill);
+  const other = await section.locator(".pv-slice:not(.pick) path").first().evaluate((e) => getComputedStyle(e).fill);
+  expect(pick).not.toBe(other);
+  // Pivot's icon is served from the site.
+  const icon = await page.request.get(await section.locator(".kicker img").evaluate((e) => (e as HTMLImageElement).src));
+  expect(icon.ok()).toBe(true);
+});
+
 test("a feature animation plays only while it is on screen and its tab is chosen", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -671,7 +694,7 @@ for (const screen of screens) {
     if (screen.columns === 1) expect(shown.y).toBeGreaterThan(list.y + list.height - 1);
     else expect(shown.x).toBeGreaterThan(list.x + list.width - 1);
     // The hero window fits the screen and is big enough to follow.
-    const hero = await page.locator(".win").boundingBox();
+    const hero = await page.locator(".hero-demo .win").boundingBox();
     expect(hero!.x).toBeGreaterThanOrEqual(0);
     expect(hero!.x + hero!.width).toBeLessThanOrEqual(screen.width);
     expect(hero!.height).toBeGreaterThan(screen.name === "phone" ? 200 : 450);
@@ -682,7 +705,8 @@ for (const screen of screens) {
       const stage = box.querySelector(":scope > .stage")!.getBoundingClientRect();
       return { width: Math.abs(stage.width - outer.width), height: Math.abs(stage.height - outer.height) };
     }));
-    expect(fits.length).toBe(14);
+    // The hero, the 13 feature cards and Pivot's window (P14-T115).
+    expect(fits.length).toBe(15);
     for (const fit of fits) {
       expect(fit.width).toBeLessThan(3);
       expect(fit.height).toBeLessThan(3);
